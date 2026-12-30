@@ -225,9 +225,19 @@ def leg(s, P, near=None):
     if near is not None and not long and getattr(getattr(s, 'legs', None), 'cropped', False) and len(P) and abs(P[:, 0].mean()) > .1 * M.wide:
         long = .7 * (M.J['shinL'][2] - M.J['legL'][2])
     low = step((P[:, 2] - c - b - .04 * M.wide) / (.36 * M.wide - b)); d = .75 * M.wide if long else np.maximum(.75 * M.wide * (1 - step((P[:, 2] - c + .1 * M.wide) / (.5 * M.wide))), 1.); own = np.clip(.5 + .5 * step(np.abs(P[:, 0]) / d), 0, 1); own = np.where(P[:, 0] >= 0, own, 1 - own); V = {}; h = heel(s, P)
-    if len(P) and abs(P[:, 0].mean()) > .1 * M.wide:      # below the crotch a hem that reaches over the middle, as between thighs that touch, still goes with its own leg
-        if long: t = np.clip((P[:, 2] - c) / (long + s.legs.c - c), 0, 1); low = .5 * t + .5 * step(t); own = low + (1 - low) * own if P[:, 0].mean() > 0 else (1 - low) * own          # short legs part evenly from the crotch to the hem: any shorter way pulls the cloth on the middle line like rubber
-        else: own = np.maximum(own, low) if P[:, 0].mean() > 0 else np.minimum(own, 1 - low)
+    # The skin comes as both legs together. On thick thighs under shorts
+    # the inner skin would otherwise keep half the opposite leg's weight
+    # even below the hem. Spreading the legs for the light mesh then pulls
+    # it through the seat. Part at the same rate as the two cloth panels.
+    panel = len(P) and abs(P[:, 0].mean()) > .1 * M.wide
+    if panel or (near is None and long and s.legs.cropped):
+        # A hem crossing the middle still belongs to its own panel.
+        left = P[:, 0].mean() > 0 if panel else P[:, 0] >= 0
+        if long:
+            t = np.clip((P[:, 2] - c) / (long + s.legs.c - c), 0, 1)
+            low = .5 * t + .5 * step(t)
+            own = np.where(left, low + (1 - low) * own, (1 - low) * own)
+        else: own = np.maximum(own, low) if left else np.minimum(own, 1 - low)
     r = np.minimum(r * (1 + .35 * np.exp(-(P[:, 0] / (.40 * M.wide)) ** 2) * (1 - step((P[:, 2] - c - .02 * M.wide) / (.45 * M.wide))) * step((M.J['legL'][1] - P[:, 1]) / (.3 * M.wide) + .5)), 1)      # behind, the middle follows the thighs a little earlier, so the cloth spans from one half of the seat to the other
     if near is not None and getattr(s, 'legD', {}).get('thigh'): f = 0 * f          # trouser legs that end above the knee go with the thigh alone
     for k, w in (('L', own), ('R', 1 - own)): V['leg' + k] = r * w * (1 - f); V['shin' + k] = r * w * f * (1 - h); V['foot' + k] = r * w * f * h
