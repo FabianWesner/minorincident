@@ -6,6 +6,7 @@ import { limbs } from './limbs';
 import { Actor, sized, toolOf, tools, type ActionName, type Tool } from './actions';
 import { Body, flesh } from './body';
 import { Crawl } from './crawl';
+import { Low } from './low';
 import { fallPose, lastPose, planRise, type Rise } from './down';
 import { flinch, reel, type Flinch, type Reel } from './flinch';
 import { suffer, type Wound, freeHand } from './wounds';
@@ -64,7 +65,8 @@ export class Figure {
   /** The plan starts anew where the body lies: its jump there is no speed. */
   private anew = false;
   private readonly flat = [0, 0];
-  private readonly fingers = [0, 0];
+  /** How far each hand is drawn closed. */
+  readonly fingers = [0, 0];
   /** Hands that have work to do, 0 to 1: they do not go to a wound. */
   readonly busy: number[];
   /** Blows, shots, bites. */
@@ -82,6 +84,8 @@ export class Figure {
     return (t < from ? t : Math.max(from, t - long)) / seconds;
   }
   readonly arms: Crawl;
+  /** Its blows from down there. */
+  readonly low: Low;
   /** Feet that stood when the fall began, and where. */
   private readonly stands = [0, 0];
   private readonly stood = [[0, 0, 0], [0, 0, 0]];
@@ -100,7 +104,7 @@ export class Figure {
     this.body = new Body(s, world);
     this.shell = s.shell.map((p, b) => flesh(s, b, p));
     this.gait = new Gait(s, sheet, world, seed);
-    this.arms = new Crawl(s, world, seed);
+    this.arms = new Crawl(s, world, seed); this.low = new Low(s, this.arms);
     this.solved = new Solved(s);
     this.gait.last = this.solved;
     this.skin = new Skinning(s);
@@ -186,12 +190,12 @@ export class Figure {
     this.feel.pain = 1; this.feel.stagger = 1;
   }
   /** Strike, shove, bite: lands exactly `hit` seconds from now at `target` (a place in the world), if arms and legs allow. */
-  act(name: ActionName, hit: number, target?: number[], tool: Tool = this.weapon ? toolOf(this.weapon) : tools.none) {
+  act(name: ActionName, hit: number, target?: number[], tool: Tool = this.weapon ? toolOf(this.weapon) : tools.none, wide = 1) {
     if (this.mode !== 'up') return;
     this.embody();
     if (name === 'aim' && this.hold) return this.hold.raise(hit, target);
     this.actor.tool = sized(tool, this.sheet.tool);
-    this.actor.start(name, hit, target);
+    this.actor.start(name, hit, target, wide);
     this.body.wake();
   }
   /** What it holds, and two hands on a long gun. */
@@ -667,6 +671,7 @@ export class Figure {
       this.carried.write(plan, dt);
       this.aim();
       this.swing(dt);
+      actor.touch(solved, this.time - this.armAt < 0.05 ? this.lastArm : undefined);
       this.quiet();
       return;
     }
@@ -701,7 +706,9 @@ export class Figure {
       for (const a of [0, 1]) this.arms.high[a] = this.joint[B.hand[a] * 3 + 1];
       for (const a of [0, 1]) this.arms.tipped[a] = this.arms.hands[a].swing || this.since < 1.6 ? 0 : this.joint[B.hand[a] * 3 + 1] - this.arms.hands[a].at[1] - this.arms.palm[a];
       this.arms.chest = Math.asin(clamp(1 - 2 * (this.drawn[8] ** 2 + this.drawn[10] ** 2), -1, 1));
+      this.low.before(dt);
       this.arms.update(dt, this.intent, plan, this.body.alive);
+      this.low.write(plan, this.intent, this.drawn.subarray(B.hand[Math.max(0, this.low.hand)] * 4));
       this.aim();
       if (w < 1) this.outOf(w);
       return;

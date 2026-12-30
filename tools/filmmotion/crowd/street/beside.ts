@@ -4,13 +4,14 @@ import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import type { Character, Entry } from '../../cast';
 import type { Skeleton } from '../../core/skeleton';
 import type { Spec } from '../../life/secondary';
+import { assaultOf } from './assault';
 import { type remembered, type Tile, Tiles } from './ground';
 import { size, Words, write } from './letter';
 
 /** What every figure of a kind has in common. */
 export type Kind = { who: Character; motion: Entry['motion']; skeleton: Skeleton; spec: Spec; rich: boolean; /** Points of the box on its back, and of what it has in hand (core/carried.ts). */ load: number[]; thing?: Float32Array };
-export type Seen = { n: number; eye: number[]; scale: number; pictures: number; /** Large ones that move on the page. */ large: number; /** The six sides of the last picture. */ planes: Float64Array; /** Her bodies. */ her: Float64Array; /** Milliseconds for laying down the dead. */ patience: number; all: boolean };
-export type Letter = Seen & { picture: number; tick: number; bodies: Float64Array; words: string[]; tiles: Tile[]; /** Who has come, as whom, and who has gone (without a name), in order. */ moved: [id: number, who?: Character][]; shots: number[]; back?: Float64Array<ArrayBuffer> };
+export type Seen = { n: number; eye: number[]; scale: number; pictures: number; /** Large ones that move on the page. */ large: number; /** The six sides of the last picture. */ planes: Float64Array; /** Her bodies: their middles, the joints they hang on, their turns. */ her: Float64Array; /** Milliseconds for laying down the dead. */ patience: number; all: boolean };
+export type Letter = Seen & { picture: number; tick: number; bodies: Float64Array; words: string[]; tiles: Tile[]; /** Who has come, as whom, and who has gone (without a name), in order. */ moved: [id: number, who?: Character][]; shots: number[]; /** Her skin, once (core/surface.ts). */ skin?: Pick<Skeleton, 'rind' | 'height'>; back?: Float64Array<ArrayBuffer> };
 export type Block = { picture: number; data: Float64Array<ArrayBuffer>; n: number; ms: number; missed: number; by: Record<string, number>; count: Record<string, number> };
 export type Reply = Block | { ready: Character };
 /** So many pictures it may be behind before it is told less often. */
@@ -25,6 +26,8 @@ export class Beside {
   private bodies = new Float64Array(size * 64);
   private moved: Letter['moved'] = []; private shots: number[] = []; private all = false;
   private due = 0;
+  /** Hers, told with the next picture. */
+  skin?: Letter['skin'];
   /** The last picture that was told, and the last one that came back. */
   told = 0; done = 0;
   /** What the last one said of itself. */
@@ -64,7 +67,7 @@ export class Beside {
       if (!e || sent.has(e.id)) return;
       sent.add(e.id);
       if (at + size > this.bodies.length) { const more = new Float64Array(this.bodies.length * 2); more.set(this.bodies); this.bodies = more; }
-      at = write(e, this.bodies, at, words);
+      at = write(e, this.bodies, at, words, assaultOf(world, e));
       tiles.around(e.id, e.transform.x, e.transform.z, land);
     };
     // Every figure is made in the middle of the map and then put in its place.
@@ -74,7 +77,8 @@ export class Beside {
     for (const { e } of all) { const a = e.civilian?.ally; if (a?.targetId) add(world.entities.get(a.targetId)); if (a?.strikeTarget) add(world.entities.get(a.strikeTarget)); }
     this.due -= n;
     this.alphas[(this.told + 1) & 7] = alpha;
-    const back = this.spare.pop(), letter: Letter = { ...seen, n, all: this.all, picture: ++this.told, tick: world.tick, bodies: this.bodies.slice(0, at), words: words.news(), tiles: land, moved: this.moved, shots: this.shots, back };
+    const back = this.spare.pop(), letter: Letter = { ...seen, n, all: this.all, picture: ++this.told, tick: world.tick, bodies: this.bodies.slice(0, at), words: words.news(), tiles: land, moved: this.moved, shots: this.shots, skin: this.skin, back };
+    this.skin = undefined;
     this.moved = []; this.shots = []; this.all = false;
     this.worker.postMessage(letter, back ? [back.buffer] : []);
   }

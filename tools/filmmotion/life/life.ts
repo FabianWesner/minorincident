@@ -1,6 +1,7 @@
 // The life on top of a moving body: hair, cloth, flesh, face, breath and fingers. Call `tick` right after `figure.tick`.
 // It writes into the figure's own joints (`skin.local`), and gives shifts of joints and weights of face shapes besides.
 import type { Figure } from '../core/figure';
+import { mien } from '../core/low';
 import { ease, qmul, qrot, wander } from '../core/math';
 import { B } from '../core/skeleton';
 import { Face, persona, type Feeling } from './face';
@@ -91,7 +92,8 @@ export class Life {
       for (let k = 0; k < 3; k++) this.eye[k] = p[k] + v[k];
       said.dt = slow ? dt * 4 : dt; said.up = f.mode === 'up'; said.fallen = f.mode === 'fall'; said.rising = f.mode === 'rise' || f.mode === 'crawl'; said.crawls = f.mode === 'crawl'; said.heave = said.crawls ? f.arms.heave : 0; said.since = f.since; said.dead = f.dead;
       said.scared = i.scared; said.tired = i.tired; said.pain = feel.pain; said.ache = this.ache; said.effort = feel.effort; said.stagger = feel.stagger; said.winded = f.gait.winded; said.pant = f.gait.habit.name === 'pant' ? f.gait.habit.t : -1; said.speed = f.mode === 'up' ? Math.sqrt(i.vx * i.vx + i.vz * i.vz) : 0;
-      said.act = f.mode === 'up' ? (actor.name ?? '') : ''; said.t = actor.t; said.hit = actor.hitAt;
+      const does = f.mode === 'up' ? actor : f.mode === 'crawl' ? f.low : undefined, act = does?.name ?? '';
+      said.act = mien[act] ?? act; if (does) (said.t = does.t), (said.hit = does.hitAt);
       said.head = h; said.eye = this.eye; said.watch = look;
       said.threat = this.threat ?? this.alarmed(said.dt, look, p) * (look ? 1 - ease(1.6, 4.5, Math.hypot(look[0] - p[0], look[2] - p[2])) : 0);
       face.step(said);

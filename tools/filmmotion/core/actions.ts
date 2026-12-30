@@ -3,14 +3,15 @@
 //
 // Hands are written around the shoulders like the hands of a clock seen from above: `az` 0 in front, + to the left; `rad` and `h`
 // in arm lengths; so a swing is an arc and not a line. Hip shifts are shares of the leg.
-import { atMost, clamp, follow, cross, ease, qaxis, qbasis, qbetween, qconj, qmul, qrel, qrot, wrap, type Vec } from './math';
+import { atMost, clamp, follow, cross, ease, qaxis, qbasis, qbetween, qconj, qmul, qrel, qrot, unit, wrap, type Vec } from './math';
 import { A, bendOf, P, Solved, swingTwist, type Pose } from './pose';
 import { B, limits, parentOf, type Skeleton } from './skeleton';
 import type { Gait, Intent } from './gait';
 import type { Weapon } from './weapons';
+import { assaults, mirrored } from './assaults';
 
-type Hand = { az: number; rad: number; h: number; dir?: [number, number]; pole?: [number, number]; w?: number };
-type Key = {
+export type Hand = { az: number; rad: number; h: number; dir?: [number, number]; pole?: [number, number]; w?: number };
+export type Key = {
   /** 0 start, 1 contact, above 1: share of the time after it, 2 being the end. */
   at: number;
   hip?: [number, number, number]; yaw?: number; pitch?: number; roll?: number;
@@ -31,9 +32,13 @@ export type Action = {
   held?: boolean; curl?: number;
   /** How hard the contact shakes the body, and how far the face stays on the target while the trunk turns (0 to 1). */
   jolt?: number; stare?: number;
+  /** The left hand is the one that strikes. */
+  left?: boolean;
+  /** Seconds that hands and mouth stay on what they have hit, and go with it. */
+  cling?: number;
 };
 const both = (h: Hand): { r: Hand; l: Hand } => ({ r: { ...h, az: -h.az, dir: h.dir && [-h.dir[0], h.dir[1]], pole: h.pole && [-h.pole[0], h.pole[1]] }, l: h });
-export const actions = {
+const own = {
   /** Two hands, from the right shoulder round to the left: coils up, waits there, the hip goes first and the bat comes last. */
   forehand: {
     grip: 'stick', tip: 'tool', after: 0.7, fore: [0.16, -0.12], wide: 1.25, jolt: 0.5, keys: [
@@ -175,6 +180,7 @@ export const actions = {
     ],
   },
 } satisfies Record<string, Action>;
+export const actions = { ...own, ...assaults, clawL: mirrored(own.claw) };
 
 /** The same with one hand, for those who are too stiff or too big for two: the arm stays outside the head all the way. */
 const solo: Partial<Record<ActionName, Action>> = {
@@ -318,6 +324,32 @@ export class Actor {
   }
   /** 0 to 1 around the moment of contact. */
   effort = 0;
+  /**
+   * Hands laid on somebody (crowd/street/attacks.ts): where the middle of each palm belongs in the world, changed every tick as the other one moves; from the
+   * hit on they stay there as long as the action clings. `target` is then the middle of them, or the place for the mouth.
+   */
+  palms?: (number[] | undefined)[];
+  /** Keeps a grip out of the other one's body: moves the place. */
+  outside?: (hand: number, at: number[]) => void;
+  /** With the hand turned as it will be drawn: moves its place so far along its way that the skins just touch. */
+  fits?: (hand: number, at: number[], turn: ArrayLike<number>) => void;
+  /** Where the figure will be at the hit, and which way it will look: it may still be on its way there. */
+  stands?: number[];
+  /** Metres that are missing between the arms at full length and the places of the palms, at the hit; below 0 the arms are bent. */
+  short = 0;
+  /** Ticks to the hit after this one, if the game decides from tick to tick: the action then goes faster or slower towards it. */
+  due?: number;
+  /** Still holds on for so many seconds: until then it drags to and fro between the two keys behind the hit. */
+  hold = 0;
+  private drags = 1;
+  /** At which part of the way to the hit the hands are on her: before the teeth. */
+  early = 1;
+  private get cling() { return this.what?.cling ?? 0; }
+  /** 1 while a hand is on what it has hit, eased in on its way there. */
+  private clasp() {
+    const on = this.hitAt + this.cling;
+    return !this.palms || this.free ? 0 : ease(this.hitAt * 0.55 * this.early, this.hitAt * this.early, this.t) * (1 - ease(on, on + 0.14, this.t));
+  }
   private readonly now = new Float64Array(SIZE);
   private at: number[] = [];
   private rows: Float64Array[] = [];
@@ -341,11 +373,12 @@ export class Actor {
     this.weight = ease(1.9, 2.05, (s.upper + s.fore) / s.radius[B.head]);
   }
   /** Starts an action that lands after `hit` seconds; from another one it goes on without a break. */
-  start(name: ActionName, hit: number, target?: number[]) {
+  start(name: ActionName, hit: number, target?: number[], wide = 1) {
     const a: Action = ((this.single || (name === 'aim' && this.broad) || (name === 'overhead' && hit < SUDDEN) || Math.hypot(...this.speed) > RUNS) && solo[name]) || actions[name], from = this.now.slice(), was = !!this.name;
     this.what = a; this.name = name; this.t = 0; this.hitAt = hit; this.target = target; this.free = false;
     this.fix.fill(0); this.shift.fill(0); this.lean = 0; this.gain = 0.8; this.missed.fill(0); this.tried = false;
     this.known = -1; this.swung = []; this.up = undefined;
+    this.palms = this.outside = this.fits = this.due = this.bitten = this.stands = undefined; this.hold = 0; this.drags = this.early = 1;
     if (!was) this.swivel.fill(0), (this.gripped[0] = this.gripped[1] = false);
     this.fetch = a.grip === 'stick' && (!was || from[ARM[1] + 3] < 0.5);
     // A very short time leaves no room for a long way back.
@@ -354,7 +387,7 @@ export class Actor {
     const list = a.keys, hitKey = this.row(list.find(k => k.at === 1)!);
     for (const k of list) {
       const r = this.row(k);
-      if (k.at < 1) for (let c = 0; c < SIZE; c++) r[c] = hitKey[c] + (r[c] - hitKey[c]) * room;
+      if (k.at < 1) for (let c = 0; c < SIZE; c++) r[c] = hitKey[c] + (r[c] - hitKey[c]) * room * wide;
       this.at.push(k.at <= 1 ? k.at * hit : hit + (k.at - 1) * a.after);
       this.rows.push(r);
     }
@@ -558,10 +591,18 @@ export class Actor {
     }
     const a = this.what!;
     if (this.fetch) (this.fetch = false), this.measure(i), this.settle(), this.slopes();
-    this.t += dt;
+    // Until then the clock runs as the game wants it; while it holds on the action waits, and the last of it follows.
+    if (this.due !== undefined && this.t < this.hitAt) this.t = this.due > 0 ? this.t + (this.hitAt - this.t) / (this.due + 1) : this.hitAt;
+    else {
+      const n = this.at.indexOf(this.hitAt), first = this.at[n + 1], last = this.at[n + 1 + (a.tip === 'mouth' ? 2 : 1)];
+      if (this.cling && this.hold > 0 && this.t >= last) this.drags = -1;
+      if (this.t <= first || this.hold <= 0) this.drags = 1;
+      this.t += dt * this.drags;
+    }
     if (a.held && !this.free) this.t = Math.min(this.t, this.hitAt);
     if (this.t >= this.at.at(-1)! - 1e-9) return this.cancel(), this.step(0, i, gait, base);
-    if (this.target && this.hitAt >= 0 && (this.t <= this.hitAt + 1e-9 || a.held)) {
+    if (this.palms && this.target && this.t <= this.hitAt + 1e-9) this.nearer(i, base);
+    else if (this.target && this.hitAt >= 0 && (this.t <= this.hitAt + 1e-9 || a.held)) {
       const close = !a.held && this.hitAt - this.t < 0.075;
       if (close && this.hitAt - this.t + dt >= 0.075) (this.gain = 0.8), this.missed.fill(0);
       for (let n = close ? 3 : 1; n > 0; n--) this.lead(i, base);
@@ -600,6 +641,7 @@ export class Actor {
   }
   /** 1 at the contact, 0 well before and soon after: how much of the correction counts. */
   private bell() {
+    if (this.palms && this.cling) return ease(this.hitAt * 0.35, this.hitAt, this.t) * (1 - ease(this.hitAt + this.cling, this.hitAt + this.cling + 0.3, this.t));
     return this.what!.held ? ease(0, this.hitAt, this.t) : ease(this.hitAt * 0.35, this.hitAt, this.t) * (1 - ease(this.hitAt, this.hitAt + Math.min(0.2, this.what!.after * 0.4), this.t));
   }
   /** Where the mouth will be at the contact with the correction `c`: lean, and the hip's shift to its left, up and ahead. */
@@ -653,16 +695,87 @@ export class Actor {
   /** What the pose of today still lacks, a few centimetres at most: the hip brings it in the last moment and takes it back. */
   private snap(plan: Pose) {
     const { nudge } = this, near = ease(this.hitAt - 0.1, this.hitAt - 0.01, this.t) * (1 - ease(this.hitAt + 0.02, this.hitAt + 0.22, this.t)), most = 0.075 * this.leg;
-    if (near <= 0) return;
+    if (near <= 0 && !this.cling) return;
     if (this.t < this.hitAt + 1e-6) {
       this.solved.solve(plan, true);
       this.tip(this.solved, v);
       for (let k = 0; k < 3; k++) nudge[k] = this.target![k] - v[k];
       atMost(nudge, most);
     }
-    for (let k = 0; k < 3; k++) plan[P.hip + k] += nudge[k] * near;
+    // As long as it clings the mouth goes with what it has bitten.
+    const stay = this.cling ? ease(this.hitAt - 0.1, this.hitAt - 0.01, this.t) * (1 - ease(this.hitAt + this.cling, this.hitAt + this.cling + 0.2, this.t)) : near;
+    if (this.t > this.hitAt + 1e-6 && this.cling && this.bitten) { for (let k = 0; k < 3; k++) nudge[k] += this.target![k] - this.bitten[k]; atMost(nudge, 1.6 * most); }
+    this.bitten = this.target!.slice();
+    for (let k = 0; k < 3; k++) plan[P.hip + k] += nudge[k] * Math.max(near, stay);
   }
   private readonly nudge = [0, 0, 0];
+  private bitten?: number[];
+  /** Bends and shifts the whole body until both palms can be where they belong at the hit; the arms do the rest. */
+  private nearer(now: Intent, base: Pose) {
+    const i = this.stands ? { ...now, x: this.stands[0], z: this.stands[1], yaw: this.stands[2] } : now;
+    if (this.what!.tip === 'mouth') return this.stoop(i, base);
+    const { trial: t, pose: p, atHit: m, leg, s } = this, hold = this.t, sn = Math.sin(i.yaw), cs = Math.cos(i.yaw), arm = 0.96 * (s.upper + s.fore) + Math.abs(s.grip[1][1]) * 0.8;
+    this.sample(this.hitAt, m);
+    this.t = this.hitAt;
+    /** What is missing if it bows by so much, and how far down that lies. */
+    const missing = (lean: number) => {
+      this.lean = lean;
+      p.set(base);
+      this.stand(p, i, m, 1);
+      this.trunk(p, m, 1);
+      t.solve(p, true);
+      let far = -9, low = 0;
+      for (const k of [0, 1]) {
+        const to = this.palms![k], a = t.at[B.arm[k]];
+        if (!to) continue;
+        const x = to[0] - a[0], y = to[1] - a[1], z = to[2] - a[2], l = Math.hypot(x, y, z);
+        if (l - arm > far) (far = l - arm), (low = -y / l);
+      }
+      return [far, low, Math.max(0, p[P.pitch] + p[P.belly] + p[P.chest] - 0.6 - Math.max(0, low))];
+    };
+    // Bowing brings a hand nearer only as far as the shoulder does not sink below its place: it bows as little as it can, and no further than that helps. Whoever comes running rights himself: over his own knees no arm goes up to a shoulder.
+    const was = this.lean, tries = [was, clamp(was - 0.09, -0.7, 0.5), clamp(was + 0.09, -0.7, 0.5)].map(l => { const [far, low, bow] = missing(l); return { l, far, low, cost: Math.max(0, far + 0.01) + 0.05 * Math.abs(l) + 0.3 * bow }; }), best = tries.reduce((a, b) => (b.cost < a.cost - 1e-5 ? b : a)), more = clamp(best.far + 0.01, -0.03, 0.1);
+    this.lean = best.l; this.short = best.far;
+    const ahead = clamp(this.shift[0] * sn + this.shift[2] * cs + 0.4 * more, 0, 0.09 * leg);
+    this.shift[0] = ahead * sn; this.shift[2] = ahead * cs;
+    this.shift[1] = best.low > 0.3 && best.far > -0.02 ? Math.max(this.shift[1] - 0.5 * Math.max(0, more), -0.2 * leg) : this.shift[1] * 0.85;
+    this.t = hold;
+  }
+  /** Of the solved arms: what elbow and wrist would not give the hand on its way to somebody, the whole arm gives. */
+  touch(t: Solved, last?: Float64Array) {
+    const sure = this.palms ? this.clasp() : 0;
+    if (sure > 0.01) for (const n of [0, 1]) {
+      if (!this.palms![n]) continue;
+      const h = B.hand[n], grip = this.s.grip[n], where = (o: number[]) => { qrot(o, t.Q[h], grip); for (let k = 0; k < 3; k++) o[k] += t.at[h][k]; return o; }, p = where([0, 0, 0]), to = p.map((x, k) => x + (this.grips[n][k] - x) * sure), b = B.arm[n];
+      const now = () => [b, b + 1, h].map(j => Array.from(t.Q[j])), miss = () => { const o = where([0, 0, 0]); return Math.hypot(o[0] - to[0], o[1] - to[1], o[2] - to[2]); };
+      // In the last ticks the hand itself says how far its palm stays off: it turns with the arm.
+      const fine = () => { if (sure > 0.8 && this.fits) for (let c = 0; c < 3; c++) { this.fits(n, to, t.Q[h]); t.bend(b, to, where, 8); } };
+      t.bend(b, to, where, 12);
+      let least = miss();
+      if (least < 0.015) { fine(); continue; }
+      // Caught at the end of a joint: from how the arm was a moment ago it gets there, or with the elbow somewhere else.
+      let best = now();
+      if (last) {
+        for (let k = 0; k < 3; k++) qmul(t.Q[b + k], t.Q[k ? b + k - 1 : B.chest], last.subarray((b + k - 4) * 4, (b + k - 3) * 4));
+        t.stack();
+        t.bend(b, to, where, 16);
+        const far = miss();
+        if (far < least) (least = far), (best = now());
+      }
+      const hand = best[2], back = qrot([0, 0, 0], t.Q[h], grip), wrist = to.map((x, k) => x - back[k]), line = unit(wrist.map((x, k) => x - t.at[b][k])), aside = unit(cross([0, 0, 0], line, Math.abs(line[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), down = cross([0, 0, 0], line, aside);
+      for (let c = 0; c < 8 && least > 0.01; c++) {
+        const sn = Math.sin(c * 0.785), cs = Math.cos(c * 0.785);
+        t.reach(b, wrist, this.s.upper, this.s.fore, [0, 1, 2].map(k => aside[k] * sn + down[k] * cs), true, 1);
+        for (let k = 0; k < 4; k++) t.Q[h][k] = hand[k];
+        t.bend(b, to, where, 8);
+        const far = miss();
+        if (far < least - 0.005) (least = far), (best = now());
+      }
+      best.forEach((q, j) => { for (let k = 0; k < 4; k++) t.Q[j ? (j === 1 ? b + 1 : h) : b][k] = q[k]; });
+      t.stack();
+      fine();
+    }
+  }
   /** Bends the contact key so that the tip meets the target, then measures on a trial pose what is still missing. */
   private lead(i: Intent, base: Pose) {
     if (this.what!.tip === 'mouth') return this.stoop(i, base);
@@ -687,7 +800,7 @@ export class Actor {
     } else if (a.tip === 'hands') {
       // Both hands around the place, or the one that strikes.
       const side = Math.atan2(tx, tz), l = Math.hypot(tx, tz), two = this.rows[1][ARM[0] + 3] > 0 && a.grip !== 'claw';
-      for (const o of two ? ARM : [ARM[1]]) {
+      for (const o of two ? ARM : [ARM[a.left ? 0 : 1]]) {
         const w = two ? (o === ARM[0] ? 1 : -1) * Math.min(0.3 * arm, Math.abs(this.s.offset[4][0]) * 0.7) : 0;
         k[o] = side + Math.atan2(w, Math.max(0.2, l)); k[o + 1] = Math.min(1, l / arm); k[o + 2] = ly / arm;
       }
@@ -831,7 +944,7 @@ export class Actor {
   }
   /** The last ticks before the blow: writes the plan, looks where the tip really is and corrects that, a few times over. */
   land(live: Pose, plan: Pose, i: Intent) {
-    const near = this.name && this.target && this.hitAt > 0 && !this.what!.held && this.what!.tip !== 'mouth' && this.t < this.hitAt + 1e-6 && this.t > this.hitAt - (this.meets ? 0.01 : 0.04);
+    const near = this.name && this.target && !this.palms && this.hitAt > 0 && !this.what!.held && this.what!.tip !== 'mouth' && this.t < this.hitAt + 1e-6 && this.t > this.hitAt - (this.meets ? 0.01 : 0.04);
     if (!near) {
       if (this.room && this.name && this.what!.grip !== 'gun') this.pass(live, plan, i);
       else this.write(plan, i);
@@ -885,7 +998,7 @@ export class Actor {
       for (let k = 0; k < 3; k++) out[k] += s.at[B.hand[i]][k];
       return out;
     };
-    grip(1, o);
+    grip(a.left ? 0 : 1, o);
     if (a.tip === 'tool') {
       const t = this.tool;
       qrot(x, s.Q[B.hand[1]], a.grip === 'gun' ? [0, -t.reach, t.rise] : [0, 0, t.reach]);
@@ -991,11 +1104,15 @@ export class Actor {
     const a = this.what!, { s, arm } = this, sn = Math.sin(i.yaw), cs = Math.cos(i.yaw), bell = this.bell();
     this.trunk(p, k, bell);
     const c = this.centre(i, k, e).slice(), up = this.kick[0];
+    const clasp = this.clasp();
     const place = (o: number, out: number[]) => {
       const az = k[o], r = k[o + 1] * arm - (a.grip === 'gun' ? this.kick[2] * this.kickBack * 0.05 : 0), px = Math.sin(az) * r, pz = Math.cos(az) * r;
       out[0] = c[0] + px * cs + pz * sn; out[1] = c[1] + k[o + 2] * arm + (a.grip === 'gun' ? this.kick[2] * this.kickUp * 0.022 * arm : 0); out[2] = c[2] - px * sn + pz * cs;
       if (a.tip === 'hands' || a.tip === 'tool') for (let n = 0; n < 3; n++) out[n] += this.fix[n] * (this.free ? 1 : bell);
       // A fist stops on the ground.
+      const n = o === ARM[0] ? 0 : 1, to = this.palms?.[n];
+      if (to) for (let k = 0; k < 3; k++) out[k] += (to[k] - out[k]) * clasp;
+      this.outside?.(n, out);
       if (this.name === 'slam') out[1] = Math.max(out[1], this.ground + s.radius[B.hand[1]] * 1.1);
     };
     const way = (az: number, el: number, out: number[]) => {
@@ -1085,6 +1202,7 @@ export class Actor {
       lay(0, two, 1.4, -1);
     } else if (lw > 0.001) {
       place(ARM[0], g);
+      for (let n = 0; n < 3; n++) this.grips[0][n] = g[n];
       way(k[ARM[0] + 4], k[ARM[0] + 5], d);
       lay(0, lw, k[ARM[0] + 6], k[ARM[0] + 7]);
     }
