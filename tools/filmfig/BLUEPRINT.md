@@ -44,6 +44,12 @@ Then open the pictures in `mi-pixar/library/`: one sheet per kind, and under eac
 Somebody much like a finished figure: `"from": "resident-a"` and only the differences; single garments with `"change": {"sweater": {"color": "#456"}, "hat": null}`.
 The same person infected, one file: `{ "name": "builder-infected", "from": "builder", "infected": { "amount": 1, "seed": 3 } }`. Another seed gives other tears and mud.
 
+**Every infected figure must read as a grown-up**, in the portrait, from the game camera above and in lod1 and lod2; `grown 1` and the age number do not prove it, the picture does. In any doubt, older. What makes a grown-up seen from above:
+- Men: a beard or moustache from `hair` (`"beard": "full"`). `stubble` in the face hardly shows on infected skin.
+- Women: lines (`age`, `furrows`, `tired`), some grey in the hair, a hair style of a grown woman. Short dark curls over a smooth narrow face read as a boy.
+- Both: trouser legs down below the knee; a cap, short trousers and one bare leg together read as a child. Never the outline of the heroine (high ponytail, shorts).
+- `"wear": {"mud_gap": [0.25, 0.35, 0.575, 0.65]}` keeps the mud of the fall off seat and hips (from, to, as shares of the height), where it looks like something else.
+
 Numbers of a garment that you may need, all optional:
 
 | Word | What it does |
