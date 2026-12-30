@@ -59,8 +59,8 @@ if (dir === '--build') {
             span('sync-batch', 'const { mesh, geometry } = this.batch(m, way);', 'scene.add(copy);');
             span('sync-rise', "if (!this.beside || who === 'heroine') rehearseRise(stock.skeleton", 'stock.skeleton, holds);');
             code = code.replace(
-              'await renderer!.compileAsync(scene, eye);',
-              'const submitted = renderer!.compileAsync(scene, eye); await submitted;',
+              'else await renderer!.compileAsync(scene, eye);',
+              'else { const submitted = renderer!.compileAsync(scene, eye); await submitted; }',
             );
             span('sync-compile', 'const submitted = renderer!', 'compileAsync(scene, eye);');
             span('stock', 'const stock = await Doll.stock', 'undefined : nearby, background);');
@@ -90,6 +90,7 @@ if (dir === '--build') {
           } else if (id.endsWith('/filmpack/cache.ts')) {
             code += ';globalThis.filmCache = reuse;';
           } else if (id.endsWith('/game/SceneWarmup.ts')) {
+            span('sync-hidden', 'compiling = Promise.all([', '...this.compileCaptures(batch),\n      ]);');
             span('compile', 'if (this.host.postFx) await this.host.postFx.compile(partitions);', 'this.host.postFx ? 2 : 1);');
           } else return;
           return code;
