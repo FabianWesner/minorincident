@@ -295,6 +295,8 @@ export class Moves<D extends Body = Body> {
     o.x = t.x; o.z = t.z;
     if (f.mode === 'up' && way > ticks) return void (this.stand(d, e), (o.off = [0, 0]));
     const lying = this.lying(o), dead = this.dead(e), slide = e.knockbackSlide;
+    // A crawler can wear any infected model. The game supplies its gait.
+    if (!lying && !dead && f.mode === 'up' && e.infected?.special === 'grab') f.prostrate();
     if (lying && !o.down) {
       o.down = true;
       o.from = [t.x, t.z];
@@ -342,6 +344,17 @@ export class Moves<D extends Body = Body> {
     }
     const me = this.all.get(1), state = e.infected?.state ?? e.civilian?.state ?? '';
     if (me && o !== me && (state === 'chase' || state === 'attack')) { const X = me.d.figure.body.X; i.look = [X[9], X[10], X[11]]; } else i.look = undefined;
+    if (me === o && f.guard && !f.weapon && !f.actor.name) {
+      let nearest = 3;
+      for (const other of this.all.values()) {
+        if (!other.e.infected || other.e.hidden || other.out || other.e.health.current <= 0) continue;
+        const d = Math.hypot(other.e.transform.x - i.x, other.e.transform.z - i.z);
+        if (d >= nearest) continue;
+        nearest = d;
+        const X = other.d.figure.body.X;
+        i.look = [X[9], X[10], X[11]];
+      }
+    }
     if (o.mood) (i.look = o.mood.watch), (i.scared = o.mood.cower), (d.shown.life.mood = o.mood);
     const s = e.infected?.specialAttack;
     if (f.sheet.heavy && s?.startTick !== o.special) {

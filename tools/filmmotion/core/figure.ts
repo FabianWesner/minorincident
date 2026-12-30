@@ -128,7 +128,7 @@ export class Figure {
     if (sheet.prone) this.prostrate();
   }
   /** Who crawls by nature lies on the front from the first moment. */
-  private prostrate() {
+  prostrate() {
     this.arms.start(this.intent);
     for (let n = 0; n < 2; n++) this.arms.update(1 / 60, this.intent, this.plan, this.body.alive);
     this.solved.solve(this.plan);
@@ -682,6 +682,13 @@ export class Figure {
       if (this.wounds.length) suffer(plan, this.s, this.wounds, this.shown, solved.at, this.busy, this.body.alive, gait.run, gait.leg, this.pressing);
       this.hold?.write(plan, this.intent, dt);
       this.carried.write(plan, dt);
+      if (this.guard && !this.weapon && !actor.name && this.intent.look) {
+        const ready = this.guard * (1 - ease(0.1, 1.2, Math.hypot(this.intent.vx, this.intent.vz)));
+        const sway = this.time * 6;
+        plan[P.hip + 1] -= ready * (0.046 + 0.012 * Math.sin(sway * 2));
+        plan[P.belly] += 0.09 * ready;
+        plan[P.chest + 1] += 0.067 * ready * Math.cos(sway);
+      }
       this.pressure?.(plan);
       this.entering = this.entry ? enter(plan, this.intent, gait.leg, this.entry.step, this.entry.now) : 0;
       this.aim();

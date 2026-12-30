@@ -29,9 +29,11 @@ export class Touches {
   /** Those on somebody now, their places as she is drawn: ask once a tick. A blow stays in here for the one tick of its hit. */
   of(id: number): Touch[] {
     const { tick } = this.world;
-    for (let n = this.all.length; n--;) if (this.all[n].until < tick) this.all.splice(n, 1);
+    // A strike on the first tick of a pair still belongs to this picture.
+    // Answers consumes each touch once, even when it spans both pictures.
+    for (let n = this.all.length; n--;) if (this.all[n].until < tick - 1) this.all.splice(n, 1);
     const her = this.figure(id), mine = this.all.filter(t => t.on === id);
-    if (her) for (const t of mine) if (t.from < tick) { const him = this.figure(t.by); if (him) follow(t, t.says, this.has(him), him.sheet.heavy, this.from(him), preyOf(her)); else t.until = tick; }
+    if (her) for (const t of mine) if (t.from < tick && tick <= t.until) { const him = this.figure(t.by); if (him) follow(t, t.says, this.has(him), him.sheet.heavy, this.from(him), preyOf(her)); else t.until = tick; }
     return mine;
   }
   dispose() { for (const f of this.stop) f(); }

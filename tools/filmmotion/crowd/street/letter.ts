@@ -18,7 +18,7 @@ export class Words {
   news() { const w = this.all.slice(this.sent); this.sent = this.all.length; return w; }
 }
 /** Numbers for one body. */
-export const size = 59;
+export const size = 60;
 const number = (x: number | undefined | null) => (x === undefined || x === null ? NaN : x), flag = (x: unknown) => +!!x;
 /** Of a mood, in this order; then the place it looks at. */
 const feels = ['fear', 'resolve', 'pain', 'grief', 'relief', 'guard', 'cower', 'hunger', 'rage'] as const;
@@ -26,7 +26,7 @@ export function write(e: EntitySnapshot, d: Float64Array, n: number, words: Word
   const { transform: t, infected: i, civilian: c, survivor, escort, infectionRise, knockbackSlide: s } = e, a = c?.ally, x = i?.specialAttack, r = e.combat?.reaction, end = n + size;
   d[n++] = e.id; d[n++] = flag(e.hidden); d[n++] = t.x; d[n++] = t.z; d[n++] = t.yaw; d[n++] = e.health.current; d[n++] = flag(e.corpse);
   d[n++] = words.number(e.body?.missing.join('|'));
-  d[n++] = words.number(i?.state); d[n++] = number(i?.attackId); d[n++] = number(i?.until);
+  d[n++] = flag(i?.special === 'grab'); d[n++] = words.number(i?.state); d[n++] = number(i?.attackId); d[n++] = number(i?.until);
   d[n++] = words.number(x?.move); d[n++] = words.number(x?.stage); d[n++] = number(x?.startTick); d[n++] = number(x?.activeTick);
   d[n++] = words.number(c?.state); d[n++] = number(c?.until); d[n++] = number(c?.knockedUntil);
   d[n++] = words.number(a?.role); d[n++] = words.number(a?.weapon); d[n++] = flag(a?.gun); d[n++] = number(a?.targetId); d[n++] = number(a?.strikeTarget); d[n++] = number(a?.strikeAt); d[n++] = flag(a?.baton); d[n++] = number(a?.hits); d[n++] = number(a?.reloadUntil);
@@ -47,8 +47,8 @@ export function read(d: Float64Array, n: number, words: string[], into?: EntityS
   e.id = d[n++]; e.hidden = yes(); e.transform = { x: d[n++], z: d[n++], yaw: d[n++] }; e.health = { current: d[n++] }; e.corpse = yes() || undefined;
   const missing = word() as string | undefined;
   e.body = missing === undefined ? undefined : { missing: missing ? missing.split('|') : [] };
-  const state = word(), attackId = num(), until = num(), move = word(), stage = word(), startTick = num(), activeTick = num();
-  e.infected = state === undefined ? undefined : { state, attackId, until, specialAttack: move === undefined ? undefined : { move, stage, startTick, activeTick } };
+  const low = yes(), state = word(), attackId = num(), until = num(), move = word(), stage = word(), startTick = num(), activeTick = num();
+  e.infected = state === undefined ? undefined : { state, attackId, until, special: low ? 'grab' : undefined, specialAttack: move === undefined ? undefined : { move, stage, startTick, activeTick } };
   const does = word(), then = num(), knocked = num(), role = word();
   const ally = { role, weapon: word(), gun: yes(), targetId: num(), strikeTarget: num(), strikeAt: num(), baton: yes(), hits: num(), reloadUntil: num() };
   e.civilian = does === undefined ? undefined : { state: does, until: then, knockedUntil: knocked, ally: role === undefined ? undefined : ally };

@@ -10,7 +10,7 @@ export type Source = { touches?: { of(id: number): Touch[] } };
 type Hit = { sourceId: number; tick: number; amount: number; direction?: { x: number; z: number }; knockback?: number };
 
 export class Answers {
-  private readonly blows: { tick: number; x: number; z: number; down: number }[] = [];
+  private readonly blows: { tick: number; x: number; z: number; down: number; kind: string; side: number }[] = [];
   private readonly pending: Hit[] = [];
   private readonly seen = new WeakSet<Touch>();
   add(hit: Hit) {
@@ -30,7 +30,7 @@ export class Answers {
       const event = this.pending.find(e => e.sourceId === t.by && t.from === e.tick);
       if (event) landed.add(this.pending.indexOf(event));
       const force = t.force * (event ? clamp(Math.sqrt(event.amount / 10), 0.55, 1.4) : 1);
-      this.push(f, t.from, t.body, t.at, t.way, force);
+      this.push(f, t.from, t.body, t.at, t.way, force, t.kind);
     }
     for (const [k, h] of this.pending.entries()) {
       if (landed.has(k) || !h.direction || now - h.tick > 4) continue;
@@ -46,16 +46,25 @@ export class Answers {
   /** A brief shoulder and head snap before the longer balancing step.
    * Sum in world space so turning never rotates an earlier blow. */
   private recoil(f: Figure, p: Pose, now: number) {
-    let x = 0, z = 0, down = 0;
+    let x = 0, z = 0, down = 0, twist = 0, stumble = 0;
     for (const b of this.blows) {
       const t = now - b.tick + 1;
       const k = ease(0, 4, t) * (1 - ease(5, 15, t)) - 0.18 * ease(10, 15, t) * (1 - ease(15, 20, t));
       x += b.x * k; z += b.z * k; down += b.down * k;
+      const weight = k * Math.min(1, Math.hypot(b.x, b.z, b.down));
+      if (b.kind === 'swipe' || b.kind === 'swoop') twist += b.side * weight;
+      if (b.kind === 'hammer') down += 0.8 * weight;
+      if (b.kind === 'ankle' || b.kind === 'snap') stumble += weight;
     }
     const sn = Math.sin(p[P.yaw]), cs = Math.cos(p[P.yaw]);
     const scale = 1 / Math.max(1, Math.hypot(x, z, down) / 1.25);
     const fore = (x * sn + z * cs) * scale, side = (x * cs - z * sn) * scale;
-    p[P.belly] += 0.14 * fore;
+    // Turn the struck shoulder away. A low catch breaks the stride
+    // and folds the trunk over the catching knee.
+    const trip = Math.min(1, stumble * 2);
+    p[P.chest + 2] += 0.48 * clamp(twist, -1, 1);
+    p[P.hip + 1] -= 0.095 * trip;
+    p[P.belly] += 0.14 * fore + 0.34 * trip;
     p[P.chest] += 0.25 * fore;
     p[P.belly + 1] -= 0.14 * side;
     p[P.chest + 1] -= 0.25 * side;
@@ -63,11 +72,13 @@ export class Answers {
     p[P.head + 2] -= 0.29 * side;
     p[P.hip + 1] -= 0.08 * down * scale;
   }
-  private push(f: Figure, tick: number, body: number, at: number[], way: number[], force: number) {
+  private push(f: Figure, tick: number, body: number, at: number[], way: number[], force: number, kind = 'hit') {
     if (force <= 0) return;
     const impulse = Math.min(1.7 * f.s.total, force * 48);
     const speed = impulse / f.s.total;
-    this.blows.push({ tick, x: speed * way[0], z: speed * way[2], down: -speed * way[1] });
+    const x = at[0] - f.skin.hip[0], z = at[2] - f.skin.hip[2];
+    const side = x * Math.cos(f.intent.yaw) - z * Math.sin(f.intent.yaw) < 0 ? -1 : 1;
+    this.blows.push({ tick, kind, side, x: speed * way[0], z: speed * way[2], down: -speed * way[1] });
     f.gait.catchStep(way[0] * impulse / f.s.total, way[2] * impulse / f.s.total);
     f.hit(body, at, way.map(n => n * impulse));
   }
@@ -81,15 +92,22 @@ function resist(f: Figure, p: Pose, t: Touch, now: number) {
   const x = t.at[0] - f.skin.hip[0], z = t.at[2] - f.skin.hip[2], d = Math.hypot(x, z) || 1;
   const side = (x * Math.cos(f.intent.yaw) - z * Math.sin(f.intent.yaw)) / d;
   const front = (x * Math.sin(f.intent.yaw) + z * Math.cos(f.intent.yaw)) / d;
+  const wrench = bite ? ease(3, 10, age) * ease(0, 9, left) * (side < 0 ? -1 : 1) : 0;
   const shake = bite ? Math.sin(age * 0.66) * brace : 0;
+  if (t.kind === 'seize') {
+    // Follow the pull before bracing against the grip.
+    p[P.belly] += 0.32 * front * brace;
+    p[P.chest + 1] -= 0.32 * side * brace;
+    return;
+  }
   p[P.chest] -= 0.2 * front * brace;
   p[P.chest + 1] += 0.18 * side * brace + 0.08 * shake;
-  p[P.chest + 2] += 0.14 * shake;
+  p[P.chest + 2] += 0.14 * shake + 0.47 * wrench;
   p[P.head] -= 0.33 * side * brace + 0.18 * shake;
   p[P.head + 1] -= 0.22 * brace;
   if (f.weapon || f.actor.name || front < -0.3 || t.kind === 'ankle') return;
   const arm = P.arm[side > 0 ? 0 : 1];
   p[arm + A.swing] += 1.05 * brace + 0.45 * push;
   p[arm + A.elbow] += 1.3 * brace - 1.1 * push;
-  p[arm + A.out] += 0.22 * brace;
+  p[arm + A.out] += 0.22 * brace + 0.48 * Math.abs(wrench);
 }
