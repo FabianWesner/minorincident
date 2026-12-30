@@ -103,6 +103,8 @@ export interface Civilian extends RouteState {
     activity?: CivilianActivity;
     step: number;
     calmAt: number;
+    /** Tick since which he takes the last step back onto the spot. */
+    settleAt?: number;
     threat: Point;
   };
   panicReaction?: 'flee' | 'freeze';

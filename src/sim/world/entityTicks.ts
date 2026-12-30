@@ -115,7 +115,7 @@ export const civilianTicks = tickFields<Civilian>({
   activityUntil: 'tick',
   activityStarted: 'tick',
   dangerUntil: 'tick',
-  startled: { obj: { calmAt: 'tick', story: { obj: { start: 'tick' } } } },
+  startled: { obj: { calmAt: 'tick', settleAt: 'tick', story: { obj: { start: 'tick' } } } },
   vehicleYield: { obj: { until: 'tick' } },
   lastTravelProgress: 'tick',
   walkOut: { obj: { at: 'tick' } },
@@ -131,7 +131,17 @@ export const civilianTicks = tickFields<Civilian>({
       pace: { obj: { tick: 'tick' } },
     },
   },
-  panic: { obj: { repickAt: 'tick', noticed: 'tick', graceUntil: 'tick', progressAt: 'tick', doorAt: 'tick', flightAt: 'tick', corneredUntil: 'tick' } },
+  panic: {
+    obj: {
+      repickAt: 'tick',
+      noticed: 'tick',
+      graceUntil: 'tick',
+      progressAt: 'tick',
+      doorAt: 'tick',
+      flightAt: 'tick',
+      corneredUntil: 'tick',
+    },
+  },
   story: { obj: { start: 'tick' } },
   animalActivity: { obj: { started: 'tick', until: 'tick' } },
 });
