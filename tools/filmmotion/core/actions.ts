@@ -10,6 +10,8 @@ import type { Gait, Intent } from './gait';
 import type { Weapon } from './weapons';
 import { assaults, mirrored } from './assaults';
 
+import { advance, boxing, kickLeg } from './boxing';
+
 export type Hand = { az: number; rad: number; h: number; dir?: [number, number]; pole?: [number, number]; w?: number };
 export type Key = {
   /** 0 start, 1 contact, above 1: share of the time after it, 2 being the end. */
@@ -23,7 +25,7 @@ export type Key = {
 type Grip = 'stick' | 'palm' | 'claw' | 'gun' | 'fist';
 export type ActionName = keyof typeof actions;
 export type Action = {
-  keys: Key[]; grip: Grip; after: number;
+  lead?: 0 | 1; keys: Key[]; grip: Grip; after: number;
   /** What meets the target. */
   tip: 'tool' | 'hands' | 'mouth' | 'none';
   /** Feet: how far each stands ahead (left, right), and wider. */
@@ -39,6 +41,7 @@ export type Action = {
 };
 const both = (h: Hand): { r: Hand; l: Hand } => ({ r: { ...h, az: -h.az, dir: h.dir && [-h.dir[0], h.dir[1]], pole: h.pole && [-h.pole[0], h.pole[1]] }, l: h });
 const own = {
+  ...boxing,
   /** Two hands, from the right shoulder round to the left: coils up, waits there, the hip goes first and the bat comes last. */
   forehand: {
     grip: 'stick', tip: 'tool', after: 0.7, fore: [0.16, -0.12], wide: 1.25, jolt: 0.5, keys: [
@@ -282,7 +285,7 @@ export class Actor {
     return !!this.name && (this.what!.grip === 'stick' || (!!this.target && !this.what!.held && this.t > this.hitAt - 0.12 && this.t < this.hitAt + 0.03));
   }
   /** Does an arm swing a tool at something, or throw: not aim, bite or shoot? */
-  get striking() { const a = this.what; return !!this.name && !a!.held && a!.grip !== 'gun' && (this.meets || (a!.grip === 'fist' && a!.tip === 'none')) && this.hitAt > 0; }
+  get striking() { const a = this.what; return !!this.name && !a!.held && a!.grip !== 'gun' && (this.meets || this.name === 'throw') && this.hitAt > 0; }
   /** How far a stick is on its way home, to how the arm carries it: 1 from the last key but one. */
   get home() { const n = this.at.length; return this.tool.stick && !this.what?.held && n > 4 ? ease(Math.max(this.hitAt + 0.1, this.at[n - 3]), this.at[n - 2], this.t) : 0; }
   /** Has the tool to be at a place at the tick of the hit? */
@@ -375,7 +378,7 @@ export class Actor {
   /** Starts an action that lands after `hit` seconds; from another one it goes on without a break. */
   start(name: ActionName, hit: number, target?: number[], wide = 1) {
     const a: Action = ((this.single || (name === 'aim' && this.broad) || (name === 'overhead' && hit < SUDDEN) || Math.hypot(...this.speed) > RUNS) && solo[name]) || actions[name], from = this.now.slice(), was = !!this.name;
-    this.what = a; this.name = name; this.t = 0; this.hitAt = hit; this.target = target; this.free = false;
+    this.opponent = false; this.what = a; this.name = name; this.t = 0; this.hitAt = hit; this.target = target; this.free = false;
     this.fix.fill(0); this.shift.fill(0); this.lean = 0; this.gain = 0.8; this.missed.fill(0); this.tried = false;
     this.known = -1; this.swung = []; this.up = undefined;
     this.palms = this.outside = this.fits = this.due = this.bitten = this.stands = undefined; this.hold = 0; this.drags = this.early = 1;
@@ -602,7 +605,7 @@ export class Actor {
     if (a.held && !this.free) this.t = Math.min(this.t, this.hitAt);
     if (this.t >= this.at.at(-1)! - 1e-9) return this.cancel(), this.step(0, i, gait, base);
     if (this.palms && this.target && this.t <= this.hitAt + 1e-9) this.nearer(i, base);
-    else if (this.target && this.hitAt >= 0 && (this.t <= this.hitAt + 1e-9 || a.held)) {
+    else if (a.lead === undefined && this.target && this.hitAt >= 0 && (this.t <= this.hitAt + 1e-9 || a.held)) {
       const close = !a.held && this.hitAt - this.t < 0.075;
       if (close && this.hitAt - this.t + dt >= 0.075) (this.gain = 0.8), this.missed.fill(0);
       for (let n = close ? 3 : 1; n > 0; n--) this.lead(i, base);
@@ -954,6 +957,11 @@ export class Actor {
   }
   /** The last ticks before the blow: writes the plan, looks where the tip really is and corrects that, a few times over. */
   land(live: Pose, plan: Pose, i: Intent) {
+    if (this.name && this.what?.lead !== undefined) {
+      this.write(plan, i);
+      if (this.what.tip === 'none') kickLeg(plan, i, this.name, this.t, this.hitAt, this.target, this.leg);
+      return;
+    }
     const near = this.name && this.target && !this.palms && this.hitAt > 0 && !this.what!.held && this.what!.tip !== 'mouth' && this.t < this.hitAt + 1e-6 && this.t > this.hitAt - (this.meets ? 0.01 : 0.04);
     if (!near) {
       if (this.room && this.name && this.what!.grip !== 'gun') this.pass(live, plan, i);
@@ -984,6 +992,36 @@ export class Actor {
       atMost(fix, most);
     }
   }
+  /** Only the street has a live opponent. Studio blows already have their own approach. */
+  opponent = false;
+  approach(plan: Pose, i: Intent) {
+    if (!this.name || !this.opponent || !this.target) return;
+    const kick = this.what?.tip === 'none', reach = this.name === 'knee' ? 0.29 : kick ? this.leg + 0.08 : this.arm + this.tool.reach + 0.04;
+    advance(plan, i, this.target, this.leg, reach, this.t, this.hitAt, kick);
+  }
+  /** Keep the striking knuckles on course as the shoulder turns. */
+  punch(s: Solved) {
+    const a = this.what;
+    if (!this.name || a?.lead === undefined || this.hitAt <= 0) return;
+    // The guard belongs beside the moving jaw, even in a long step.
+    for (const i of [0, 1]) {
+      if (i === a.lead && a.tip === 'hands') continue;
+      const h = B.hand[i], chin = [0, 0, 0], r = this.s.radius[B.head];
+      qrot(chin, s.Q[B.head], [(i ? -1 : 1) * r * 1.18, r * 0.18, r * 1.47]);
+      const palm = (o: number[]) => {
+        qrot(o, s.Q[h], this.s.grip[i]);
+        for (let c = 0; c < 3; c++) o[c] += s.at[h][c];
+        return o;
+      };
+      const to = palm([0, 0, 0]).map((v, c) => v + (s.at[B.head][c] + chin[c] - v) * this.busy[i]);
+      s.bend(B.arm[i], to, palm, 10);
+    }
+    if (!this.target || a.tip !== 'hands') return;
+    const k = this.bell();
+    if (k < 0.1) return;
+    const to = this.tip(s, [0, 0, 0]).map((v, c) => v + (this.target![c] - v) * k);
+    s.bend(B.arm[a.lead], to, o => this.tip(s, o));
+  }
   ground = 0;
   /** How this figure stands when it does nothing: hip lower than straight legs would have it, trunk leant. */
   private low = 0;
@@ -1008,6 +1046,7 @@ export class Actor {
       for (let k = 0; k < 3; k++) out[k] += s.at[B.hand[i]][k];
       return out;
     };
+    if (a.lead !== undefined) return grip(a.lead, o);
     grip(a.left ? 0 : 1, o);
     if (a.tip === 'tool') {
       const t = this.tool;
@@ -1118,11 +1157,12 @@ export class Actor {
     const place = (o: number, out: number[]) => {
       const az = k[o], r = k[o + 1] * arm - (a.grip === 'gun' ? this.kick[2] * this.kickBack * 0.05 : 0), px = Math.sin(az) * r, pz = Math.cos(az) * r;
       out[0] = c[0] + px * cs + pz * sn; out[1] = c[1] + k[o + 2] * arm + (a.grip === 'gun' ? this.kick[2] * this.kickUp * 0.022 * arm : 0); out[2] = c[2] - px * sn + pz * cs;
-      if (a.tip === 'hands' || a.tip === 'tool') for (let n = 0; n < 3; n++) out[n] += this.fix[n] * (this.free ? 1 : bell);
+      if ((a.tip === 'hands' && (a.lead === undefined || o === ARM[a.lead])) || a.tip === 'tool') for (let n = 0; n < 3; n++) out[n] += this.fix[n] * (this.free ? 1 : bell);
       // A fist stops on the ground.
       const n = o === ARM[0] ? 0 : 1, to = this.palms?.[n];
       if (to) for (let k = 0; k < 3; k++) out[k] += (to[k] - out[k]) * clasp;
       this.outside?.(n, out);
+      if (a.lead !== undefined && o === ARM[a.lead] && a.tip === 'hands' && this.target) for (let n = 0; n < 3; n++) out[n] += (this.target[n] - out[n]) * bell;
       if (this.name === 'slam') out[1] = Math.max(out[1], this.ground + s.radius[B.hand[1]] * 1.1);
     };
     const way = (az: number, el: number, out: number[]) => {
@@ -1184,6 +1224,7 @@ export class Actor {
       if (own) this.gripped[n] = true;
       way(poleAz, poleEl, x);
       this.elbow(n, g, q, a.grip === 'stick' ? d : undefined, x, near, own);
+      if (a.lead === n && a.tip === 'hands') { x[0] = -sd * cs * 0.24; x[1] = -1; x[2] = sd * sn * 0.24; }
       // Wrist, a hand's length behind the grip.
       for (let c2 = 0; c2 < 3; c2++) p[o + A.hand + c2] = v[c2];
       for (let c2 = 0; c2 < 4; c2++) p[o + A.turn + c2] = q[c2];

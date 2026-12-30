@@ -4,11 +4,13 @@ import { Quaternion, Vector3, type Matrix4, type Mesh, type Object3D } from 'thr
 import { CharacterView as Live } from '../../../../src/render/characters/CharacterView';
 import type { StagedCourier } from '../../../../src/render/levelView';
 import { exchangeOffset } from '../../../../src/render/characters/motion/routines';
-import { EyeHands } from '../../core/eyeHands';
 import { Seated } from '../../core/seated';
 import { bikeLens, Rubber } from './bars';
 import { Gesture } from './gesture';
 import { CabTrim } from './cabTrim';
+import { Fists } from './fists';
+import { OwnBody } from './OwnBody';
+import { Steps } from './steps';
 import { cabin, cabinLens, handlebar, RidePose } from './rides';
 import type { CourierFrame } from '../../../../src/render/characters/film/figureViews';
 import type { BicycleView } from '../../../../src/render/BicycleView';
@@ -47,7 +49,11 @@ export class CharacterView extends Live {
   get passenger() { return this.cab?.seat; }
   get operating() { return !!this.frame.world.systems.mountedGun?.mounted; }
   private seated?: Seated;
-  private guard?: EyeHands;
+  private own?: OwnBody;
+  private readonly fists = new Fists();
+  private readonly steps = new Steps();
+  /** Set down so far; nothing while something carries her. */
+  get footfalls() { return this.riding || this.cab || this.operating ? undefined : this.steps.landed; }
   private riding = false;
 
   override applyRideContacts(...args: Parameters<Live['applyRideContacts']>) {
@@ -110,16 +116,16 @@ export class CharacterView extends Live {
     }
     if (this.rides?.s !== f.s) this.rides = new RidePose(f.s);
     const hip = [d.at(0, t), d.at(1, t), d.at(2, t)];
-    if (this.sight && !this.operating && !this.cab && !this.riding && !this.weight && !this.rideWeight && f.mode === 'up' &&
-      !f.actor.name && (!f.weapon || f.weapon.kind === 'two')) {
-      if (this.guard?.s !== f.s) this.guard = new EyeHands(f.s);
-      // A wall or passer-by can move the eye back from the body centre.
-      // Keep the open ends of the first-person sleeves behind that lens.
-      if (this.frame.streetEyes) {
-        hip[0] = this.sight.x;
-        hip[2] = this.sight.z;
-      }
-      return this.guard.draw(f, hip, this.sight.heading, this.sight.pitch);
+    this.steps.step(f, this.frame.world.tick);
+    // Nobody scratches an ear before the player's eyes.
+    f.gait.quietly = !!this.sight;
+    if (this.sight && !this.operating && !this.cab && !this.riding && !this.rideWeight) {
+      const { world, alpha } = this.frame, { heading, pitch } = this.sight;
+      if (this.own?.s !== f.s) this.own = new OwnBody(f.s);
+      const up = this.fists.step(world);
+      if (f.mode === 'up' && !this.weight && !eyes.stage?.exchange) return this.own.draw(f, world.tick, alpha, this.frame.camera, this.steps.eye, heading, pitch, up);
+      if (f.mode !== 'up') return this.own.gone(f);
+      if (!eyes.stage?.exchange) hip.splice(0, 3, ...this.own.under(f, this.steps.eye, heading, hip[1]));
     }
     // The rack takes the parcel on mount. The game returns it after the transfer.
     const walk = !this.riding ? this.parcelPose(d, hip) : undefined;
@@ -155,10 +161,11 @@ export class CharacterView extends Live {
 
   present(blocked: boolean, stage: StagedCourier | undefined, bicycle: BicycleView | null, frame: CourierFrame) {
     this.frame = frame;
-    if (this.riding && this.bike && this.sight && !blocked && !this.needsContacts)
-      bikeLens(frame.camera, frame.world, this.bike);
+    if (this.riding && this.bike && this.sight && this.rides && !blocked && !this.needsContacts)
+      bikeLens(frame.camera, frame.world, this.rides.neck(this.bike, frame));
     this.cab = this.needsContacts ? undefined : cabin(frame);
     if (frame.streetEyes && this.cab && (!this.cab.driver || this.cab.weight === 1 || frame.world.storyLock)) cabinLens(frame.camera, this.cab);
+    this.steps.move(frame.camera, frame.alpha, blocked || this.cab || this.riding || this.rideWeight ? 0 : frame.steps);
     this.trim.update(this.cab, frame.gun?.getObjectByName('pivot'));
     this.bicycle = bicycle;
     if (bicycle && this.bike && !this.needsContacts) this.rubber.mount(bicycle, handlebar(frame));

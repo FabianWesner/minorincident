@@ -27,6 +27,7 @@ import { EntityCache } from '../render/EntityCache';
 import { VehicleRideAudio, type RideAudioHost } from './vehicleRideAudio';
 import { BusRadio } from './BusRadio';
 import { type AudioViewConfig, viewConfigOf, levelConfig } from '../presentation/levelPresentation';
+import { viewProbes } from '../presentation/ViewQa';
 import { storyShot } from '../sim/missions/story';
 /** Banks a level loads before play: its own banks plus the banks holding the shared cues it plays. */
 function levelLoadBanks(audio: AudioViewConfig): string[] {
@@ -89,6 +90,7 @@ export class AudioService implements Lifecycle {
       x: number;
       z: number;
       distance: number;
+      fall?: number; // landings of her drawn feet heard so far
     }
   >();
   private readonly points: HordePoint[] = [];
@@ -828,7 +830,11 @@ export class AudioService implements Lifecycle {
           }
           continue;
         }
-        if (prev.distance >= 0.85) {
+        // Where her drawn feet are seen or felt, the step is heard as the foot lands.
+        const fall = e.id === 1 ? viewProbes.figures?.footfalls?.() : undefined;
+        const lands = fall !== undefined && prev.fall !== undefined ? fall > prev.fall : prev.distance >= 0.85;
+        prev.fall = fall;
+        if (lands) {
           prev.distance %= 0.85;
           this.event({ type: 'footstep', tick: this.world.tick, sourceId: e.id, position: p, actor: 'survivor' });
         }

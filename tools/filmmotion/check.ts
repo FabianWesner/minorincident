@@ -1,5 +1,5 @@
 // What an independent tester found once must not come back: every blow connects, stairs are climbed, the dead lie flat.
-//   node --import tsx tools/filmmotion/check.ts [fights,places,rolls,wrists,stairs,feet,wounds,weapons,corpses,rest,arms,heads,ball,face,idle,cloth,stops,blowrolls] [figure,figure]
+//   node --import tsx tools/filmmotion/check.ts [fights,places,rolls,wrists,stairs,feet,wounds,weapons,corpses,rest,arms,heads,ball,face,idle,cloth,stops,melee,answers,blowrolls] [figure,figure]
 // Every figure twice: `zombie` with every point of its mesh, `zombie/3` with every third as on the page.
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -25,7 +25,7 @@ const mortal = who.filter(n => !sheetOf(n).unharmed);
 /** The infected strike and throw; none of them ever gets a gun. */
 const shoots = (n: string) => !sheetOf(n).undead;
 let bad = 0;
-for (const g of what) if (!groups.includes(g) && g !== 'blowrolls' && g !== 'stops') throw new Error(`there is no group ${g}, only ${groups}`);
+for (const g of what) if (!groups.includes(g) && g !== 'blowrolls' && g !== 'stops' && g !== 'melee' && g !== 'answers') throw new Error(`there is no group ${g}, only ${groups}`);
 const say = (ok: boolean, text: string) => { if (!ok) bad++; if (!ok || process.env.ALL) console.warn(ok ? 'ok  ' : 'BAD ', text); };
 const joint = (p: Puppet, n: string) => p.f.skin.place[p.f.s.joints.indexOf(n)];
 /** Trunk and head as capsules from the drawn joints. */
@@ -1215,6 +1215,14 @@ if (what.includes('stops')) for (const w of who) for (const scene of ['walk', 'r
     if (k >= 0 && !(k % 6)) trace.push(pitch().toFixed(1));
   }
   say(back <= (scene === 'run' ? 8 : 5) && settled < 4 && last < 60 && elbows < 55, `${w} ${scene} stop: rest ${rest.toFixed(1)}, pitch every 0.1 s ${trace.join(' ')}, back ${back.toFixed(1)}, settled ${settled.toFixed(1)}, elbows ${elbows.toFixed(0)}, last step ${last}`);
+}
+if (what.includes('melee')) {
+  const { checkMelee } = await import('./checkMelee');
+  await checkMelee(mortal.filter(n => !shoots(n)), say);
+}
+if (what.includes('answers')) {
+  const { checkAnswers } = await import('./checkAnswers');
+  for (const w of mortal.filter(shoots)) checkAnswers(w, say);
 }
 console.warn(bad ? `${bad} BAD` : 'all good');
 process.exitCode = bad ? 1 : 0;

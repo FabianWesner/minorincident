@@ -4,7 +4,7 @@
  * of silently returning undefined in a tool's unchecked cast. Mutations (fixture placement, footwork resets) live in
  * GameView.labControls(), never here.
  */
-import type { Object3D, Group, Matrix4 } from 'three/webgpu';
+import type { Object3D, Group, Matrix4, PerspectiveCamera, Vector3 } from 'three/webgpu';
 import type { CrowdView } from '../CrowdView';
 import type { Footwork } from '../characters/CrowdFootwork';
 import type { GroundContacts } from '../characters/GroundContacts';
@@ -40,6 +40,10 @@ export interface HealthBarDiagnostics {
 export interface DistrictDiagnostics {
   /** Every authored LOD batch: id, refs, origin and hero/near/far instance groups. */
   readonly lodBatches: readonly LodBatch[];
+  /** Whether a drawn building or wall stands between the camera and a point. */
+  occludes(camera: PerspectiveCamera, at: Vector3): boolean;
+  /** The drawn ground, without the floors that belong to buildings. */
+  ground(x: number, z: number): number | null;
 }
 
 /** Crowd accessory fits (Scene Lab hat/eye gate); `fit` itself is a lab control. */

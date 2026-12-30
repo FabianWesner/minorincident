@@ -1,10 +1,13 @@
 // Film figures at the places of the game's bodies. Reads the simulation, writes nothing into it.
-import { Box3, BufferAttribute, BufferGeometry, Group, type Matrix4, MeshBasicNodeMaterial, DoubleSide, Mesh, Scene, SkinnedMesh, Vector3, WebGPUCoordinateSystem, WebGPURenderer } from 'three/webgpu';
+import { Box3, BufferAttribute, BufferGeometry, DefaultLoadingManager, Group, type Matrix4, MeshBasicNodeMaterial, DoubleSide, Mesh, Scene, SkinnedMesh, Vector3, WebGPUCoordinateSystem, WebGPURenderer } from 'three/webgpu';
 import { cameraNear, cameraPosition, cameraProjectionMatrix, color, float, mix, normalView, positionView, positionWorld, uniform, vec3, vec4 } from 'three/tsl';
 import type { CrowdView as LiveCrowd } from '../../../../src/render/CrowdView';
 import type { Lighting } from '../../../../src/render/Lighting';
 import { pickBodies } from '../../../../src/render/characters/PickBodies';
 import type { View } from '../../../../src/render/View';
+import { Answers, type Source } from './answers';
+import { catalog } from '../../../../src/data/actions/catalog';
+import { meleeChains } from '../../../../src/data/meleeCombos';
 import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import { Crowd, layers } from '../../../filmlab/crowd';
@@ -18,12 +21,14 @@ import { isLoad } from '../../core/carried';
 import { planRise } from '../../core/down';
 import { World } from '../../core/world';
 import { armoury, Doll, files, lights, readAhead, specks } from '../../page/doll';
+import { sleeves } from '../../page/sleeves';
 import type { Stock } from '../../page/stock';
 import { assaultOf } from './assault';
 import { type Prey, preyOf } from './attacks';
 import { Beside } from './beside';
 import { remembered } from './ground';
 import { guns, Hands } from './guns';
+import { Moods } from './moods';
 import { Moves, type One as Moved } from './moves';
 import { casting, film as kinds, eyes } from './given';
 import { Solids } from './solids';
@@ -92,11 +97,12 @@ class StreetLight extends RigLight {
     }
   }
   /** Who presses around her stands darker in every light where the game wants it so, as in PaletteMaterial: that is how one finds her in a crowd. */
-  press(meshes: Iterable<{ material: unknown }>) {
+  press(meshes: Iterable<{ material: unknown }>, sort: string) {
     type Drawn = { colorNode: ReturnType<typeof vec4> };
     const g = this.game, close = positionWorld.xz.sub(g.hero.xz).length().smoothstep(3.4, 1.6).mul(g.heroSurfaceFill.greaterThan(0).select(0.55, 0)).oneMinus();
-    for (const own of new Set([...meshes].map(m => m.material as { userData: { again?: (...a: unknown[]) => Drawn } }))) {
+    for (const own of new Set([...meshes].map(m => m.material as { userData: { sort?: string; again?: (...a: unknown[]) => Drawn } }))) {
       const again = own.userData.again;
+      own.userData.sort = sort;
       if (again) own.userData.again = (...a) => { const m = again(...a); m.colorNode = vec4(m.colorNode.rgb.mul(close), m.colorNode.a); return m; };
     }
   }
@@ -182,6 +188,7 @@ export class Film {
   private readonly stocks = new Map<string, Stock>();
   private readonly land: ReturnType<typeof remembered>;
   private readonly moves: Moves<Doll>;
+  private readonly moods: Moods;
   get all() { return this.moves.all; }
   /** The worker, if it has one. */
   beside?: Beside;
@@ -219,6 +226,7 @@ export class Film {
     this.ground.flat = false;
     this.ground.land = this.land = remembered((x, z) => live.street?.(x, z) ?? world.systems.districts?.groundHeight(x, z) ?? 0);
     this.moves = new Moves<Doll>(world, this.ground, (at, height) => (!this.crowd.sees(at, height) ? 0 : this.crowd.inside ? 2 : 1));
+    this.moods = new Moods(world, this.moves.all);
     // There a hit also shows for a moment.
     if (casting?.strict) this.crowd.flashes = new Map();
     // In a level of the game whoever falls comes to rest against its walls and cars.
@@ -226,6 +234,18 @@ export class Film {
     if (apart) (this.beside = new Beside(world, this.land)), (this.moves.mine = o => o.e.id === 1);
     this.moves.asks = e => assaultOf(world, e);
     this.touches = new Touches(world, id => this.all.get(id)?.d.figure);
+    this.stopHits = world.events.on('combat.hit', s => {
+      if (s.type !== 'combat.hit') return;
+      if (s.targetId === 1 && world.entities.get(s.sourceId)?.infected) {
+        this.answers.add(s);
+        return;
+      }
+      if (s.sourceId !== 1 || catalog[s.actionId]?.category !== 'melee') return;
+      const combo = world.entities.get(1)?.survivor?.attack?.combo ?? 0;
+      const hit = { ...s, beat: meleeChains[s.actionId]?.[combo] ?? '' };
+      this.moves.impact(hit);
+      this.beside?.impacts.push(hit);
+    });
     this.stopShots = world.events.on('ally.attack', s => { if (s.type !== 'ally.attack' || !s.from) return; if (this.beside) this.beside.shot(s.sourceId); else this.all.get(s.sourceId)?.gun?.shot(); });
     this.stopHers = world.events.on('combat.attack', s => { if (s.type === 'combat.attack' && s.sourceId === 1) this.all.get(1)?.hands?.attack(s.actionId); });
     this.root.name = 'film';
@@ -251,21 +271,31 @@ export class Film {
   }
   /** The muzzle of whoever fires now, as the next picture shows it. */
   fires(id: number) { const o = this.all.get(id); if (o && !o.out && !o.laid) this.moves.fires(o); }
-  async load() {
+  /** The figures of this level; nothing: all there are. Whoever is not among them stays the game's for good. */
+  chosen?: ReadonlySet<string>;
+  async load(cast = Object.keys(kinds)) {
+    this.chosen = new Set(cast);
+    const sorts = new Map<string, Shared>();
     backend.gl = renderer!.coordinateSystem !== WebGPUCoordinateSystem;
     for (const s of [this.shared.light.key, this.shared.light.rim]) s.zScale.value.set(...((backend.gl ? [0.5, 0.5] : [1, 0]) as [number, number]));
-    const cast = Object.keys(kinds);
-    for (const [i, who] of cast.entries()) {
+    // The loading bar counts files. A figure is as much work as many of them.
+    const steps = cast.flatMap(who => Array.from({ length: 12 }, (_, i) => `film:${who}:${i}`)), step = (n: number) => { while (n--) DefaultLoadingManager.itemEnd(steps.pop()!); };
+    for (const s of steps) DefaultLoadingManager.itemStart(s);
+    try { for (const [i, who] of cast.entries()) {
       if (i + 4 < cast.length) readAhead(cast[i + 4]);
       if (!i) cast.slice(0, 4).forEach(readAhead);
-      const lit = { ...this.shared, light: (this.shared.light as StreetLight).for(who) } as Shared;
+      // One light for each sort: its nodes are part of the shader that all of them share.
+      const sort = who === 'heroine' ? who : kinds[who].ill ? 'ill' : 'well', lit = sorts.get(sort) ?? ({ ...this.shared, light: (this.shared.light as StreetLight).for(who) } as Shared);
+      sorts.set(sort, lit);
       this.lit.set(who, lit);
       const stock = await Doll.stock(who, lit, undefined, who === 'heroine' ? undefined : nearby);
       if (who === 'heroine') (this.shared.light as StreetLight).outline(stock.model.meshes);
-      else (this.shared.light as StreetLight).press([...stock.model.meshes, ...(stock.light ?? []), ...(stock.speck ?? [])]);
+      else (this.shared.light as StreetLight).press([...stock.model.meshes, ...(stock.light ?? []), ...(stock.speck ?? [])], sort);
+      step(4);
       for (const few of [stock.light, stock.speck]) if (few) this.crowd.single(few);
       // The first cut of each limb worked out before play begins; whoever dies in the street loses one more often than not.
       if (kinds[who].ill) await Doll.foresee(who, stock, lit, async () => {});
+      step(4);
       // Where a hand finds hold to get up from the back is searched once for each build of body.
       planRise(stock.skeleton, new World(), [0, 0.12, 0], [0, 0.12, 0.3], [0, 1, 0], 1.4, 1, 0);
       this.stocks.set(who, stock);
@@ -275,7 +305,8 @@ export class Film {
         await this.beside.learn({ who, motion: kinds[who].motion, skeleton: stock.skeleton, spec: d.shown.spec, rich: d.shown.life.face.rich, load: (stock.model.meshes as Mesh[]).filter(m => isLoad(m.name)).flatMap(m => [...(m.userData.rest as Float32Array)]), thing: stock.carried?.cloud });
         d.dispose();
       }
-    }
+      step(4);
+    } } finally { step(steps.length); }
     for (const s of [this.shared.light.key, this.shared.light.rim]) s.camera.layers.mask = (1 << layers.shade) | (1 << casts);
     if (places) (this.near = new Near(this.crowd, places, renderer)).add(this.stocks);
     this.ready = true;
@@ -308,7 +339,7 @@ export class Film {
     if (me) hers.set(X!), hers.set(me.at, 48), hers.set(me.turn, 96);
     const planes = new Float64Array(24), { view } = this.crowd as unknown as { view: { planes: { normal: Vector3; constant: number }[] } };
     view.planes.forEach(({ normal: v, constant }, i) => planes.set([v.x, v.y, v.z, constant], i * 4));
-    beside.tell({ n, eye, scale, pictures: this.pictures, large: this.moves.large, planes, her: hers, patience: this.patience, all }, [...this.all.values()], alpha);
+    beside.tell({ entry: this.moves.entry, n, eye, scale, pictures: this.pictures, large: this.moves.large, planes, her: hers, patience: this.patience, all }, [...this.all.values()], alpha);
     return drawn;
   }
   private me?: Prey;
@@ -330,6 +361,8 @@ export class Film {
   /** Who has whom in his hands or teeth (core/touch.ts). */
   readonly touches: Touches;
   private readonly stopShots: () => void;
+  private readonly answers = new Answers();
+  private readonly stopHits: () => void;
   private readonly stopHers: () => void;
   private readonly extras: Doll[] = [];
   /** Of each kind that can lose limbs one without the head and each arm or leg, with every weapon in hand, for the first pictures only: else the first cuts of the game would wait for their shapes and shaders. */
@@ -343,7 +376,7 @@ export class Film {
     };
     // A member of the cast can be outside the camera throughout loading.
     for (const [who, stock] of this.stocks) if (stock.light) extra(who);
-    for (const who of Object.keys(kinds)) if (kinds[who].ill) for (const limb of ['armL', 'armR', 'legL', 'legR'] as const) {
+    for (const who of this.stocks.keys()) if (kinds[who].ill) for (const limb of ['armL', 'armR', 'legL', 'legR'] as const) {
       const d = extra(who);
       d.cut(limb); d.cut('head');
       d.gore.dry();
@@ -401,6 +434,9 @@ export class Film {
     const n = went ? Math.max(Math.min(2, this.owed), this.owed - 2) : 0;
     this.owed -= n;
     const life = this.moves.cost.life;
+    this.moods.step(!!eyes.courier?.sight);
+    const player = this.all.get(1);
+    if (n && player) this.answers.step(player.d.figure, this.world.tick, this as Source);
     this.moves.step(n, [eye.x, eye.y, eye.z], scale, this.pictures);
     // What has been cut off a dead one may still roll when he lies still.
     if (n) for (const { d, still } of this.all.values()) if (still >= 60 && !d.gore.rests) for (let k = 0; k < n; k++) d.gore.tick(step, this.ground);
@@ -431,6 +467,9 @@ export class Film {
         o.d.concerned = !!view.filmShot?.concerned;
       }
       o.d.crowd(t, crowd, id === 1, id === 1 ? eyes.courier?.contacts(o.d, t) : undefined);
+      // Without a head before her own eyes, but with one in her shadow.
+      if (id === 1 && view.eye) for (const m of o.d.model.meshes)
+        if (m.visible && sleeves(m, o.d.skeleton)?.geometry.index?.count !== m.geometry.index?.count) crowd.add(m, o.d.row, 0, 0, 0, 'shade', o.d.row);
     }
     if (!first) for (const { d } of this.all.values()) if (crowd.prepare(d)) break;
     crowd.end();
@@ -508,7 +547,7 @@ export class Film {
     r.setRenderTarget(was);
   }
   dispose() {
-    this.stopShots(); this.stopHers(); this.touches.dispose();
+    this.stopShots(); this.stopHers(); this.stopHits(); this.touches.dispose();
     for (const id of [...this.all.keys()]) this.leave(id);
     for (const d of this.extras.splice(0)) d.dispose();
     this.beside?.dispose();

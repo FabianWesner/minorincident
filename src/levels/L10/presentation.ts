@@ -71,8 +71,7 @@ export const levelTenPresentation: LevelPresentation = {
     threatDistance: pursuitThreatDistance,
   },
   config: {
-    district: {
-    },
+    district: {},
     loading: {
       openingPickup: 'weapon.machete',
       fullShaderWarmUp: true,
@@ -134,6 +133,8 @@ export const levelTenPresentation: LevelPresentation = {
       ],
       // The crash encounter appears right after Begin, before its entities exist.
       openingModels: [...regularInfectedModels, 'infected.crawler'],
+      // The laboratory's staff, the escort, the cured and the ending's guests.
+      laterModels: ['npc.lab-tech-a', 'npc.lab-tech-b', 'npc.lab-guard', 'npc.national-guard', 'npc.helicopter-pilot', 'npc.paramedic'],
       fullLoadingTiers: true,
       preStreamWarmBudget: Infinity,
       sharedHumanSurface: true,

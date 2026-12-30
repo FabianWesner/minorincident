@@ -22,7 +22,7 @@ const place = (p: Prey, b: number) => [p.at[b * 3], p.at[b * 3 + 1], p.at[b * 3 
 const solid = [0, 1, 2, 3, 4, 5, 7, 8, 10, 11, 13, 14], upper = [B.belly, B.chest, ...B.arm, ...B.fore], low = [B.hip, B.belly, ...B.leg, ...B.fore, ...B.hand], legs = [...B.shin, ...B.leg, ...B.foot];
 
 /** One attack: its move, and where hands or mouth go. */
-type Plan = { kind: Touch['kind']; name: ActionName | 'grab' | 'snap'; /** Left, right: does this hand take part? */ hands: [boolean, boolean]; mouth: boolean; force: number };
+export type Plan = { kind: Touch['kind']; name: ActionName | 'grab' | 'snap'; /** Left, right: does this hand take part? */ hands: [boolean, boolean]; mouth: boolean; force: number };
 /** What one half of them does where the other half does the one or the other: several at once do not all do the same. */
 const swapped: Partial<Record<InfectedStrike, InfectedStrike>> = { rake: 'stumble', stumble: 'rake', ankle: 'snap', snap: 'ankle' };
 /** The game's choice of a move as one of the film's, for the attacker `by`. */

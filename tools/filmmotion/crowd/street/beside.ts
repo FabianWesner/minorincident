@@ -1,8 +1,10 @@
 // The page's end of the worker (moves.worker.ts): what it is told in each picture, and what comes back one picture later.
+import type { Impact } from './contact';
 import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import type { Character, Entry } from '../../cast';
 import type { Skeleton } from '../../core/skeleton';
+import type { Mood } from '../../life/moods';
 import type { Spec } from '../../life/secondary';
 import { assaultOf } from './assault';
 import { type remembered, type Tile, Tiles } from './ground';
@@ -10,8 +12,8 @@ import { size, Words, write } from './letter';
 
 /** What every figure of a kind has in common. */
 export type Kind = { who: Character; motion: Entry['motion']; skeleton: Skeleton; spec: Spec; rich: boolean; /** Points of the box on its back, and of what it has in hand (core/carried.ts). */ load: number[]; thing?: Float32Array };
-export type Seen = { n: number; eye: number[]; scale: number; pictures: number; /** Large ones that move on the page. */ large: number; /** The six sides of the last picture. */ planes: Float64Array; /** Her bodies: their middles, the joints they hang on, their turns. */ her: Float64Array; /** Milliseconds for laying down the dead. */ patience: number; all: boolean };
-export type Letter = Seen & { picture: number; tick: number; bodies: Float64Array; words: string[]; tiles: Tile[]; /** Who has come, as whom, and who has gone (without a name), in order. */ moved: [id: number, who?: Character][]; shots: number[]; /** Her skin, once (core/surface.ts). */ skin?: Pick<Skeleton, 'rind' | 'height'>; back?: Float64Array<ArrayBuffer> };
+export type Seen = { entry?: import('../../core/boxing').EntryStep; n: number; eye: number[]; scale: number; pictures: number; /** Large ones that move on the page. */ large: number; /** The six sides of the last picture. */ planes: Float64Array; /** Her bodies: their middles, the joints they hang on, their turns. */ her: Float64Array; /** Milliseconds for laying down the dead. */ patience: number; all: boolean };
+export type Letter = Seen & { picture: number; tick: number; bodies: Float64Array; words: string[]; tiles: Tile[]; /** Who has come, as whom, and who has gone (without a name), in order. */ moved: [id: number, who?: Character][]; shots: number[]; impacts: Impact[]; /** Her skin, once (core/surface.ts). */ skin?: Pick<Skeleton, 'rind' | 'height'>; back?: Float64Array<ArrayBuffer> };
 export type Block = { picture: number; data: Float64Array<ArrayBuffer>; n: number; ms: number; missed: number; by: Record<string, number>; count: Record<string, number> };
 export type Reply = Block | { ready: Character };
 /** So many pictures it may be behind before it is told less often. */
@@ -47,6 +49,7 @@ export class Beside {
   learn(kind: Kind) { return new Promise<void>(go => { this.waits.set(kind.who, go); if (this.broken) go(); else this.worker.postMessage({ kind }); }); }
   come(id: number, who: Character) { this.moved.push([id, who]); }
   leave(id: number) { this.moved.push([id]); }
+  impacts: Impact[] = [];
   shot(id: number) { this.shots.push(id); }
   /** What has come back since, in order. */
   *back() {
@@ -57,29 +60,29 @@ export class Beside {
     }
   }
   /** Tells it this picture. When it is too far behind it is not told, and the next one tells both. */
-  tell(seen: Seen, all: Iterable<{ e: EntitySnapshot }>, alpha: number) {
+  tell(seen: Seen, all: Iterable<{ e: EntitySnapshot; mood?: Mood }>, alpha: number) {
     if (this.done < this.told) this.late++;
     this.due = Math.min(4, this.due + seen.n); this.all ||= seen.all;
     if (this.told - this.done >= most) return;
     const { world, words, tiles } = this, land: Tile[] = [], sent = new Set<number>(), n = Math.min(2, this.due);
     let at = 0;
-    const add = (e: EntitySnapshot | undefined) => {
+    const add = (e: EntitySnapshot | undefined, mood?: Mood) => {
       if (!e || sent.has(e.id)) return;
       sent.add(e.id);
       if (at + size > this.bodies.length) { const more = new Float64Array(this.bodies.length * 2); more.set(this.bodies); this.bodies = more; }
-      at = write(e, this.bodies, at, words, assaultOf(world, e));
+      at = write(e, this.bodies, at, words, mood, assaultOf(world, e));
       tiles.around(e.id, e.transform.x, e.transform.z, land);
     };
     // Every figure is made in the middle of the map and then put in its place.
     tiles.around(0, 0, 0, land);
-    for (const { e } of all) add(e);
+    for (const { e, mood } of all) add(e, mood);
     // And whom they aim at, wherever that stands.
     for (const { e } of all) { const a = e.civilian?.ally; if (a?.targetId) add(world.entities.get(a.targetId)); if (a?.strikeTarget) add(world.entities.get(a.strikeTarget)); }
     this.due -= n;
     this.alphas[(this.told + 1) & 7] = alpha;
-    const back = this.spare.pop(), letter: Letter = { ...seen, n, all: this.all, picture: ++this.told, tick: world.tick, bodies: this.bodies.slice(0, at), words: words.news(), tiles: land, moved: this.moved, shots: this.shots, skin: this.skin, back };
+    const back = this.spare.pop(), letter: Letter = { ...seen, n, all: this.all, picture: ++this.told, tick: world.tick, bodies: this.bodies.slice(0, at), words: words.news(), tiles: land, moved: this.moved, shots: this.shots, impacts: this.impacts, skin: this.skin, back };
     this.skin = undefined;
-    this.moved = []; this.shots = []; this.all = false;
+    this.moved = []; this.shots = []; this.impacts = []; this.all = false;
     this.worker.postMessage(letter, back ? [back.buffer] : []);
   }
   dispose() { this.worker.terminate(); for (const go of this.waits.values()) go(); }
