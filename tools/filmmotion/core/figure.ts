@@ -953,11 +953,14 @@ export class Figure {
       if (flat + y * y < least * least) up = Math.max(up, Math.sqrt(least * least - flat) - y);
       // Nor a knee into the ground: feet drawn in under a low hip would press it down.
       const l = P.leg[i] + L.kneeTo, kx = p[l], ky = p[l + 1], kz = p[l + 2], from = p[P.hip + 1] + v[1], floor = this.world.top(p[o], p[o + 2], p[o + 1] + 0.3) + s.radius[B.shin[i]] * 0.8;
+      let lacks = 0;
       for (let n = 0; n < 12; n++) {
         const rise = (n / 12) * s.thigh, dy = -(y + rise), d = Math.min(Math.sqrt(flat + dy * dy), (s.thigh + s.shin) * 0.999) || 1e-6, ux = -x / d, uy = dy / d, uz = -z / d;
         const along = clamp((s.thigh ** 2 - s.shin ** 2 + d * d) / (2 * d), -s.thigh, s.thigh), out = Math.sqrt(s.thigh ** 2 - along * along), dot = kx * ux + ky * uy + kz * uz, sx = kx - ux * dot, sy = ky - uy * dot, sz = kz - uz * dot;
-        if (from + rise + along * uy + (out * sy) / (Math.hypot(sx, sy, sz) || 1) >= floor) { up = Math.max(up, rise); break; }
-        if (n === 11) up = Math.max(up, rise);
+        // Between two tries it is as high as it just has to be: in whole steps the hip would drop by one of them in a tick, and a straight arm fold.
+        const room = from + rise + along * uy + (out * sy) / (Math.hypot(sx, sy, sz) || 1) - floor;
+        if (room >= 0 || n === 11) { up = Math.max(up, n && room > 0 ? rise - (s.thigh / 12) * (room / (room - lacks)) : rise); break; }
+        lacks = room;
       }
     }
     up *= ease(0.02, 0.2, this.way());
