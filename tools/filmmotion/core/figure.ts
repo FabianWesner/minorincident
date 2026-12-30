@@ -2,6 +2,7 @@
 import type { Sheet } from './characters';
 import { fit } from './nature';
 import { Aside } from './aside';
+import { Hem } from './hem';
 import { limbs } from './limbs';
 import { Actor, sized, toolOf, tools, type ActionName, type Tool } from './actions';
 import { Body, flesh } from './body';
@@ -27,6 +28,12 @@ const q = [0, 0, 0, 1], e4 = [0, 0, 0, 1], e = [0, 0, 0], v = [0, 0, 0], w3 = [0
 /** How much of a limb is left when it is cut off, by body. */
 const stays: Record<number, number> = { 4: 0.55, 5: 0.4, 7: 0.55, 8: 0.4, 10: 0.5, 11: 0.35, 13: 0.5, 14: 0.35 };
 export type Mode = 'up' | 'fall' | 'rise' | 'crawl';
+/** An upper arm held straight up reads as bent to the front or, a little further, as far behind the back. Both are the same arm: of the two, the bend nearer to what shoulder `b` can do. */
+const overhead = (a: number[], b: number) => {
+  const far = Math.hypot(a[0], a[1]), k = 1 - (2 * Math.PI) / far, m = limits[b], beyond = (x: number, z: number) => Math.hypot(x - clamp(x, m[0], m[1]), z - clamp(z, m[2], m[3]));
+  if (far > 2 && beyond(a[0] * k, a[1] * k) < beyond(a[0], a[1])) { a[0] *= k; a[1] *= k; }
+  return a;
+};
 export class Figure {
   entry?: { step: EntryStep; now: number };
   private entering = 0;
@@ -80,6 +87,7 @@ export class Figure {
   private readonly live = newPose();
   private readonly from = newPose();
   readonly aside: Aside;
+  private readonly hem: Hem;
   /** Stands, sits, talks and holds things like people who have time (repose.ts); nothing for whoever never did. */
   repose?: Repose;
   /** What it does at rest; nothing: whatever it is getting on with. */
@@ -121,6 +129,7 @@ export class Figure {
     this.intent = at;
     this.actor = new Actor(s, this.solved);
     this.aside = new Aside(s);
+    this.hem = new Hem(s);
     this.body.stout = this.aside.stout;
     this.actor.single = sheet.single; this.actor.bow = sheet.bow; this.actor.detour = sheet.detour;
     this.actor.leg = this.gait.leg;
@@ -533,6 +542,9 @@ export class Figure {
     this.room = 0;
     // What the clothes asked for while it stood is no use later: it would come back all at once.
     if (mode !== 'up') for (const w of [...this.aside.way, ...this.aside.soft]) w[0] = w[1] = 0;
+    if (mode !== 'up') this.hem.forget();
+    // A crawl goes on from the arms as they were drawn lying, kept out of the ground, not from where the body has them.
+    if (mode === 'crawl') for (let b = B.arm[0]; b < 10; b++) this.was.set(this.before.subarray(b * 4, b * 4 + 4), b * 8);
   }
   /**
    * Far away: it stands and walks by the plan alone, a third of the cost. Whoever is hit, pulled, strikes, falls or gets up has a body,
@@ -681,6 +693,7 @@ export class Figure {
       for (const a of [0, 1]) if (this.body.alive[B.hand[a]]) {
         if (this.since > 0.1 || (this.since === this.time && this.time > 1.5 * dt)) this.aside.look(a, this.shown, this.skin.place, this.fingers[a], dt), this.aside.sleeve(a, this.shown, this.skin.place);
         this.aside.write(plan, a, (1 - clamp(plan[P.arm[a] + A.reach], 0, 1)) * (actor.name ? 0 : 1), this.intent.yaw, clamp(Math.hypot(this.intent.vx, this.intent.vz) / 0.5, 0, 1), gait.run, !this.sheet.undead, dt);
+        this.hem.write(plan, a, (1 - clamp(plan[P.arm[a] + A.reach], 0, 1)) * (actor.name ? 0 : 1), !!gait.habit.name && !gait.run && this.since > 0.1 && Math.hypot(this.intent.vx, this.intent.vz) < 0.05, this.intent.yaw, this.shown, this.skin.place, this.fingers[a], dt);
       }
       this.repose?.write(plan, dt, this.intent, gait, this.busy, solved, !actor.name && !this.hold && !this.wounds.length);
       // The hand that goes to a shot head goes there at once: only the other arm rows for balance.
@@ -1077,6 +1090,15 @@ export class Figure {
       const f = B.fore[a] * 3, h = B.hand[a] * 3, [e, w] = (this.elbows ??= ['foreArm', 'hand'].map(n => [0, 1].map(i => this.s.joints.indexOf(n + 'LR'[i])))).map(l => this.skin.place[l[a]]), steep = (w[1] - e[1]) / this.s.fore;
       if (!b.asleep) for (const o of [f, h]) b.V[o + 1] -= 12 * dt * ease(0.1, 0.45, steep) * ease(0.8, 1.4, this.since);
       const ox = w[0] - e[0], oz = w[2] - e[2], ol = Math.hypot(ox, oz) || 1, out = b.asleep ? 0 : 25 * dt * ease(0.1, 0.45, steep) * ease(1.5, 2.2, this.since);
+      if (this.heavy && !b.asleep) {
+        // A thick arm behind a falling back would end up under it and prop the trunk up, head in the air: it swings out to its own side while it still can.
+        const c = b.Q.subarray(8, 12), side = qrot([0, 0, 0], c, [a ? -1 : 1, 0, 0]), front = qrot([0, 0, 0], c, [0, 0, 1]), C = B.chest * 3, wide = this.s.radius[B.chest] + this.s.radius[B.fore[a]], falls = ease(0.1, 0.35, front[1]) * ease(0.25, 0.4, this.since) * (1 - ease(0.1, 0.4, this.lies));
+        for (const o of [f, h]) {
+          const d = [0, 1, 2].map(i => b.X[o + i] - b.X[C + i]), out = d[0] * side[0] + d[1] * side[1] + d[2] * side[2], on = d[0] * front[0] + d[1] * front[1] + d[2] * front[2];
+          const go = 40 * dt * falls * (1 - ease(0.8 * wide, 1.2 * wide, out)) * ease(0, 0.4 * wide, -on);
+          for (let i = 0; i < 3; i++) b.V[o + i] += side[i] * go;
+        }
+      }
       if (this.heavy) {
         // Thick arms across a thick chest stay up there: they fall off it to their own side, or forward from one that lies on its side.
         const c = b.Q.subarray(8, 12), side = qrot([0, 0, 0], c, [a ? -1 : 1, 0, 0]), front = qrot([0, 0, 0], c, [0, 0, 1]), lies = ease(0.3, 0.7, Math.hypot(side[0], side[2]));
@@ -1192,6 +1214,11 @@ export class Figure {
         const l = Math.hypot(left[0], left[2]) || 1, by = ((this.heavy && !this.dead ? 14 : 7) * dt * sits * this.tips) / l;
         for (const i of [B.chest, B.head]) (b.V[i * 3] += left[0] * by), (b.V[i * 3 + 2] += left[2] * by);
       }
+      // Leaning back on thick arms a dead trunk would stay up on them: it goes down the way it leans.
+      if (this.dead && this.heavy) {
+        const l = Math.hypot(up[0], up[2]) || 1, by = (20 * dt * ease(0.03, 0.09, this.gap(B.chest) / this.s.height) * (1 - ease(0.05, 0.12, this.gap(0) / this.s.height)) * ease(0.15, 0.4, up[1]) * ease(0.7, 1, this.since) * (1 - ease(1, 2, Math.hypot(b.V[B.chest * 3], b.V[B.chest * 3 + 2])))) / l;
+        for (const i of [B.chest, B.head]) { b.V[i * 3] += up[0] * by; b.V[i * 3 + 2] += up[2] * by; }
+      }
     } else this.tips = 0;
     if (this.mode === 'fall' && !this.dead && !b.asleep && this.fallTo[0] < -0.5) this.staysOnBack(dt);
     // On its back it does not: the push would only sit it up again.
@@ -1293,7 +1320,7 @@ export class Figure {
         // The bound just above takes back some of its roll. The hand goes with its forearm.
         const palm = b.bend(a + 2, shown).slice();
         if (this.unroll(a)) { b.set(a + 2, shown, palm[0], palm[1], palm[2]); for (const j of [a, a + 1, a + 2]) this.was.set(shown.subarray(j * 4, j * 4 + 4), j * 8); }
-        const c = b.bend(a, shown).slice(), f = b.bend(a + 1, shown).slice(), h = b.bend(a + 2, shown).slice();
+        const c = overhead(b.bend(a, shown).slice(), a), f = b.bend(a + 1, shown).slice(), h = b.bend(a + 2, shown).slice();
         // Out to the side it goes further back than hanging.
         // Whoever lies on it has it further back, and it stays so until the trunk lifts: pushed forward it would go into the ground.
         const end = limits[a][1] + ease(1.4, 1.9, Math.abs(c[1])) + (this.buried[a === B.arm[0] ? 0 : 1] ? 0.4 * (1 - ease(0.03, 0.11, this.way())) : 0);
@@ -1560,6 +1587,8 @@ export class Figure {
   private readonly prior = new Float64Array(24);
   /** Whatever the steps above add up to: from one step to the next no arm is drawn turning faster than an arm can, nor rolling about its own bone in a jerk. */
   private last() {
+    // Crawling begins from lying still: what is drawn beside the body there, out of the ground, goes over into the crawl in no jerk.
+    const from = this.mode === 'crawl' ? mix(0.2, 0.6, ease(0.05, 0.3, this.since)) : 0.6;
     const { body, shown, was, prior } = this, turn = [0, 0, 0, 1];
     for (const i of [0, 1]) {
       const b = B.arm[i], e = b + 2;
@@ -1569,7 +1598,7 @@ export class Figure {
         const o = shown.subarray(j * 4, j * 4 + 4), p = prior.subarray(j * 4 - 16, j * 4 - 12);
         if (j === e && held) body.set(e, shown, this.wrist[i][0], this.wrist[i][1], this.wrist[i][2]);
         qrel(turn, p, o);
-        const far = 2 * Math.acos(Math.min(1, Math.abs(turn[3]))), most = j === e ? 0.58 : this.mode === 'rise' ? 0.38 : 0.6;
+        const far = 2 * Math.acos(Math.min(1, Math.abs(turn[3]))), most = Math.min(from, j === e ? 0.58 : this.mode === 'rise' ? 0.38 : 0.6);
         if (far > most) (held = true), qslerp(o, p, o, most / far), qrel(turn, p, o);
         if (j === e) { if (far > most) { body.human(e, shown); const a = body.bend(e, shown); for (let c = 0; c < 3; c++) this.wrist[i][c] = a[c]; } continue; }
         const roll = 2 * Math.atan2(turn[1] * (turn[3] < 0 ? -1 : 1), Math.abs(turn[3])), over = roll - clamp(roll, -0.48, 0.48);
@@ -2263,7 +2292,7 @@ export class Figure {
   private readonly held = [0, 1, 2, 3].map(() => [0, 0, 0, 1]);
   /** Turns the drawn upper arm b back to what is easy, its forearm with it. Whether it had to. In a fall it may go to the end of its joint; lying, that room narrows, not all at once. */
   private unroll(b: number) {
-    const { shown, body } = this, a = body.bend(b, shown), calm = this.mode === 'fall' ? ease(0.02, 0.35, this.lies) : 1, m = easy[b].map((x, k) => mix(limits[b][k], x, calm)), wide = this.mode === 'rise' ? 1 - ease(0, 0.15, this.since) : 1, x = clamp(a[0], m[0], m[1]), more = this.dead && this.mode === 'fall' ? 0.3 : 0, z = clamp(a[1], m[2] - (b === B.arm[0] ? more : 0), m[3] + (b === B.arm[1] ? more : 0)), t = clamp(a[2], mix(m[4], limits[b][4], wide), mix(m[5], limits[b][5], wide));
+    const { shown, body } = this, a = overhead(body.bend(b, shown), b), calm = this.mode === 'fall' ? ease(0.02, 0.35, this.lies) : 1, m = easy[b].map((x, k) => mix(limits[b][k], x, calm)), wide = this.mode === 'rise' ? 1 - ease(0, 0.15, this.since) : 1, x = clamp(a[0], m[0], m[1]), more = this.dead && this.mode === 'fall' ? 0.3 : 0, z = clamp(a[1], m[2] - (b === B.arm[0] ? more : 0), m[3] + (b === B.arm[1] ? more : 0)), t = clamp(a[2], mix(m[4], limits[b][4], wide), mix(m[5], limits[b][5], wide));
     if (this.mode === 'crawl' || (this.mode === 'fall' && this.lies < 0.02) || Math.abs(x - a[0]) + Math.abs(z - a[1]) + Math.abs(t - a[2]) < 1e-6) return false;
     const c = body.bend(b + 1, shown).slice();
     body.set(b, shown, x, z, t); body.set(b + 1, shown, c[0], c[1], c[2]);
