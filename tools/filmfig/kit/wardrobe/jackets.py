@@ -258,7 +258,7 @@ def wear(s, name='casual', **over):
 def weigh(s, piece, near, P):
     """a long coat goes with trunk and hip, and from the hip down like a skirt. A lapel goes over from the collar into the trunk, on broad shoulders (`lined`) sooner and also outwards: there it lies on the cloth that rises with the arm"""
     V = S.trunk(s, P, near)
-    if piece.name.endswith('lapel'): k = step((P[:, 2] - s.M.z(LAND['shoulder'])) / ((.12 if s.D.get('lined') else .35) * s.M.wide)); k = np.maximum(k, step((np.abs(P[:, 0]) - .5 * s.M.wide) / (.15 * s.M.wide))) if s.D.get('lined') else k; return {j: V.get(j, 0) * k + S.COLLAR.get(j, 0) * (1 - k) for j in set(V) | set(S.COLLAR)}
+    if piece.name.endswith('lapel'): k = step((P[:, 2] - s.M.z(LAND['shoulder'])) / ((.12 if s.D.get('lined') else .35) * s.M.wide)); k = np.maximum(k, step((np.abs(P[:, 0]) - .3 * s.M.wide) / (.15 * s.M.wide))) if s.D.get('lined') else k; return {j: V.get(j, 0) * k + S.COLLAR.get(j, 0) * (1 - k) for j in set(V) | set(S.COLLAR)}
     if s.long: a, b = float(s.M.z(LAND['hip'] + .03)), float(s.M.z(LAND['crotch'])); k = step((P[:, 2] - a) / (b - a)); T = lower.weigh(s, P); V = {j: V.get(j, 0) * (1 - k) + T.get(j, 0) * k for j in set(V) | set(T)}
     return V
 
