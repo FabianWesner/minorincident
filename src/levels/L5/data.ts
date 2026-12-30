@@ -44,7 +44,7 @@ export const l5 = {
   hiding: {
     most: 4,
     places: [
-      { at: [-25.5, -8], who: ['bold', 'sociable'] },
+      { at: [-33, 0], who: ['bold', 'sociable'] },
       { at: [-42.5, 4], who: ['bold', 'sociable'] },
       { at: [-37, 14], who: ['bold', 'sociable', 'timid'] },
       { at: [-46, 22], who: ['bold', 'sociable'] },

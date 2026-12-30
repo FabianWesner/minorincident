@@ -111,7 +111,7 @@ function decide(w: SimWorld, e: EntitySnapshot) {
   // Who has found cover stays there, unless for a deed.
   const hidden = !!c.panic!.haven;
   if (hidden && !help && !pair && !fetch) return;
-  if (hidden && !rescue && !invited && nearest > 5 && dist(her.transform, p) > neighbourly.comeOutM) return;
+  if (hidden && !rescue && !invited && nearest > neighbourly.foundM && dist(her.transform, p) > neighbourly.comeOutM) return;
   if (nearest < 4 || !opening) scores.hide = -1;
   if (tick - (old?.frozeAt ?? -neighbourly.restTicks) < neighbourly.restTicks) scores.freeze = -1;
   // It is easier to go along than to begin.

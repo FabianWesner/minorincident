@@ -224,8 +224,10 @@ export const l2 = {
       places: [
         { at: [-34, 31], who: ['bold', 'sociable', 'timid'] },
         { at: [-7.5, 47.4], who: ['bold', 'sociable'] },
-        { at: [-20.5, 30.5], who: ['bold', 'bold'] },
-        { at: [17, 30.5], who: ['bold', 'sociable'] },
+        { at: [-24, 47.4], who: ['bold', 'sociable'] },
+        { at: [10, 48], who: ['bold', 'sociable'] },
+        { at: [26, 48], who: ['bold', 'sociable'] },
+        { at: [42, 48], who: ['bold', 'sociable'] },
       ],
     } as HidingPlaces,
     leashM: 6,
