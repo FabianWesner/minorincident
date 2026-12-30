@@ -447,7 +447,7 @@ export class SceneActors {
       throughWalls = false,
       ring = undefined,
     } = this.markerPresentation ?? {};
-    this.marker?.update(markerShot, markerScale, { hidden: hideMarker || this.host.view.showingFilm, throughWalls, ring });
+    this.marker?.update(markerShot, markerScale, { hidden: hideMarker || this.host.view.showingFilm, throughWalls, ring, street: this.host.view.streetLevel && !!this.host.view.look });
     if (!this.host.missionHidden) this.host.missionUI?.update(this.host.camera, innerWidth, innerHeight, markerShot, this.host.view.filmOverlay, this.host.view.streetLevel, this.host.view.filmLine, this.host.view.talkLeft);
     pickBodies.begin();
     this.accessories?.begin();
@@ -479,6 +479,7 @@ export class SceneActors {
     this.host.setVfx(
       new Vfx(this.host.world, {
         streetLevel: () => this.host.view.streetLevel,
+        sight: () => this.host.view.streetLevel && this.host.view.eye ? this.host.camera : undefined,
         riderShot: (direction, launch) => this.actions?.rider.fire(direction, launch),
         muzzle: (id, direction) => {
           const e = this.host.world.entities.get(id);

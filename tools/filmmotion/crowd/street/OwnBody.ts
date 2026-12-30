@@ -117,6 +117,16 @@ export class OwnBody {
       solve.reach(arm, wrists[i], s.upper, s.fore, side, true, 1);
       turns.set(solve.Q[arm], arm * 4); turns.set(solve.Q[arm + 1], (arm + 1) * 4); turns.set(palms[i], (arm + 2) * 4);
     }
+    // Lower the complete grip out of sight when the fight ends. Rotate both
+    // arms about the line of the shoulders so the hands stay on the handle.
+    if (weapon && idle && fists < 1) {
+      const axis = local(1, 0, 0);
+      const lower = qaxis([], axis[0], axis[1], axis[2], (1 - fists) * (1.45 + Math.max(0, pitch)));
+      for (const arm of B.arm) for (let joint = arm; joint <= arm + 2; joint++) {
+        const q = turns.subarray(joint * 4, joint * 4 + 4);
+        qmul(q, lower, Array.from(q));
+      }
+    }
     const curl = (two ? 1 : 0.9) * w;
     skin.write(turns, hip, f.solved.collar, [0, 0], [blade ? 0 : curl, curl]);
     for (const j of this.free) {

@@ -1,3 +1,4 @@
+import { SightLine } from '../../game/sightLine';
 /** Retained visual effect pools, random streams, clocks and feedback ledgers. */
 import { type TelegraphThreat } from '../telegraphPriority';
 import { Group, type BufferGeometry } from 'three/webgpu';
@@ -81,6 +82,7 @@ export class VfxState extends Group {
   kills = 0;
   lastExplosionRadius = 0;
   readonly tracerRounds = new WeakMap<object, number>();
+  readonly sightLine = new SightLine();
   readonly shots: { sourceId: number; tick: number; muzzle: number[]; tracerStart: number[]; end: number[] }[] = [];
   warnedMuzzle = false;
   lastMuzzleLight = -1;

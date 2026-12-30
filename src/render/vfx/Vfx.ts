@@ -733,7 +733,7 @@ export class Vfx extends VfxState {
         landing.at = Infinity;
       }
     this.services.telegraphs.prioritizeTelegraphs();
-    this.visible = this.lureMarkers.update(this.targets.camera?.()) || this.enabled || this.tells.size > 0;
+    this.visible = this.lureMarkers.update(this.targets.camera?.(), this.targets.streetLevel?.()) || this.enabled || this.tells.size > 0;
     for (const id of this.world.systems.vehicles?.cars.keys() ?? []) this.updateVehicle(id);
     if (this.enabled) this.services.environment.waterStreams(seconds);
     for (const pool of this.pools) pool.advance(this.time);
