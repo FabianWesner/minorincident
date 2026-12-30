@@ -112,7 +112,7 @@ for (const [kind, who] of pairs) {
   const def = infectedDef('infected.' + kind);
   for (const way of asked) {
     const gaps: number[] = [], deep: number[] = [], off: number[] = [], back: number[] = [], far: string[] = [], moves: Record<string, number> = {};
-    let hits = 0, silent = 0, same = 0;
+    let hits = 0, silent = 0, same = 0, head = 9;
     const slid = [0, 0];
     for (let turn = 0; turn < (process.env.TURNS ? +process.env.TURNS : 4); turn++) {
       const w = new SimWorld();
@@ -160,6 +160,8 @@ for (const [kind, who] of pairs) {
           if (!plan) { silent++; continue; }
           const g = plan.mouth ? [gap(skinOf(mine, glb, /^(head|jaw|neck)/), hers)] : [0, 1].filter(h => plan.hands[h]).map(h => gap(skinOf(mine, glb, new RegExp(`^(hand|thumb|index|middle|little|weaponSocket).*${'LR'[h]}$`)), hers));
           if (process.env.WHY) console.warn(one.blow!.why());
+          // His head is no ram: while the hands strike it stays out of her.
+          if (!plan.mouth) head = Math.min(head, gap(skinOf(mine, glb, /^(head|jaw|neck)/, 4), hers));
           const best = g.reduce((x, y) => (Math.abs(y) < Math.abs(x) ? y : x)), worst = Math.min(...g), reach = d <= 1.75;
           (reach ? gaps : back).push(best);
           deep.push(worst);
@@ -182,7 +184,7 @@ for (const [kind, who] of pairs) {
     }
     const middle = [...off].sort((x, y) => x - y);
     if (silent || same || middle.some(Number.isNaN)) bad++;
-    console.warn(`${kind} ${who} ${way}: ${hits} hits, ${silent} without a blow, same twice ${same}; gap cm middle ${q(gaps, 0.5)} 90% ${q(gaps, 0.9)} most ${q(gaps, 1)}, deepest ${q(deep, 0)}${back.length ? `; ${back.length} from over 1.75 m: ${q(back, 0.5)}` : ''}; off its place up to ${(middle.at(-1)! * 100).toFixed(0)}, foot ${(slid[0] * 100).toFixed(1)} cm a tick (${(slid[1] * 100).toFixed(1)} without a blow); ${JSON.stringify(moves)}`);
+    console.warn(`${kind} ${who} ${way}: ${hits} hits, ${silent} without a blow, same twice ${same}; gap cm middle ${q(gaps, 0.5)} 90% ${q(gaps, 0.9)} most ${q(gaps, 1)}, deepest ${q(deep, 0)}${back.length ? `; ${back.length} from over 1.75 m: ${q(back, 0.5)}` : ''}; head ${(Math.min(head, 0) * 100).toFixed(1)}; off its place up to ${(middle.at(-1)! * 100).toFixed(0)}, foot ${(slid[0] * 100).toFixed(1)} cm a tick (${(slid[1] * 100).toFixed(1)} without a blow); ${JSON.stringify(moves)}`);
     for (const f of far.slice(0, process.env.ALL ? 99 : 5)) console.warn('   ', f);
   }
 }

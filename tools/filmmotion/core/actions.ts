@@ -1091,7 +1091,7 @@ export class Actor {
     const more = this.lean * 0.6 * bell, shake = this.jolt(), stare = (k[TURN] + k[BACK + 2]) * -(a.stare ?? 0.85);
     p[P.belly] += k[BACK] * 0.45 + more * 0.5 + 0.02 * shake; p[P.chest] += k[BACK] * 0.55 + more * 0.5 + 0.03 * shake;
     // Looking at the opponent already, the head has nothing to make up for: turned back twice it would come round from behind.
-    p[P.head] += clamp(stare, -1.15, 1.15) * p[P.headFree]; p[P.head + 1] += 0.07 * shake - more * (a.tip === 'mouth' ? 0.15 : 0.6); p[P.head + 2] += 0.03 * shake; p[P.belly + 1] += k[BACK + 1] * 0.5; p[P.chest + 1] += k[BACK + 1] * 0.5; p[P.belly + 2] += k[BACK + 2] * 0.45; p[P.chest + 2] += k[BACK + 2] * 0.55;
+    p[P.head] += clamp(stare, -1.15, 1.15) * p[P.headFree]; p[P.head + 1] += 0.07 * shake - more * (a.tip === 'mouth' ? (a.cling ? 0.9 : 0.15) : 0.6); p[P.head + 2] += 0.03 * shake; p[P.belly + 1] += k[BACK + 1] * 0.5; p[P.chest + 1] += k[BACK + 1] * 0.5; p[P.belly + 2] += k[BACK + 2] * 0.45; p[P.chest + 2] += k[BACK + 2] * 0.55;
     for (let c = 0; c < 3; c++) p[P.head + c] += k[HEAD + c];
     if (a.grip === 'gun' && this.kick[1] > 1e-3) {
       // Shoulders and back give way to the shot, the head stays on the target a moment longer.

@@ -57,7 +57,12 @@ function spot(prey: Prey, plan: Plan, from: ArrayLike<number>, h: number, seed: 
     else {
       // The shoulder that is nearer, or one of both; from behind the same.
       const near = (a: number[]) => (a[0] - from[0]) * x + (a[2] - from[1]) * z, d = near(arms[0]) - near(arms[1]), i = Math.abs(d) > 0.06 ? +(d > 0) : +(odd(seed, 3) > 0.5);
-      through = mix(arms[i], place(prey, B.fore[i]), 0.22); on = [B.chest, B.arm[i]]; lay(0, -0.35);
+      // As far down the arm as he has to bow to reach it: who stands near takes the shoulder, who has to stretch the forearm.
+      const elbow = place(prey, B.fore[i]), hand = place(prey, B.hand[i]);
+      let u = 0.22;
+      through = mix(arms[i], elbow, u);
+      while (level && u < 1.6 && through[1] > level) (u += 0.06), (through = u < 1 ? mix(arms[i], elbow, u) : mix(elbow, hand, u - 1));
+      on = [B.chest, B.arm[i], B.fore[i]]; lay(0, -0.35);
     }
   } else switch (plan.kind) {
     case 'ankle': through = mix(place(prey, nearest(prey, B.shin, from)), place(prey, nearest(prey, B.foot, from)), 0.7); on = legs; lay(0, -0.1); break;
@@ -192,7 +197,7 @@ export class Attack {
     const from = this.landed ? [i.x, i.z] : [prey.at[mid] - (dx / d) * (near - want), prey.at[mid + 2] - (dz / d) * (near - want)];
     this.gap();
     for (const h of [0, 1]) { const p = this.palms[h]; if (p) spot(prey, plan, from, h, this.seed, this.gaps[h], p, this.ways[h], f.skin.place[joints.get(s)![B.arm[h]]][1]); }
-    if (plan.mouth) spot(prey, plan, from, 2, this.seed, this.gaps[2], this.mouth, this.ways[2]);
+    if (plan.mouth) spot(prey, plan, from, 2, this.seed, this.gaps[2], this.mouth, this.ways[2], this.bows(from));
     if (actor.name === plan.name) {
       const both = this.palms.filter(p => p) as number[][];
       actor.palms = this.palms; actor.outside = this.outside; actor.fits = this.fits; actor.stands = this.landed ? undefined : [from[0], from[1], Math.atan2(dx, dz)]; actor.due = Number.isNaN(this.due) || (this.landed && actor.t >= actor.hitAt) ? undefined : this.due;
@@ -221,6 +226,11 @@ export class Attack {
     // The body carries its own weight down here and lags behind the plan: the hand is led by what it missed.
     if (this.due < 4 || this.landed) for (let c = 0; c < 3; c++) fix[c] = clamp(fix[c] + 0.4 * (to[c] - p[c]) * (this.due < 1 || this.landed ? 1 : 0.5), -0.1, 0.1);
     for (let c = 0; c < 3; c++) low.target[c] = to[c] + fix[c];
+  }
+  /** How high his mouth is when he bows from there as far as to her. */
+  private bows(from: number[]) {
+    const { s } = this.f, m = this.mouth, sh = B.arm[0] * 3, up = s.at[3][1] + 0.045 * s.height - s.at[0][1], long = Math.hypot(up, 0.075 * s.height), far = Math.hypot((m[1] ? m[0] : this.prey.at[sh]) - from[0], (m[1] ? m[2] : this.prey.at[sh + 2]) - from[1]);
+    return 0.96 * s.at[0][1] + Math.sqrt(Math.max(0.2 * long * long, long * long - far * far));
   }
   /** The middle of a palm, and the mouth, as drawn. */
   private palm(h: number) { const { f } = this, j = f.skin.place[f.s.joints.indexOf(h ? 'handR' : 'handL')], g = qrot([0, 0, 0], f.drawn.subarray(B.hand[h] * 4, B.hand[h] * 4 + 4), f.s.grip[h]); return [0, 1, 2].map(k => j[k] + g[k]); }
