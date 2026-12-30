@@ -13,6 +13,7 @@ import {
   LinearFilter,
   Matrix4,
   Object3D,
+  Quaternion,
   RGBAFormat,
   Sphere,
   Vector2,
@@ -98,14 +99,19 @@ export function leafClusterSdf(size = 128): Uint8Array {
   return data;
 }
 
-/** Eighty cards, with a spatially uniform first forty for the low tier. Bent normals make the cluster read as one crown. */
-export function crownGeometry(): BufferGeometry {
+/** Eighty cards, with a spatially uniform first forty for the low tier. Bent normals make the cluster read as one crown.
+ * All cards face the one direction of the game view. `round`: they lie around the crown instead, for a lens in the street
+ * that sees it from any side (faced one way, a crown across the street was a few slanted streaks). */
+export function crownGeometry(round = false): BufferGeometry {
   const rng = new Rng(41, 'leaf-cards'),
     positions: number[] = [],
     normals: number[] = [],
     uvs: number[] = [],
     weights: number[] = [],
     indices: number[] = [];
+  const spin = new Rng(43, 'leaf-cards-round'),
+    face = new Quaternion(),
+    ahead = new Vector3(0, 0, 1);
   for (let i = 0; i < 80; i++) {
     const y = 1 - (2 * ((i % 40) + 0.5)) / 40,
       angle = i * 2.399963;
@@ -114,6 +120,7 @@ export function crownGeometry(): BufferGeometry {
     const center = new Vector3(Math.cos(angle) * h, y, Math.sin(angle) * h).multiplyScalar(r);
     const turn = rng.next() * Math.PI * 2,
       size = 0.38 + rng.next() * 0.09;
+    if (round) face.setFromUnitVectors(ahead, center.clone().normalize().add(new Vector3(spin.next() - 0.5, spin.next() - 0.5, spin.next() - 0.5).multiplyScalar(1.7)).normalize());
     for (const [u, v] of [
       [0, 0],
       [1, 0],
@@ -122,7 +129,7 @@ export function crownGeometry(): BufferGeometry {
     ]) {
       const dx = (u - 0.5) * size * 2,
         dy = (v - 0.5) * size * 2;
-      const p = center.clone().add(new Vector3(dx * Math.cos(turn) - dy * Math.sin(turn), dx * Math.sin(turn) + dy * Math.cos(turn), 0));
+      const p = center.clone().add(new Vector3(dx * Math.cos(turn) - dy * Math.sin(turn), dx * Math.sin(turn) + dy * Math.cos(turn), 0).applyQuaternion(face));
       const n = p.clone().normalize().lerp(center.clone().normalize(), 0.85).normalize();
       positions.push(...p.toArray());
       normals.push(...n.toArray());
@@ -225,6 +232,8 @@ export class Foliage extends Group {
     }
   }
   private readonly geometry = crownGeometry();
+  /** Built with the first lens in the street. */
+  private round?: BufferGeometry;
   private readonly sdf = new DataTexture(leafClusterSdf(), 128, 128, RGBAFormat);
   private readonly batches: Batch[] = [];
   private readonly player = seeThrough.center;
@@ -348,7 +357,7 @@ export class Foliage extends Group {
   }
   setQuality(low: boolean): void {
     this.low = low;
-    this.geometry.setDrawRange(0, (low ? 40 : 80) * 6);
+    for (const geometry of [this.geometry, this.round]) geometry?.setDrawRange(0, (low ? 40 : 80) * 6);
     for (const { mesh } of this.batches) mesh.castShadow = !low;
   }
   /** Reveal only foliage between the camera and the live combat subjects. Screen UV has a top-left origin. */
@@ -387,7 +396,10 @@ export class Foliage extends Group {
       view.camera.coordinateSystem,
     );
     this.updateCover(view.camera, view.streetLevel);
+    if (view.streetLevel && !this.round) (this.round = crownGeometry(true)).setDrawRange(0, this.geometry.drawRange.count);
+    const crown = view.streetLevel ? this.round! : this.geometry;
     for (const { mesh, references } of this.batches) {
+      if (mesh.geometry !== crown) mesh.geometry = crown;
       let count = 0;
       const limit = Math.ceil(references.length * this.materials.look.values.foliageDensity);
       for (let i = 0; i < limit; i++) {
@@ -480,6 +492,7 @@ export class Foliage extends Group {
       material.dispose();
     }
     this.geometry.dispose();
+    this.round?.dispose();
     for (const { mesh, geometry } of this.cover) {
       mesh.dispose();
       geometry.dispose();
