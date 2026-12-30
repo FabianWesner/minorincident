@@ -123,8 +123,8 @@ export function settle(a: Doll, b: Doll, touch: Touch) {
     short = Infinity;
   for (let pass = 0; pass < 9; pass++) {
     const at = pass ? update(f) : start;
+    const tip = [0, 0, 0];
     let near = Infinity,
-      tip = [0, 0, 0],
       side = '',
       distance = Infinity,
       dir: Vec = [sn, 0, cs];
