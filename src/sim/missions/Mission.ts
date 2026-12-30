@@ -769,6 +769,8 @@ export class Mission {
     delete player.inventory;
     Object.assign(player, entities[0]);
     player.health.current = player.health.max;
+    // A retry starts whole: a burn saved with the checkpoint would eat her with nothing burning near her.
+    if (!resume && player.combat) player.combat.statuses = [];
     player.survivor!.diedAt = null;
     if (player.pendingAdmission) this.world.physics.playerCollider!.setEnabled(false);
     else if (pendingCollider !== undefined) this.world.physics.playerCollider!.setEnabled(pendingCollider);
