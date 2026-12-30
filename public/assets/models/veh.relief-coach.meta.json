@@ -1,31 +1,31 @@
 {
   "id": "veh.relief-coach",
   "errors": [],
-  "triangles": 9620,
+  "triangles": 9590,
   "materials": 4,
-  "drawCalls": 8,
-  "animatedDrawCalls": 4,
-  "fileKB": 671.33984375,
+  "drawCalls": 10,
+  "animatedDrawCalls": 6,
+  "fileKB": 669.3515625,
   "dimensions": [
     9.453500270843506,
     3.0964999198913574,
     2.9619998931884766
   ],
-  "hash": "3415664baf6f1fcd0079ed273f5ff46c63fe70d7e2f88e62a08b117b2249aa0f",
+  "hash": "1937434244323bdabdbc238b18d71fca892277cdfc673950343f8c27684fd510",
   "runtime": {
     "id": "veh.relief-coach",
     "errors": [],
-    "triangles": 9620,
+    "triangles": 9590,
     "materials": 4,
-    "drawCalls": 8,
-    "animatedDrawCalls": 4,
-    "fileKB": 158.4453125,
+    "drawCalls": 10,
+    "animatedDrawCalls": 6,
+    "fileKB": 159.38671875,
     "dimensions": [
       9.453500270843506,
       3.0965557602964444,
       2.9620986749092157
     ],
-    "hash": "77ea973ac247c019ae36c53f568a16160096872f082a99f1efba8890ac907c76"
+    "hash": "591d7fd5ccd0b55d174fea3a719d6107dd92dabec7459013449e2e3149b5db7c"
   },
   "nodes": [
     {
@@ -66,6 +66,38 @@
         0,
         0,
         0
+      ]
+    },
+    {
+      "name": "doorR2_pal_picketWhite",
+      "pivot": [
+        3.6700000762939453,
+        0.5404999852180481,
+        -1.3890000581741333
+      ]
+    },
+    {
+      "name": "doorR2",
+      "pivot": [
+        3.6700000762939453,
+        0.5404999852180481,
+        -1.3890000581741333
+      ]
+    },
+    {
+      "name": "doorR_pal_picketWhite",
+      "pivot": [
+        4.257500171661377,
+        0.5404999852180481,
+        -1.4140000343322754
+      ]
+    },
+    {
+      "name": "doorR",
+      "pivot": [
+        4.257500171661377,
+        0.5404999852180481,
+        -1.4140000343322754
       ]
     },
     {

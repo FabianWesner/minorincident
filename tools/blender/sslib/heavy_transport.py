@@ -95,17 +95,27 @@ def fascia(s, x, w, z, depth, finish, dent=False):
         s.box('badge',(x+.055,0,z+.079),(.052,.227,.123),finish)
 
 
-def passenger_compartment(s, back, front, half, sill, header, posts, finish, rows):
+def passenger_compartment(s, back, front, half, sill, header, posts, finish, rows, door_cut=None):
     """A real aisle, window-side benches and open pillars under a rolled cap."""
     z = (sill+header)/2
     for side in SIDES:
         y = side * half
-        s.box('rub-rail',((back+front)/2,y,sill-.067),(front-back-.25,.052,.082),BLACK)
-        s.box('rail-light',((back+front)/2,y,sill-.129),(front-back-.39,.048,.041),STEEL)
+        if door_cut and side > 0:
+            # Stop side trim cleanly at the rear jamb of the front-right doorway.
+            x1 = door_cut[0]
+            s.box('rub-rail',((back+x1)/2,y,sill-.067),(x1-back-.12,.052,.082),BLACK)
+            s.box('rail-light',((back+x1)/2,y,sill-.129),(x1-back-.20,.048,.041),STEEL)
+        else:
+            s.box('rub-rail',((back+front)/2,y,sill-.067),(front-back-.25,.052,.082),BLACK)
+            s.box('rail-light',((back+front)/2,y,sill-.129),(front-back-.39,.048,.041),STEEL)
         for x in posts:
             s.box('stanchion',(x,y*.963,z),(.119,.121,header-sill+.025),finish)
         if s.lod < 2:
-            s.box('vent-window',((back+front)/2,y*.983,header-.178),(front-back-.231,.05,.043),BLACK)
+            if door_cut and side > 0:
+                x1 = door_cut[0]
+                s.box('vent-window',((back+x1)/2,y*.983,header-.178),(x1-back-.12,.05,.043),BLACK)
+            else:
+                s.box('vent-window',((back+front)/2,y*.983,header-.178),(front-back-.231,.05,.043),BLACK)
             for x in rows:
                 seat_y = side*.804
                 s.box('bench',(x-.247,seat_y,sill+.161),(.164,.803,.546),BLACK).rotation_euler.y=-.124
@@ -118,9 +128,155 @@ def passenger_compartment(s, back, front, half, sill, header, posts, finish, row
         s.box('split',(x,0,z),(.088,.098,header-sill+.03),BLACK)
 
 
+def coachwork_notched(s, name, rings, colour, curve, x0, x1, well_y, caps=True):
+    """Loft like coachwork() with a clean rectangular doorway notch on the +Y side."""
+    steps = (5, 3, 1)[s.lod]
+    vs, fs = [], []
+    for z, back, front, w in rings:
+        r = min(curve, (front - back) * .237, w * .482)
+        for corner in range(4):
+            px = front - r if corner in (0, 3) else back + r
+            py = (w - r) * (1 if corner < 2 else -1)
+            for i in range(steps + 1):
+                a = (corner + i / steps) * math.pi / 2
+                vs.append((px + r * math.cos(a), py + r * math.sin(a), z))
+            if corner == 0:
+                # Insert the 4 U-notch vertices along the +Y straight edge.
+                rx1 = min(x1, front - r - .002)
+                vs.extend([(rx1, w, z), (rx1, well_y, z), (x0, well_y, z), (x0, w, z)])
+    n = 4 * (steps + 1) + 4
+    skip = {steps + 1, steps + 2, steps + 3}  # Inner U-notch walls are lined by the dark stepwell.
+    if caps:
+        fs.extend([tuple(reversed(range(n))), tuple(range(len(vs) - n, len(vs)))])
+    for j in range(len(rings) - 1):
+        for i in range(n):
+            if i in skip:
+                continue
+            a, b = j * n + i, j * n + (i + 1) % n
+            fs.append((a, b, b + n, a + n))
+    return s.mesh(name, vs, fs, colour)
+
+
+def relief_stepwell_and_door(s):
+    """Real right-side opening, dark stepwell with two steps + floor, and single-draw bi-fold leaves (doorR + doorR2)."""
+    x0, x1 = 3.09, 4.24
+    well_y = -0.15
+    y_out = 1.385
+    z_bot, z_top = 0.56, 1.72
+    # Step heights match vehicleDoors.ts 'veh.evac-bus' way:
+    #   (3.61, 0, -2.2) -> (3.61, 0, -1.65) -> (3.61, 0.86, -1.1) -> (3.61, 1.14, -0.5)
+    z_s1, z_s2, z_fl = 0.58, 0.86, 1.14
+    y_s1, y_s2 = 1.18, 0.82
+    # Watertight dark interior shell (treads, risers, back wall, jambs); back/underside are enclosed inside skirt.
+    profile = [
+        (y_out, z_bot),
+        (y_out, z_s1),
+        (y_s1, z_s1),
+        (y_s1, z_s2),
+        (y_s2, z_s2),
+        (y_s2, z_fl),
+        (well_y, z_fl),
+        (well_y, z_top),
+    ]
+    m = len(profile)
+    vs = [(x0, y, z) for y, z in profile] + [(x1, y, z) for y, z in profile]
+    fs = [(i, i + m, i + 1 + m, i + 1) for i in range(m - 1)]
+    # Rear and front jamb walls closing the stepwell up to z_top using shared profile corners.
+    t0, t1 = len(vs), len(vs) + 1
+    vs.extend([(x0, y_out, z_top), (x1, y_out, z_top)])
+    for i in range(1, m - 1):
+        fs.append((t0, i, i + 1))
+        fs.append((t1, m + i + 1, m + i))
+    s.mesh('stepwell', vs, fs, BLACK)
+
+    # Bi-fold door: outer/front leaf doorR (hinge at front edge) + child leaf doorR2 (pivot at fold).
+    # Each leaf is a single pal_picketWhite mesh whose vertex colours (COLOR_0) carry frame, blue panel, and dark glass.
+    door_x1 = 4.2575
+    door_w = 1.175
+    leaf_w = door_w / 2  # 0.5875
+    y_hinge = 1.414
+    z_hinge = 0.5405
+    door1 = s.joint('doorR', (door_x1, y_hinge, z_hinge))
+    # Fold pivot on the inner face of the joint so leaves fold outward cleanly without self-overlap.
+    door2 = sockets.empty('doorR2', (-leaf_w, -0.025, 0.0), door1)
+    s.protected.add('doorR2')
+
+    def build_leaf(tag, parent, dy_off):
+        lvs, lfs = [], []
+
+        def add_box(cx, cy, cz, sx, sy, sz, back_face=True):
+            b = len(lvs)
+            hx, hy, hz = sx / 2, sy / 2, sz / 2
+            lvs.extend([
+                (cx - hx, cy - hy, cz - hz), (cx + hx, cy - hy, cz - hz),
+                (cx + hx, cy + hy, cz - hz), (cx - hx, cy + hy, cz - hz),
+                (cx - hx, cy - hy, cz + hz), (cx + hx, cy - hy, cz + hz),
+                (cx + hx, cy + hy, cz + hz), (cx - hx, cy + hy, cz + hz),
+            ])
+            lfs.extend([
+                (b + 0, b + 3, b + 2, b + 1), (b + 4, b + 5, b + 6, b + 7),
+                (b + 2, b + 3, b + 7, b + 6),
+                (b + 0, b + 4, b + 7, b + 3), (b + 1, b + 2, b + 6, b + 5),
+            ])
+            if back_face:
+                lfs.append((b + 0, b + 1, b + 5, b + 4))
+
+        # Lower dark frame (matches original step-door height 1.125, z_world 0.5405..1.6655)
+        add_box(-leaf_w / 2, dy_off, 1.125 / 2, leaf_w, 0.054, 1.125, back_face=True)
+        # Lower blue livery panel (proud of frame; single outer quad at LOD2 to save tris/bytes)
+        if s.lod == 2:
+            b = len(lvs)
+            px0, px1 = -leaf_w / 2 - 0.255, -leaf_w / 2 + 0.255
+            pz0, pz1 = 1.169 - z_hinge - 0.4155, 1.169 - z_hinge + 0.4155
+            py = dy_off + 0.039
+            lvs.extend([(px0, py, pz0), (px1, py, pz0), (px1, py, pz1), (px0, py, pz1)])
+            lfs.append((b + 0, b + 3, b + 2, b + 1))
+        else:
+            add_box(-leaf_w / 2, dy_off + 0.034, 1.169 - z_hinge, 0.51, 0.014, 0.831, back_face=False)
+        # Upper window pane: thin two-sided sheet (2 quads = 4 tris, both sides visible, all LODs)
+        wx0, wx1 = -leaf_w, 0.0
+        wz0, wz1 = 1.125, 2.665 - z_hinge
+        wy_out, wy_in = dy_off - 0.008, dy_off - 0.016
+        b = len(lvs)
+        lvs.extend([
+            (wx0, wy_out, wz0), (wx1, wy_out, wz0), (wx1, wy_out, wz1), (wx0, wy_out, wz1),
+            (wx0, wy_in, wz0), (wx1, wy_in, wz0), (wx1, wy_in, wz1), (wx0, wy_in, wz1),
+        ])
+        lfs.extend([(b + 0, b + 3, b + 2, b + 1), (b + 4, b + 5, b + 6, b + 7)])
+        obj = s.mesh(f'doorLeaf_{tag}', lvs, lfs, WHITE)
+        obj.parent = parent
+
+    build_leaf('R1', door1, 0.0)
+    build_leaf('R2', door2, 0.025)
+
+
+def tint_door_leaves(root):
+    """Multiply baked AO on single-draw pal_picketWhite door leaves by per-part palette ratios."""
+    white = palette.mat(WHITE).diffuse_color[:3]
+    dark = palette.mat(BLACK).diffuse_color[:3]
+    blue = palette.mat(LIVERY).diffuse_color[:3]
+    # Dark muted teal matching how the 18% backpackTeal bus panes read over the dark interior.
+    glass = (0.032, 0.112, 0.114)
+    ratio = lambda rgb: tuple(min(1.0, rgb[i] / white[i]) for i in range(3))
+    c_dark, c_blue, c_glass = ratio(dark), ratio(blue), ratio(glass)
+    for obj in root.children_recursive:
+        if obj.type != 'MESH' or not obj.parent or obj.parent.name not in ('doorR', 'doorR2'):
+            continue
+        layer = obj.data.color_attributes.get('ao')
+        if layer is None:
+            continue
+        dy_off = 0.0 if obj.parent.name == 'doorR' else 0.025
+        for poly in obj.data.polygons:
+            c = poly.center
+            tint = c_glass if c.z > 1.125 else (c_blue if c.y > dy_off + 0.0275 else c_dark)
+            for li in poly.loop_indices:
+                ao_c = layer.data[li].color
+                layer.data[li].color = (ao_c[0] * tint[0], ao_c[1] * tint[1], ao_c[2] * tint[2], 1.0)
+
+
 def relief(s):
     """Reserve four draws for spinning hubs and one for the transparent glazing."""
-    shuttle(s, hinged=True)
+    shuttle(s, hinged=True, real_door=True)
     finishes = {palette.mat(STEEL): WHITE, palette.mat(HONEY): WHITE, palette.mat(RED): LIVERY}
     for obj in s.body.children:
         if obj.type=='MESH' and obj.active_material in finishes:
@@ -152,18 +308,24 @@ def coach_shell(s):
         s.box('rib',(x,0,2.685),(.138,2.725,.093),ash).rotation_euler.x=.165*math.sin(x)
 
 
-def shuttle(s, hinged=False):
+def shuttle(s, hinged=False, real_door=False):
     """Window centres line up with the three occupied rows at both kerbs."""
     rolling_stock(s,-4.59,4.58,[-2.965,2.38],.471,1.176,hinged=hinged)
     if s.decay == 'burned':
         return coach_shell(s)
-    coachwork(s,'skirt',[(.613,-4.373,4.432,1.18),(.742,-4.563,4.531,1.374),
-                         (1.29,-4.571,4.527,1.409),(1.72,-4.531,4.508,1.391)],LIVERY,.26)
-    coachwork(s,'belt',[(1.297,-4.586,4.555,1.423),(1.714,-4.557,4.535,1.416)],WHITE,.25)
+    skirt_rings = [(.613,-4.373,4.432,1.18),(.742,-4.563,4.531,1.374),
+                   (1.29,-4.571,4.527,1.409),(1.72,-4.531,4.508,1.391)]
+    belt_rings = [(1.297,-4.586,4.555,1.423),(1.714,-4.557,4.535,1.416)]
+    if real_door:
+        coachwork_notched(s,'skirt',skirt_rings,LIVERY,.26,3.09,4.24,-0.15)
+        coachwork_notched(s,'belt',belt_rings,WHITE,.25,3.09,4.24,-0.15)
+    else:
+        coachwork(s,'skirt',skirt_rings,LIVERY,.26)
+        coachwork(s,'belt',belt_rings,WHITE,.25)
     coachwork(s,'peak',[(2.669,-4.572,4.569,1.418),(2.827,-4.519,4.539,1.405),
                         (2.937,-4.459,4.446,1.299),(2.985,-4.354,4.363,1.198)],WHITE,.324)
     passenger_compartment(s,-4.402,4.411,1.41,1.704,2.677,[-4.34,-3.18,-1.69,.184,2.114,3.012,4.31],
-                          LIVERY,[-3.63,-2.4,-.6,1.25,2.46])
+                          LIVERY,[-3.63,-2.4,-.6,1.25,2.46], door_cut=(3.09, 4.24) if real_door else None)
     fascia(s,4.594,1.273,1.014,.528,LIVERY,bool(s.decay))
     if s.decay:
         # The front panels buckle above the deflated tyre. Keep the
@@ -178,9 +340,10 @@ def shuttle(s, hinged=False):
         y = side*1.419
         s.box('telltale',(-4.566,side*1.07,1.139),(.1,.158,.508),RED)
         s.box('destination-band',(-.663,y,1.442),(6.57,.037,.107),HONEY)
-        s.box('step-door',(3.67,side*1.414,1.103),(1.175,.057,1.125),BLACK)
-        for x in (3.382,3.954):
-            s.box('door-insert',(x,side*1.438,1.169),(.51,.037,.831),LIVERY)
+        if not (real_door and side > 0):
+            s.box('step-door',(3.67,side*1.414,1.103),(1.175,.057,1.125),BLACK)
+            for x in (3.382,3.954):
+                s.box('door-insert',(x,side*1.438,1.169),(.51,.037,.831),LIVERY)
         if s.lod < 2:
             s.box('mirror',(4.331,side*1.429,2.26),(.143,.104,.339),BLACK)
             s.beam('arm',(4.26,side*1.325,2.571),(4.36,side*1.429,2.371),.065,STEEL)
@@ -208,8 +371,14 @@ def shuttle(s, hinged=False):
     mat.surface_render_method = 'BLENDED'
     s.surface_keys = {'pal_'+GLASS}
     for side in SIDES:
-        s.box('pane',(-.01,side*1.353,2.179),(8.604,.026,.972),GLASS)
+        if real_door and side > 0:
+            # Stop right-side glazing at the rear door jamb; door leaves carry the doorway glass.
+            s.box('pane',((-4.312+3.08)/2,side*1.353,2.179),(3.08+4.312,.026,.972),GLASS)
+        else:
+            s.box('pane',(-.01,side*1.353,2.179),(8.604,.026,.972),GLASS)
         s.box('screen',(side*4.391,0,2.181),(.026,2.584,.958),GLASS)
+    if real_door:
+        relief_stepwell_and_door(s)
 
 
 def burned_coach(s):
