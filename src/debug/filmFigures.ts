@@ -74,8 +74,8 @@ export function staysOriginal(e: EntitySnapshot, world?: SimWorld, props?: Routi
 /** Keep both sides of a staged contact on the same animation system. */
 function needsOriginal(e: EntitySnapshot, world?: SimWorld, props?: RoutineProps): boolean {
   const c = e.civilian;
-  // Walks to the door of a vehicle and up its step on his own feet; in a story of the crowd's he sits down there.
-  if (e.passengerOf !== undefined) return !c || !!c.story;
+  // Goes through the door of a vehicle, in or out, on his own feet; in a story of the crowd's he sits down there.
+  if (e.passengerOf !== undefined) return !c || (!!c.story && !c.walkOut && c.floorY === undefined);
   if (!c || e.infected) return false;
   const step = c.schedule?.[c.scheduleStep ?? 0];
   if ((c.story && c.story.clip !== 'npc-cower' && !plays(e)) || (e.appearance?.handProp && !(c.survivor && c.ally?.gun && c.ally.weapon === e.appearance.handProp)) || c.ally?.weapon === 'hmg') return true;

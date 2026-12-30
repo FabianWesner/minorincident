@@ -15,7 +15,8 @@ export class VehicleLeaf {
     asset: string,
     private readonly door = vehicleDoors[asset]?.leaf,
   ) {
-    if (door) model.traverse(node => void (node.userData.door === door.node && this.nodes.push({ node, closed: node.rotation[door.axis] })));
+    if (door)
+      model.traverse(node => void (node.userData.door === door.node && this.nodes.push({ node, closed: node.rotation[door.axis] })));
   }
   pose(world: SimWorld, id: number, alpha: number): void {
     if (!this.door || !this.nodes.length) return;

@@ -12,6 +12,8 @@ import { findClear } from '../../../core/findClear';
 import type { LevelThreeCollapse } from '../LevelThreeCollapse';
 import { rushPursuer } from './horde';
 import { mercyFraction } from './mercy';
+import { climbIn, wayInto } from '../../../sim/vehicles/climbIn';
+import { l3Dressing } from '../layout';
 
 /** Distinct resting spots inside the arm, clear of the checkpoint's parked van. */
 export function pullbackSlot(controller: LevelThreeCollapse, e: EntitySnapshot, slot: number): Point {
@@ -178,18 +180,20 @@ export function zone(controller: LevelThreeCollapse, tick: number, player: Entit
 
 /**
  * The 15 s evacuation beat (PO 11-30: "I'm staying here and waiting a few seconds and nothing happens"): the radio calls the
- * boarding, the officers and nearby civilians walk to the doors of the two EVAC buses and climb in one after another, and the
+ * boarding, the officers and nearby civilians walk to the door of the EVAC bus and climb in one after another, and the
  * last call tells the courier she is next. Countdown and finish are unchanged.
  */
 export function evacuation(controller: LevelThreeCollapse, tick: number): void {
   const s = controller.s,
     w = controller.world,
     since = (tick - s.barrierClosedAt!) / TICKS,
-    bx = controller.anchor('l3-zone').x + 3,
-    doors = [
-      { x: bx, z: -7.3 },
-      { x: bx, z: 3.9 },
-    ];
+    // Both doors are on the left: only that of the southern bus opens to the lane between the two.
+    bus = l3Dressing.filter(d => d.assetId === 'veh.evac-bus').reduce((a, b) => (a.z > b.z ? a : b)),
+    pose = { x: bus.x, z: bus.z, yaw: bus.yaw ?? 0 },
+    into = (from: Point) => wayInto(bus.assetId, pose, from)!,
+    door = into(pose).at(-4)!,
+    from = (s.evacFrom ??= {}),
+    way = (s.evacWay ??= {});
   for (const [i, at] of [1, 6, 11.5].entries())
     if (since >= at && (s.evacRadio ?? 0) === i) {
       s.evacRadio = i + 1;
@@ -216,11 +220,10 @@ export function evacuation(controller: LevelThreeCollapse, tick: number): void {
       c = e?.civilian;
     if (!e || !c || e.hidden || e.health.current <= 0 || e.infection) continue;
     if (since < 1.5 + rank * Math.min(1.1, 9 / s.evacIds.length)) continue;
-    const door = doors[e.transform.z < -0.5 ? 0 : 1],
-      a = c.ally;
-    if (dist(e.transform, door) < 0.9) {
-      e.hidden = true;
-      w.spatial.delete(id);
+    const a = c.ally;
+    if (from[id]) continue;
+    if (dist(e.transform, door) < 2.4) {
+      from[id] = { x: e.transform.x, z: e.transform.z };
       c.pauseUntil = Number.MAX_SAFE_INTEGER;
       c.goal = -1;
       c.path.length = 0;
@@ -245,5 +248,15 @@ export function evacuation(controller: LevelThreeCollapse, tick: number): void {
       c.pauseUntil = 0;
       c.state = 'calm';
     }
+  }
+  const onWay = s.evacIds.flatMap(id => {
+    const e = w.entities.get(id);
+    return e && from[id] && !e.hidden && e.health.current > 0 && !e.infection ? [{ e, way: into(from[id]) }] : [];
+  });
+  for (const id of climbIn(w, onWay, way)) {
+    const e = w.entities.get(id)!;
+    e.hidden = true;
+    delete e.civilian!.floorY;
+    w.spatial.delete(id);
   }
 }
