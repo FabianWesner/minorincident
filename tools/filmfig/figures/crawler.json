@@ -7,6 +7,6 @@
              ["trousers", { "cut": "shorts", "hem": 0.55, "rows": [[0.95, 0, 0.06, 0.03, 0.03], [0.9, 0, 0.1, 0.05, 0.06], [0.85, 0, 0.14, 0.08, 0.09], [0.8, 0, 0.16, 0.1, 0.12], [0.74, 0.03, 0.18, 0.14, 0.16], [0.66, 0.05, 0.22, 0.2, 0.21], [0.58, 0.07, 0.27, 0.25, 0.26], [0.5, 0.09, 0.32, 0.29, 0.3]], "drop": 0, "blend": 0.12, "back_drop": 0.08, "thigh": true, "color": "#463c48" }],
              ["shoes", { "cut": "bare" }]],
   "wear": { "dirt": 0.7, "worn": 0.6 },
-  "infected": { "amount": 1, "seed": 9, "torn": 1, "sign": "back", "raw": 0.9,
+  "infected": { "amount": 1, "seed": 9, "torn": 1, "sign": "none", "raw": 0.9,
                 "motion": { "set": { "prone": true, "lost": ["shinL", "shinR"] } } },
   "motion": { "persona": "nervous", "voice": "man-2" } }

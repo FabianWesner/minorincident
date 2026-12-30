@@ -1,7 +1,6 @@
 {
  "name": "policewoman-infected",
  "from": "policewoman",
- "face": { "set": { "age": -0.35, "cheeks": 0.3 } },
  "change": { "top": { "ease": 1.05 } },
  "infected": {
   "amount": 1,
