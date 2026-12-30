@@ -16,6 +16,11 @@ export const levelSeams = {
   // QA generator tools are catalogued here because their generated scene specs are checked alongside level-owned code.
   sceneReferences,
   entityFields: {
+    'civilian.ordered': {
+      levels: ['L2'],
+      invocationFile: 'src/sim/outbreak/residentIntent.ts',
+      reason: 'L2 marks the people from the market, who run as the rescue sends them; the shared decisions of residents respect it.',
+    },
     'infected.alphaSpecialStarted': { levels: ['L10'], reason: 'L10 resets its pursuer attack cadence at scripted phase boundaries.' },
     'infected.specialCooldowns': { levels: ['L10'], reason: 'L10 retains the cooldown of a pursuit attack cancelled during its telegraph.' },
     'infected.specialRecoveryUntil': { levels: ['L10'], reason: 'L10 applies its pursuit attack recovery deadline.' },

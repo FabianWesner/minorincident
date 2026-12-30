@@ -129,17 +129,21 @@ def check(file):
     assert teeth and skins, f'{file}: no teeth or skin found: {[(o.name, [m.name for m in o.data.materials]) for o in bpy.data.objects if o.type == "MESH"]}'
     pose = {'closed': 1.} if 'closed' in names else {}; V, F, hair = collect(skins, pose); P = np.concatenate(V); known = {o for o, _, _ in skins}; still = [o for o in bpy.data.objects if o.type == 'MESH' and o not in known and any(m and m.name == 'figure' for m in o.data.materials)]; Pa, Fa = list(P), [f for f, h in zip(F, hair) if not h]          # in a finished file the skin that never moves is a mesh of its own: it closes the head
     for o in still: k = len(Pa); Pa += list(points(o, {})); Fa += [tuple(i + k for i in p.vertices) for p in o.data.polygons if o.data.materials[p.material_index].name.split('.')[0] == 'skin']
+    lid = [(np.array([p.vertices for p in o.data.polygons if len(p.vertices) == 3 and not o.data.materials[p.material_index].name.startswith(('skin', 'hair', 'eye', 'cornea', 'teeth'))], int).reshape(-1, 3), points(o, {})) for o in bpy.data.objects if o.type == 'MESH' and o not in known and len(o.data.materials) and all(o.data.materials)]          # cloth and hats, before (own materials) and after they become one
     tree = BVHTree.FromPolygons([Vector(p) for p in Pa], Fa);          # a beard also hides the chin from view, so hair does not count here
     mid = np.mean([points(o, pose)[f].reshape(-1, 3).mean(0) for o, f in teeth], 0); lining = set(); torn = []
     at0 = {o: points(o, {}) for o, _ in teeth}; face = np.mean([at0[o][f].reshape(-1, 3).mean(0) for o, f in teeth], 0); half = np.ptp(np.concatenate([at0[o][f].reshape(-1, 3) for o, f in teeth])[:, 0]) / 2; bare = [(o, [f for f, h in zip(L, H) if not h], []) for o, L, H in skins]; cover = [(o, [tuple(p.vertices) for p in o.data.polygons if tuple(p.vertices) not in set(L)], []) for o, L, _ in bare]; own = {o for o, _, _ in bare}; cover += [(o, [tuple(p.vertices) for p in o.data.polygons], []) for o in bpy.data.objects if o.type == 'MESH' and o not in own and any(m.type == 'ARMATURE' for m in o.modifiers)]
     biting = {o: {tuple(sorted(t)) for t in f.tolist()} for o, f in teeth}; hides = [(o, [p for p in L if tuple(sorted(p)) not in biting.get(o, ())], []) for o, L, _ in cover]; masked = 0
     rays = [Vector(d).normalized() for d in np.random.default_rng(1).normal(size=(160, 3))]
+    for f, Q in lid:                                       # below a hat the skull is cut open: without the hat the hollow of a big mouth looks out through that hole and is not known as a hollow. Only what lies above the mouth counts, no collar and no strap at the chin
+        f = f[(Q[f][:, :, 2] > mid[2] + half).all(1)]; k = len(Pa); Pa += list(Q); Fa += [tuple(int(i) + k for i in t) for t in f]
+    shut = BVHTree.FromPolygons([Vector(p) for p in Pa], Fa)
     for i, p in enumerate(F):
         if hair[i]: continue
         q = P[list(p)]; c = q.mean(0)
         if np.linalg.norm(c - mid) > REACH: continue
         n = Vector(np.cross(q[1] - q[0], q[2] - q[0])).normalized(); up = [r for r in rays if r.dot(n) > .2]
-        if n.length and np.mean([tree.ray_cast(Vector(c) + n * 2e-4, r, .5)[0] is None for r in up]) < .2: lining.add(i)
+        if n.length and np.mean([shut.ray_cast(Vector(c) + n * 2e-4, r, .5)[0] is None for r in up]) < .2: lining.add(i)
     edge = lip_edge(P, F, lining, hair, mid, half, np.concatenate(collect(skins, {})[0])); read = lambda s: {n: float(v) for n, v in (p.split(':') for p in s.split(','))}; line = {n: smirk(skins, edge, read(s)) for n, s in dict(rest='none:0', happy=MOODS[0], **GRIM).items()}
     print('MOUTH', file.split('/')[-1], {n: round(v) for n, v in line.items()})
     grin = [(v, f'{n}: the mouth smiles') for n, v in line.items() if n in GRIM and (v > UP or v > line['rest'] + RISE)]; print('SMILE', file.split('/')[-1], len(grin), 'grim faces that smile', [(round(v), s) for v, s in grin])

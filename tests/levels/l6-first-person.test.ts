@@ -100,7 +100,7 @@ test('the first-person eye is the courier eye height over her floor and level wi
   for (const cp of ['gate-90', 'mid-tunnel', 'exit-platform']) {
     const { world, mission } = await loadMission('L6' as never, 1);
     mission.loadCheckpoint(cp);
-    const view = {} as Record<string, unknown>;
+    const view: Record<string, unknown> = { setStreet() {} };
     const lens = new PlatformView({ view, world } as never);
     const districts = world.systems.districts!;
     const eye = () => {

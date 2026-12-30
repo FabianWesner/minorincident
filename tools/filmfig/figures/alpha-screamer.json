@@ -1,0 +1,9 @@
+{ "name": "alpha-screamer",
+  "grown": 1,
+  "body": {"base": "woman-grown", "top": 180, "head": 25.5, "eye": 6.6, "shape": {"shoulders": 1.08, "waist": 0.84, "hips": 0.98, "hands": 1.25, "legs": 1.2, "arms": 1.22}},
+  "face": {"base": "sharp", "skin": "pale-2", "eyes": "grey-blue", "teeth": "even", "set": {"cheeks": -0.8, "jaw": 1, "chin": 0.6, "mouth": 0.9, "nosewide": 0.3, "age": 0.8, "deep": 0.8, "stare": 0.8}},
+  "hair": {"style": "tangled", "tones": ["#4a2014", "#9a4a2a", "#c0714a"], "brows": "thick"},
+  "outfit": [["jacket", {"cut": "casual", "color": "#8f8d9c", "cloth": "denim"}], ["sweater", {"cut": "hoodie", "color": "#a4282b", "pouch": null, "torn": 0.3}], ["trousers", {"cut": "jeans", "color": "#33343d"}], ["socks", {"cut": "crew"}], ["shoes", {"cut": "hightop", "color": "#a83038"}]],
+  "wear": {"dirt": 0.4, "worn": 0.5},
+  "motion": {"persona": "nervous", "voice": "woman-1", "kg": 130},
+  "infected": {"amount": 1, "seed": 19, "sign": "none", "raw": 0.8} }

@@ -85,3 +85,13 @@ test('the part in a scene travels to the worker', () => {
   write(person(), d, 0, words);
   expect(read(d, 0, words.all).civilian!.story).toBeUndefined();
 });
+
+test('whoever beckons goes on while his foe is far off, and stops when it is close', () => {
+  const beckons = (foe: number) => {
+    const { f } = figure(), signs = new Signs(), e = person('npc-wave-in');
+    e.civilian!.ally!.targetId = 9;
+    signs.step({ figure: f, hold: () => {} } as never, e, 0, 'crowbar', foe);
+    return f.actor.name === 'beckon';
+  };
+  expect([beckons(8), beckons(2)]).toEqual([true, false]);
+});

@@ -452,12 +452,15 @@ export class Body {
   }
   /** How much further a wide belly keeps the arms off than its thickness says (`Aside.stout`). */
   stout = 0;
+  /** Hands that somebody lays on the own body, 0 to 1 (repose.ts): the plan knows the clothes, these balls do not. */
+  laid?: readonly number[];
   /** Hands stay out of the trunk, shins and shoes out of each other. */
   private apart() {
     const { X, im } = this;
     for (const [a, b, k] of self) {
       if (!this.alive[a] || !this.alive[b]) continue;
-      const o = a * 3, p = b * 3, dx = X[o] - X[p], dy = X[o + 1] - X[p + 1], dz = X[o + 2] - X[p + 2], need = (this.s.radius[a] + this.s.radius[b]) * k + (b < 2 ? this.stout : 0), d2 = dx * dx + dy * dy + dz * dz;
+      const free = this.laid && b < 2 ? 1 - Math.max(a === B.hand[0] || a === B.fore[0] ? this.laid[0] : 0, a === B.hand[1] || a === B.fore[1] ? this.laid[1] : 0) : 1;
+      const o = a * 3, p = b * 3, dx = X[o] - X[p], dy = X[o + 1] - X[p + 1], dz = X[o + 2] - X[p + 2], need = ((this.s.radius[a] + this.s.radius[b]) * k + (b < 2 ? this.stout : 0)) * free, d2 = dx * dx + dy * dy + dz * dz;
       if (d2 >= need * need || d2 < 1e-9) continue;
       const d = Math.sqrt(d2), j = ((need - d) * 0.12) / (d * (im[a] + im[b]));
       X[o] += dx * j * im[a]; X[o + 1] += dy * j * im[a]; X[o + 2] += dz * j * im[a];

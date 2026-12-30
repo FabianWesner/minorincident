@@ -99,16 +99,17 @@ export class RidePose {
     return this.seated.sit(at.map((x, i) => x - offset[i]), frame, floor - drop);
   }
 
-  private cab(c: Cab) {
+  /** On the seat as this picture has it. */
+  cab(c: Cab, fit: number = rides[c.kind].fit) {
     const def = rides[c.kind];
     const frame = qmul([], c.seat.getWorldQuaternion(turn).toArray(), east);
     const at = c.seat.getWorldPosition(point).add(new Vector3(def.slide, 0, 0).applyQuaternion(turn)).toArray();
-    const floor = def.floor / def.fit;
+    const floor = def.floor / fit;
     if (!c.driver || !('wheel' in def)) return this.sit(at, frame, floor);
     const [forward, height, radius] = def.wheel;
-    const hub = c.wheel ? c.wheel.getWorldPosition(point).toArray().map((x, k) => (x - at[k]) / def.fit)
-      : qrot([], frame, [0, height / def.fit, (forward - def.slide) / def.fit]);
-    return this.controls.hold(at, frame, floor, hub, radius / def.fit, false);
+    const hub = c.wheel ? c.wheel.getWorldPosition(point).toArray().map((x, k) => (x - at[k]) / fit)
+      : qrot([], frame, [0, height / fit, (forward - def.slide) / fit]);
+    return this.controls.hold(at, frame, floor, hub, radius / fit, false);
   }
 
   private gun(gun: NonNullable<CourierFrame['world']['systems']['mountedGun']>) {

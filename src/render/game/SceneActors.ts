@@ -451,9 +451,9 @@ export class SceneActors {
     if (!this.host.missionHidden) this.host.missionUI?.update(this.host.camera, innerWidth, innerHeight, markerShot, this.host.view.filmOverlay, this.host.view.streetLevel, this.host.view.filmLine, this.host.view.talkLeft);
     pickBodies.begin();
     this.accessories?.begin();
-    // Sample the moving coach before solving its passenger in the film crowd.
+    // Sample moving coaches before the film crowd solves who sits in them.
     const { figures } = viewProbes;
-    const coach = this.entityAssets?.presentedCourierVehicle !== undefined && figures ? this.entityAssets : undefined;
+    const coach = figures ? this.entityAssets : undefined;
     coach?.update(alpha);
     if (figures && this.character) {
       const { world, view, hideCourier, courier } = this.host;
