@@ -1150,6 +1150,7 @@ export class Figure {
         for (const i of [B.chest, B.head]) (b.V[i * 3] += left[0] * by), (b.V[i * 3 + 2] += left[2] * by);
       }
     } else this.tips = 0;
+    if (this.mode === 'fall' && !this.dead && !b.asleep && this.fallTo[0] < -0.5) this.staysOnBack(dt);
     // Tipped over a big belly, the legs swing up with the body once; then their own weight takes them down, faster than the body would rock back.
     if (this.s.rocks && this.mode === 'fall' && !this.dead) {
       const { X, V } = b, tall = this.s.at[3][1], y = (i: number) => X[i * 3 + 1] / tall, [l, r] = B.foot, feet = Math.max(y(l), y(r)), was = this.tipped, quick = Math.sqrt(9.81 * tall);
@@ -1162,6 +1163,16 @@ export class Figure {
       if (slack) for (let i = 10; i < N; i++) (b.torque[i] *= 0.05), (b.muscle[i] *= 0.4), (b.damp[i] *= 0.2);
     } else this.tipped = 0;
     b.friction = this.mode === 'rise' ? 0.4 : 0.75;
+  }
+  /** Thrown on its back the living stops itself with arms and legs before it rolls on over its shoulder: a slim one would come to lie on its face every time. */
+  private staysOnBack(dt: number) {
+    const b = this.body;
+    for (const i of [B.hip, B.belly, B.chest]) {
+      const turn = b.Q.subarray(i * 4, i * 4 + 4), up = qrot([0, 0, 0], turn, [0, 0, 1])[1], axis = qrot([0, 0, 0], turn, [0, 1, 0]), o = i * 3, spin = b.W[o] * axis[0] + b.W[o + 1] * axis[1] + b.W[o + 2] * axis[2];
+      // Tilted already it goes back, slowly: an arm on the ground pushes.
+      const tilt = qrot([0, 0, 0], turn, [1, 0, 0])[1], by = (spin - 2 * tilt) * (1 - Math.exp(-45 * dt * ease(0.2, 0.5, up) * ease(0.25, 0.55, Math.abs(tilt))));
+      for (let k = 0; k < 3; k++) b.W[o + k] -= axis[k] * by;
+    }
   }
   /** The drawn skeleton: the body's turns, with standing feet put exactly on the ground. */
   private draw(dt = 1 / 60) {
