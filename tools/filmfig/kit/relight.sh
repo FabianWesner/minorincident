@@ -1,6 +1,6 @@
 #!/bin/sh
 # figure.sh --light NAME ..: only the two light versions anew, after a change in light.py or lod.py, from the finished near figure; that one is not touched (compared byte for byte at the end). Two at a time (JOBS=1: one).
-# Asks all that asks the light versions in a build: bones.py, light_cloth.ts, the picture of the light bodies (light.jpg), and packs again. Only when they are good do they come to their place; the ones before then lie in figures/NAME/before-light-TIME.
+# Asks all that asks the light versions in a build: bones.py, light_cloth.ts (light_cloth.sh, up to four more tries), the picture of the light bodies (light.jpg), and packs again. Only when they are good do they come to their place; the ones before then lie in figures/NAME/before-light-TIME.
 # Otherwise nothing is replaced and the new ones lie in figures/NAME/light-failed. sheet.jpg stays that of the build: its last row shows the light versions from before, light.jpg the new ones.
 { cd "$(dirname "$0")/.."; export FIGURES=${FIGURES:-${MI_PIXAR:-/Users/wesner/Workspace/mi-pixar}/figures}
 AT=$(git rev-parse --short "${AT:-HEAD}") || exit 1; export AT; K=${TMPDIR:-/tmp}/figkit-$AT; ROOT=$K.tools       # the last commit, in the folders figure.sh takes
@@ -14,7 +14,7 @@ for V in lod1 lod2; do for TRY in 1 2; do          # Blender itself falls over n
   NAME="$n-light" sh "$K/blender.sh" -P "$K/kit/light.py" -- "$O/$n.glb" "$O/$n.$V.glb" $([ $V = lod2 ] && echo small) > "$O/$n.$V.txt" 2>&1 && break; rm -f "$O/$n.$V.glb"; done
   [ -e "$O/$n.$V.glb" ] && python3 "$K/kit/bones.py" "$O/$n.$V.glb" >> "$O/$n.$V.txt" 2>&1 || { grep -a Error "$O/$n.$V.txt" | tail -3; echo "$n: no $V, nothing changed"; exit 1; }; done
 cd "$ROOT"; export FIGURES=$D
-nice -n 10 node --import tsx tools/filmfig/kit/light_cloth.ts "$O/$n.glb" --picture="$O/light" > "$O/light_cloth.txt" 2>&1 || STOP=light_cloth
+sh "$K/kit/light_cloth.sh" "$K" "$ROOT" "$O/$n.glb" --picture="$O/light" || STOP=light_cloth
 nice -n 10 python3 tools/filmfig/kit/light_check.py "$O/$n.glb" "$O/light.jpg" row > "$O/light.txt" 2>&1 || echo "$n: no picture of the light bodies"
 cmp -s "$O/$n.glb" "$P/$n.glb" || { echo "$n: the near figure has changed meanwhile, nothing replaced"; exit 1; }
 rm "$O/$n.glb" "$O/$n.json"; put() { for f in "$O"/*; do cp -p "$f" "$1/.new$$" && mv -f "$1/.new$$" "$1/${f##*/}"; done; }

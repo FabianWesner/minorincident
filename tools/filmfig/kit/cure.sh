@@ -22,7 +22,7 @@ if [ "$(cat "$I/under.exit" 2>/dev/null)" = 1 ]; then kit skin_under.ts "$O/$n.g
 kit skin_under.ts "$O/$n.glb" "$O/$n.new" > "$O/skin_under.new" 2>&1 && mv "$O/$n.new" "$O/$n.glb" || { grep -h Error "$O/skin_under.new"; echo "$n: the step itself failed, nothing changed"; exit 1; }; mv "$O/skin_under.new" "$O/skin_under.txt"   # one that has had the step gets it anew, from its skin as built: skin_under.ts takes the old one back first and reads its length from skin_under.txt
 for V in lod1 lod2; do NAME="$n-cure" sh "$K/blender.sh" -P "$K/kit/light.py" -- "$O/$n.glb" "$O/$n.$V.glb" $([ $V = lod2 ] && echo small) > "$O/$n.$V.txt" 2>&1 && python3 "$K/kit/bones.py" "$O/$n.$V.glb" >> "$O/$n.$V.txt" 2>&1 || { grep -a "Error" "$O/$n.$V.txt" | tail -3; echo "$n: no $V, nothing changed"; exit 1; }; done
 for C in shoulder layers under stretch; do kit $C.ts "$O/$n.glb" > "$O/$C.txt" 2>&1; E=$?; echo $E > "$O/$C.exit"; [ $E = 0 ] || STOP="$STOP $C"; done
-kit light_cloth.ts "$O/$n.glb" --picture="$O/light" > "$O/light_cloth.txt" 2>&1 || STOP="$STOP light_cloth"
+sh "$K/kit/light_cloth.sh" "$K" "$ROOT" "$O/$n.glb" --picture="$O/light" || STOP="$STOP light_cloth"
 [ "$(stamp "$I/$n.glb")" = "$WAS" ] && [ "$(stamp "$P/$n.glb")" = "$NOW" ] && [ "$(stamp "$F/$n.glb")" = "$LAST" ] || { echo "$n: somebody has built it meanwhile, nothing changed; the cured one lies in $O"; exit 1; }
 SAY=$(grep -h '^BAD' "$O"/shoulder.txt "$O"/layers.txt "$O"/under.txt "$O"/stretch.txt "$O"/light_cloth.txt | cut -c1-170)
 all() { mkdir -p "$2"; for f in "$1"/*; do case ${f##*/} in failed|before-*) ;; *) if [ -d "$f" ]; then all "$f" "$2/${f##*/}"; else cp -p "$f" "$2/.new$$" && mv -f "$2/.new$$" "$2/${f##*/}"; fi;; esac; done; }
