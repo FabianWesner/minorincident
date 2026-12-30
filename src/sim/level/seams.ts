@@ -18,7 +18,7 @@ export const levelSeams = {
   entityFields: {
     'civilian.ordered': {
       levels: ['L2'],
-      invocationFile: 'src/sim/outbreak/residentIntent.ts',
+      invocationFile: 'src/sim/outbreak/neighbours.ts',
       reason: 'L2 marks the people from the market, who run as the rescue sends them; the shared decisions of residents respect it.',
     },
     'infected.alphaSpecialStarted': { levels: ['L10'], reason: 'L10 resets its pursuer attack cadence at scripted phase boundaries.' },

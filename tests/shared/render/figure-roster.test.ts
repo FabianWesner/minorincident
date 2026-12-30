@@ -1,3 +1,4 @@
+import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import { expect, test, vi } from 'vitest';
 import { FigureRoster, type Detail } from '../../../src/render/characters/film/FigureRoster';
 import { levelEightPresentation } from '../../../src/levels/L8/presentation';
@@ -100,7 +101,8 @@ test('a public build offers approved figures only, and a level loads the twins w
 test('the table names looks the game draws, and people keep a twin', () => {
   const known = new Set(manifest.map(asset => asset.id));
   // Named people have no look of their own in the game: a level says who they are.
-  const named = [levelEightPresentation, levelNinePresentation, levelTenPresentation].flatMap(level => (level.people ?? []).map(person => person.look));
+  const nowhere = { entities: new Map(), systems: {} } as unknown as SimWorld;
+  const named = [levelEightPresentation, levelNinePresentation, levelTenPresentation].flatMap(level => level.cast!.looks!(nowhere).map(person => person.look));
   expect(new Set(Object.keys(figureTable).filter(look => look.startsWith('person.')))).toEqual(new Set(named));
   for (const look of named) known.add(look);
   expect(Object.keys(figureTable).filter(look => !known.has(look) && !known.has(look.replace(/^npc\./, 'skin.')))).toEqual([]);

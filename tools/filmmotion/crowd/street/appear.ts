@@ -9,8 +9,7 @@ import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 /** What the game's crowd registers for a level (CrowdView.definitions): an infected is always drawn as one of these. */
 type Registered = Iterable<readonly [string, { asset: string }]>;
 export function identityOf(world: SimWorld, entity: EntitySnapshot) {
-  const people = presentationOf(world).people;
-  if (people) for (const person of people) if (person.matches(world, entity)) return person.look;
+  return presentationOf(world).cast?.identity?.(world, entity);
 }
 
 /** Every look named anywhere in plain data. */
@@ -30,8 +29,7 @@ export function looksOf(world: SimWorld, registered: Registered, table: FigureTa
   const looks = new Set<string>([...pedestrianBodies, 'npc.civilian-kid']);
   for (const [key, { asset }] of registered) looks.add(key).add(asset);
   for (const e of world.entities.iterate()) { const look = lookModelOf(e); if (look) looks.add(look); }
-  const presentation = presentationOf(world);
-  named([presentation.people, presentation.openingLooks?.(world), viewConfigOf(world).crowd, world.level, world.rules], looks, table);
+  named([presentationOf(world).cast?.looks?.(world), viewConfigOf(world).crowd, world.level, world.rules], looks, table);
   return looks;
 }
 /** The files for them, twins included, of those that are `there`: a person without his twin stays the game's (who.ts). */
@@ -44,8 +42,8 @@ export function castOf(looks: Iterable<string>, table: FigureTable, there: Recor
 
 /** A restored scene can create people before the first background load completes. */
 export function reserveOpening(world: SimWorld, due: Map<string, number>, table: FigureTable) {
-  for (const look of presentationOf(world).openingLooks?.(world) ?? []) {
-    const entry = table[look];
+  for (const { look, first } of presentationOf(world).cast?.looks?.(world) ?? []) {
+    const entry = first && table[look];
     if (!entry) continue;
     due.set(entry.file, 0);
     if (entry.also) for (const pair of entry.also) due.set(pair.file, 0);

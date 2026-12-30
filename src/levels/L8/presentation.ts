@@ -1,3 +1,4 @@
+import { storyCast } from '../../presentation/storyCast';
 import { arenaBoss } from './actorState';
 /** Level 8 presentation: the zoo escape shot, the exit gate opening and the canopy thinning over the boss arenas. */
 import type { LevelPresentation } from '../../presentation/levelPresentation';
@@ -17,11 +18,11 @@ const keeperLines = [
 ];
 
 export const levelEightPresentation: LevelPresentation = {
-  people: [
+  cast: storyCast([
     { look: 'person.nadia', matches: (world, e) => world.systems.missions?.state.actors.nadia === e.id },
     { look: 'person.hale', matches: (world, e) => world.systems.missions?.state.actors.majorHale === e.id },
     { look: 'person.reyes', matches: (world, e) => world.systems.missions?.state.actors.privateReyes === e.id },
-  ],
+  ]),
   actor: {
     traits(entity) {
       const boss = arenaBoss(entity);

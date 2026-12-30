@@ -1,4 +1,5 @@
 /** Level 9 presentation: the crash shot and the crossing view switches. */
+import { storyCast } from '../../presentation/storyCast';
 import { ordinaryVehicleReadout, type LevelPresentation, type VehicleDurabilityReadout } from '../../presentation/levelPresentation';
 import { l9Course, l9SetPieceTuning } from './data';
 import { l9PatrolTypes, l9RouteMix } from './LevelNineEncounters';
@@ -8,7 +9,7 @@ import { dogCoats } from '../../data/dogAppearance';
 import { survivorName } from '../../sim/missions/survivorName';
 
 export const levelNinePresentation: LevelPresentation = {
-  people: [
+  cast: storyCast([
     {
       look: 'person.reyes',
       matches(world, e) {
@@ -18,13 +19,17 @@ export const levelNinePresentation: LevelPresentation = {
         return driving?.samId === e.id && driving.soldiers[0] === e.id;
       },
     },
-  ],
+  ]),
   vehicle: {
     smokeColumn: (entity, low) => {
       if (!entity.vehicle?.floor || (entity.vehicle.stage ?? 0) < 3) return undefined;
       const heavy = entity.vehicle.stage === 4;
-      return { rate: (heavy ? 5 : 2) * (low ? 0.5 : 1), size: heavy ? 1.8 : 0.65,
-        shade: heavy ? 0.22 : 0.5, trail: (heavy ? 1.4 : 0.7) * (low ? 0.5 : 1) };
+      return {
+        rate: (heavy ? 5 : 2) * (low ? 0.5 : 1),
+        size: heavy ? 1.8 : 0.65,
+        shade: heavy ? 0.22 : 0.5,
+        trail: (heavy ? 1.4 : 0.7) * (low ? 0.5 : 1),
+      };
     },
     damageEffects: (entity, ordinary) => {
       if (!entity?.vehicle?.floor) ordinary();
@@ -39,18 +44,19 @@ export const levelNinePresentation: LevelPresentation = {
     durabilityReadout: (entity): VehicleDurabilityReadout | undefined => {
       if (!entity.vehicle?.floor && entity.vehicle?.stage === undefined) return undefined;
       const ordinary = ordinaryVehicleReadout(entity);
-      if (entity.vehicle.floor && entity.health.current <= 0) return {
-        label: 'APC barely functional', valueText: 'Barely functional',
-        attributes: { 'data-stage': String(entity.vehicle.stage ?? 0), 'data-floor': 'true', 'data-warning': 'false' },
-      };
+      if (entity.vehicle.floor && entity.health.current <= 0)
+        return {
+          label: 'APC barely functional',
+          valueText: 'Barely functional',
+          attributes: { 'data-stage': String(entity.vehicle.stage ?? 0), 'data-floor': 'true', 'data-warning': 'false' },
+        };
       return { ...ordinary, attributes: { ...ordinary.attributes, 'data-stage': String(entity.vehicle.stage ?? 0) } };
     },
-    exitHint: entity => entity.vehicle?.floor ? '' : undefined,
-    damageVisibility: entity => entity.vehicle?.floor ? { door: false, smoke: false } : undefined,
+    exitHint: entity => (entity.vehicle?.floor ? '' : undefined),
+    damageVisibility: entity => (entity.vehicle?.floor ? { door: false, smoke: false } : undefined),
   },
   config: {
-    district: {
-    },
+    district: {},
     hud: {
       /** Player-facing labels of the retry checkpoints (after "Retry from"). */
       checkpointNames: { start: 'the crossing', 'crossing-start': 'the crossing', 'outskirts-approach': 'the outskirts' },
@@ -104,14 +110,7 @@ export const levelNinePresentation: LevelPresentation = {
       const driving = l9Of(world.systems.missions)?.driving.state;
       if (['L9.briefing', 'L9.mega-drive', 'L9.sam-stays'].includes(subtitle.id)) {
         const sam = world.entities.get(driving?.samId ?? 0);
-        return (
-          driving?.samId === id &&
-          !!sam &&
-          !!sam.civilian &&
-          sam.health.current > 0 &&
-          !sam.infected &&
-          !sam.infection
-        );
+        return driving?.samId === id && !!sam && !!sam.civilian && sam.health.current > 0 && !sam.infected && !sam.infection;
       }
       if (subtitle.id.endsWith('.alone')) return false;
       const key = ['L9.mega-what', 'L9.clingers'].includes(subtitle.id)

@@ -87,6 +87,14 @@ export interface LevelOcclusion {
   reveal?: Point;
 }
 
+/** Who the people of the story are (the figures of the crowd). */
+export interface CastPresentation {
+  /** The look of somebody the story names; it takes precedence over a shared civilian outfit. */
+  identity?(world: SimWorld, entity: EntitySnapshot): string | undefined;
+  /** Looks the story can show here; `first`: needed at once from the current checkpoint, before there are entities to scan. */
+  looks?(world: SimWorld): readonly { readonly look: string; readonly first?: boolean }[];
+}
+
 /** Camera and story framing (GameView). */
 export interface CameraPresentation {
   /** The courier rides as a passenger in a scripted vehicle (the camera widens like driving). */
@@ -148,7 +156,12 @@ export interface VehicleDurabilityReadout {
   attributes: Readonly<Record<string, string>>;
 }
 /** Physical smoke column parameters consumed uniformly by the shared emitter. */
-export interface VehicleSmokeColumn { rate: number; size: number; shade: number; trail: number }
+export interface VehicleSmokeColumn {
+  rate: number;
+  size: number;
+  shade: number;
+  trail: number;
+}
 /** Story vehicles (VehicleView, EntityAssets). */
 /** Shared ordinary wording; authored readouts may override presentation without copying this formatter. */
 export function ordinaryVehicleReadout(entity: EntitySnapshot): VehicleDurabilityReadout {
@@ -246,12 +259,9 @@ export interface ActorPresentation {
 /** What shared views may ask about the loaded level, by concept. Every member is optional and takes the world (or the
  * mission); a level supplies only what it presents. */
 export interface LevelPresentation {
-  /** Looks that can spawn immediately from the current checkpoint, before there are entities to scan. */
-  openingLooks?(world: SimWorld): readonly string[];
-  /** Story identities take precedence over a shared civilian outfit. */
-  readonly people?: readonly { look: string; matches(world: SimWorld, entity: EntitySnapshot): boolean }[];
   /** Static switches (LevelViewConfig, merged over the defaults). */
   readonly config?: LevelViewSettings;
+  readonly cast?: CastPresentation;
   readonly camera?: CameraPresentation;
   readonly lighting?: LightingPresentation;
   readonly story?: StoryPresentation;

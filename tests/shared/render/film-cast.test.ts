@@ -27,7 +27,7 @@ describe('the film figures of a level', () => {
     const looks = looksOf(world, registeredCast(world).definitions, figureTable);
     const named = namedIn(`src/levels/${id}`);
     expect(named.filter(look => !looks.has(look))).toEqual([]);
-    for (const role of world.level?.presentation?.people ?? []) expect(figureTable[role.look], role.look).toBeDefined();
+    for (const role of world.level?.presentation?.cast?.looks?.(world) ?? []) expect(figureTable[role.look], role.look).toBeDefined();
   });
   it('takes an infected twin along, and leaves out who has none', () => {
     const table = { a: { file: 'a', turned: 'a2', also: [{ file: 'b', turned: 'b2' }] } } as never;
