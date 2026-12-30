@@ -15,6 +15,7 @@ import { parkNav } from './cast';
 import { crewBoarding, carry } from './ride';
 import { emergeAmbush, retireDistantAmbush } from './ambush';
 import { inZone } from './checkpoint';
+import { sendOut, walkOutS } from '../../../sim/npc/walkOut';
 import { speechBubble } from '../../../sim/missions/kit/speechBubble';
 
 /** The alarm: boarding the truck under the sirens, the departure countdown and the carried ride start. */
@@ -151,8 +152,28 @@ export function doorsOpenPhase(controller: LevelTwoRescue, tick: number, player:
   }
 }
 
+/** Who leaves when and by which door: the nearer one, the first in front of it first, the two doors in turn while both have people. */
+function exits(total: number): [index: number, front: boolean][] {
+  const { front, loading } = l2.rescue.doorways,
+    queues: [number, number][][] = [[], []];
+  for (let i = 0; i < total; i++) {
+    const [x, z] = l2.rescue.atGlass[i % l2.rescue.atGlass.length],
+      far = [front, loading].map(d => dHypot(d.x - x, d.z - z)),
+      door = far[0] <= far[1] ? 0 : 1;
+    queues[door].push([i, far[door]]);
+  }
+  for (const q of queues) q.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  const order: [number, boolean][] = [];
+  for (let n = 0; order.length < total; n++) {
+    const door = queues[n % 2].length ? n % 2 : 1 - (n % 2);
+    order.push([queues[door].shift()![0], door === 0]);
+  }
+  return order;
+}
+
 /**
- * Trapped civilians burst out through both doors over ~11 s, starting the tick the doors open: they run (their own flee
+ * Trapped civilians burst out through both doors over ~11 s, starting the tick the doors open, whoever stands nearest first:
+ * from their place behind the glass through the opening (sim/npc/walkOut.ts); then they run (their own flee
  * speed) in a fan away from their door, on to a farther point, then turn and look back at the shop until something
  * frightens them. Every `tripEvery`-th one trips after a few metres; the next person out of that door stops to help.
  */
@@ -163,15 +184,18 @@ export function release(controller: LevelTwoRescue, tick: number): void {
   if (s.released >= total) return;
   // `released` counts people through the doors; those at the glass were already visible.
   const due = Math.min(total, 1 + Math.floor((tick - s.doorsOpenAt) / (ticks(r.releaseOverS) / total)));
+  const order = exits(total);
   for (; s.released < due; s.released++) {
-    const i = s.released,
+    const [i, front] = order[s.released],
       id = s.trappedIds[i],
       e = controller.world.entities.get(id);
     if (!e?.civilian) continue;
-    const front = i % 2 === 0,
-      k = Math.floor(i / 2) % 5,
-      n = ordinalOf(e);
-    const at = front ? { x: -50.4, z: -44 + k * 0.9 } : { x: -57.4 + k * 0.9, z: -36.8 };
+    const k = Math.floor(s.released / 2) % 3,
+      n = ordinalOf(e),
+      door = r.doorways[front ? 'front' : 'loading'],
+      lane = (k - 1) * 0.65;
+    // Out past the leaves, abreast in the opening.
+    const at = { x: door.x + door.nx * 1.65 + door.nz * lane, z: door.z + door.nz * 1.65 + door.nx * lane };
     // Search outwards from this door. An unconstrained nearest-point search
     // may choose the market interior when the doorstep is crowded.
     for (let d = 0; d <= 4; d += 0.25) {
@@ -184,20 +208,19 @@ export function release(controller: LevelTwoRescue, tick: number): void {
         break;
       }
     }
-    Object.assign(e.transform, at);
-    e.transform.yaw = front ? 0 : -Math.PI / 2;
-    e.hidden = false;
-    controller.world.spatial.set(id, at.x, at.z);
-    e.transform.y = 0.7 + (controller.world.systems.districts?.groundHeight(at.x, at.z) ?? 0);
-    // This is a release through the door, rather than motion from the old
-    // glass pose. Admit it so congestion cannot roll the civilian back inside.
-    controller.world.solids.admit(e, 'l2.rescue.release', 0);
     const c = e.civilian;
     c.pauseUntil = tick;
     c.scheduleStep = 0;
     c.activityUntil = 0;
     c.story = null;
     if (c.panic) c.panic.walkSpeed = c.panic.fleeSpeed * (0.85 + hash(n * 3 + controller.world.seed) * 0.15);
+    const way = {
+      at: tick,
+      path: [{ x: door.x - door.nx * 0.85 + door.nz * lane, z: door.z - door.nz * 0.85 + door.nx * lane }, at],
+      speed: c.panic?.walkSpeed ?? 3,
+    };
+    sendOut(controller.world, e, door, way);
+    const out = tick + ticks(walkOutS(e.transform, way));
     // A fan away from the door (front: east, loading: south), each person its own heading and distance.
     const heading = (front ? 0 : Math.PI / 2) + (((i * 0.618 + hash(n + controller.world.seed * 31)) % 1) * 2 - 1) * r.burstSpreadDeg * DEG;
     const d1 = r.burstM[0] + hash(n * 5) * (r.burstM[1] - r.burstM[0]),
@@ -217,10 +240,10 @@ export function release(controller: LevelTwoRescue, tick: number): void {
     if (c.panic) c.panic.haven = { route, leg: 0, ...haven };
     (s.flee ??= []).push({
       id,
-      at: tick + ticks(d1 / Math.max(1, c.panic?.walkSpeed ?? 3) + 0.4 + look) + (i % r.tripEvery === 3 ? ticks(1.5) : 0),
+      at: out + ticks(d1 / Math.max(1, c.panic?.walkSpeed ?? 3) + 0.4 + look) + (i % r.tripEvery === 3 ? ticks(1.5) : 0),
     });
     if (i % r.tripEvery === 3)
-      (s.trips ??= []).push({ id, at: tick + ticks(0.55 + hash(n * 11) * 0.35), helper: s.trappedIds[i + 2] ?? 0 });
+      (s.trips ??= []).push({ id, at: out + ticks(0.55 + hash(n * 11) * 0.35), helper: s.trappedIds[i + 2] ?? 0 });
   }
 }
 
@@ -232,6 +255,10 @@ export function tripsUpdate(controller: LevelTwoRescue, tick: number): void {
     const e = controller.world.entities.get(t.id),
       c = e?.civilian;
     if (!c || c.state !== 'calm') continue;
+    if (c.walkOut) {
+      if (tick === t.at) t.at += 10;
+      continue;
+    }
     const helper = controller.world.entities.get(t.helper)?.civilian;
     if (tick === t.at) {
       c.pauseUntil = tick + ticks(1.5);

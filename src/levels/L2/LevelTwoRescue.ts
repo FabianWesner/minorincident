@@ -22,6 +22,7 @@ import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 import { spawnTruck, kinematic, parkNav, spawnStation, spawnCheckpoint, spawnCorpses, spawnTrapped } from './rescue/cast';
 import { crewBoarding, takeAxe, board, routeInfo, nearRoute, offRoute, ride } from './rescue/ride';
 import { spawnRoute, emergeAmbush, emerge, retireDistantAmbush } from './rescue/ambush';
+import type { OpenDoorway } from '../../sim/npc/walkOut';
 import { alarmPhase, arrivedPhase, doorsOpenPhase, tripsUpdate, playCue } from './rescue/phases';
 import { clearLurkers, trappedPanic, checkpointGate, relief, mercy } from './rescue/checkpoint';
 
@@ -32,6 +33,20 @@ export const ESCAPE_PREPARE_M = 12,
 /** The marked checkpoint ring (anchor l2-gate-inside, radius 3 in levels/L2/mission.ts). */
 export const RING = [79.5, 30] as const;
 /** Market openings (front east, loading south) and the checkpoint entrances (main gate, north and south side gates). */
+/** An open market door stands out at a right angle to the shop front, a leaf on either side (DistrictMechanisms.marketDoors). */
+const leaf = (door: OpenDoorway, side: 1 | -1): CoverWall => {
+  const out = 0.75,
+    aside = side * 1.295,
+    [along, across] = [0.58, 0.12];
+  return {
+    x: door.x + door.nx * out + door.nz * aside,
+    y: 0.9,
+    z: door.z + door.nz * out + door.nx * aside,
+    halfX: door.nx ? along : across,
+    halfY: 0.9,
+    halfZ: door.nz ? along : across,
+  };
+};
 const WALLS: Record<string, CoverWall> = {
   'door-front': { x: -51.3 + l2.marketShiftX, y: 0.9, z: -42.2, halfX: 0.2, halfY: 0.9, halfZ: 4.6 },
   'door-loading': { x: -55.6 + l2.marketShiftX, y: 0.9, z: -37.6, halfX: 4.3, halfY: 0.9, halfZ: 0.2 },
@@ -40,7 +55,12 @@ const WALLS: Record<string, CoverWall> = {
   // Join the fence post at x=83.6. The old 0.715 m jamb gap admitted a .7 m
   // body; keep its permitted 2 cm contact depth outside the checkpoint edge too.
   'gate-south': { x: 81.9, y: 0.9, z: 35.05, halfX: 1.7, halfY: 0.9, halfZ: 0.25 },
+  'leaf-front-a': leaf(l2.rescue.doorways.front, 1),
+  'leaf-front-b': leaf(l2.rescue.doorways.front, -1),
+  'leaf-loading-a': leaf(l2.rescue.doorways.loading, 1),
+  'leaf-loading-b': leaf(l2.rescue.doorways.loading, -1),
 };
+const leaves = Object.keys(WALLS).filter(id => id.startsWith('leaf'));
 const fresh = (): L2State => ({
   phase: 'calm',
   alarmAt: 0,
@@ -377,6 +397,7 @@ export class LevelTwoRescue {
     s.phase = 'collapse';
     s.doorsOpenAt = tick;
     for (const id of ['door-front', 'door-loading']) this.wall(id, false);
+    for (const id of leaves) this.wall(id, true);
     clearLurkers(this);
     s.say = null;
     for (const door of ['l2-door-front', 'l2-door-loading']) playCue(this, 'prop.break', this.anchor(door), 1);
@@ -501,6 +522,11 @@ export class LevelTwoRescue {
     if (s.flee?.length)
       for (const f of s.flee)
         if (f.at === tick) {
+          // Held up in the doorway: he looks back once he is out.
+          if (this.world.entities.get(f.id)?.civilian?.walkOut) {
+            f.at += 10;
+            continue;
+          }
           const e = this.world.entities.get(f.id);
           if (e) this.outbreak().panic(e, this.anchor('l2-door-front'));
         }
@@ -597,7 +623,7 @@ export class LevelTwoRescue {
         this.world.physics.removeBlocker(handle);
         this.walls.delete(id);
       }
-      const closed = id.startsWith('door') ? !s.doorsOpenAt : !!s.gateClosedAt;
+      const closed = id.startsWith('door') ? !s.doorsOpenAt : id.startsWith('leaf') ? !!s.doorsOpenAt : !!s.gateClosedAt;
       if (closed) this.wall(id, true);
       else emitBlocker(this.world, blockerIds.walls + Object.keys(WALLS).indexOf(id), false, WALLS[id]);
     }
