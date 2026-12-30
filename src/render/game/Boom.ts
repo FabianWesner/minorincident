@@ -8,6 +8,9 @@ export const steepest = 0.61;
 const least = 1.35;
 const enough = 2.35;
 const back = new Vector3();
+const up = new Vector3(0, 1, 0);
+/** Radians from the middle of the picture. */
+const widest = 0.45;
 /** How far along `way` from her shoulder the lens is `least` from her head too: round the other side the way there passes her. */
 export function clearOf(head: Vector3, shoulder: Vector3, way: Vector3): number {
   const off = back.copy(shoulder).sub(head),
@@ -16,6 +19,13 @@ export function clearOf(head: Vector3, shoulder: Vector3, way: Vector3): number 
 }
 /** Seconds between two looks around for a better place. */
 const pause = 0.08;
+
+/** Turns the look to the side until she, at `her` from the lens, is well inside the picture. */
+export function keepInPicture(look: Vector3, her: Vector3): Vector3 {
+  const off = Math.atan2(look.x * her.z - look.z * her.x, look.x * her.x + look.z * her.z),
+    over = Math.abs(off) - widest;
+  return over > 0 ? look.applyAxisAngle(up, -Math.sign(off) * over) : look;
+}
 
 /** Where the camera from behind stands when a wall or a fence is at her back: straight behind her, higher, or round her freer side. */
 export class Boom {

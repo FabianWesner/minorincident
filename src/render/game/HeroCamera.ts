@@ -16,7 +16,7 @@ import {
   type HeroPose,
   type PerspectiveMode,
 } from './heroPose';
-import { Boom, clearOf } from './Boom';
+import { Boom, clearOf, keepInPicture } from './Boom';
 import { Reticle } from './Reticle';
 
 const nextMode: Record<PerspectiveMode, PerspectiveMode> = { game: 'behind', behind: 'eyes', eyes: 'game' };
@@ -255,7 +255,7 @@ export class HeroCamera {
     this.reach = free < this.reach || this.glide === 0 ? free : this.reach + (free - this.reach) * (1 - Math.exp(-5 * seconds));
     this.eye.copy(this.pivot).addScaledVector(forward, this.boom.ahead());
     position.multiplyScalar(this.reach).add(this.pivot);
-    if (round) forward.copy(this.eye).sub(position).normalize();
+    if (round) keepInPicture(forward.copy(this.eye).sub(position).normalize(), this.side.copy(this.feet).sub(position));
     const ground = this.world.systems.districts?.groundHeight(position.x, position.z) ?? 0;
     position.y = Math.max(position.y, ground + 0.25);
     this.wanted.fov = framing.fov + portraitWiden(this.view.camera.aspect);
