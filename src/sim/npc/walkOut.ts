@@ -97,9 +97,9 @@ function outside<T>(e: EntitySnapshot, ask: () => T): T {
   return answer;
 }
 const clearOfWalls = (world: SimWorld, e: EntitySnapshot) => outside(e, () => world.solids.clear(e.transform, actorRadius(e), e.id, false));
-/** Let go while he touches somebody he would be thrown aside: he walks on to the next free spot. */
+/** Those of one vehicle pass through each other on its step; let go while he touches somebody he would be thrown aside: he walks on to the next free spot. */
 function goesFurther(world: SimWorld, e: EntitySnapshot, way: WalkOut): boolean {
-  if (outside(e, () => world.solids.clear(e.transform, actorRadius(e), e.id))) return false;
+  if (e.passengerOf === undefined || outside(e, () => world.solids.clear(e.transform, actorRadius(e), e.id))) return false;
   if (way.further && way.path.length) return true;
   if ((way.further ?? 0) >= 3) return false;
   const spot = outside(e, () => world.solids.find(e.transform, actorRadius(e), e.id, 3, false));
