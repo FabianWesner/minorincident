@@ -28,7 +28,8 @@ export class SceneryView extends ImpactMarks {
     if (!queue?.length) return this.updateCutaway();
     this.surfaces.collect(scene, world.systems.vehicles?.active);
     for (const ray of queue) {
-      for (const [hit, direction] of this.contacts(ray)) {
+      const aim = fx?.targets.sight?.() ? fx.sightLine.segment(ray, world.tick) : undefined;
+      for (const [hit, direction] of this.contacts(ray, aim)) {
         this.stamp(hit, ray.action, ray.blast, direction, viewer);
         if (fx?.enabled) burst(fx, hit, ray);
         if (world.tick - this.lastSound >= 5) {
@@ -44,7 +45,14 @@ export class SceneryView extends ImpactMarks {
     queue.length = 0;
     this.updateCutaway();
   }
-  private *contacts(ray: SceneryRay): Generator<[Contact, Vector3]> {
+  private *contacts(ray: SceneryRay, aim?: { origin: Vector3; direction: Vector3 }): Generator<[Contact, Vector3]> {
+    if (aim) {
+      const length = aim.direction.length();
+      const direction = aim.direction.normalize();
+      const hit = this.surfaces.trace(aim.origin, direction, ray.range * length);
+      if (hit) yield [hit, direction];
+      return;
+    }
     const origin = new Vector3().copy(ray.origin);
     if (!ray.range && ray.blast) {
       // A low blast also rakes upright walls and both sides of narrow rails.

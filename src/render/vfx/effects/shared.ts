@@ -22,6 +22,7 @@ export interface VfxSettings {
 }
 export interface VfxTargets {
   streetLevel?(): boolean;
+  sight?(): import('three').Camera | undefined;
   camera?(): import('three').Camera;
   /** Mounted shots wait for this frame's saddle and hand transforms. */
   riderShot?(direction: { x: number; y?: number; z: number }, launch: (muzzle: import('three').Vector3) => void): void;

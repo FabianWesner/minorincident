@@ -42,7 +42,13 @@ export class LureMarkers extends Group {
   get count(): number {
     return this.visibleCount;
   }
-  update(camera?: Camera): boolean {
+  update(camera?: Camera, street = false): boolean {
+    if (this.faceMaterial.depthTest !== street) {
+      for (const material of [this.backingMaterial, this.faceMaterial]) {
+        material.depthTest = street;
+        material.needsUpdate = true;
+      }
+    }
     const tick = this.world.tick;
     let n = 0;
     for (const e of this.world.entities.iterate()) {

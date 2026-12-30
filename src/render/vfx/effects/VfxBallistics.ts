@@ -1,3 +1,4 @@
+import { converge } from '../../game/sightLine';
 import { actions } from './shared';
 /** Gunshot muzzle flashes, tracer rounds, bullet impacts and muzzle lights. */
 import type { EntitySnapshot } from '../../../sim/world/types';
@@ -63,6 +64,21 @@ export class VfxBallistics {
         dz = target.transform.z - muzzle.z;
       range = Math.hypot(dx, dz) || 1;
       direction = { x: dx / range, z: dz / range };
+    }
+    const query = this.state.world.systems.combat?.query;
+    if (query && sourceId === 1 && !target && casing && range > 0) {
+      const aim = this.state.sightLine.shot(this.state.targets.sight?.(), casing, this.state.world.tick, direction, source?.transform);
+      if (aim) {
+        const { origin, direction: forward } = aim;
+        let reach = query.clearDistance(origin, forward, range);
+        const body = query.ray(sourceId, origin, forward, reach);
+        if (body) {
+          const { x, z } = body.transform;
+          reach = Math.min(reach, (x - origin.x) * forward.x + (z - origin.z) * forward.z);
+        }
+        const path = converge(muzzle, origin, forward, reach);
+        if (path) direction = path.direction;
+      }
     }
     const slope = target ? (target.transform.y + 0.45 - muzzle.y) / range : (direction.y ?? 0);
     const ray = { ...direction, y: slope };

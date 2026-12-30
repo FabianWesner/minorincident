@@ -41,10 +41,12 @@ export class ObjectiveMarker extends Group {
   }
   // G-08: no ring or ground cue moves with the player and nothing steers the route; only fixed destination markers.
   // This marker draws the single current objective at the ring anchor of the objective view.
-  update(_storyShot?: boolean, zoomScale = 1, options?: { hidden?: boolean; throughWalls?: boolean; ring?: LevelMarkerPresentation['ring'] }): void {
+  update(_storyShot?: boolean, zoomScale = 1, options?: { hidden?: boolean; throughWalls?: boolean; street?: boolean; ring?: LevelMarkerPresentation['ring'] }): void {
     const mission = this.world.systems.missions,
       { anchor, reached } = options?.ring ?? objectiveView(mission, undefined).ring;
-    this.ringMaterial.depthTest = !options?.throughWalls;
+    // From street height a wall must hide both parts of the destination.
+    this.ringMaterial.depthTest = !!options?.street || !options?.throughWalls;
+    this.arrow.material = options?.street ? this.ringMaterial : this.material;
     this.material.color.set(reached ? '#71e8a3' : '#ffcf77');
     this.ringMaterial.color.copy(this.material.color);
     this.arrow.visible = !reached;
