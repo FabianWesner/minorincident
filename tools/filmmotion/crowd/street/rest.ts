@@ -1,5 +1,6 @@
 // What the people of the street do at rest, read from the game once a tick on the page: who chats with whom and whose turn it is, who sits where, which part a
 // scene gives somebody. The film figure plays it itself (core/repose.ts). Nothing here goes back into the game.
+import { onVehicleStep } from '../../../../src/data/vehicleDoors';
 import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import type { RoutineProps } from '../../../../src/render/npc/RoutineProps';
@@ -25,8 +26,8 @@ const lain = 0.7;
 const mixed = (a: number, b: number) => { const x = Math.sin((a % 9973) * 91.7 + (b % 9973) * 47.3) * 24634.6345; return x - Math.floor(x); };
 /** So much further up than the middle of a cot are the hips of whoever lies on it: the head is on the pillow, the feet are on the cot. */
 const pillow = 0.22;
-/** On the step of a car, getting in or out, for the half second until its door hides him. */
-export const boards = (e: EntitySnapshot) => !e.hidden && /^npc-(sit-down|stand-up)$/.test(e.civilian?.story?.clip ?? '');
+/** On the step of a car, getting in or out, for the half second until its door hides him; or on foot on his way through the door; or flung out of it in a crash, through the air. */
+export const boards = (e: EntitySnapshot) => !e.hidden && (/^npc-(sit-down|stand-up)$/.test(e.civilian?.story?.clip ?? '') || onVehicleStep(e) || (e.passengerOf !== undefined && !!e.emerging));
 export class Rests {
   private readonly own = new Map<number, Rest>();
   private readonly spots = new Map<number, number[]>();
@@ -97,7 +98,8 @@ export class Rests {
     } else if (pose) r.place = [pose.x, pose.z, pose.yaw];
     else if (moves) r.place = [moves.x, moves.z, moves.yaw];
     r.rise = boards(e) ? Math.max(0, e.transform.y - 0.7 - this.land(e.transform.x, e.transform.z)) : undefined;
-    if (r.rise !== undefined) r.place = [e.transform.x, e.transform.z, e.transform.yaw];
+    // Through the door on his own feet he walks as anywhere else.
+    if (r.rise !== undefined && !onVehicleStep(e)) r.place = [e.transform.x, e.transform.z, e.transform.yaw];
     this.face(o, does);
     r.grips = pose?.bracedWrists ? [...pose.bracedWrists.L, ...pose.bracedWrists.R] : undefined;
     if (pose?.waveAt !== undefined && now - pose.waveAt >= 0 && now - pose.waveAt < 44) r.does = 'wave';
