@@ -21,6 +21,7 @@ import { armoury, Doll, files, lights, readAhead, specks } from '../../page/doll
 import type { Stock } from '../../page/stock';
 import { Beside } from './beside';
 import { remembered } from './ground';
+import { LensRoom } from './lensRoom';
 import { guns, Hands } from './guns';
 import { Moves, type One as Moved } from './moves';
 import { casting, film as kinds, eyes } from './given';
@@ -348,6 +349,7 @@ export class Film {
     this.beside?.leave(id);
   }
   private aboard = false;
+  private readonly lensRoom = new LensRoom();
   update(view: View, alpha: number) {
     if (!this.ready) return;
     const { world, crowd, cost } = this, { camera } = view, mid = view.cameraTarget;
@@ -415,7 +417,7 @@ export class Film {
       }
       if (id === 1) {
         // The subway has a first-person view of its own, without the street lenses.
-        o.d.firstPerson = view.eye ? camera : undefined;
+        o.d.firstPerson = view.eye ? this.lensRoom.of(o.d.figure, camera) : undefined;
         o.d.reaction = view.filmShot?.reaction;
         o.d.concerned = !!view.filmShot?.concerned;
       }
