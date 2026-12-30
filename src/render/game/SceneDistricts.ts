@@ -70,7 +70,10 @@ export class SceneDistricts {
       .map(d => `${d.id}:${d.origin.join(',')}`)
       .sort()
       .join('|');
-    return districts || undefined;
+    if (!districts) return undefined;
+    // Beside the models at the placements (DistrictAssets.useModels) these two are built into the shared resources.
+    const { tiledWalls, courierLettering } = this.host.config().district;
+    return JSON.stringify([districts, tiledWalls, courierLettering]);
   }
   districts: DistrictView | null = null;
   postFx: PostFx | null = null;
@@ -171,11 +174,12 @@ export class SceneDistricts {
         ),
         district = this.host.config().district,
         materials = new Materials(lighting, this.host.renderer, district.tiledWalls),
-        registry = new DistrictAssets(materials, this.host.renderer, undefined, district.modelAssets, district.courierLettering),
+        registry = new DistrictAssets(materials, this.host.renderer, undefined, undefined, district.courierLettering),
         phase = materials.wind;
       this.districtResources = { lighting, materials, registry, phase, grassMaterial: Grass.material(materials, phase) };
     }
     const shared = this.districtResources;
+    shared.registry.useModels(this.host.config().district.modelAssets);
     this.lighting = shared.lighting;
     this.materials = shared.materials;
     this.host.scene.add(
