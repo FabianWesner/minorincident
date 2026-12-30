@@ -1164,7 +1164,9 @@ export class Figure {
     this.beat = dt * 60;
     // Asleep: it looks as it did.
     if (b.asleep && this.slept) return this.roll(dt);
-    this.slept = b.asleep;
+    // The body lies still before the arms as drawn have come to rest: they finish their way first.
+    this.dozes = b.asleep ? this.dozes + dt : 0;
+    this.slept = b.asleep && (!this.ebbs || this.dozes > 0.6 || !B.arm.some(a => Math.max(this.pace[a], this.pace[a + 1], this.pace[a + 2]) > 0.3 * dt));
     shown.set(b.Q);
     // What is gone hangs on as planned, so that the stump keeps its shape.
     for (let i = 1; i < N; i++) if (!b.alive[i]) for (let k = 0; k < 4; k++) shown[i * 4 + k] = this.solved.Q[i][k];
@@ -1595,6 +1597,7 @@ export class Figure {
     if (this.craned > 1e-3 && l > 1e-3) qmul(o, qaxis(q, -f[2] / l, 0, f[0] / l, this.craned), o);
   }
   private slept = false;
+  private dozes = 0;
   private readonly shell: Float64Array[];
   private readonly joint = new Float64Array(N * 3);
   /** Deepest skin point of body b below the ground, drawn at its joint; `v` is the way there. */
@@ -1838,19 +1841,19 @@ export class Figure {
     this.pace[N] = this.ebbs ? goes : way;
     for (let k = 0; k < 3; k++) this.seatAt[k] = hip[k];
     const turn = (a: Vec, b: Vec) => 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3])));
+    const then = this.ebbed.slice();
     for (let from = 0; from < N; from += from < 4 ? 1 : 3) {
       // A limb goes its way as one: each part for itself, elbow and wrist would open where they cannot.
       const to = from < 4 ? from + 1 : from + 3;
       if (from === B.arm[0] || from === B.arm[1]) this.ends(from);
       let share = 1;
       for (let b = from; b < to; b++) {
-        const own = this.body.Q.subarray(b * 4, b * 4 + 4), then = this.laid.subarray(b * 4, b * 4 + 4), moved = turn(own, then), far = turn(shown.subarray(b * 4, b * 4 + 4), this.ebbed.subarray(b * 4, b * 4 + 4));
-        then.set(own);
+        const own = this.body.Q.subarray(b * 4, b * 4 + 4), lay = this.laid.subarray(b * 4, b * 4 + 4), moved = turn(own, lay), far = turn(shown.subarray(b * 4, b * 4 + 4), this.ebbed.subarray(b * 4, b * 4 + 4));
+        lay.set(own);
         // It gathers pace and loses it again: no tick stands out. What has come to rest stays as it is drawn while its body does: the corrections above may go over to another way out of the ground.
         const may = Math.min(most, this.pace[b] + 0.5 * dt, Math.max(moved, 0.2 * far)) * Math.max(ease(0.0003, 0.0012, moved), ease(0.0005, 0.002, this.pace[b]), ease(0.03, 0.06, far));
         if (this.ebbs && far > may) share = Math.min(share, may / far);
       }
-      const old = this.ebbed.slice(from * 4, to * 4);
       for (let b = from; b < to; b++) {
         const o = shown.subarray(b * 4, b * 4 + 4), last = this.ebbed.subarray(b * 4, b * 4 + 4);
         this.pace[b] = turn(o, last) * share;
@@ -1867,21 +1870,37 @@ export class Figure {
         for (const k of [0, 1, 2]) this.wrist[from === B.arm[0] ? 0 : 1][k] = c[k];
       }
       // Back within its joints, but not in a jerk either.
-      if (this.ebbs && (from === B.arm[0] || from === B.arm[1])) for (let b = from; b < to; b++) {
-        const o = shown.subarray(b * 4, b * 4 + 4), last = old.subarray((b - from) * 4, (b - from) * 4 + 4), far = turn(o, last), limit = Math.max(most, 0.045 * this.beat);
+      if (this.ebbs && (from === B.arm[0] || from === B.arm[1]) && most > 0.045 * this.beat) this.alongChest(from, then, most);
+      else if (this.ebbs && (from === B.arm[0] || from === B.arm[1])) for (let b = from; b < to; b++) {
+        const o = shown.subarray(b * 4, b * 4 + 4), last = then.subarray(b * 4, b * 4 + 4), far = turn(o, last), limit = Math.max(most, 0.045 * this.beat);
         // The shoulder can hit its back stop and brake the forearm. Carry that slower speed into the next tick.
         if (b === from + 1 && far + 0.25 * dt < this.pace[b] && this.body.bend(from, shown)[0] >= limits[from][1] - 1e-6) this.pace[b] = far;
         if (far <= limit) continue;
+        const goal = this.body.bend(b, shown).slice(), l = limits[b];
         qslerp(o, last, o, limit / far);
-        // During impact the chest can turn faster than the arm follows. Keep the interpolated shoulder inside its roll stops.
-        if (b === from && most > 0.045 * this.beat) {
-          const [x, z, t] = this.body.bend(b, shown), roll = clamp(t, limits[b][4], limits[b][5]);
-          if (roll !== t) this.body.set(b, shown, x, z, roll);
+        // The shortest way may lead out of the shoulder: then along its angles, as far as one step goes.
+        const within = (x: number, k: number) => clamp(x, l[k * 2] - 0.012, l[k * 2 + 1] + 0.012);
+        const [, side, roll] = this.body.bend(b, shown), low = l[2] - (from === B.arm[0] ? 0.32 : 0.02), high = l[3] + (from === B.arm[1] ? 0.32 : 0.02);
+        if (b === from && (roll < l[4] - 0.02 || roll > l[5] + 0.02 || side < low || side > high)) {
+          o.set(last);
+          const start = this.body.bend(b, shown).slice();
+          for (let w = 1; w > 0.01; w *= 0.8) { this.body.set(b, shown, mix(start[0], goal[0], w), clamp(mix(start[1], goal[1], w), low, high), clamp(mix(start[2], goal[2], w), l[4] - 0.02, l[5] + 0.02)); if (turn(o, last) <= limit) break; }
         }
+        // The hand follows a forearm that was held back: no further than its wrist bends.
+        if (b === h && this.body.alive[h]) { const own = this.body.bend(h, shown), c = [0, 1, 2].map(k => within(own[k], k)); if (c.some((x, k) => x !== own[k])) this.body.set(h, shown, c[0], c[1], c[2]); }
         this.ebbed.set(o, b * 4); was.set(o, b * 8);
       }
     }
     this.ebbs = true;
+  }
+  /** During impact the chest carries the arm `from` along, only its joints open and close at that pace, against how all was drawn `then`: halfway between two ways in the world a shoulder or an elbow would turn beyond its stops. */
+  private alongChest(from: number, then: Float64Array, most: number) {
+    const { shown } = this, at = (o: Float64Array, b: number) => o.subarray(b * 4, b * 4 + 4), arm = [from, from + 1, from + 2], aims = arm.map(b => qrel([0, 0, 0, 1], at(shown, parentOf[b]), at(shown, b)) as number[]);
+    arm.forEach((b, i) => {
+      const last = qrel([0, 0, 0, 1], at(then, parentOf[b]), at(then, b)), aim = aims[i], far = 2 * Math.acos(Math.min(1, Math.abs(aim.reduce((n, x, k) => n + x * last[k], 0))));
+      qmul(at(shown, b), at(shown, parentOf[b]), far > most ? qslerp(aim, last, aim, most / far) : aim);
+      this.ebbed.set(at(shown, b), b * 4); this.was.set(at(shown, b), b * 8);
+    });
   }
   private ebbs = false;
   private readonly pace = new Float64Array(N + 1);
