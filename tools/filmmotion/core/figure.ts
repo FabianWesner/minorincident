@@ -654,7 +654,7 @@ export class Figure {
       }
       // A hanging hand keeps off the own clothes; one that is put somewhere, strikes or holds a gun with the other has its own way.
       for (const a of [0, 1]) if (this.body.alive[B.hand[a]]) {
-        if (this.since > 0.1) this.aside.look(a, this.shown, this.skin.place, this.fingers[a], dt), this.aside.sleeve(a, this.shown, this.skin.place);
+        if (this.since > 0.1 || (this.since === this.time && this.time > 1.5 * dt)) this.aside.look(a, this.shown, this.skin.place, this.fingers[a], dt), this.aside.sleeve(a, this.shown, this.skin.place);
         this.aside.write(plan, a, (1 - clamp(plan[P.arm[a] + A.reach], 0, 1)) * (actor.name ? 0 : 1), this.intent.yaw, clamp(Math.hypot(this.intent.vx, this.intent.vz) / 0.5, 0, 1), gait.run, !this.sheet.undead, dt);
       }
       // The hand that goes to a shot head goes there at once: only the other arm rows for balance.

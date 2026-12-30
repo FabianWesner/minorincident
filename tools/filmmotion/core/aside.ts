@@ -11,9 +11,19 @@ export type Outline = { body: number; low: number; far: Float64Array; /** The fu
 export function outline(clouds: number[][][]): Outline {
   return [B.hip, B.belly, ...B.leg].filter(b => clouds[b].length).map(b => {
     const ys = clouds[b].map(p => p[1]), low = Math.min(...ys), rows = Math.floor((Math.max(...ys) - low) / high) + 1, far = new Float64Array(rows * round);
-    for (const p of clouds[b]) {
-      const i = Math.floor((p[1] - low) / high) * round + (Math.floor((Math.atan2(p[0], p[2]) / Math.PI / 2 + 1) * round) % round);
+    // A point at the edge of a height counts for the next one as well: a hem ends where it ends, not at the grid.
+    for (const p of clouds[b]) for (const by of [-0.025, 0, 0.025]) {
+      const i = clamp(Math.floor((p[1] + by - low) / high), 0, rows - 1) * round + (Math.floor((Math.atan2(p[0], p[2]) / Math.PI / 2 + 1) * round) % round);
       far[i] = Math.max(far[i], Math.hypot(p[0], p[2]));
+    }
+    // A plain stretch of cloth has points far apart: up and down it goes on straight from one to the next, and down a thigh a little beyond the last one, to where the shin begins.
+    for (let k = 0; k < round; k++) {
+      const known = Array.from({ length: rows }, (_, r) => r).filter(r => far[r * round + k]);
+      known.forEach((r, i) => {
+        const to = known[i + 1] ?? r;
+        if (to - r < 6) for (let n = r + 1; n < to; n++) far[n * round + k] = mix(far[r * round + k], far[to * round + k], (n - r) / (to - r));
+      });
+      if (b >= B.leg[0] && known.length) for (let n = Math.max(0, known[0] - 3); n < known[0]; n++) far[n * round + k] = far[known[0] * round + k];
     }
     // Where no point of the net falls, or only one of the lining, the cloth goes on between its neighbours.
     for (let r = 0; r < rows; r++) {
@@ -46,6 +56,8 @@ export class Aside {
   /** Rad per second it gives way with: it takes up speed, or the hand would jump where the cloth is first asked for. */
   private readonly pace = [0, 0];
   private readonly last = [[-1, 0], [-1, 0]];
+  /** Just put into the world, nobody has seen its arms yet: they are out of the clothes in the first moment, however far that is. */
+  private readonly news = [10, 10];
   private readonly at: Record<number, number>;
   private readonly fore: number[];
   /** With short arms beside a wide belly the hand hangs free while the forearm is in the body: how deep, metres. Only then the forearm has to be kept out as well, by up to its own half thickness. */
@@ -71,7 +83,7 @@ export class Aside {
     this.stout = deep > 0.03 * s.height ? deep : 0;
     this.rest = this.stout ? Math.max(0, clear(s.upper, s.upper + 0.75 * s.fore, 0) - 0.16) : 0;
     for (const w of [...this.way, ...this.soft]) w[0] = this.rest;
-    this.skin = s.hands.map(h => new Float64Array(h.skin.length));
+    this.skin = s.palms.map(h => new Float64Array(h.skin.length));
     this.at = Object.fromEntries([['hip', B.hip], ['torso', B.belly], ['legL', B.leg[0]], ['legR', B.leg[1]], ['handL', B.hand[0]], ['handR', B.hand[1]]].map(([n, b]) => [b, s.joints.indexOf(n as string)]));
   }
   /** Deepest point of a drawn hand: `turn` four numbers a body, `place` of every joint of the skin, `curl` how far its fingers are closed. */
@@ -79,7 +91,7 @@ export class Aside {
     // So far away, holding or aiming something, that it cannot have come near the cloth since, at four metres a second.
     if ((this.free[a] -= dt) > 0) return this.deep[a];
     const { s, push } = this, h = B.hand[a], skin = this.skin[a];
-    if (Math.abs(curl - this.curl[a]) > 0.03) closed(s.hands[a], (this.curl[a] = curl), skin), (this.span[a] = Math.sqrt(skin.reduce((m, _, i) => (i % 3 ? m : Math.max(m, skin[i] ** 2 + skin[i + 1] ** 2 + skin[i + 2] ** 2)), 0)) + 1e-6);
+    if (Math.abs(curl - this.curl[a]) > 0.03) closed(s.palms[a], (this.curl[a] = curl), skin), (this.span[a] = Math.sqrt(skin.reduce((m, _, i) => (i % 3 ? m : Math.max(m, skin[i] ** 2 + skin[i + 1] ** 2 + skin[i + 2] ** 2)), 0)) + 1e-6);
     const o = h * 4, qx = turn[o], qy = turn[o + 1], qz = turn[o + 2], qw = turn[o + 3], hand = place[this.at[h]], last = this.last[a], span = this.span[a];
     let most = -1, sure = -1;
     // First the point that was deepest last time: hardly another can come near it, so the search over all is short. It finds the same as without.
@@ -139,6 +151,7 @@ export class Aside {
     // A hanging hand may already have crossed the cloth by the time it starts to move away.
     if (!freely && !go && !this.pace[a]) this.pace[a] = 30 * dt * ease(0.06, 0.12, way[1]) * ease(0, 0.004, this.deep[a]);
     this.pace[a] = d > 0 ? Math.min(run > 0 ? 10 : 4, this.pace[a] + (run > 0 ? 600 : 40) * dt) : Math.max(0, this.pace[a] - 50 * dt);
+    if (this.news[a] > 0) this.news[a]--, (this.pace[a] = 12);
     // Swinging freely in a walk it gives way to the side only: pushed ahead, both hands would grope in front of the body.
     way[1] *= 1 - beside * follow(6, dt);
     // Setting off for a walk as well: room for the first pass, from the second on it knows what it needs.
@@ -147,7 +160,7 @@ export class Aside {
     if (share < 0.02) way[0] = way[1] = 0;
     else if (d > 0) {
       // Out of the cloth at the pace of an arm, rather ahead than to the side: arms that stand off look like wings. Not in a run, or the front hand comes up to the mouth.
-      const ahead = 0.5 * (1 - run) * (1 - hips) * (1 - beside);
+      const ahead = 0.5 * (1 - run) * (1 - hips) * (1 - beside) * (1 - ease(0.35, 0.45, way[1]));
       const sn = Math.sin(yaw), cs = Math.cos(yaw), out = (push[0] * cs - push[2] * sn) * (a ? -1 : 1), on = push[0] * sn + push[2] * cs, k = Math.min((d / arm) * (2 - beside), this.pace[a] * dt);
       way[0] = clamp(way[0] + k * Math.max(out - ahead, 0.3 + 0.5 * beside), 0, 0.5 + this.rest); way[1] = clamp(way[1] + k * (on + ahead) * (1 - beside), -0.3, 0.45);
     } else {
