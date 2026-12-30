@@ -495,11 +495,18 @@ function restore(f:Figure,p:Patterns) {
   return {data,plan,place,skeleton:data[0].m.skeleton,stay:swap(p.stay),away:swap(p.away)};
 }
 /** Works a first cut out ahead of time; `f` is a whole figure and stays so. `fly`: false for a light body, whose limb never flies; it is made ready to be drawn, too. */
-export function foresee(f: Figure, limb: string, shared: Shared, known: Known, fly = true, pattern?:Patterns) {
+export function foresee(f: Figure, limb: string, shared: Shared, known: Known, fly = true, pattern?:Patterns, queue?: (() => BufferGeometry | undefined)[]) {
   if (known.done.has(limb)) return;
   const old = known.old?.includes(limb), done = work(f, limb, shared, undefined, fly && !old, old, pattern);
   known.done.set(limb, done);
-  if (!fly && shared.crowd) for (const g of [...done.stay.map(s => s[1]?.get()), done.mine?.geometry]) if (g) ready(g);
+  if (!fly && shared.crowd) {
+    for (const [, part] of done.stay) if (part) {
+      if (queue) queue.push(() => part.get());
+      else ready(part.get());
+    }
+    if (queue) queue.push(() => done.mine?.geometry);
+    else if (done.mine) ready(done.mine.geometry);
+  }
 }
 /** `first`: what this limb leaves of a whole figure. Then the piece and the wound are those, and only what stays is new. `fly`: false if nobody wants the piece. */
 function work(f: Figure, limb: string, shared: Shared, first?: Done, fly = true, old = false, pattern?:Patterns): Done {

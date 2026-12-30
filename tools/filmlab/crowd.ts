@@ -75,10 +75,27 @@ function coarse(g: BufferGeometry, box: number) {
 }
 type Packed = { attributes: [string, InterleavedBufferAttribute][]; index: BufferAttribute };
 /** The corners an index uses, in a third of the room: the graphics card reads them for each figure, and spent much of its time on that. `bare`: enough for a shadow; `all`: also what only whole bodies have. It stays with the shape. */
-function pack(from: BufferGeometry, how: 'light' | 'bare' | 'all'): Packed {
+type Layout = 'light' | 'bare' | 'all';
+function pack(from: BufferGeometry, how: Layout): Packed {
+  const kept = from.userData.packed?.[how];
+  if (kept) return kept;
+  const result = interleave(from, how, false).next();
+  if (!result.done) throw Error('Incomplete packed geometry');
+  return result.value;
+}
+export async function packLater(from: BufferGeometry, how: Layout, pause: () => Promise<unknown>) {
+  const work = interleave(from, how, true);
+  for (;;) {
+    const next = work.next();
+    if (next.done) return;
+    await pause();
+  }
+}
+function* interleave(from: BufferGeometry, how: Layout, split: boolean): Generator<void, Packed> {
   const kept = (from.userData.packed ??= {}) as Record<string, Packed>, bare = how === 'bare';
   if (kept[how]) return kept[how];
   const index = bare ? coarse(from, 0.03) : from.index?.array ?? Uint32Array.from({ length: from.attributes.position.count }, (_, i) => i), a = from.attributes, to = new Int32Array(a.position.count).fill(-1), corners = new Uint32Array(Math.min(index.length, to.length)), out = new (to.length < 65536 ? Uint16Array : Uint32Array)(index.length), attributes: Packed['attributes'] = [];
+  if (split) yield;
   let n = 0;
   for (let i = 0; i < index.length; i++) {
     const v = index[i];
@@ -91,17 +108,20 @@ function pack(from: BufferGeometry, how: 'light' | 'bare' | 'all'): Packed {
   const floats = how === 'all' ? ['position', ...Object.keys(a).filter(x => x !== 'position' && !short.includes(x) && !idle.test(x))] : names(['position', ...(bare ? [] : ['uv', '_surface', '_shape'])]), wide = floats.reduce((s, x) => s + a[x].itemSize, 0), F = new Float32Array(n * wide), first = new InterleavedBuffer(F, wide);
   let at = 0;
   for (const name of floats) {
+    if (split) yield;
     const s = a[name].itemSize, d = flat(a[name]);
     for (let i = 0, o = at; i < n; i++, o += wide) for (let k = 0, v = corners[i] * s; k < s; k++) F[o + k] = d[v + k];
     lay(first, name, s, at, false);
     at += s;
   }
   const shorts = names(short), stride = shorts.length * 4, H = new Int16Array(n * stride), second = new InterleavedBuffer(H, stride);
-  shorts.forEach((name, j) => {
+  for (const [j, name] of shorts.entries()) {
+    if (split) yield;
     const s = a[name].itemSize, d = flat(a[name]);
     for (let i = 0, o = j * 4; i < n; i++, o += stride) for (let k = 0, v = corners[i] * s; k < s; k++) { const x = d[v + k]; H[o + k] = Math.round((x > 1 ? 1 : x < -1 ? -1 : x) * 32767); }
     lay(second, name, 4, j * 4, true);
-  });
+  }
+  if (split) yield;
   const B = new Uint8Array(n * 8), third = new InterleavedBuffer(B, 8), J = a.skinIndex && flat(a.skinIndex), W = a.skinWeight && flat(a.skinWeight);
   for (let i = 0; i < n; i++) {
     const v = corners[i] * 4, o = i * 8;
@@ -492,7 +512,7 @@ export class Crowd {
         for (const k of g.index!.array) index[cursor++] = from + k;
         shapes.forEach((k, s) => k >= 0 && (known[faces[s]] = s));
         if (g.morphAttributes.position) for (let i = 0; i < n; i++) {
-          if (split && i % 512 === 0) yield;
+          if (split && i % 192 === 0) yield;
           let v = -1;
           shapes.forEach((k, s) => {
             if (k < 0) return;

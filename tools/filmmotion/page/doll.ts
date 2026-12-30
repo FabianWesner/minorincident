@@ -14,7 +14,7 @@ import { calm } from '../core/gait';
 import { Puppet } from '../core/puppet';
 import { B, type Skeleton } from '../core/skeleton';
 import type { World } from '../core/world';
-import { ready, type Crowd } from '../../filmlab/crowd';
+import { packLater, ready, type Crowd } from '../../filmlab/crowd';
 import { alive, faceOrder, Shown } from '../life/show';
 import list from '../play/list.json' with { type: 'json' };
 import type { Skinning } from '../core/skinning';
@@ -209,7 +209,17 @@ export class Doll {
       await pause();
       foresee(s.model, limb, shared, s.cuts, true, full?.[limb]);
       if (background) await pause();
-      if (light) foresee(light, limb, shared, s.lightCuts, false, few?.[limb]);
+      const queue: (() => BufferGeometry | undefined)[] | undefined = background ? [] : undefined;
+      if (light) foresee(light, limb, shared, s.lightCuts, false, few?.[limb], queue);
+      if (queue) for (const make of queue) {
+        await pause();
+        const shape = make();
+        if (!shape) continue;
+        await pause();
+        await packLater(shape, 'light', pause);
+        await pause();
+        await packLater(shape, 'bare', pause);
+      }
       await pause();
     }
   }

@@ -13,7 +13,7 @@ import { catalog } from '../../../../src/data/actions/catalog';
 import { meleeChains } from '../../../../src/data/meleeCombos';
 import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
-import { Crowd, layers } from '../../../filmlab/crowd';
+import { Crowd, layers, packLater } from '../../../filmlab/crowd';
 import { shelf } from '../../../filmlab/figure';
 import { backend, RigLight } from '../../../filmlab/light';
 import { rigs } from '../../../filmlab/rigs';
@@ -40,7 +40,7 @@ import { Moves } from './moves';
 import { casting, film as kinds, eyes } from './given';
 import { Solids } from './solids';
 import { endsOf, mirror, play } from './tape';
-import { prepare } from './cloud';
+import { prepare, prepareLater } from './cloud';
 import { FollowThrough } from './followThrough';
 import { Touches } from './touches';
 import { markOf, measures, running } from '../../../filmpack/fitted';
@@ -158,6 +158,8 @@ class Throng extends Crowd {
       if (!parts) continue;
       for (const m of parts) for (const way of ways) {
         if (!m.visible || this.batches[way].has(m.geometry)) continue;
+        await pause();
+        await packLater(m.geometry, way === 'small' ? 'light' : 'all', pause);
         await pause();
         const { mesh, geometry } = this.batch(m, way);
         mesh.visible = false;
@@ -383,10 +385,14 @@ export class Film {
       if (kinds[who].ill) await Doll.foresee(who, stock, lit, pause, background);
       step(4);
       await pause();
-      // Where a hand finds hold to get up from the back is searched once for each build of body.
-      planRise(stock.skeleton, new World(), [0, 0.12, 0], [0, 0.12, 0.3], [0, 1, 0], 1.4, 1, 0);
+      // The motion worker searches for the handhold before acknowledging learn().
+      // Only bodies moved here need the same search on the page.
+      if (!this.beside || who === 'heroine') planRise(stock.skeleton, new World(), [0, 0.12, 0], [0, 0.12, 0.3], [0, 1, 0], 1.4, 1, 0);
       await pause();
-      if (who === 'heroine' || kinds[who].ill) prepare({ figure: { s: stock.skeleton }, model: stock.model });
+      if (background && kinds[who].ill) await prepareLater({ figure: { s: stock.skeleton }, model: stock.model }, pause);
+      else if (who === 'heroine' || kinds[who].ill) {
+        prepare({ figure: { s: stock.skeleton }, model: stock.model });
+      }
       if (this.beside && who === 'heroine') this.beside.skin = { rind: stock.skeleton.rind, height: stock.skeleton.height };
       if (this.beside && who !== 'heroine') {
         // The worker needs the rig and shape list, both already on the stock.
@@ -400,7 +406,7 @@ export class Film {
     let start = 0;
     const pause = async () => {
       if (this.cancelled) throw Error('Level closed');
-      if (performance.now() - start < 1.4) return;
+      if (performance.now() - start < 0.85) return;
       await new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve,0)));
       if (this.cancelled) throw Error('Level closed');
       start = performance.now();
