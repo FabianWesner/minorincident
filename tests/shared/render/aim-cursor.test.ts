@@ -104,6 +104,9 @@ test('aim marker exists, follows the pointer with zero lag, hides in menus/touch
   const { document, canvas, cursor, root, laser, line, marker, move } = mount();
   expect(root.hidden).toBe(true);
   expect(laser.getAttribute('hidden')).toBe('');
+  // Every part needs its class: without the styles nothing replaces the system pointer the canvas hides.
+  for (const part of all(root))
+    if (part.dataset.testid?.startsWith('aim-cursor')) expect(part.className).toBe(part.dataset.testid);
   expect(canvas.classList.contains('aim-cursor-canvas')).toBe(false);
 
   // Inactive (menus/touch) ignores pointer motion.

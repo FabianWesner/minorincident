@@ -1,3 +1,4 @@
+import { smallRoom } from '../../../render/View';
 import { crossings, waterHeight } from '../shallows';
 import { ShallowWater } from '../../../render/vfx/ShallowWater';
 import { Box3, CircleGeometry, Color, MathUtils } from 'three';
@@ -300,7 +301,7 @@ export class Sanctuary extends DistrictDressing implements LevelView {
     if (!view.streetPreview) return;
     const { x, z } = world.entities.get(1)!.transform;
     // Keep the boom under the climbing frames and out of the crowns in the pens.
-    view.streetRoom = l8BossArenas.some(a => Math.hypot(x - a.centre.x, z - a.centre.z) < a.radius + 2);
+    view.streetRoom = l8BossArenas.some(a => Math.hypot(x - a.centre.x, z - a.centre.z) < a.radius + 2) ? smallRoom : 0;
     // The kiosks are painted scenery. Their rotated eaves have no walk blockers.
     const stall = stalls.find(([u, v]) => Math.hypot(x - u, z - v) < 8);
     if (!stall) {

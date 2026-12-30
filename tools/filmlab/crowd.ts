@@ -143,6 +143,8 @@ export class Crowd {
   /** By way of drawing, then by shape. */
   protected readonly batches: Record<Way, Map<BufferGeometry, Batch>> = { film: new Map(), picture: new Map(), small: new Map(), shade: new Map() };
   private readonly twins = new WeakMap<Material, Material[]>();
+  /** The first material of each look. */
+  private readonly looks = new Map<string, Material>();
   private readonly places = [false, true].map(t => [false, true].map(face => [false, true].map(thin => this.place(t, face, thin))));
   /** Rows for loose things, four texels each, and how many are in this picture. They stay: each picture begins with the first again. */
   private readonly loose = { rows: [] as number[], n: 0 };
@@ -212,6 +214,16 @@ export class Crowd {
     const list = this.twins.get(own) ?? this.twins.set(own, []).get(own)!, tangent = +(!!geometry.attributes.tangent && way !== 'shade'), face = +(!!geometry.attributes._shape && way !== 'shade'), at = ['film', 'picture', 'small', 'shade'].indexOf(way) * 4 + tangent * 2 + face;
     let m = list[at];
     if (m) return m;
+    // Whoever is dressed the same but for his pictures and colours takes over the finished shader (surfaces.ts, `alike`).
+    const { sort, alike: like, maps } = own.userData as { sort?: string; alike?: string; maps?: object }, key = sort && like && `${sort} ${at} ${like}`, first = key ? this.looks.get(key) : undefined;
+    if (first) {
+      const kept = first.userData;
+      first.userData = {};
+      m = first.clone();
+      first.userData = kept;
+      m.userData = { cut: own.userData.cut, maps };
+      return (list[at] = m);
+    }
     const again = (own.userData as { again?: (pupil: unknown, plain: 0 | 1 | 2, wear?: (area: unknown) => unknown, flash?: unknown) => Material }).again;
     const z = attribute('_slot', 'vec4').z.toVarying(), steps = z.add(1).div(4).floor();
     m = again ? again(this.flashes ? z.sub(steps.mul(4)) : z, way === 'film' ? 0 : way === 'picture' ? 1 : 2, way === 'shade' ? undefined : (area: any) => {
@@ -219,7 +231,8 @@ export class Crowd {
       const turn = this.bones.load(ivec2(int(area).add(tones), int(attribute('_slot', 'vec4').w).shiftRight(4))).toVarying();
       return turn.setInterpolation('flat');
     }, this.flashes && way !== 'shade' ? steps.div(100) : undefined) : own.clone();
-    m.userData = { cut: own.userData.cut };
+    m.userData = { cut: own.userData.cut, maps };
+    if (key) this.looks.set(key, m);
     (m as unknown as { positionNode: unknown }).positionNode = this.places[tangent][face][+(way === 'shade')];
     return (list[at] = m);
   }

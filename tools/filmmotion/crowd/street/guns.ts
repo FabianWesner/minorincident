@@ -4,8 +4,9 @@ import { meleeChains, strikePlanes } from '../../../../src/data/meleeCombos';
 import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import { eyes } from './given';
+import { unarmed } from './contact';
 import { wrap } from '../../core/math';
-import { toolOf, tools } from '../../core/actions';
+import { toolOf, tools, type Tool } from '../../core/actions';
 import { held, weapons, type WeaponName } from '../../core/weapons';
 import type { Figure } from '../../core/figure';
 
@@ -94,6 +95,7 @@ export class Hands {
   private at?: number[];
   private filling = 0;
   private struck = -1;
+  private nextBare = 0;
   private tried = -1;
   private threw = false;
   /** When her gun kicks: the tick after the shot, or the flash would stay behind where the muzzle was. */
@@ -112,17 +114,17 @@ export class Hands {
     }
   }
   /** Every tick. Gives the heading to stand in, if what she aims at decides it. */
-  step(e: EntitySnapshot, now: number) {
+  step(e: EntitySnapshot, now: number, contact?: number[]) {
     const f = this.d.figure, run = this.world.systems.combat?.runner;
     if (f !== this.of) (this.of = f), (this.at = undefined), (this.threw = false);
     if (f.mode !== 'up' || !run) return void (this.at = undefined);
     // clearLoadout detaches the inventory but keeps the runner's default rack.
-    if (!e.weapons || eyes.courier?.occupied) {
+    if ((!e.weapons && !e.survivor?.attack) || eyes.courier?.occupied) {
       if (f.weapon) this.d.hold('none');
       this.at = undefined;
       return;
     }
-    const side = run.loadout.state.selectedSide, slot = run.loadout.current(side), def = action(slot.id), has = carried(slot.id), until = slot.reloadUntil;
+    const side = run.loadout.state.selectedSide, slot = run.loadout.current(side), def = action(slot.id), has = carried(e.survivor?.attack?.actionId ?? slot.id), until = slot.reloadUntil;
     // Another one is taken once the last is thrown.
     if (f.weapon !== (has && held(has, f.sheet.weapons)) || (this.threw && !f.actor.name)) this.d.hold(has ?? 'none'), (this.at = undefined), (this.threw = false);
     const a = e.survivor?.attack, { x, y, z } = { x: f.intent.x, y: f.skin.hip[1], z: f.intent.z };
@@ -135,12 +137,24 @@ export class Hands {
       if (untilTest > 0) f.act(blowOf(slot.id, 0), untilTest,
         [x + Math.sin(f.intent.yaw), y + 0.25, z + Math.cos(f.intent.yaw)], toolOf(f.weapon));
     }
-    if (a && a.started !== this.struck) {
+    if (a && !f.sheet.unharmed && a.started !== this.struck) {
       this.struck = a.started;
       if (action(a.actionId).category === 'melee') {
         const s = Math.sin(f.intent.yaw) * 0.8, c = Math.cos(f.intent.yaw) * 0.8, bare = !carried(a.actionId);
-        f.act(bare ? 'shove' : blowOf(a.actionId, a.combo), Math.max(0.05, (a.activeAt - now + 1) / 60), [x + s, y + 0.25, z + c], bare ? tools.none : toolOf(f.weapon!));
+        const combo = a.combo ?? this.nextBare++;
+        const move = bare ? unarmed(a.actionId, combo) : blowOf(a.actionId, combo);
+        const point = contact ?? (bare ? undefined : [x + s, y + 0.25, z + c]);
+        const tool: Tool = bare ? tools.none : toolOf(f.weapon!);
+        // The studio mark is the sweet spot, 13 cm below the bat's end.
+        if (has === 'bat') tool.reach = 0.752 * f.weapon!.scale;
+        if (has === 'axe') { tool.reach = 0.8 * f.weapon!.scale; tool.long = point && Math.hypot(point[0] - x, point[2] - z) < 0.5 ? tool.reach : undefined; }
+        f.act(move, Math.max(1, a.activeAt - now + 1) / 60, point, tool);
       }
+    }
+    if (contact && a && f.actor.name && now < a.recoveryAt) {
+      f.actor.target = contact;
+      f.actor.opponent = true;
+      return Math.atan2(contact[0] - x, contact[2] - z);
     }
     if (def.category !== 'ranged') return void (this.kick = 0);
     if (this.kick && now >= this.kick) { this.kick = 0; f.shoot(); }
