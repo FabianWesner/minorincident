@@ -1,3 +1,4 @@
+import { vulnerable } from '../targeting/vulnerable';
 import { standardSenses } from './infected/senses';
 import { withinUninfectedHearing } from '../targeting/hearing';
 import { concealedAt, coverBlocksSight } from '../targeting/concealment';
@@ -124,6 +125,7 @@ export class WorldHumans implements HumanTargetQuery {
       !(e.escort && !e.escort.child && !['dead', 'downed'].includes(e.escort.state)) &&
       !(
         e.civilian?.adult &&
+        !vulnerable(e) &&
         (!e.civilian.pet || !!e.civilian.enclosureAnimal) &&
         !e.infection &&
         visibleCivilianStates.has(e.civilian.state) &&

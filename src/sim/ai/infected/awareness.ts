@@ -6,6 +6,8 @@ import { concealedAt, coverBlocksSight } from '../../targeting/concealment';
  * ../Perception.ts; the reactions to hits, noise and orders are in reactions.ts.
  * Context (`AwarenessContext`): hooks, humanPerception, infectedNav, rules, world.
  */
+import { characterOf } from '../../character/character';
+import { freeHunter } from './packIntent';
 import { agentRng } from '../../world/AgentKeys';
 import { campaignTuning } from '../../../data/campaignTuning';
 import type { HumanTarget } from '../../outbreak/types';
@@ -152,6 +154,7 @@ export function sight(sys: AwarenessContext, e: EntitySnapshot, b: InfectedState
     const reacting = brain.mode === 'wander' || (brain.mode === 'search' && brain.distractionId !== 0) || brain.mode === 'attracted';
     if (reacting) {
       brain.pauseUntil = tick + (heard ? hearingReactionTicks : 12 + (brain.reaction ?? 0));
+      if (!heard && freeHunter(e, tick) && characterOf(e).wits < 0.3) brain.pauseUntil += 12;
       brain.looking = true;
       brain.lookYaw = -dAtan2(seen.position.z - e.transform.z, seen.position.x - e.transform.x);
     }

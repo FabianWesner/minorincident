@@ -201,6 +201,8 @@ const survivorTicks = tickFields<SurvivorState>({
 
 /** Every tick field of an entity: the one checkpoint rebase descriptor and the coverage reference of tests/engine/tick-fields.test.ts. */
 const sharedEntityTicks = tickFields<EntitySnapshot>({
+  feelings: { obj: { at: 'tick' } },
+  mind: { obj: { since: 'tick', loss: 'tick', pauseAt: 'tick', nextAttack: 'tick', swingAt: 'tick', strikeAt: 'tick' } },
   infected: { obj: infectedTicks },
   civilian: { obj: civilianTicks },
   companion: { obj: companionTicks },
@@ -226,7 +228,6 @@ const sharedEntityTicks = tickFields<EntitySnapshot>({
   interactable: { obj: { interruptedAt: 'tick' } },
   locomotion: { obj: { updatedAt: 'tick' } },
 });
-
 
 /** Combined snapshot schema, populated when the composition root registers all level packages. */
 let entityTicks = sharedEntityTicks;
