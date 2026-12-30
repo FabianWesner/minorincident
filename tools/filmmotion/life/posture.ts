@@ -1,6 +1,7 @@
 // A feeling shows in the whole body: back, neck, shoulders, arms and fists, as small turns on top of whatever the body does.
 import type { Figure } from '../core/figure';
 import { ease, qmul, qrot } from '../core/math';
+import type { Mood } from './moods';
 import type { Expression } from './face';
 
 /** Radians: back forward, chest forward, sideways, neck forward, shoulders up, arms out, arms forward, elbows bent; fists 0 to 1. */
@@ -41,13 +42,18 @@ export class Posture {
     for (let i = 0; i < n; i++) this.want[i] += p[i] * k;
   }
   /** `acted`: the played expression and how much of it; the rest are the figure's own states, 0 to 1. */
-  tick(dt: number, acted: Expression | undefined, much: number, scared: number, tired: number, pain: number, stagger: number, undead: boolean, bow: number) {
+  tick(dt: number, acted: Expression | undefined, much: number, scared: number, tired: number, pain: number, stagger: number, undead: boolean, bow: number, mood?: Mood) {
     const { f, x, speed, want } = this, up = f.mode === 'up' && !f.dead, i = f.intent, act = f.actor.name && f.actor.name !== 'aim' ? 0.2 : 1, own = 1 - 0.8 * Math.min(1, much);
     want.fill(0);
     if (up) {
       const run = Math.min(1, Math.sqrt(i.vx * i.vx + i.vz * i.vz) / 3.2);
       // The gait stoops by itself when tired.
-      this.add(acted, much); this.add('scared', scared * own * (1 - 0.6 * pain)); this.add('tired', tired * own * (undead ? 0.15 : 0.45) * (1 - 0.6 * run)); this.add('hurt', pain * own * (undead ? 0.4 : 0.85));
+      this.add(acted, much); this.add('scared', (mood?.bearing ? 0 : scared) * own * (1 - 0.6 * pain)); this.add('tired', tired * own * (undead ? 0.15 : 0.45) * (1 - 0.6 * run)); this.add('hurt', pain * own * (undead ? 0.4 : 0.85));
+      if (mood?.bearing && !f.actor.name && !f.hold) {
+        const b = mood.bearing;
+        want[4] += (0.24 + 0.06 * Math.sin(f.time * 17)) * b.shrink;
+        if (!undead) want[8] = Math.min(1, want[8] + b.advance + b.react);
+      }
       for (let k = 0; k < n; k++) want[k] *= act * (k >= 5 && k < 8 ? (undead ? 0.5 : 1) * (1 - 0.75 * run) * (1 - Math.min(1, 1.5 * stagger)) : (k < 2 || k === 3) && want[k] > 0 ? bow : 1);
     }
     let any = false;

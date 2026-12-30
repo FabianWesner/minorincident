@@ -90,7 +90,7 @@ export class Life {
     for (let b = 0; b < 16; b++) if (!alive[b]) missing = 0.55;
     // Even a light shot is felt for seconds, long after the body has caught itself.
     this.ache = Math.max(feel.pain > 0.05 ? Math.min(1, feel.pain * 1.3 + 0.15) : 0, missing, this.ache * (1 - dt / (this.ache > 0.5 ? 9 : 5)));
-    if (!f.dead) this.posture.tick(dt, face.playing, face.acting, this.mood ? this.mood.cower : Math.max(i.scared, face.fear), i.tired, this.ache, feel.stagger, face.p.undead, face.p.bow);
+    if (!f.dead) this.posture.tick(dt, face.playing, face.acting, this.mood ? this.mood.cower : Math.max(i.scared, face.fear), i.tired, this.ache, feel.stagger, face.p.undead, face.p.bow, this.mood);
     if (alive[B.head] && (!slow || (this.count++ + f.seed) % 4 === 0)) {
       const h = skin.world[this.head], p = skin.place[this.head], look = i.look;
       qrot(v, h, this.eyeAt);

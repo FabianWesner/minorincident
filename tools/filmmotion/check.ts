@@ -841,6 +841,8 @@ if (what.includes('stairs')) for (const w of who) {
   }
   say(far < 0.08 && !inside, `${w} gets up: a hand goes ${(100 * far).toFixed(1)} % of the height in one step (${way}), inside the own body for ${inside} steps, nearest ${least.toFixed(2)} of its thickness (${part})`);
 }
+if (what.includes('feet')) (await import('./checkBack')).checkBack(who, say);
+if (what.includes('feet')) (await import('./checkStreet')).checkStreet(who, say);
 // Up from the back takes effort: the trunk comes up over a hand on the ground, not like a folding knife, and all of it in the time the game gives.
 if (what.includes('feet')) for (const w of who) {
   // A slim one thrown on its back may roll over its shoulder and come to lie on its front: it gets a line of its own, with the same limits.

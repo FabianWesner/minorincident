@@ -33,7 +33,7 @@ export interface Body extends Holder {
 }
 /** The game, as far as it is asked. */
 export type Game = { readonly tick: number; readonly entities: { get(id: number): EntitySnapshot | undefined } };
-export type One<D extends Body = Body> = { d: D; hitAt?: number; /** The player's. */ hands?: Pick<Hands, 'step' | 'attack'>; signs?: Signs; who: string; e: EntitySnapshot; x: number; z: number; off: [number, number]; yaw: number; state: string; down: boolean; /** The knockdown it is in: when that was first seen, and when the game ends it. */ knock: { from: number; until: number }; from: [number, number]; /** Stands outside the picture: rests until it comes near its edge. */ out: boolean; /** Ticks since a dead one last moved. */ still: number; /** Ticks it takes at once, and how many of them have gone since. */ by: number; phase: number; /** How many ticks its last step took, and whether a step is due that waits. */ span: number; late: boolean; /** Limbs the game has taken off so far. */ cuts: string; /** A dead one that came into reach: still being laid down, not shown yet. */ laid: number; /** The special blow under way, by the tick it began, and when it lands. */ special?: number; lands: number; /** Put somewhere else in this tick: no way in between. */ moved?: boolean; /** The blow or bite under way, and the last one that was. */ blow?: Attack; blows: number; /** Fights with a gun. */ gun?: Gunner; stick?: Striker; /** Has a gun in hand. */ armed: boolean; /** Ticks done before the picture, for a shot. */ ahead: number; /** What it feels (moods.ts). */ mood?: Mood };
+export type One<D extends Body = Body> = { d: D; hitAt?: number; /** The player's. */ hands?: Pick<Hands, 'step' | 'attack'>; signs?: Signs; who: string; e: EntitySnapshot; x: number; z: number; off: [number, number]; yaw: number; state: string; down: boolean; /** The knockdown it is in: when that was first seen, and when the game ends it. */ knock: { from: number; until: number }; from: [number, number]; /** Stands outside the picture: rests until it comes near its edge. */ out: boolean; /** Ticks since a dead one last moved. */ still: number; /** Ticks it takes at once, and how many of them have gone since. */ by: number; phase: number; /** How many ticks its last step took, and whether a step is due that waits. */ span: number; late: boolean; /** Limbs the game has taken off so far. */ cuts: string; /** A dead one that came into reach: still being laid down, not shown yet. */ laid: number; /** The special blow under way, by the tick it began, and when it lands. */ special?: number; lands: number; /** Put somewhere else in this tick: no way in between. */ moved?: boolean; /** The blow or bite under way, and the last one that was. */ blow?: Attack; blows: number; /** Fights with a gun. */ gun?: Gunner; stick?: Striker; /** Has a gun in hand. */ armed: boolean; /** Ticks done before the picture, for a shot. */ ahead: number; /** Ticks of the game it has gone along with but not walked: pictures come too slowly. */ lag: number; /** What it feels (moods.ts). */ mood?: Mood };
 const step = 1 / 60, up = Math.PI / 2;
 /** Metres the hip of a living body may be from where the game has it, whatever it does (apart.js checks for half a metre). */
 const apart = 0.36;
@@ -116,6 +116,8 @@ export class Moves<D extends Body = Body> {
   /** And how many those were. */
   large = 0;
   private tick = -1;
+  /** Ticks the game is ahead of what has been done here: a few are made up for in the next pictures. */
+  private behind = 0;
   /** `sees`: 0 for whom not even the shadow falls into the last picture, 1 for whom only that does, 2 for whom one sees. */
   constructor(private readonly world: Game, private readonly ground: World, private readonly sees: (at: ArrayLike<number>, height: number) => number) {}
   /** Whom this one moves; the others only stand in the list. */
@@ -203,7 +205,7 @@ export class Moves<D extends Body = Body> {
   /** One more in the list, as it stands in the game. */
   static one<D extends Body>(e: EntitySnapshot, who: string, d: D): One<D> {
     const { x, z, yaw } = e.transform;
-    return { d, who, e, x, z, off: [0, 0], yaw, state: '', down: false, knock: { from: 0, until: 0 }, from: [x, z], blows: e.infected?.attackId ?? -1, out: false, still: 0, by: 0, phase: 0, span: 0, late: false, cuts: '', laid: 0, lands: 0, armed: false, ahead: 0 };
+    return { d, who, e, x, z, off: [0, 0], yaw, state: '', down: false, knock: { from: 0, until: 0 }, from: [x, z], blows: e.infected?.attackId ?? -1, out: false, still: 0, by: 0, phase: 0, span: 0, late: false, cuts: '', laid: 0, lands: 0, armed: false, ahead: 0, lag: 0 };
   }
   enter(e: EntitySnapshot, who: string, d: D, hands?: One['hands']) {
     this.stand(d, e);
@@ -344,6 +346,11 @@ export class Moves<D extends Body = Body> {
     }
     const me = this.all.get(1), state = e.infected?.state ?? e.civilian?.state ?? '';
     if (me && o !== me && (state === 'chase' || state === 'attack')) { const X = me.d.figure.body.X; i.look = [X[9], X[10], X[11]]; } else i.look = undefined;
+    if (o.mood?.anger !== undefined && i.scared < 0.48 && o.mood.cower >= 0.48 && f.mode === 'up' && !f.actor.name && !f.hold)
+      f.gait.catchStep(-0.45 * Math.sin(i.yaw), -0.45 * Math.cos(i.yaw));
+    i.bearing = o.mood?.bearing;
+    i.slow = o.mood?.slow;
+    i.tension = o.mood?.anger === undefined ? 0 : e.infected ? o.mood.anger : Math.max(o.mood.anger, o.mood.resolve);
     if (o.mood) (i.look = o.mood.watch), (i.scared = o.mood.cower), (d.shown.life.mood = o.mood);
     const s = e.infected?.specialAttack;
     if (f.sheet.heavy && s?.startTick !== o.special) {
@@ -359,6 +366,18 @@ export class Moves<D extends Body = Body> {
     }
     o.state = state;
   }
+  /** Walks `lag` ticks on the way from there to where it is to be, two at a time; the tick that is drawn follows. */
+  private catchUp(f: Figure, lag: number, x: number, z: number) {
+    const i = f.intent, { x: toX, z: toZ } = i, parts = Math.ceil(lag / 2), { substeps } = f.body;
+    f.body.substeps = steps(f, 2);
+    for (let p = 1; p <= parts; p++) {
+      const k = (p * lag) / parts / (lag + 1);
+      i.x = x + (toX - x) * k; i.z = z + (toZ - z) * k;
+      f.tick((lag / parts) * step);
+    }
+    f.body.substeps = substeps;
+    i.x = toX; i.z = toZ;
+  }
   /** `n` ticks of everybody. `scale`: pixels of a metre at one metre from `eye`. `large`: how many large ones move elsewhere. */
   step(n: number, eye: ArrayLike<number>, scale: number, pictures: number, large = 0) {
     /**
@@ -368,6 +387,13 @@ export class Moves<D extends Body = Body> {
     let striking: One<D> | undefined;
     const spare = n === 2 && !this.double;
     this.double = n > 1;
+    // Where every picture has more ticks than are done here, the rest is walked all the same, or the feet stay behind the hip and slide.
+    if (n) {
+      this.behind = this.tick < 0 ? 0 : Math.max(0, this.behind + this.world.tick - this.tick - n);
+      const more = Math.max(0, this.behind - 3);
+      this.behind -= more;
+      for (const o of this.all.values()) o.lag = Math.min(8, o.lag + more);
+    }
     for (let k = 0; k < n; k++) for (const o of this.all.values()) {
       if (!this.mine(o)) continue;
       if (k < o.ahead) continue;
@@ -388,7 +414,7 @@ export class Moves<D extends Body = Body> {
         // Getting up where not even its shadow is seen: it stands.
         if (!sight && f.mode === 'rise' && !this.lying(o) && !o.cuts) (o.off = [0, 0]), this.stand(o.d, o.e), (f = o.d.figure);
       }
-      const h = f.skin.hip;
+      const h = f.skin.hip, { x: fromX, z: fromZ } = f.intent;
       if (k === n - 1) this.act(o, Math.max(1, this.world.tick - this.tick - o.ahead)); else { f.intent.x += f.intent.vx * step; f.intent.z += f.intent.vz * step; }
       const tall = (scale * f.s.height) / Math.hypot(h[0] - eye[0], h[1] - eye[1], h[2] - eye[2]), hero = o.e.id === 1, crowded = !hero && (aside || (this.dense && tall < 620));
       need(f, o.d.shown.life, tall, hero);
@@ -401,11 +427,15 @@ export class Moves<D extends Body = Body> {
       const by = hero || o.blow || f.entry || this.world.tick - (o.hitAt ?? -100) < 10 || (tall > away && f.actor.name) ? 1 : stride(f, crowded);
       if (by !== o.by) (o.phase = o.by ? 0 : o.e.id % by), (o.by = by), (o.late = false);
       else o.phase++;
-      if (o.phase && o.phase < by) continue;
-      if (spare && by > 1 && f.mode === 'up' && !f.actor.name && o.e.id !== 1 && (k ? o.late : o.phase === by)) { o.late = true; continue; }
+      f.gait.exact = hero || !!o.blow;
+      const lag = k === n - 1 && f.mode === 'up' && !o.blow && !f.entry && (!f.actor.name || f.actor.name === 'aim') ? o.lag : 0;
+      if (k === n - 1) o.lag = 0;
+      if (!lag && o.phase && o.phase < by) continue;
+      if (!lag && spare && by > 1 && f.mode === 'up' && !f.actor.name && o.e.id !== 1 && (k ? o.late : o.phase === by)) { o.late = true; continue; }
       o.span = Math.max(by, o.phase); o.phase = 0; o.late = false;
       f.body.substeps = Math.ceil((steps(f, by) * o.span) / by);
       this.solids?.(o, true);
+      if (lag) this.catchUp(f, lag, fromX, fromZ);
       const lands = hero && f.actor.opponent && this.landed && this.landed.tick > this.tick;
       if (lands) f.actor.contactIn = n - k;
       f.tick(o.span * step);
