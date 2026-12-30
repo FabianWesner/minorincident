@@ -1,1 +1,5 @@
-{ "name": "technician-infected", "from": "technician", "infected": { "amount": 1, "seed": 12, "sign": "leg left" } }
+{ "name": "technician-infected", "from": "technician",
+  "body": { "eye": 7 },
+  "face": { "set": { "age": 0.7, "furrows": 0.8, "deep": 0.45 } },
+  "hair": { "beard": "full" },
+  "infected": { "amount": 1, "seed": 12, "sign": "leg left" } }

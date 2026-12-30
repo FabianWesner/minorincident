@@ -1,1 +1,5 @@
-{ "name": "soldier-infected", "from": "soldier", "infected": { "amount": 1, "seed": 11, "sign": "leg right" } }
+{ "name": "soldier-infected", "from": "soldier",
+  "body": { "eye": 6.9 },
+  "face": { "set": { "age": 0.75, "furrows": 0.85, "deep": 0.55 } },
+  "hair": { "beard": "moustache" },
+  "infected": { "amount": 1, "seed": 11, "sign": "leg right" } }
