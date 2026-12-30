@@ -42,6 +42,10 @@ class FullFrameCinematics implements LevelView {
     const state = this.world.systems.missions?.state.l4;
     if (light && state) light.panorama = !!state.seated || (!!state.arrivedAt && this.world.tick - state.arrivedAt < settleTicks);
   }
+  camera() {
+    const { view, world } = this.host;
+    if (view.streetPreview) view.streetRoom = world.systems.missions?.state.l4?.phase === 'cellar';
+  }
   private readonly phase = { ash: 0, fire: 0 };
   lightRig() {
     const light = this.host.lighting();
@@ -65,6 +69,7 @@ class FullFrameCinematics implements LevelView {
     if (mission)
       this.host.presentMarker({
         throughWalls: !!(
+          !this.host.view.streetLevel &&
           mission.state.steps.hide?.status === 'active' &&
           door &&
           anchor &&

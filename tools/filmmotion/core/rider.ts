@@ -5,7 +5,7 @@ import { Solved } from './pose';
 import { B, type Skeleton } from './skeleton';
 import { Skinning } from './skinning';
 
-export type Cycle = { landing?: number; seat: number[]; orientation: number[]; grips: number[][]; pedals: number[][] };
+export type Cycle = { eyes?: boolean; landing?: number; seat: number[]; orientation: number[]; grips: number[][]; pedals: number[][] };
 const forward = qaxis([], 0, 1, 0, Math.PI / 2);
 const add = (a: Vec, b: Vec) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const minus = (a: Vec, b: Vec) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -20,7 +20,7 @@ export class Rider {
     this.skin = new Skinning(s);
   }
 
-  ride({ seat, orientation, grips, pedals }: Cycle, weight = 1, approach = 1) {
+  ride({ eyes, seat, orientation, grips, pedals }: Cycle, weight = 1, approach = 1) {
     const { solve: t, s, skin, turns } = this, { Q, at } = t;
     const frame = qmul(Q[B.hip], orientation, forward);
     const local = (x: number, y: number, z: number) => qrot([], frame, [x, y, z]);
@@ -28,6 +28,9 @@ export class Rider {
     const off = ease(1, 0.4, weight), lift = ease(1, 0.68, weight) * ease(0.23, 0.64, weight);
     const step = 0.48 * (s.thigh + s.shin);
     at[B.hip] = add(seat, local(approach * step * off, s.radius[B.hip] + lift * s.thigh * 0.58, -s.hipSide * lift));
+    // In the arm-only view sit back below the lens. The same bar sockets
+    // still set both wrists and the elbows bend to meet them.
+    if (eyes) at[B.hip] = add(at[B.hip], local(0, -0.17, -0.1));
     const across = unit(minus(grips[0], grips[1])), up = local(0, 1, 0);
     const ahead = unit(cross([], across, up));
     const wrists = grips.map((grip, i) => {

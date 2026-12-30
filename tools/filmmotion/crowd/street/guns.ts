@@ -94,6 +94,7 @@ export class Hands {
   private at?: number[];
   private filling = 0;
   private struck = -1;
+  private tried = -1;
   private threw = false;
   /** When her gun kicks: the tick after the shot, or the flash would stay behind where the muzzle was. */
   private kick = 0;
@@ -104,14 +105,19 @@ export class Hands {
     const f = this.d.figure, { category } = action(id);
     if (f.mode !== 'up' || carried(id) === undefined) return;
     if (category === 'ranged') this.kick = this.world.tick + 1;
-    else if (category === 'throwable') f.act('throw', 0.05, undefined, toolOf(f.weapon!)), (this.threw = true);
+    // A retry can deliver the throw before the new figure has its weapon.
+    else if (category === 'throwable' && f.weapon) {
+      f.act('throw', 0.05, undefined, toolOf(f.weapon));
+      this.threw = true;
+    }
   }
   /** Every tick. Gives the heading to stand in, if what she aims at decides it. */
   step(e: EntitySnapshot, now: number) {
     const f = this.d.figure, run = this.world.systems.combat?.runner;
     if (f !== this.of) (this.of = f), (this.at = undefined), (this.threw = false);
     if (f.mode !== 'up' || !run) return void (this.at = undefined);
-    if (eyes.courier?.occupied) {
+    // clearLoadout detaches the inventory but keeps the runner's default rack.
+    if (!e.weapons || eyes.courier?.occupied) {
       if (f.weapon) this.d.hold('none');
       this.at = undefined;
       return;
@@ -120,6 +126,15 @@ export class Hands {
     // Another one is taken once the last is thrown.
     if (f.weapon !== (has && held(has, f.sheet.weapons)) || (this.threw && !f.actor.name)) this.d.hold(has ?? 'none'), (this.at = undefined), (this.threw = false);
     const a = e.survivor?.attack, { x, y, z } = { x: f.intent.x, y: f.skin.hip[1], z: f.intent.z };
+    // The rack clip tests the bat once after lifting it. Reuse the film
+    // swing so the weapon follows both hands throughout the gesture.
+    const pose = eyes.stage?.pose;
+    if (pose?.animation === 'rack-grab' && pose.animationTick !== this.tried && has === 'bat' && f.weapon) {
+      this.tried = pose.animationTick;
+      const untilTest = (pose.animationTick + 81 - now) / 60;
+      if (untilTest > 0) f.act(blowOf(slot.id, 0), untilTest,
+        [x + Math.sin(f.intent.yaw), y + 0.25, z + Math.cos(f.intent.yaw)], toolOf(f.weapon));
+    }
     if (a && a.started !== this.struck) {
       this.struck = a.started;
       if (action(a.actionId).category === 'melee') {

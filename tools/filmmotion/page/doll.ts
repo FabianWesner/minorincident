@@ -21,6 +21,7 @@ import { isLoad } from '../core/carried';
 import { Gore } from './gore';
 import { type Limb, limbs } from './limbs';
 import { copy, drop, lighten, part, pictures, stock, type Stock } from './stock';
+import { sleeves } from './sleeves';
 import { prepare, Things } from './things';
 
 /** Those that everybody may see, by the name on their button. cast.json holds test bodies too. */
@@ -335,6 +336,9 @@ export class Doll {
   private written = false;
   /** Puts itself into the crowd's picture, with all it wears. */
   reaction?: number;
+  concerned = false;
+  firstPerson?: Object3D;
+  contactScale = 1;
   crowd(t: number, c: Crowd, whole = false, contact?: Skinning) {
     this.size = c.sees(this.figure.body.X, this.model.height, this.size);
     const { inside } = c;
@@ -346,7 +350,10 @@ export class Doll {
     this.carry.write(t, c);
     const pupil = this.shown.pupil;
     const near = whole || this.size > 2 || !this.light, small = !near && this.size < 2, light = (this.size < 1 && this.speck) || this.light!;
-    if (near || inside) for (const m of small ? light : this.model.meshes) if (m.visible) c.add(this.carry.shapeOf(m), this.carry.rowOf(m, this.row), pupil, this.shapes, 0, near ? 'film' : small ? 'small' : 'picture', this.row);
+    if (near || inside) for (const m of small ? light : this.model.meshes) if (m.visible) {
+      const shape = this.firstPerson ? sleeves(m, this.skeleton) : this.carry.shapeOf(m);
+      if (shape) c.add(shape, this.carry.rowOf(m, this.row), pupil, this.shapes, 0, near ? 'film' : small ? 'small' : 'picture', this.row);
+    }
     if (!near) for (const m of light) c.add(this.carry.shapeOf(m), this.carry.rowOf(m, this.row), pupil, this.shapes, 0, 'shade', this.row);
     this.things(t, c);
   }
@@ -362,8 +369,8 @@ export class Doll {
     if (this.reaction !== undefined) {
       const t = this.reaction, up = Math.min(1, Math.max(0, (t - 0.57) * 4));
       this.weights[faceOrder.indexOf('lookDown')] = (1 - up) * 0.86;
-      this.weights[faceOrder.indexOf('browUp')] = 0.74 - up * 0.48;
-      this.weights[faceOrder.indexOf('smile')] = 0.18 + 0.78 * up;
+      this.weights[faceOrder.indexOf('browUp')] = this.concerned ? 0.34 + up * 0.54 : 0.74 - up * 0.48;
+      this.weights[faceOrder.indexOf('smile')] = this.concerned ? 0.36 * (1 - up) : 0.18 + 0.78 * up;
     }
     this.shapes = c.face(this.row, this.weights);
     const d = c.data, from = this.row * c.stride;
@@ -382,15 +389,38 @@ export class Doll {
         [x, y, z, w] = [x * cs + w * sn, y * cs + z * sn, z * cs - y * sn, w * cs - x * sn];
       }
       let px = home[k] + shift[k], py = home[k + 1] + shift[k + 1], pz = home[k + 2] + shift[k + 2];
-      if (j === this.hipAt) (px = hipWas[0] * s + hip[0] * t), (py = hipWas[1] * s + hip[1] * t), (pz = hipWas[2] * s + hip[2] * t);
+      if (j === this.hipAt) {
+        // During swings the regular animation owns both arms. Carry them
+        // with a retracted eye too, without moving a solved grip or seat.
+        const lens = contact ? undefined : this.firstPerson;
+        px = lens?.position.x ?? hipWas[0] * s + hip[0] * t;
+        py = hipWas[1] * s + hip[1] * t;
+        pz = lens?.position.z ?? hipWas[2] * s + hip[2] * t;
+        // The launcher's rear bell sits at cheek height. Rest it outside
+        // the sight line, carrying the two arms and both grips together.
+        if (lens && this.carries === 'rocket-launcher') {
+          const right = lens.matrixWorld.elements;
+          px += 0.26 * right[0];
+          py -= 0.18;
+          pz += 0.26 * right[2];
+        }
+      }
       if (u >= 0) {
         const a = u * 4, b = u * 3, X = W[a], Y = W[a + 1], Z = W[a + 2], S = W[a + 3], tx = 2 * (Y * pz - Z * py), ty = 2 * (Z * px - X * pz), tz = 2 * (X * py - Y * px);
         px += S * tx + Y * tz - Z * ty + P[b]; py += S * ty + Z * tx - X * tz + P[b + 1]; pz += S * tz + X * ty - Y * tx + P[b + 2];
         const x0 = x, y0 = y, z0 = z;
         x = S * x0 + X * w + Y * z0 - Z * y0; y = S * y0 - X * z0 + Y * w + Z * x0; z = S * z0 + X * y0 - Y * x0 + Z * w; w = S * w - X * x0 - Y * y0 - Z * z0;
       }
+      // Scale only the seated mesh about its hip. Joint transforms above
+      // stay at rig size so the scale never compounds along a chain.
       W[i] = x; W[i + 1] = y; W[i + 2] = z; W[i + 3] = w; P[k] = px; P[k + 1] = py; P[k + 2] = pz;
-      const g = j === this.eyeAt[0] ? balls[0] : j === this.eyeAt[1] ? balls[1] : 1, B = bind[j], bx = B[0], by = B[1], bz = B[2], o = from + j * 12;
+      const fit = contact ? this.contactScale : 1;
+      if (fit !== 1) {
+        px = hip[0] + (px - hip[0]) * fit;
+        py = hip[1] + (py - hip[1]) * fit;
+        pz = hip[2] + (pz - hip[2]) * fit;
+      }
+      const g = fit * (j === this.eyeAt[0] ? balls[0] : j === this.eyeAt[1] ? balls[1] : 1), B = bind[j], bx = B[0], by = B[1], bz = B[2], o = from + j * 12;
       const xx = 2 * x * x, yy = 2 * y * y, zz = 2 * z * z, xy = 2 * x * y, xz = 2 * x * z, yz = 2 * y * z, wx = 2 * w * x, wy = 2 * w * y, wz = 2 * w * z;
       const a = g * (1 - yy - zz), b = g * (xy - wz), e = g * (xz + wy), f = g * (xy + wz), h = g * (1 - xx - zz), q = g * (yz - wx), r = g * (xz - wy), v = g * (yz + wx), m = g * (1 - xx - yy);
       d[o] = a; d[o + 1] = b; d[o + 2] = e; d[o + 3] = px - a * bx - b * by - e * bz;

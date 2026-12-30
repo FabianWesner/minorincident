@@ -1,3 +1,4 @@
+import { Box3, Vector3 } from 'three';
 import type { LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
 import { l7DepartureOf } from '../services';
 import { streetLight } from './nightWatch';
@@ -14,6 +15,10 @@ class DepartureLighting implements LevelView {
   private shadowX = 0;
   private shadowZ = 0;
   constructor(private readonly host: LevelViewHost) {
+    // The projecting lip of the Northgate canopy extends beyond the walk blockers.
+    if (__QA_HOOKS__ && host.view.perspective) {
+      host.view.streetTrim = new Box3(new Vector3(246, 5.34, 12.1), new Vector3(258, 6.21, 19.7));
+    }
     const districts = host.districts();
     if (districts)
       districts.occlusion.setTerrainHeight(
@@ -68,6 +73,7 @@ class DepartureLighting implements LevelView {
     }
   }
   dispose(): void {
+    this.host.view.streetTrim = undefined;
     this.host.healthBars()?.setUnoccludedEntities([]);
     this.host.districts()?.occlusion.setTerrainHeight(0);
   }

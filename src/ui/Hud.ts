@@ -334,7 +334,7 @@ export class Hud {
     const world = this.game.world,
       player = world.entities.get(1),
       mission = world.systems.missions;
-    if (!player || !mission || !['playing', 'cinematic'].includes(mission.state.phase) || storyHidesHud(world)) {
+    if (this.game.view.view.showingFilm || !player || !mission || !['playing', 'cinematic'].includes(mission.state.phase) || storyHidesHud(world)) {
       this.tracker.hidden = true;
       return;
     }
@@ -500,7 +500,7 @@ export class Hud {
       !!player && document.body.dataset.uiScreen === 'game' && (!mission || ['playing', 'cinematic'].includes(mission.state.phase));
     // Keep HUD visible beneath Pause / Settings, and update independently of the renderer.
     const hidden =
-      !!this.game.view.view.filmShot ||
+      this.game.view.view.showingFilm ||
       !player ||
       document.body.classList.contains('cinematic-ui') ||
       (document.body.dataset.uiScreen !== 'game' && !['pause', 'settings'].includes(document.body.dataset.uiScreen ?? '')) ||

@@ -272,7 +272,7 @@ export class Film {
     this.ready = true;
   }
   private seen(e: EntitySnapshot) {
-    if (e.id === 1 && eyes.courier?.passenger) return true;
+    if (e.id === 1 && (eyes.courier?.passenger || eyes.courier?.mark)) return true;
     return !(e.id === 1 && eyes.through) && !e.hidden && !e.infected?.hidden && !e.pendingAdmission?.hidden && !(e.civilian?.state === 'infected' && !e.infected) && e.passengerOf === undefined;
   }
   private enter(e: EntitySnapshot, who: string) {
@@ -349,9 +349,10 @@ export class Film {
     if (!this.ready) return;
     const { world, crowd, cost } = this, { camera } = view, mid = view.cameraTarget;
     if (this.beside) { const t = performance.now(); this.take(); cost.motion += performance.now() - t; }
+    const staged = eyes.courier?.mark || eyes.courier?.passenger;
     for (const [id, o] of this.all) {
       const e = world.entities.get(id);
-      if (e !== o.e || !this.seen(e) || filmed(e) !== o.who || Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z) > gone) this.leave(id);
+      if (e !== o.e || !this.seen(e) || filmed(e) !== o.who || ((id !== 1 || !staged) && Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z) > gone)) this.leave(id);
     }
     // Arrival places the player directly on the pavement. Restart the
     // walking solver there, even when a replay skipped the whole journey.
@@ -370,7 +371,7 @@ export class Film {
       const come: [EntitySnapshot, string][] = [];
       let wait = 0;
       for (const e of world.entities.iterate()) {
-        const far = Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z), who = this.all.has(e.id) || !this.seen(e) || far > near ? undefined : filmed(e);
+        const far = Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z), who = this.all.has(e.id) || !this.seen(e) || ((e.id !== 1 || !staged) && far > near) ? undefined : filmed(e);
         if (who) come.push([e, who]), (far > 18 || this.moves.dead(e)) && wait++;
       }
       const all = this.pictures < 4 || wait > 12;
@@ -403,7 +404,17 @@ export class Film {
     for (const d of this.extras) d.crowd(1, crowd);
     for (const [id, o] of this.all) if (!o.laid) {
       const t = o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha;
-      if (id === 1) o.d.reaction = view.filmShot?.reaction;
+      // A late crowd pose can still cross the lens after the boom tested
+      // the simulation. Check the interpolated actor, including hats.
+      if (view.streetLevel && id !== 1 && !first) {
+        const dx = o.d.at(0, t) - eye.x, dz = o.d.at(2, t) - eye.z;
+        if (dx * dx + dz * dz < 0.62 ** 2 && Math.abs(eye.y - o.d.at(1, t) - 0.48) < 0.82) continue;
+      }
+      if (id === 1) {
+        o.d.firstPerson = view.streetLevel && view.eye ? camera : undefined;
+        o.d.reaction = view.filmShot?.reaction;
+        o.d.concerned = !!view.filmShot?.concerned;
+      }
       o.d.crowd(t, crowd, id === 1, id === 1 ? eyes.courier?.contacts(o.d, t) : undefined);
     }
     if (!first) for (const { d } of this.all.values()) if (crowd.prepare(d)) break;
@@ -462,7 +473,7 @@ export class Film {
     light.keyColor.value.copy(this.lighting.color.value).multiplyScalar(this.lighting.intensity.value * 1.2 * (light as StreetLight).left.sun);
     // From close by nobody has to look for her, and so much light would burn out her skin.
     const l = light as StreetLight, afar = Math.min(1, Math.max(0, (view.radius - 12) / 7));
-    l.ahead.value = view.streetLevel || eyes.courier?.passenger ? 0 : 0.3 + 0.5 * afar;
+    l.ahead.value = view.streetLevel || eyes.courier?.passenger || eyes.courier?.operating ? 0 : 0.3 + 0.5 * afar;
     l.own.value = view.filmShot?.fill ?? (0.8 + 0.6 * afar) * l.left.own;
     l.edge.value = (0.25 + 0.25 * afar) * l.left.edge;
     const at = view.cameraTarget, zoom = view.radius / 19, was = r.getRenderTarget();

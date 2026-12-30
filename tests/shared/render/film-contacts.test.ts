@@ -1,5 +1,10 @@
 import { readFileSync } from 'node:fs';
-import { Vector3 } from 'three';
+import { RiderContacts } from '../../../src/render/characters/RiderContacts';
+import { barCentres } from '../../../tools/filmmotion/crowd/street/bars';
+import { Controls } from '../../../tools/filmmotion/crowd/street/controls';
+import { RidePose, rides, type Cab } from '../../../tools/filmmotion/crowd/street/rides';
+import type { CourierFrame } from '../../../src/render/characters/film/figureViews';
+import { Object3D, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { bicycleGeometry } from '../../../src/data/bicycleGeometry';
@@ -172,6 +177,58 @@ test('on a low seat the shoes reach the ground and the hands rest over the knees
       const pad = qrot([], skin.world[hand], [i ? 0.017 : -0.017, s.grip[i][1], 0]);
       const knee = joint('shin');
       expect(Math.hypot(...joint('hand').map((x, k) => x + pad[k] - knee[k] - (k === 1 ? s.radius[B.shin[i]] : 0)))).toBeLessThan(0.015);
+    }
+  }
+});
+
+test('both hands hold the rim and soles meet the floor in a rotated cab', () => {
+  const { s } = standing(0), controls = new Controls(s);
+  for (const yaw of [0, -0.8, 2.4]) {
+    const frame = qaxis([], 0, 1, 0, yaw), hip = [2, 1.4, -3];
+    const pose = controls.hold(hip, frame, 0.42, qrot([], frame, [0, 0.28, 0.31]), 0.14, false);
+    for (const [i, side] of ['L', 'R'].entries()) {
+      const grip = pose.place[s.joints.indexOf('weaponSocket' + side)];
+      const target = qrot([], frame, [i ? -0.14 : 0.14, 0.28, 0.31]);
+      expect(Math.hypot(...grip.map((x, k) => x - hip[k] - target[k]))).toBeLessThan(0.001);
+      expect(pose.place[s.joints.indexOf('foot' + side)][1] - s.ankle).toBeCloseTo(hip[1] - 0.42);
+    }
+  }
+});
+
+test('the coach release starts on the last moving seat and finishes at the new walking position', () => {
+  const f = standing(0), ride = new RidePose(f.s), seat = new Object3D();
+  const cab: Cab = { seat, driver: false, kind: 'coach', weight: 1 };
+
+  seat.position.set(1, 1.64, -2);
+  const sample = (tick: number, passenger?: Cab) => ride.draw(f.skin, f.skin.hip,
+    { world: { tick, systems: {} }, alpha: 1 } as CourierFrame, passenger, false, 0, false)?.hip.slice() ?? f.skin.hip;
+  expect(sample(20, cab)).toEqual(seat.position.toArray());
+  seat.position.x += 0.2;
+  const last = sample(21, cab);
+  expect(last).toEqual(seat.position.toArray());
+  expect(new Vector3(...sample(22)).distanceTo(seat.position)).toBeLessThan(0.03);
+  expect(sample(42)[0]).toBeGreaterThan(last[0]);
+  expect(sample(63)).toEqual(f.skin.hip);
+});
+
+test('Eyes starts with both palms on the steering bars even at zero transfer weight', async () => {
+  const bike = await courierBike(), contacts = new RiderContacts();
+  const f = standing(0), ride = new RidePose(f.s), bar = rides.bicycle;
+  const frame = { world: { tick: 80, systems: {} }, alpha: 1 } as CourierFrame;
+  f.s.radius[0] = 0.084;
+  contacts.orientation.copy(bike.quaternion);
+  for (const weight of [0, 0.25, 0.5, 1]) {
+    bike.getObjectByName('handlebar')!.rotation.y = weight - 0.5;
+    bike.getObjectByName('seat')!.getWorldPosition(contacts.seat);
+    for (const side of ['L', 'R'] as const) {
+      bike.getObjectByName('grip_' + side.toLowerCase())!.getWorldPosition(contacts[`hand${side}`]);
+      bike.getObjectByName('pedal_' + side.toLowerCase())!.getWorldPosition(contacts[`foot${side}`]);
+    }
+    const pose = ride.draw(f.skin, f.skin.hip, frame, undefined, true, weight, true, undefined, contacts)!;
+    const targets = barCentres(contacts, bar.forward, bar.inset, bar.lift);
+    for (const [i, side] of ['L', 'R'].entries()) {
+      const palm = new Vector3().fromArray(pose.place[f.s.joints.indexOf('weaponSocket' + side)]);
+      expect(palm.distanceTo(new Vector3().fromArray(targets[i]))).toBeLessThanOrEqual(0.015);
     }
   }
 });

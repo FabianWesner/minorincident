@@ -1,3 +1,4 @@
+import { streetViews } from '../render/game/streetViews';
 import { debugTools as tools8 } from './L8/views/debugTools';
 import { debugTools as tools10 } from './L10/views/debugTools';
 import { debugTools as tools5 } from './L5/views/debugTools';
@@ -37,15 +38,15 @@ import { levelTenViews } from './L10/views';
 
 export const levelViews: LevelViewRegistry = {
   L1: levelOneViews,
-  L2: levelTwoViews,
-  L3: levelThreeViews,
-  L4: levelFourViews,
-  L5: levelFiveViews(harbourSquare),
+  L2: streetViews(levelTwoViews, 'noon'),
+  L3: streetViews(levelThreeViews, 'smoke'),
+  L4: streetViews(levelFourViews, 'clear'),
+  L5: streetViews(levelFiveViews(harbourSquare), 'sunset'),
   L6: levelSixViews,
-  L7: levelSevenViews,
-  L8: levelEightViews,
+  L7: streetViews(levelSevenViews, 'fires'),
+  L8: streetViews(levelEightViews, 'moonlight'),
   L9: levelNineViews,
-  L10: levelTenViews,
+  L10: streetViews(levelTenViews, ['moonlight', 'clear', 'sunset']),
 };
 
 /** District art in priority order: the first art whose district the world loads and that answers draws the night accents. */

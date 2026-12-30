@@ -117,11 +117,17 @@ export class VfxBallistics {
       9.81,
     );
   }
+  private flashScale(x: number, y: number, z: number, impact = false): number {
+    const street = __QA_HOOKS__ && this.state.targets.streetLevel?.();
+    if (impact && !street) return 1;
+    const eye = this.state.targets.camera?.().position;
+    // At shoulder height a line of allies can otherwise cover the entire sight with flashes.
+    return eye ? Math.min(1, Math.hypot(x - eye.x, y - eye.y, z - eye.z) / (street ? 14 : fullFlashDistanceM)) : 1;
+  }
   /** Spark burst, flash, muzzle tongue, light and smoke at the barrel. */
   muzzleFlash(muzzle: { x: number; y: number; z: number }, direction: { x: number; y?: number; z: number }, slope: number): void {
     this.services.gore.burst(muzzle.x, muzzle.y, muzzle.z, 0xffe3a0, 3, 0.045, 0.12, 0, particleShape.spark);
-    const eye = this.state.targets.camera?.().position;
-    const scale = eye ? Math.min(1, Math.hypot(muzzle.x - eye.x, muzzle.y - eye.y, muzzle.z - eye.z) / fullFlashDistanceM) : 1;
+    const scale = this.flashScale(muzzle.x, muzzle.y, muzzle.z);
     // A warm burst with a white-hot centre a little ahead of the barrel, readable at zoom 1 and 0.5 on low too.
     this.state.particles.spawn(
       this.state.time,
@@ -260,7 +266,7 @@ export class VfxBallistics {
             0,
             0,
             0,
-            metal ? 0.75 : 0.5,
+            (metal ? 0.75 : 0.5) * this.flashScale(ix, iy, iz, true),
             particleShape.flash,
             metal ? 0xfff6d8 : 0xffe2a8,
           );

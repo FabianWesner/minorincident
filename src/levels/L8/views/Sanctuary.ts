@@ -1,6 +1,6 @@
 import { crossings, waterHeight } from '../shallows';
 import { ShallowWater } from '../../../render/vfx/ShallowWater';
-import { CircleGeometry, Color, MathUtils } from 'three';
+import { Box3, CircleGeometry, Color, MathUtils } from 'three';
 import { uv, vec3 } from 'three/tsl';
 import { lightPalette } from '../../../data/lights';
 import type { Lighting } from '../../../render/Lighting';
@@ -295,11 +295,30 @@ export class Sanctuary extends DistrictDressing implements LevelView {
     nodes.hazeAmount.value = 0.048;
   }
 
+  camera() {
+    const { view, world } = this.view;
+    if (!view.streetPreview) return;
+    const { x, z } = world.entities.get(1)!.transform;
+    // Keep the boom under the climbing frames and out of the crowns in the pens.
+    view.streetRoom = l8BossArenas.some(a => Math.hypot(x - a.centre.x, z - a.centre.z) < a.radius + 2);
+    // The kiosks are painted scenery. Their rotated eaves have no walk blockers.
+    const stall = stalls.find(([u, v]) => Math.hypot(x - u, z - v) < 8);
+    if (!stall) {
+      view.streetTrim = undefined;
+      return;
+    }
+    const [u, v] = stall;
+    const trim = (view.streetTrim ??= new Box3());
+    trim.min.set(u - 2.85, 0, v - 2.85);
+    trim.max.set(u + 2.85, 3.6, v + 2.85);
+  }
+
   update(alpha: number) {
     this.water.update(alpha);
   }
 
   override dispose() {
+    this.view.view.streetTrim = undefined;
     this.water.dispose();
     super.dispose();
   }

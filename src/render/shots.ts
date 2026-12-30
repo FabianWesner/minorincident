@@ -19,6 +19,7 @@ export class Shots {
   fill = 0;
   cut = false;
   reaction = 0;
+  concerned = false;
   caption?: string;
 
   frame(host: LevelViewHost, a: Point, b: Point, floor: number, shot: Shot, progress: number) {

@@ -190,10 +190,23 @@ test('street camera gives a crossing head room before it touches the lens', () =
   const from = new Vector3(0, 1.34, 0),
     direction = new Vector3(1, 0, 0);
   expect(passingReach(world, from, direction, 3)).toBeCloseTo(1.52);
+  const side = new Vector3(0, 0, 1);
+  person.transform.z = 0.3;
+  passingReach(world, from, direction, 3, side);
+  expect(side.z).toBeLessThan(0);
+  person.transform.z = -0.3;
+  passingReach(world, from, direction, 3, side.set(0, 0, 1));
+  expect(side.z).toBeGreaterThan(0);
   person.transform.z = 0.7;
   expect(passingReach(world, from, direction, 3)).toBeGreaterThan(1.52);
   person.transform.z = 1;
   expect(passingReach(world, from, direction, 3)).toBe(3);
+});
+
+test('street camera stops before a long animal whose centre is beyond the lens', () => {
+  const zebra = { id: 2, archetype: 'infected.zebra', infected: {}, health: { current: 100 }, transform: { x: 2, y: 0.72, z: 0 } };
+  const world = { entities: { iterate: () => [zebra] } } as unknown as SimWorld;
+  expect(passingReach(world, new Vector3(0, 1.34, 0), new Vector3(1, 0, 0), 1.35)).toBeLessThan(1.1);
 });
 
 test.each(['behind', 'eyes'] as const)('street %s aims through the centre after a turn and a strafe', mode => {
@@ -221,4 +234,110 @@ test('a blocked film shot yields to the normal camera even from eyes', () => {
   expect(view.eye).toBeUndefined();
   expect(view.playLens).toBeUndefined();
   expect(pose(view.camera)).toEqual(pose(view.simCamera));
+});
+
+test('film shoulder lens clears a low fence and eases down after it', () => {
+  let fence = -Infinity;
+  const { view, player, tick, allow } = stage(at => at.x > fence || at.y > 2.1);
+  view.streetPreview = true;
+  player.transform.yaw = 0;
+  allow('behind');
+  tick(40);
+  const height = view.camera.position.y;
+  fence = player.transform.x - 0.6;
+  tick(35);
+  expect(view.camera.position.y).toBeGreaterThan(2.1);
+  expect(player.transform.x - view.camera.position.x).toBeGreaterThan(2);
+  expect(view.hideBody).toBe(false);
+  fence = -Infinity;
+  tick();
+  expect(view.camera.position.y).toBeGreaterThan(2);
+  tick(90);
+  expect(view.camera.position.y).toBeCloseTo(height, 1);
+});
+
+test('film camera keeps clearance from the head while backing up to the fence', () => {
+  const { view, player, tick, allow } = stage(at => at.x > 0 || at.y > 1.9);
+  view.streetPreview = true;
+  player.transform.yaw = 0;
+  allow('behind');
+  tick(40);
+  for (let i = 0; i <= 90; i++) {
+    player.transform.x = 4 - 3.7 * Math.sin(i * Math.PI / 90);
+    tick();
+    const lens = view.camera.position;
+    expect(lens.x > 0 || lens.y > 1.9).toBe(true);
+    expect(lens.distanceTo(new Vector3(player.transform.x, 1.4, player.transform.z))).toBeGreaterThan(1.2);
+    expect(view.hideBody).toBe(false);
+  }
+});
+
+test('a tall wall keeps the shoulder lens facing down the street', () => {
+  const { view, player, tick, allow } = stage(at => at.x > 3.4);
+  view.streetPreview = true;
+  player.transform.yaw = 0;
+  allow('behind');
+  tick(60);
+  expect(view.camera.position.x).toBeGreaterThan(3.4);
+  expect(view.camera.getWorldDirection(new Vector3()).x).toBeGreaterThan(0.9);
+  expect(view.hideBody).toBe(true);
+});
+
+test.each(['behind', 'eyes'] as const)('film passenger %s turns with the vehicle without steering the follow rig', mode => {
+  const { view, player, hero, allow } = stage();
+  view.streetPreview = true;
+  allow(mode);
+  const ride = { transform: { yaw: 1.4 } } as EntitySnapshot;
+  hero.advance(player, player.transform, 1 / 60, undefined, ride);
+  view.update(player.transform, 1 / 60);
+  expect(hero.heading).toBe(-1.4);
+  expect(view.eye === hero).toBe(mode === 'eyes');
+  expect(view.camera.fov).toBe(mode === 'eyes' ? 63 : 56);
+  expect(player.transform.yaw).toBe(0.6);
+});
+
+test('street eyes leave space in front of a post without backing through a second wall', () => {
+  const { view, player, tick, allow } = stage(at => at.x < 4.12 && at.x > 3.65);
+  player.transform.yaw = 0;
+  view.streetPreview = true;
+  allow('eyes');
+  tick(40);
+  expect(view.camera.position.x).toBeLessThan(3.9);
+  expect(view.camera.position.x).toBeGreaterThan(3.65);
+});
+
+test('a street switch cuts under a roof instead of flying through it', () => {
+  const { view, player, hero, allow } = stage();
+  view.streetPreview = true;
+  allow('eyes');
+  const roof = { occludesSegment: (_a: Vector3, b: Vector3) => b.y > 3 };
+  hero.advance(player, player.transform, 1 / 60, roof as Parameters<HeroCamera['advance']>[3]);
+  view.update(player.transform, 1 / 60);
+  expect(view.camera.position.y).toBeLessThan(3);
+  expect(view.eye).toBe(hero);
+});
+
+test('the indoor shoulder stays below beams even beside a low obstacle', () => {
+  const { view, player, tick, allow } = stage(at => at.x > 3.2 || at.y > 1.9);
+  view.streetPreview = view.streetRoom = true;
+  player.transform.yaw = 0;
+  allow('behind');
+  tick(40);
+  expect(view.camera.position.y).toBeLessThan(1.9);
+  expect(view.camera.position.x).toBeGreaterThan(3.2);
+});
+
+test('a level reveal takes over the street lens and returns to the chosen view', () => {
+  const { view, allow, tick } = stage();
+  view.streetPreview = true;
+  allow('eyes');
+  tick(40);
+  expect(view.eye).toBeDefined();
+  view.streetCutaway = true;
+  tick();
+  expect(view.playLens).toBeUndefined();
+  expect(view.streetLevel).toBe(false);
+  view.streetCutaway = false;
+  tick();
+  expect(view.eye).toBeDefined();
 });

@@ -395,7 +395,11 @@ export class Foliage extends Group {
         if (reference.userData.fireCharred) continue;
         this.bounds.center.copy(reference.position);
         this.bounds.radius = Math.max(reference.scale.x, reference.scale.y, reference.scale.z) * 1.45;
-        if (view.streetLevel && view.camera.position.distanceToSquared(this.bounds.center) < (this.bounds.radius + 0.2) ** 2) continue;
+        if (view.streetLevel) {
+          const distanceSq = view.camera.position.distanceToSquared(this.bounds.center);
+          // Match the street horizon used for the trees themselves.
+          if (distanceSq < (this.bounds.radius + 0.2) ** 2 || distanceSq > (73 + this.bounds.radius) ** 2) continue;
+        }
         if (this.frustum.intersectsSphere(this.bounds)) mesh.setMatrixAt(count++, reference.matrix);
       }
       mesh.count = count;
