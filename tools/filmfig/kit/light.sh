@@ -6,6 +6,6 @@ K=$(cd "$(dirname "$0")" && pwd)
 for F in "$@"; do for V in ${ONLY:-lod1 lod2}; do
   N=$(basename "$F" .glb); O=${OUT:-$(dirname "$F")}; L=$O/$N.$V.txt; mkdir -p "$O"; [ $V = lod1 ] && S= || S=small
   [ "$(df -g "$O" | awk 'NR==2 {print $4}')" -ge 4 ] || { echo "less than 4 GB free on the disk"; exit 1; }
-  nice -n 10 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P "$K/light.py" -- "$F" "$O/$N.$V.part.glb" $S > "$L" 2>&1 < /dev/null && python3 "$K/bones.py" "$O/$N.$V.part.glb" >> "$L" 2>&1 || { grep -a "Error\|WITHOUT" "$L" | tail -3; echo "$N: no $V"; exit 1; }
+  sh "$K/blender.sh" -P "$K/light.py" -- "$F" "$O/$N.$V.part.glb" $S > "$L" 2>&1 < /dev/null && python3 "$K/bones.py" "$O/$N.$V.part.glb" >> "$L" 2>&1 || { grep -a "Error\|WITHOUT" "$L" | tail -3; echo "$N: no $V"; exit 1; }
   mv "$O/$N.$V.part.glb" "$O/$N.$V.glb"; grep -a "^LIGHT .*corners" "$L" | sed "s/LIGHT .*glb/$N.$V.glb/"
 done; done
