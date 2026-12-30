@@ -137,12 +137,14 @@ def hide(b, s, I, eyes):
     """a body that was never healthy: thick skin with pores, veins on forearm and hand, sparse hair and dirt"""
     n = len(b.co); on = np.zeros(n); on[b.verts('forearm', 'palm')] = 1.; arm = b.smooth_field(on, 8); size = float(np.ptp(b.co[:, 2])) / 1.7; P = b.co / size; vein = (1 - step(np.abs(cloud(P, .09, 11) - .5), .01, .06)) * arm; t = np.asarray(s['tint'], float) * (1 - .32 * vein[:, None])
     lin = lambda h: np.array([(lambda c: c / 12.92 if c < .04045 else ((c + .055) / 1.055) ** 2.4)(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5)]); over = lambda c, w: t * (1 - np.clip(w, 0, 1)[:, None]) + lin(c) * np.clip(w, 0, 1)[:, None]
-    if I.get('green'): t = over('#6f8a4c', float(I['green']) * (.55 + .35 * cloud(P, .2, 61)))
-    if I.get('flayed'):                                  # torn off in rags: a dark rim, wet red inside, black where it is oldest
-        on = np.zeros(n); on[b.verts('shoulder', 'upperarm', 'forearm', 'palm', 'thumb', 'index', 'middle', 'ring', 'little')] = 1.; k = float(I['flayed']); c = .8 * cloud(P, .17, 62) + .2 * cloud(P, .035, 63) - .12 * (1 - b.smooth_field(on, 6)) * 9; e = .60 - .16 * k
-        t = over('#4a1512', step(c, e - .035, e - .01)); t = over('#a81e18', step(c, e, e + .03)); t = over('#5c0f10', .8 * step(cloud(P, .05, 64), .6, .8) * step(c, e, e + .05))
+    if I.get('green'): t = over('#6c7455', float(I['green']) * (.55 + .35 * cloud(P, .2, 61)))
+    if I.get('flayed'):                                  # torn off in a few large rags, most at the knuckles and one shoulder: a dark rim, wet red inside, black where it is oldest
+        field = lambda *v: (lambda q: (q.__setitem__(b.verts(*v), 1.), b.smooth_field(q, 6))[1])(np.zeros(n)); on = field('chest', 'belly', 'shoulder', 'upperarm', 'forearm', 'palm', 'thumb', 'index', 'middle', 'ring', 'little'); k = float(I['flayed'])
+        c = .9 * cloud(P, .30, 62) + .1 * cloud(P, .04, 63) + .20 * field('index', 'middle', 'ring', 'little') + .22 * field('shoulder', 'upperarm') * step(P[:, 0], -.02, .08) + .10 * field('forearm') * step(-P[:, 0], -.02, .08); (q, rad) = max(eyes.values(), key=lambda v: v[0][0]); q = np.asarray(q, float) + [.9 * rad, 0, -1.5 * rad]; cheek = 1 - step(np.linalg.norm((b.co - q) * [1, .5, .8], axis=1) / rad, .8, 2.6); c = np.maximum(c - 1.1 * (1 - on), .55 * cheek + .35 * cloud(P, .05, 66)); e = .66 - .14 * k
+        t = over('#2c0b0a', step(c, e - .055, e - .02)); t = over('#74120f', step(c, e + .01, e + .05)); t = over('#350809', .85 * step(cloud(P, .06, 64), .55, .75) * step(c, e, e + .08)); t = over('#a8483a', .4 * step(cloud(P, .04, 65), .74, .86) * step(c, e + .04, e + .09))
     if I.get('sockets'):
-        for c, r in eyes.values(): d = np.linalg.norm((b.co - np.asarray(c, float)) * [1, .8, 1.05] - [0, 0, .25 * r], axis=1) / r; t = over('#1f1512', .9 * float(I['sockets']) * (1 - step(d, 1.05, 2.2)))
+        for c, r in eyes.values(): d = np.linalg.norm((b.co - np.asarray(c, float)) * [1, .8, 1.05] - [0, 0, .25 * r], axis=1) / r; t = over('#1f1512', .9 * float(I['sockets']) * (1 - step(d, 1.05, 2.5)))
+        r = float(np.mean([r for _, r in eyes.values()])); c = b.co[list(b.border('jaw', 'mouthbag', left=False))].mean(0); t = over('#1f1512', .75 * float(I['sockets']) * (1 - step(np.linalg.norm((b.co - c) * [.75, .6, 1.], axis=1) / r, 1.1, 2.4)))          # and round the mouth: it reads as one dark hole from above
     return dict(s, tint=t, streak=np.clip(.38 * arm * step(cloud(P, .09, 12), .35, .7), 0, 1), dirt=np.clip(.4 * arm * step(cloud(P, .07, 13), .5, .85), 0, 1), mat={'cloth': 'hide', **s.get('mat', {})})
 
 

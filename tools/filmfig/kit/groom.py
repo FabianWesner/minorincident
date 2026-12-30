@@ -90,7 +90,10 @@ class Style:
 
     def masses(self):
         rng = self.rng; M = [self.row(g, i, k) for i, g in enumerate(self.D.get('rows', [])) for k in range(g['count'])]
-        for g in self.D.get('masses', []):
+        cut, less = self.D.get('without', ()), self.D.get('short', {})          # for a style that starts from another one: numbers of `masses` that are gone (burnt off, shaved) and {number or 'all': share of the length that is left}
+        for i, g in enumerate(self.D.get('masses', [])):
+            if i in cut: rng.random(); continue
+            k = less.get(str(i), less.get('all', 1)); g = g if k == 1 else {**g, 'p': [[float(np.interp(u, np.linspace(0, 1, len(g['p'])), c)) for c in zip(*g['p'])] for u in np.linspace(0, k, len(g['p']))]}
             q = {**self.base, **g, 'p': np.asarray(g['p'], float), 'hand': g.get('phase', rng.random())}; M.append(q)
             if g.get('m'): r = dict(q); p = q['p'].copy() * [-1, 1, 1]; j = self.D.get('asym', .05); p[:, :2] += rng.normal(0, j, 2) * .5 + np.linspace(0, 1, len(p))[:, None] * rng.normal(0, j, 2) * 1.5; p[:, 2] *= rng.uniform(1 - 2 * j, 1 + 2 * j); r.update(p=p, hook=-q.get('hook', 1), hand=rng.random()); M.append(r)
         own = list(M); f = self.D.get('fill')

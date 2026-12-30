@@ -664,7 +664,7 @@ def wear(s, name='hoodie', file=FILE, tag='', **over):
     """whole garment from sweater.json (or top.json, vest.json) in a layer of its own. over: `hem`, `ease` and other numbers of the garment
     itself, a dict per detail, or None = without it"""
     from . import Layer, tops, lower
-    D = tables.load(file)[name]; parts = {**PIECES, **tops.PIECES, 'skirt': lower.skirt, 'sash': lower.sash, 'shawl': lower.shawl, 'fray': lower.fray, 'marks': lower.marks}; own = {k: v for k, v in over.items() if k not in parts}; g = Layer(s, tag); g.holes = D.pop('holes', None); g.leaf = 'collar' in D; g.inlet = 'neckline' in D and over.get('neckline', 0) is not None; g.details = []; n = len(s.pieces)
+    D = tables.load(file)[name]; parts = {**PIECES, **tops.PIECES, 'skirt': lower.skirt, 'sash': lower.sash, 'shawl': lower.shawl, 'fray': lower.fray, 'marks': lower.marks}; own = {k: v for k, v in over.items() if k not in parts}; g = Layer(s, tag); g.holes = own.pop('holes', D.pop('holes', None)); g.leaf = 'collar' in D; g.inlet = 'neckline' in D and over.get('neckline', 0) is not None; g.details = []; n = len(s.pieces)
     for k, d in D.items():
         if over.get(k, 0) is not None: parts[k](g, {**d, **(own if k in ('sweater', 'vest', 'tank') else {}), **(over.get(k) or {})}); g.details.append(k)
     tops.settle_layers(s, g, n); return g

@@ -176,6 +176,11 @@ def gape(T, v):
     from kit import face_shapes; O = T.setdefault('shapes', {}).setdefault('open', {}); O['jaw'] = O.get('jaw', face_shapes.AMOUNT['open']['jaw']) * (1 + .4 * v)
 
 
+def agape(T, v):
+    """+ the mouth stands further open at rest, 1 = twice as far, the lower lip and its teeth go down with it. For a face whose mouth is open anyway (alpha): a hole that reads from above"""
+    T['mouth']['open'] *= 1 + v
+
+
 def scowl(T, v): _brows(T, -11. * v, 6. * v)          # the brows alone: down to the root of the nose, up outside. For a face whose own brows hang outwards (the giant)
 def worried(T, v): smile(T, -.95 * v); _brows(T, 2.6 * v, -1.5 * v); lids(T, .2 * v)
 def dreamy(T, v): lids(T, -.62 * v); _brows(T, 1.5 * v, .5 * v); smile(T, .25 * v)
@@ -242,7 +247,7 @@ def lashes(T, v):
     L = T['lash']; L['band'] = [[a, h * (1 + .35 * v)] for a, h in L['band']]; L['hairs'] = [[a, n * (1 + .6 * v), *r] for a, n, *r in L['hairs']] if v > -.95 else []
 
 
-KNOWN = dict(jaw=jaw, chin=chin, cheeks=cheeks, nose=nose, nosewide=nosewide, eyes=eyes, lids=lids, tilt=tilt, mouth=mouth, lips=lips, red=red, smile=smile, brow=brow, ridge=ridge, ears=ears, age=age, deep=deep, lashes=lashes, stubble=stubble, stare=stare, hood=hood, crown=crown, back=back, furrows=furrows, shine=shine, grumpy=grumpy, scowl=scowl, tusks=tusks, gape=gape, worried=worried, dreamy=dreamy, tired=tired, cheerful=cheerful, proud=proud, turned=turned)
+KNOWN = dict(jaw=jaw, chin=chin, cheeks=cheeks, nose=nose, nosewide=nosewide, eyes=eyes, lids=lids, tilt=tilt, mouth=mouth, lips=lips, red=red, smile=smile, brow=brow, ridge=ridge, ears=ears, age=age, deep=deep, lashes=lashes, stubble=stubble, stare=stare, hood=hood, crown=crown, back=back, furrows=furrows, shine=shine, grumpy=grumpy, scowl=scowl, tusks=tusks, gape=gape, agape=agape, worried=worried, dreamy=dreamy, tired=tired, cheerful=cheerful, proud=proud, turned=turned)
 
 
 def lies(T):
