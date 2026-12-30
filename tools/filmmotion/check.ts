@@ -915,14 +915,19 @@ if (what.includes('feet')) for (const w of onFeet(who, 'gets up from the back'))
   say(stood === 6, `${w} thrown on its back stands again ${stood} of 6 times (${ways[0].n} up from the back, ${ways[1].n} after rolling over)`);
   for (const [prone, m] of ways.entries()) if (m.n) say(m.quick >= 0.4 && m.most < 8 && m.held > 0.6 && m.deep < 0.02 && m.fore < 0.02 && m.arm < 30 && m.long - m.short < 0.05, `${w} gets up from the ${prone ? 'front after rolling over' : 'back'} (${m.n} of 6): ${m.quick < 9 ? `chest from 20 to 60 deg in ${m.quick.toFixed(2)} s at least` : 'chest above 60 deg from the start'}${!prone && sits && m.quick < 9 ? ` (${sits} times above 60 from the start)` : ''}, ${m.most.toFixed(1)} deg in one step at most, an arm ${m.arm.toFixed(0)}, a hand on the ground for ${m.held < 9 ? `${(m.held * 100).toFixed(0)}% of it` : 'no time measured'} and ${(m.deep * 1000).toFixed(0)} mm in it, a forearm ${(m.fore * 1000).toFixed(0)} mm, up after ${m.short.toFixed(2)} to ${m.long.toFixed(2)} s (sheet ${time})`);
 }
-// The measure itself: an arm pushed 5 cm into the ground by hand on the way up shows, in the hand as in the forearm.
-if (what.includes('feet')) for (const w of onFeet(who, 'an arm pushed into the ground')) {
-  const p = new Puppet(make(w, new World(), calm(), 1)), { f } = p, under = (bs: number[]) => -Math.min(...bs.map(b => f.gap(b)));
+// The measure itself: on the way up, ground put 5 cm up into the arm by hand shows, in the hand as in the forearm.
+if (what.includes('feet')) for (const w of onFeet(who, 'stands in ground put higher')) {
+  const p = new Puppet(make(w, new World(), calm(), 1)), { f } = p, under = (bs: readonly number[]) => -Math.min(...bs.map(b => f.gap(b)));
   for (let k = 0, up = 0; k < 600 && up < 20; k++) { if (k === 30) f.fall(0.2, -1); p.tick(dt); if (f.mode === 'rise') up++; }
-  const own = [under(B.hand), under(B.fore)], joints = (f as unknown as { joint: Float64Array }).joint;
-  for (const b of [...B.hand, ...B.fore]) joints[b * 3 + 1] -= 0.05 + f.gap(b);
-  const pushed = [under(B.hand), under(B.fore)];
-  say(own.every(d => d < 0.02) && pushed.every(d => d > 0.02), `${w} getting up, an arm pushed into the ground by hand: hand ${(pushed[0] * 1000).toFixed(0)} mm, forearm ${(pushed[1] * 1000).toFixed(0)} mm in it (by itself ${own.map(d => (Math.max(0, d) * 1000).toFixed(0)).join(' and ')})`);
+  const own = [under(B.hand), under(B.fore)];
+  const pushed = [B.hand, B.fore].map((bs, n) => {
+    const half = Math.max(0.001, (0.05 - own[n]) / 2);
+    f.world.add({ x: 0, y: half, z: 0, hx: 9, hy: half, hz: 9, yaw: 0 });
+    const deep = under(bs);
+    f.world.boxes.pop();
+    return deep;
+  });
+  say(own.every(d => d < 0.02) && pushed.every(d => d > 0.02), `${w} getting up, the ground put 5 cm up into each by hand: hand ${(pushed[0] * 1000).toFixed(0)} mm, forearm ${(pushed[1] * 1000).toFixed(0)} mm in it (by itself ${own.map(d => (Math.max(0, d) * 1000).toFixed(0)).join(' and ')})`);
 }
 // A dead arm falls with the body: once the trunk lies, no hand is up for long, in the first moment as at rest, and none ends inside a leg. On the flank of a thick body it may lie a little higher.
 if (what.includes('corpses')) for (const w of mortal) {
