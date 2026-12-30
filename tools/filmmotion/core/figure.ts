@@ -1293,16 +1293,17 @@ export class Figure {
     // The bounds just above may have taken back what lifted a hand out of the ground.
     if (this.mode === 'rise') {
       // Stopped halfway round a boot the hand would be in it, or lifted out of the ground beside it.
-      const halfway = this.unhurried() || this.rising!.prone;
+      const halfway = this.unhurried() || this.rising!.prone, put = B.arm.map(a => shown.slice(a * 4, a * 4 + 4));
       if (halfway) this.around();
       const lifts = this.way() > 0.07;
       if (lifts) this.rid();
+      if (!this.rising!.prone) this.touch();
       // Neither takes a shoulder further than it goes, and the hand goes with its forearm.
-      if (halfway || lifts) for (const a of B.arm) if (b.alive[a] && b.alive[a + 1]) {
+      for (const [i, a] of B.arm.entries()) if (b.alive[a] && b.alive[a + 1] && put[i].some((x, k) => Math.abs(x - shown[a * 4 + k]) > 1e-6)) {
         const palm = b.bend(a + 2, shown).slice();
         if (this.unroll(a)) { b.set(a + 2, shown, palm[0], palm[1], palm[2]); for (const j of [a, a + 1, a + 2]) this.was.set(shown.subarray(j * 4, j * 4 + 4), j * 8); }
       }
-      if (halfway || lifts) this.unhurried(true);
+      this.unhurried(true);
     }
     if (this.mode === 'up' && this.wide > 0) this.handOver();
     this.catchUp(dt);
@@ -1373,7 +1374,7 @@ export class Figure {
       for (let c = 0; c < 3; c++) again ? (last[c] = then[c]) : (then[c] = last[c]);
       if (!body.alive[h]) continue;
       const put = () => { for (let j = a; j <= h; j++) this.place(j); return Math.hypot(...last.map((x, c) => joint[h * 3 + c] - x)); }, far = put();
-      const turn = 2 * Math.acos(Math.min(1, ...[a, a + 1].map(j => Math.abs([0, 1, 2, 3].reduce((n, c) => n + shown[j * 4 + c] * before[j * 4 + c], 0))))), share = Math.min(most / far, again ? 1 : (0.48 * this.beat) / turn);
+      const turn = 2 * Math.acos(Math.min(1, ...[a, a + 1].map(j => Math.abs([0, 1, 2, 3].reduce((n, c) => n + shown[j * 4 + c] * before[j * 4 + c], 0))))), share = Math.min(most / far, ((again ? 0.5 : 0.48) * this.beat) / turn);
       if (on && share < 1) {
         halfway = true;
         // A short rotation across the crown can take an overhead arm through the back of the shoulder.
@@ -1562,6 +1563,25 @@ export class Figure {
         if (far > 0.45) qslerp(o, p, o, 0.45 / far);
       }
       for (const j of [b, b + 1]) was.set(shown.subarray(j * 4, j * 4 + 4), j * 8);
+    }
+  }
+  /** A palm that carries and was drawn a little off the ground by the bounds of its arm goes back down with what shoulder and elbow have left. */
+  private touch() {
+    const { shown, body, was } = this;
+    for (const [i, b] of B.arm.entries()) {
+      const e = b + 2, holds = ease(0.6, 0.95, this.plan[P.arm[i] + A.hold]), y0 = this.gap(e);
+      if (holds <= 0 || ![b, b + 1, e].every(j => body.alive[j]) || y0 < 0.01 || y0 > 0.12) continue;
+      const arm = body.bend(b, shown).slice(), palm = body.bend(e, shown).slice(), fore = body.bend(b + 1, shown).slice(), at = [...arm, fore[0]], m = [...easy[b], limits[b + 1][0], limits[b + 1][1]];
+      const height = () => { body.set(b, shown, at[0], at[1], at[2]); body.set(b + 1, shown, at[3], fore[1], fore[2]); body.set(e, shown, palm[0], palm[1], palm[2]); this.place(b + 1); this.place(e); return this.gap(e); };
+      for (let step = 0; step < 3; step++) {
+        const y = height(), wants = 0.004 + y0 * (1 - holds * (1 - ease(0.06, 0.12, y0)));
+        if (y <= wants) break;
+        const slope = at.map((x, k) => { at[k] = x + 0.005; const d = (height() - y) / 0.005; at[k] = x; return d * ease(0, 0.08, d < 0 ? m[2 * k + 1] - x : x - m[2 * k]); });
+        const by = (wants - y) / (0.002 + slope.reduce((n, x) => n + x * x, 0));
+        for (let k = 0; k < 4; k++) { const to = at[k] + clamp(slope[k] * by, -0.15, 0.15); at[k] = by * slope[k] > 0 ? Math.max(at[k], Math.min(to, m[2 * k + 1])) : Math.min(at[k], Math.max(to, m[2 * k])); }
+      }
+      height();
+      for (const j of [b, b + 1, e]) was.set(shown.subarray(j * 4, j * 4 + 4), j * 8);
     }
   }
   /** The same at the very end, only what is left of it: the hand goes with its forearm. */
