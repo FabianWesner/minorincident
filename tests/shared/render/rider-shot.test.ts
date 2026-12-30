@@ -9,6 +9,7 @@ import { Materials } from '../../../src/render/Materials';
 import { AssetRegistry } from '../../../src/render/assets/registry';
 import { particleShape } from '../../../src/render/vfx/FxPool';
 import { VfxBallistics } from '../../../src/render/vfx/effects/VfxBallistics';
+import { SightLine } from '../../../src/render/game/sightLine';
 import type { VfxState } from '../../../src/render/vfx/effects/VfxState';
 import type { VfxServices } from '../../../src/render/vfx/effects/VfxServices';
 import { rackSlot } from '../../../src/sim/combat/Loadout';
@@ -24,6 +25,7 @@ function ballistics(world: SimWorld, actions: ActionView) {
     time: 0,
     tracerRounds: new WeakMap(),
     particles: { spawn },
+    sightLine: new SightLine(),
     targets: {
       riderShot: actions.rider.fire.bind(actions.rider),
       muzzle: () => {
