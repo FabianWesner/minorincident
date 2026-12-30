@@ -9,7 +9,7 @@ import { browser, open, serve, temp } from '../../filmlab/serve';
 const [file, out] = process.argv.slice(2).map(a => resolve(a)), who = basename(file).replace('.glb', ''), motion = JSON.parse(readFileSync(file.replace('.glb', '.json'), 'utf8')).motion;
 const page0 = resolve(dirname(fileURLToPath(import.meta.url)), '../../filmmotion'), dir = temp('moves'), child = motion.sheet === 'child' || motion.unharmed, s = JSON.stringify;
 copyFileSync(page0 + '/page/index.html', dir + '/index.html');
-writeFileSync(dir + '/main.ts', `import list from ${s(page0 + '/play/list.json')};\nimport { enlist } from ${s(page0 + '/cast.ts')};\nObject.assign(list, { ${s(who)}: { button: ${s(who)} } });\nenlist(${s(who)}, ${s({ file, motion })} as never);\nvoid import(${s(page0 + '/page/main.ts')});\n`);
+writeFileSync(dir + '/main.ts', `import list from ${s(page0 + '/play/list.json')} with { type: 'json' };\nimport { enlist } from ${s(page0 + '/cast.ts')};\nObject.assign(list, { ${s(who)}: { button: ${s(who)} } });\nenlist(${s(who)}, ${s({ file, motion })} as never);\nvoid import(${s(page0 + '/page/main.ts')});\n`);
 // [scene, second, side the camera stands on]; nobody hurts a child, in a picture neither
 const shots: [string, number, number][] = child ? [['idle', 1.5, .6], ['idle', 2.5, 3.6], ['walk', 2.2, .8], ['walk', 2.5, 3.6], ['run', 2.2, 1.4]]
   : [['idle', 1.5, .6], ['walk', 2.2, .8], ['walk', 2.5, 3.6], ['run', 2.2, 1.4], ['forehand', .45, .6], ['shove', .35, 3.8], ['fall-back', 1.2, 1.2], ['die-front', 3, 1]];

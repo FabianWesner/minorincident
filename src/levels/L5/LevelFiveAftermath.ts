@@ -430,7 +430,7 @@ export class LevelFiveAftermath {
     const out = snapToClear(this.world.systems.infected!.nav, this.anchor(`l5-ring-${r.key}`), 0.4),
       c = e.civilian,
       sv = c.survivor!;
-    comeOut(world, e, this.anchor(`l5-hide-${r.key}`), out);
+    comeOut(world, e, this.anchor(`l5-hide-${r.key}`), out, l5Survivors.find(p => p.key === r.key)?.round);
     c.pauseUntil = 0;
     c.path.length = 0;
     c.goal = -1;

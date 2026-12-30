@@ -5,8 +5,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { embedTrack } from '../../../src/render/assets/embeddedTrack';
 
-test.each(['model.glb', 'model.lod1.glb', 'model.lod2.glb'])('whoever walks along the metro tunnel wades through no rail or sleeper: %s', async file => {
-  const bytes = readFileSync(`assets/kit.metro-tunnel/${file}`);
+const tiers = ['model.glb', 'model.lod1.glb', 'model.lod2.glb'];
+// The tunnel, and the same track laid open along the platform of the station.
+test.each(['kit.metro-tunnel', 'kit.metro-track'].flatMap(id => tiers.map(file => [id, file])))('whoever walks along the metro track wades through no rail or sleeper: %s %s', async (id, file) => {
+  const bytes = readFileSync(`assets/${id}/${file}`);
   const root = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(new Uint8Array(bytes).buffer, '')).scene;
   const p = new Vector3();
   /** Drawn heights between the bed and the knee, over the bed. */
@@ -24,9 +26,9 @@ test.each(['model.glb', 'model.lod1.glb', 'model.lod2.glb'])('whoever walks alon
     return high;
   };
   expect(standing(), 'as the model was built').toBeGreaterThan(0.3);
-  embedTrack('kit.metro-tunnel', root);
+  embedTrack(id, root);
   expect(standing()).toBeLessThan(0.06);
   // The same geometry for the next placement is not pressed down again.
-  embedTrack('kit.metro-tunnel', root);
+  embedTrack(id, root);
   expect(standing()).toBeGreaterThan(0.04);
 });

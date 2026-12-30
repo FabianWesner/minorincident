@@ -53,6 +53,8 @@ export interface L5Survivor extends RosterSurvivor {
   /** Where the survivor is hidden (inside the building or vehicle: out of sight and out of reach) and where the player stands to find them. */
   hideAt: P;
   ringAt: P;
+  /** The front door does not open: out at the back, and this way round the corner. */
+  round?: readonly P[];
   /** Reachable discovery anchor: the sound, interaction and reveal all use ringAt. */
   prompt: string;
   outAt: P;
@@ -78,6 +80,11 @@ const hiding: Record<RosterSurvivor['key'], Omit<L5Survivor, keyof RosterSurvivo
     cover: 'inside',
     hideAt: [58, 36.8],
     ringAt: [58, 41.3],
+    round: [
+      [57.6, 33.8],
+      [54.2, 33.8],
+      [54.2, 40.9],
+    ],
     prompt: 'Hold still 1s or press E: open the pharmacy door',
     cue: { id: 'L5.cue.rosa', text: 'Knocking from inside the pharmacy.' },
     found: "You're real. I have not seen anyone in hours. Take me with you.",
