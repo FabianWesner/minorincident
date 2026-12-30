@@ -1,3 +1,4 @@
+import { holdCrewDoor } from './vehicleLeaf';
 import { residentBody } from './crowdModels';
 import { pushVehicleLights } from './vehicles/vehicleLights';
 import { viewConfigOf } from '../presentation/levelPresentation';
@@ -450,7 +451,6 @@ export class VehicleView extends Group {
     }
     this.updateObstacles();
   }
-  /** Small suspension response on the passenger ride; tyres still settle independently on drawn ground below. */
   /** Door leaves open through enter/exit transitions and while an exiting courier stands in the sweep. */
   private updateDoors(id: number, record: Record, body: Car['physics'], alpha: number): void {
     const p = body.transform,
@@ -462,7 +462,7 @@ export class VehicleView extends Group {
     const passenger = state.passengers?.find(p => p.phase !== 'seated');
     const elapsed =
       driverElapsed < carTransitionTicks ? driverElapsed : passenger ? this.world.tick + alpha - 1 - passenger.started : carTransitionTicks;
-    const side = driverElapsed < carTransitionTicks ? transition!.side : (passenger?.side ?? transition?.side ?? 1),
+    const side = holdCrewDoor(this.world, id, record, alpha) ? 1 : driverElapsed < carTransitionTicks ? transition!.side : (passenger?.side ?? transition?.side ?? 1),
       player = this.world.entities.get(1)!;
     const dx = player.transform.x - p.x,
       dz = player.transform.z - p.z;

@@ -17,7 +17,7 @@ import { weaponKey } from '../../../data/weaponKeys';
 import { actionTraits } from '../../../data/actions/catalog';
 
 /** Engine 3's boarding (the one boarding service): the crew and then the corgi run to authored spots along the
- * camera-facing flank, sit down one after another and climb over the rear sill. Null before the alarm. */
+ * camera-facing flank and climb into the cab one after another. Null before the alarm. */
 export function crewBoarding(controller: LevelTwoRescue): Boarding | null {
   const s = controller.mission.state.l2;
   if (!s?.boarding) return null;
@@ -27,15 +27,13 @@ export function crewBoarding(controller: LevelTwoRescue): Boarding | null {
     controller.boardingService = new Boarding(controller.world, {
       vehicleId: s.truckId,
       handover: 'hide',
-      door: { x: t.x - dCos(t.yaw) * 3.5 + dSin(t.yaw) * 0.35, z: t.z + dSin(t.yaw) * 3.5 + dCos(t.yaw) * 0.35 },
-      liftM: 0.65,
-      clip: 'npc-sit-down',
+      door: { x: t.x + dCos(t.yaw) * 2.1 + dSin(t.yaw) * 0.8, z: t.z - dSin(t.yaw) * 2.1 + dCos(t.yaw) * 0.8 },
       spots: e => {
         const index = s.crewIds.includes(e.id) ? s.crewIds.indexOf(e.id) : s.crewIds.length;
         if (!controller.seats.has(index)) controller.seats.set(index, { ...seatCrew(controller, index), vehicleId: s.truckId });
         return [controller.seats.get(index)!];
       },
-      config: { admitRadiusM: 0.85, gapTicks: 24, enterTicks: 24, approachMs: l2.calm.crewRunMs },
+      config: { admitRadiusM: 0.85, gapTicks: 24, approachMs: l2.calm.crewRunMs },
     });
   }
   return controller.boardingService.attach(s.boarding);
@@ -45,12 +43,12 @@ export function crewBoarding(controller: LevelTwoRescue): Boarding | null {
 export function seatCrew(controller: LevelTwoRescue, i: number): Point {
   const t = controller.world.entities.get(controller.s.truckId)!.transform,
     side = 1,
-    along = -3.9 - (i % 2) * 0.6;
+    along = 1.1 - (i % 2) * 0.7;
   return snapToClear(
     controller.world.systems.infected!.nav,
     {
-      x: t.x + dCos(t.yaw) * along + dSin(t.yaw) * side * (1.4 + Math.floor(i / 2) * 0.65),
-      z: t.z - dSin(t.yaw) * along + dCos(t.yaw) * side * (1.4 + Math.floor(i / 2) * 0.65),
+      x: t.x + dCos(t.yaw) * along + dSin(t.yaw) * side * (1.75 + Math.floor(i / 2) * 0.65),
+      z: t.z - dSin(t.yaw) * along + dCos(t.yaw) * side * (1.75 + Math.floor(i / 2) * 0.65),
     },
     0.35,
   );

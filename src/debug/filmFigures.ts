@@ -64,8 +64,9 @@ export function staysOriginal(e: EntitySnapshot, world?: SimWorld, props?: Routi
 
 /** Keep both sides of a staged contact on the same animation system. */
 function needsOriginal(e: EntitySnapshot, world?: SimWorld, props?: RoutineProps): boolean {
-  if (e.passengerOf !== undefined) return true;
   const c = e.civilian;
+  // Walks to the door of a vehicle and up its step on his own feet; in a story of the crowd's he sits down there.
+  if (e.passengerOf !== undefined) return !c || !!c.story;
   if (!c || e.infected) return false;
   const step = c.schedule?.[c.scheduleStep ?? 0];
   // A survivor's own rifle the film figure holds itself.

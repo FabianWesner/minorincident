@@ -242,6 +242,8 @@ export class Outbreak {
       // Other hidden civilians keep their routine clock running inside shops/houses.
       // Vehicle exit animation may temporarily hide a grabbed passenger;
       // its evacuation struggle clock must keep running during that handoff.
+      // Whoever is about to get off sits hidden in the vehicle until his turn.
+      if (e.hidden && c.walkOut && stepWalkOut(world, e)) continue;
       if (e.hidden && this.steps.observe('civilian.hidden', e.id)) continue;
       if (e.hidden) {
         if (e.passengerOf === undefined && c.state === 'calm' && !e.infection) this.routine(e);

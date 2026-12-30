@@ -1,3 +1,4 @@
+import { climbIn, wayIn, type Tread } from './climbIn';
 import { FIXED_DT } from '../../core/Clock';
 import { tickFields } from '../../core/ticks';
 import { dAtan2, dCos, dHypot, dSin } from '../../core/deterministicMath';
@@ -17,9 +18,9 @@ import type { EntitySnapshot } from '../world/types';
  * The one boarding service: a level's group climbing into a vehicle. It owns the spot every member walks to (a queue at
  * the door with one stable spot per member, or authored spots per member across several vehicles with fallbacks), the
  * walk-in through the follower walk (`Followers.move`, the follower plan's mode 'boarding'), the admission cadence (one
- * new passenger every `gapTicks`), the hand-over to the vehicle (`hide`: the member steps from its spot through the door
- * in `enterTicks`, or sits down in place at its spot without a door, and is parked hidden; `seat`: a transport,
- * `Vehicles.boardPassenger` runs the seat clip), the stall handling (one stall detector: a short `jam` window takes the
+ * new passenger every `gapTicks`), the hand-over to the vehicle (`hide`: the member walks from its spot to the vehicle's
+ * door, up the step and in behind the one before it (climbIn.ts), and is parked hidden; `seat`: it walks to the door of a
+ * transport, `Vehicles.boardPassenger` takes it in from there), the stall handling (one stall detector: a short `jam` window takes the
  * member's next open authored spot, or nudges it along its route through Unstick; the long `stallTicks` window re-routes
  * once, then walks a visible member through or moves an offscreen one in hidden; the level's `fallback` walk goes to the
  * nearest spot with a route) and the HUD status. Levels supply data (vehicle, door, spots, roster, cadence only where
@@ -40,9 +41,8 @@ export interface BoardingQueue {
 export interface BoardingConfig {
   /** Admitted within this distance of its queue spot (plus the body radius). */
   admitRadiusM: number;
-  /** At most one new passenger every `gapTicks`; `hide` hand-over: the step through the door takes `enterTicks`. */
+  /** At most one new passenger every `gapTicks`. */
   gapTicks: number;
-  enterTicks: number;
   /** Walk-in speed (m/s) and route budget (cells; ten times that beyond `farM` from the spot). */
   approachMs: number;
   budget: number;
@@ -54,7 +54,7 @@ export interface BoardingConfig {
   /** Authored only: nobody admitted for this long while members wait → the nearest waiting member is recovered. */
   idleTicks?: number;
   /** Authored only (`walk(e, { fallback: true })`): the walk to the nearest spot with a route at `ms` (route budget
-   * `budget`), admitted within `admitM`; the member slides the rest of the way while it sits down. */
+   * `budget`), admitted within `admitM`. */
   fallback?: { ms: number; admitM: number; budget: number };
 }
 
@@ -70,11 +70,10 @@ export interface BoardingWalk {
   fallback?: boolean;
 }
 
-/** The reference boarding cadence (PO-approved): 15-tick admission gap, 36-tick door step, 6.5 m/s walk-in, 20 s stall. */
+/** The reference boarding cadence (PO-approved): 15-tick admission gap, 6.5 m/s walk-in, 20 s stall. */
 export const defaultBoarding: BoardingConfig = {
   admitRadiusM: 1.6,
   gapTicks: 15,
-  enterTicks: 36,
   approachMs: 6.5,
   budget: 1600,
   farM: 10,
@@ -84,13 +83,8 @@ export const defaultBoarding: BoardingConfig = {
 export interface BoardingOrder {
   vehicleId: number;
   handover: 'hide' | 'seat';
-  /** The door a `hide` member steps through (a `seat` vehicle uses its own passenger door); without one it sits down in
-   * place at its spot. `doorYaw`: its facing through the door; `liftM`: how far it climbs on the step. */
+  /** The door, for the HUD distance (a `seat` vehicle uses its own passenger door). */
   door?: Point;
-  doorYaw?: number;
-  liftM?: number;
-  /** Story clip a `hide` member plays from admission until it is hidden (a sit-down). */
-  clip?: string;
   /** One queue for the whole group, or authored spots per member in preference order (`spots`). */
   queue?: BoardingQueue;
   spots?: (e: EntitySnapshot) => BoardingSpot[];
@@ -106,9 +100,10 @@ export interface BoardingOrder {
 export interface BoardingState {
   /** Members aboard, in boarding order (`seat`: handed to the vehicle). */
   boarded: number[];
-  /** `hide` members stepping through the door (or sitting down in place): id -> tick they started, and where from. */
+  /** Members on the way through the door: id -> tick they started, where from, and how far they have come. */
   entering: Record<number, number>;
   from: Record<number, Point & { y?: number }>;
+  gone?: Record<number, number>;
   /** Visible stalled members walking straight through the obstruction to their queue spot. */
   assisting: number[];
   lastEnterAt: number;
@@ -132,7 +127,6 @@ export const boardingTicks = tickFields<BoardingState>({
   progress: { values: { obj: { stall: { obj: { at: 'tick' } }, jam: { obj: { stall: { obj: { at: 'tick' } } } } } } },
 });
 
-const ease = (t: number) => t * t * (3 - 2 * t);
 const outOfPlay = (e: EntitySnapshot | undefined) =>
   !e || e.health.current <= 0 || !!e.infected || !!e.infection || e.civilian?.state === 'finished';
 
@@ -141,6 +135,8 @@ export class Boarding {
   readonly config: BoardingConfig;
   /** Transient walk-round detours past the standing courier (rebuilt after a restore). */
   private readonly around = new Map<number, { x: number; z: number; at: number; leg?: Point }>();
+  /** Who stood at his spot when, and how far from the door: the nearest goes first. */
+  private readonly ready = new Map<number, { at: number; d: number }>();
   constructor(
     private readonly world: SimWorld,
     readonly order: BoardingOrder,
@@ -243,10 +239,34 @@ export class Boarding {
     }
     const spot = this.spot(e);
     if (distance(e.transform, spot) <= this.reach(e)) {
-      if (how.admit !== false && w.tick - s.lastEnterAt >= this.config.gapTicks && this.admit(e)) return true;
+      if (how.admit !== false && w.tick - s.lastEnterAt >= this.config.gapTicks && this.first(e) && this.admit(e)) return true;
     } else this.approach(e, spot);
     if (!e.hidden) w.spatial.set(e.id, e.transform.x, e.transform.z);
     return true;
+  }
+  /** Is nobody nearer to the door ready as well? Nobody has to go through the others to get in. */
+  private first(e: EntitySnapshot): boolean {
+    const { tick } = this.world,
+      vehicle = this.vehicleOf(e.id),
+      way = this.wayOf(vehicle, e.transform),
+      d = way ? distance(e.transform, way[way.length - 1]) : 0;
+    let nearest = true;
+    for (const [id, r] of this.ready) if (id !== e.id && tick - r.at <= 1 && !(id in this.state.entering) && this.vehicleOf(id) === vehicle && r.d < d - 0.05) nearest = false;
+    this.ready.set(e.id, { at: tick, d });
+    return nearest;
+  }
+  /** From `from` through the vehicle's door; a transport takes over before its own passenger door. */
+  private wayOf(vehicleId: number, from: Point): Tread[] | null {
+    const w = this.world;
+    if (this.order.handover === 'hide') return wayIn(w, vehicleId, from);
+    const door = w.systems.vehicles!.passengerDoor(vehicleId),
+      p = w.entities.get(vehicleId)!.transform,
+      d = distance(p, door) || 1;
+    const out = { x: door.x + ((door.x - p.x) / d) * 0.9, z: door.z + ((door.z - p.z) / d) * 0.9 };
+    return [
+      { x: from.x, z: from.z, up: 0 },
+      { ...out, up: 0 },
+    ];
   }
   /** The fallback spot: the open spot with the shortest route, else the nearest one in straight view, else the current. */
   private fallBack(e: EntitySnapshot): void {
@@ -323,24 +343,17 @@ export class Boarding {
     }
     return spot;
   }
-  /** The hand-over: `hide` starts the step through the door (or the sit-down in place), `seat` hands the member to the
-   * vehicle's seat clip. */
+  /** The hand-over starts: from here on the member is led to the door. */
   private admit(e: EntitySnapshot): boolean {
     const w = this.world,
-      s = this.state,
-      o = this.order;
-    if (o.handover === 'seat') {
-      if (!w.systems.vehicles!.boardPassenger(o.vehicleId, e.id, Infinity)) return false;
-      s.boarded.push(e.id);
-      this.aboardNow(e);
-    } else {
-      if (o.door) e.passengerOf = this.vehicleOf(e.id);
-      s.entering[e.id] = w.tick;
-      s.from[e.id] = { x: e.transform.x, z: e.transform.z, ...(o.liftM ? { y: e.transform.y } : {}) };
-      if (o.clip && e.civilian) {
-        e.civilian.story = { clip: o.clip, start: w.tick };
-        e.civilian.pauseUntil = Number.MAX_SAFE_INTEGER;
-      }
+      s = this.state;
+    e.passengerOf = this.vehicleOf(e.id);
+    s.entering[e.id] = w.tick;
+    s.from[e.id] = { x: e.transform.x, z: e.transform.z };
+    delete s.gone?.[e.id];
+    if (e.civilian) {
+      e.civilian.story = null;
+      e.civilian.pauseUntil = Number.MAX_SAFE_INTEGER;
     }
     s.lastEnterAt = w.tick;
     this.around.delete(e.id);
@@ -384,62 +397,46 @@ export class Boarding {
   }
   private enter(): void {
     const w = this.world,
-      s = this.state;
+      s = this.state,
+      gone = (s.gone ??= {}),
+      groups = new Map<number, { e: EntitySnapshot; way: Tread[] }[]>();
     for (const id of Object.keys(s.entering).map(Number)) {
-      const e = w.entities.get(id),
-        t = (w.tick - s.entering[id]) / this.config.enterTicks;
+      const e = w.entities.get(id);
       if (outOfPlay(e)) {
-        delete s.entering[id];
-        delete s.from[id];
+        this.settled(id);
         continue;
       }
-      if (this.order.door) this.stepThrough(e!, t);
-      else if (!this.sitDown(e!)) continue;
-      if (t < 1) continue;
-      seatHidden(w, e!, this.vehicleOf(id));
-      s.boarded.push(id);
-      delete s.entering[id];
-      delete s.from[id];
-      this.aboardNow(e!);
+      const vehicle = this.vehicleOf(id),
+        way = this.wayOf(vehicle, s.from[id] ?? e!.transform);
+      if (!way) {
+        this.takeIn(e!, vehicle);
+        continue;
+      }
+      if (!groups.has(vehicle)) groups.set(vehicle, []);
+      groups.get(vehicle)!.push({ e: e!, way });
     }
+    for (const [vehicle, all] of groups) for (const id of climbIn(w, all, gone)) this.takeIn(w.entities.get(id)!, vehicle);
+    if (!Object.keys(s.entering).length) delete s.gone;
   }
-  /** The door step: from the spot through the door, climbing `liftM`. */
-  private stepThrough(e: EntitySnapshot, t: number): void {
-    const o = this.order,
-      door = o.door!,
-      from = this.state.from[e.id] ?? e.transform,
-      k = ease(Math.min(1, t));
-    e.transform.x = from.x + (door.x - from.x) * k;
-    e.transform.z = from.z + (door.z - from.z) * k;
-    if (o.liftM && from.y !== undefined) e.transform.y = from.y + o.liftM * k;
-    if (o.doorYaw !== undefined) e.transform.yaw = o.doorYaw;
-    this.world.spatial.set(e.id, e.transform.x, e.transform.z);
+  private settled(id: number): void {
+    const s = this.state;
+    delete s.entering[id];
+    delete s.from[id];
+    delete s.gone?.[id];
+    this.ready.delete(id);
   }
-  /** The sit-down in place: a member pushed beyond its reach stands up and walks again; one admitted from farther than
-   * the plain reach (the fallback) slides the rest of the way while it sits down. False = no longer entering. */
-  private sitDown(e: EntitySnapshot): boolean {
-    const w = this.world,
-      s = this.state,
-      spot = this.spot(e),
-      d = distance(e.transform, spot),
-      reach = this.reach(e);
-    if (d >= reach) {
-      delete s.entering[e.id];
-      delete s.from[e.id];
-      if (e.civilian && e.civilian.story?.clip === this.order.clip) e.civilian.story = null;
-      return false;
+  /** Inside: parked hidden, or handed to the transport before its door (again next tick while that cannot take anybody). */
+  private takeIn(e: EntitySnapshot, vehicle: number): void {
+    const w = this.world;
+    delete e.civilian?.floorY;
+    if (this.order.handover === 'hide') seatHidden(w, e, vehicle);
+    else {
+      delete e.passengerOf;
+      if (!w.systems.vehicles!.boardPassenger(vehicle, e.id, Infinity)) return void (e.passengerOf = vehicle);
     }
-    if (d >= this.config.admitRadiusM + (e.combat?.radius ?? 0.35)) {
-      const step = Math.min(d, reach / this.config.enterTicks),
-        dx = (spot.x - e.transform.x) / d,
-        dz = (spot.z - e.transform.z) / d;
-      w.solids.wrote(e, 'boarding.sit-down');
-      e.transform.x += dx * step;
-      e.transform.z += dz * step;
-      e.transform.yaw = -dAtan2(dz, dx);
-      w.spatial.set(e.id, e.transform.x, e.transform.z);
-    }
-    return true;
+    this.state.boarded.push(e.id);
+    this.settled(e.id);
+    this.aboardNow(e);
   }
   /** The stall detector over the waiting members of `roster` (and the authored idle guard). */
   watch(roster: readonly number[]): void {

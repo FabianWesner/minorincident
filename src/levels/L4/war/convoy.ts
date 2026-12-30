@@ -3,6 +3,7 @@
  * arrival (park nav, convoy sound). Functions of the LevelFourWar controller (src/levels/L4/LevelFourWar.ts).
  */
 import { seatHidden } from '../../../sim/vehicles/Boarding';
+import { getOff } from '../../../sim/vehicles/getOff';
 import { angleDelta } from '../../../core/MotionResponse';
 import { convoyEvacueeSeed, l4, l4Cars, l4Crowd, l4RoutePose, l4ConvoyPose } from '../data';
 import { emitEngine, stopEngine } from '../../../sim/vehicles/EngineSound';
@@ -239,19 +240,11 @@ export function arrive(war: LevelFourWar): void {
   const buses = l4.convoy.vehicles
     .map((v, i) => ({ v, i }))
     .filter(b => b.v.asset === 'veh.evac-bus')
-    .map(b => world.entities.get(s.convoyIds[b.i])!.transform);
+    .map(b => world.entities.get(s.convoyIds[b.i])!);
   for (const [k, id] of s.evacueeIds.entries()) {
     const e = world.entities.get(id);
     if (!e) continue;
-    const b = buses[k % buses.length],
-      n = plazaSide(b),
-      f = { x: dCos(b.yaw), z: -dSin(b.yaw) },
-      along = ((k % 5) - 2) * 1.4,
-      w = 2.6 + (k % 2) * 0.6;
-    const p = war.clearance.safePoint(war.snap({ x: b.x + n.x * w + f.x * along, z: b.z + n.z * w + f.z * along }, 0.4), 0.9);
-    e.hidden = false;
-    Object.assign(e.transform, p);
-    world.solids.admit(e, 'l4.passenger.exit');
+    getOff(world, buses[k % buses.length], e, Math.floor(k / buses.length));
     e.civilian!.pauseUntil = 0;
   }
   war.clearance.parkRoutines();
