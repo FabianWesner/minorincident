@@ -30,18 +30,22 @@ export class Gunner {
   private filling = 0;
   /** Set down anew it is another figure, that aims at nothing yet. */
   private of?: object;
-  constructor(private readonly d: Holder, gun: WeaponName) { d.hold(gun); }
+  /** Off its hands while they hold on to a car. */
+  private away = false;
+  constructor(private readonly d: Holder, private readonly gun: WeaponName) { d.hold(gun); }
   /** Its hands have something else to do. */
   rest() { this.at = undefined; this.who = 0; }
   /** Ticks until it kicks: one after the shot, or the flash would stay behind where the muzzle was. */
   private kick = 0;
   /** After an event of the game: a shot leaves at this tick. */
   shot() { this.kick = 2; }
-  /** Every tick. `aim`: the middle of whom it fires at. Gives the heading to stand in, if the target decides it. */
-  step(e: EntitySnapshot, now: number, facing: number, aim?: number[]) {
+  /** Every tick. `aim`: the middle of whom it fires at; `climbs`: up or down the step of a car, both hands on its frame. Gives the heading to stand in, if the target decides it. */
+  step(e: EntitySnapshot, now: number, facing: number, aim?: number[], climbs = false) {
     const f = this.d.figure, a = e.civilian!.ally!, until = a.reloadUntil ?? 0;
     if (f.mode !== 'up' || f !== this.of) { this.at = undefined; this.who = 0; this.of = f; }
     if (f.mode !== 'up') return void (this.kick = 0);
+    if (climbs !== this.away) { this.rest(); this.d.hold((this.away = climbs) ? 'none' : this.gun); }
+    if (climbs) return;
     if (this.kick && !--this.kick) f.shoot();
     if (until > now && until !== this.filling) f.reload((until - now) / 60);
     if (until > now) this.filling = until;
