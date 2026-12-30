@@ -33,7 +33,7 @@ function spawnFireteam(war: LevelFourWar, team: (typeof l4.opening.squad.firetea
   });
 }
 
-/** On his way from beyond the picture to where his fireteam enters the fight; from there on he is mortal like everybody. */
+/** On his way from beyond the picture to where his fireteam enters the fight: until there no infected picks him out. */
 export function runsIn(squadIds: readonly number[] | undefined, e: EntitySnapshot): boolean {
   const run = e.civilian?.ally?.run,
     at = squadIds?.indexOf(e.id) ?? -1;
