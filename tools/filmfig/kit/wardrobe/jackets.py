@@ -67,14 +67,14 @@ def lapels(s, D):
     s.add('lapel', *W.thicken(V, F_, 0, th), D['mat'], 'collar' if D['from'] < .2 else 'lapel', sub=1 if film else 0); s.on['lapel'] = W.Surface(V, F_); s.fold = R[3]; s.on['fall'] = W.Surface(V[3 * k:], [tuple(i - 3 * k for i in f) for f in F_ if min(f) >= 3 * k]); s.pieces[-1].layer = s
     if film and D.get('thread'):
         q = R[-1] * .82 + R[-2] * .18; n = unit(np.array([s.on['lapel'].near(p)[1] for p in q])); s.seam(q + n * (th + .2), n, 'lapel', D['thread'], rule=s.pieces[-1].rule)
-    # the binding ends where the fold begins, and nothing of the trunk looks out on the neck side of the fold
+    # the binding ends where the fold begins, and nothing of the trunk looks out on the neck side of the fold. `beside`: from this angle on; on a very broad chest the front edge itself lies beyond .3 and lost a face at the foot of the lapel (alpha-suit)
     for q in s.pieces:
         if getattr(q, 'layer', None) is not s: continue
         if q.name.endswith('edge'): cut(q, q.V[:, 2] < E[0, 2] - (.03 if film else .14) * g)
         elif q.name.endswith(('trunk', 'yoke')) or (q.host or '').endswith(('trunk', 'yoke')):
             r, w = polar(s, q.V); c = radius(s, w); on = (r < c) & (np.abs(w) > np.interp(D['turn'], u, np.abs(np.arctan2(E[:, 0], E[:, 1] - neck[1])))) & (q.V[:, 2] < E[-1, 2] + .5 * g)
             if q.host: cut(q, on); continue
-            q.V = q.V.copy(); q.V[on, :2] = [0, neck[1]] + (q.V[on, :2] - [0, neck[1]]) * ((c + .06 * g) / np.maximum(r, 1e-6))[on, None]; fr, fa = polar(s, s.fold); o = np.argsort(fa); high = np.interp(w, fa[o], s.fold[o, 2]); tip = ~on & (r < c - .04 * g) & (q.V[:, 2] < high) & (np.abs(w) > .3); q.V[on, 2] = np.maximum(q.V[on, 2], high[on] + (.10 + .14 * step((np.abs(w[on]) - 1.6) / .6)) * g)          # its edge lies along the fold: cut along its own faces it was jagged beside the throat
+            q.V = q.V.copy(); q.V[on, :2] = [0, neck[1]] + (q.V[on, :2] - [0, neck[1]]) * ((c + .06 * g) / np.maximum(r, 1e-6))[on, None]; fr, fa = polar(s, s.fold); o = np.argsort(fa); high = np.interp(w, fa[o], s.fold[o, 2]); tip = ~on & (r < c - .04 * g) & (q.V[:, 2] < high) & (np.abs(w) > D.get('beside', .3)); q.V[on, 2] = np.maximum(q.V[on, 2], high[on] + (.10 + .14 * step((np.abs(w[on]) - 1.6) / .6)) * g)          # its edge lies along the fold: cut along its own faces it was jagged beside the throat
             drop(q, [on[list(f)].all() or tip[list(f)].any() for f in q.F])
 
 
@@ -256,9 +256,9 @@ def wear(s, name='casual', **over):
 
 # ---------------------------------------------------------------- how it moves
 def weigh(s, piece, near, P):
-    """a long coat goes with trunk and hip, and from the hip down like a skirt. A lapel goes over from the collar into the trunk"""
+    """a long coat goes with trunk and hip, and from the hip down like a skirt. A lapel goes over from the collar into the trunk, over `settle` chest widths: soon on broad shoulders, whose chest turns under it"""
     V = S.trunk(s, P, near)
-    if piece.name.endswith('lapel'): k = step((P[:, 2] - s.M.z(LAND['shoulder'])) / (.35 * s.M.wide)); return {j: V.get(j, 0) * k + S.COLLAR.get(j, 0) * (1 - k) for j in set(V) | set(S.COLLAR)}
+    if piece.name.endswith('lapel'): k = step((P[:, 2] - s.M.z(LAND['shoulder'])) / (s.D.get('settle', .35) * s.M.wide)); return {j: V.get(j, 0) * k + S.COLLAR.get(j, 0) * (1 - k) for j in set(V) | set(S.COLLAR)}
     if s.long: a, b = float(s.M.z(LAND['hip'] + .03)), float(s.M.z(LAND['crotch'])); k = step((P[:, 2] - a) / (b - a)); T = lower.weigh(s, P); V = {j: V.get(j, 0) * (1 - k) + T.get(j, 0) * k for j in set(V) | set(T)}
     return V
 
