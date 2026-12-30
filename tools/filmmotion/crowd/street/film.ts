@@ -5,6 +5,8 @@ import type { CrowdView as LiveCrowd } from '../../../../src/render/CrowdView';
 import type { Lighting } from '../../../../src/render/Lighting';
 import { pickBodies } from '../../../../src/render/characters/PickBodies';
 import type { View } from '../../../../src/render/View';
+import { catalog } from '../../../../src/data/actions/catalog';
+import { meleeChains } from '../../../../src/data/meleeCombos';
 import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import { Crowd, layers } from '../../../filmlab/crowd';
@@ -224,6 +226,13 @@ export class Film {
     // In a level of the game whoever falls comes to rest against its walls and cars.
     if (casting?.strict) this.moves.solids = new Solids(world, this.ground).put;
     if (apart) (this.beside = new Beside(world, this.land)), (this.moves.mine = o => o.e.id === 1);
+    this.stopHits = world.events.on('combat.hit', s => {
+      if (s.type !== 'combat.hit' || s.sourceId !== 1 || catalog[s.actionId]?.category !== 'melee') return;
+      const combo = world.entities.get(1)?.survivor?.attack?.combo ?? 0;
+      const hit = { ...s, beat: meleeChains[s.actionId]?.[combo] ?? '' };
+      this.moves.impact(hit);
+      this.beside?.impacts.push(hit);
+    });
     this.stopShots = world.events.on('ally.attack', s => { if (s.type !== 'ally.attack' || !s.from) return; if (this.beside) this.beside.shot(s.sourceId); else this.all.get(s.sourceId)?.gun?.shot(); });
     this.stopHers = world.events.on('combat.attack', s => { if (s.type === 'combat.attack' && s.sourceId === 1) this.all.get(1)?.hands?.attack(s.actionId); });
     this.root.name = 'film';
@@ -303,7 +312,7 @@ export class Film {
     if (beside.broken) return this.home(), 1;
     const planes = new Float64Array(24), { view } = this.crowd as unknown as { view: { planes: { normal: Vector3; constant: number }[] } };
     view.planes.forEach(({ normal: v, constant }, i) => planes.set([v.x, v.y, v.z, constant], i * 4));
-    beside.tell({ n, eye, scale, pictures: this.pictures, large: this.moves.large, planes, her: X ? Float64Array.from(X) : new Float64Array(48), patience: this.patience, all }, [...this.all.values()], alpha);
+    beside.tell({ entry: this.moves.entry, n, eye, scale, pictures: this.pictures, large: this.moves.large, planes, her: X ? Float64Array.from(X) : new Float64Array(48), patience: this.patience, all }, [...this.all.values()], alpha);
     return drawn;
   }
   /** What has come from the worker since the last picture. */
@@ -322,6 +331,7 @@ export class Film {
     for (const id of [...this.all.keys()]) this.leave(id);
   }
   private readonly stopShots: () => void;
+  private readonly stopHits: () => void;
   private readonly stopHers: () => void;
   private readonly extras: Doll[] = [];
   /** Of each kind that can lose limbs one without the head and each arm or leg, with every weapon in hand, for the first pictures only: else the first cuts of the game would wait for their shapes and shaders. */
@@ -501,7 +511,7 @@ export class Film {
     r.setRenderTarget(was);
   }
   dispose() {
-    this.stopShots(); this.stopHers();
+    this.stopShots(); this.stopHers(); this.stopHits();
     for (const id of [...this.all.keys()]) this.leave(id);
     for (const d of this.extras.splice(0)) d.dispose();
     this.beside?.dispose();

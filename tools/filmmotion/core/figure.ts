@@ -13,6 +13,7 @@ import { calm, Gait, type Intent } from './gait';
 import { atMost, clamp, ease, follow, mix, qaxis, qbasis, qbetween, qconj, qeuler, qlog, qmul, qrel, qrot, qslerp, wrap, type Vec } from './math';
 import { A, L, mixPose, newPose, P, Solved, type Pose, rounded, shiftPose, swingTwist } from './pose';
 import { B, closed, easy, limits, N, parentOf, type Skeleton } from './skeleton';
+import { enter, type EntryStep } from './boxing';
 import { Skinning } from './skinning';
 import { World } from './world';
 import { Hold } from './hold';
@@ -25,6 +26,8 @@ const q = [0, 0, 0, 1], e4 = [0, 0, 0, 1], e = [0, 0, 0], v = [0, 0, 0], w3 = [0
 const stays: Record<number, number> = { 4: 0.55, 5: 0.4, 7: 0.55, 8: 0.4, 10: 0.5, 11: 0.35, 13: 0.5, 14: 0.35 };
 export type Mode = 'up' | 'fall' | 'rise' | 'crawl';
 export class Figure {
+  entry?: { step: EntryStep; now: number };
+  private entering = 0;
   readonly body: Body;
   readonly gait: Gait;
   readonly plan = newPose();
@@ -270,6 +273,7 @@ export class Figure {
     const g = s.grip[1], hand = solved.Q[B.hand[1]];
     // Barrel along the fingers of the fist, a handle through it, a bottle upright in it.
     qbasis(inHand.turn, ...(w.kind === 'long' || w.kind === 'pistol' ? [[0, -1, 0], [0, 0, 1], [-1, 0, 0]] : w.kind === 'thrown' ? [[0, -1, 0], [0, 0, 1], [-1, 0, 0]] : [[0, 0, 1], [0, 1, 0], [-1, 0, 0]]) as [number[], number[], number[]]);
+    if (w.reversed) qmul(inHand.turn, inHand.turn, [0, 1, 0, 0]);
     for (let c = 0; c < 3; c++) inHand.at[c] = g[c];
     if (h && h.on > 0) {
       qrel(q, hand, h.turn);
@@ -647,6 +651,12 @@ export class Figure {
       solved.steady = actor.striking;
       plan.set(live);
       actor.land(live, plan, this.intent);
+      actor.approach(plan, this.intent);
+      if (this.transfer) {
+        const { start, x, z } = this.transfer, left = 1 - ease(0, 0.14, this.time - start);
+        plan[P.hip] += x * left; plan[P.hip + 2] += z * left;
+        if (!left) this.transfer = undefined;
+      }
       if (gait.gone !== undefined) {
         // On one leg nobody bends as far into a blow as on two: it would lie in the air.
         const bow = plan[P.pitch] + plan[P.belly] + plan[P.chest], k = bow > 0.6 ? (0.6 + 0.35 * Math.tanh((bow - 0.6) / 0.35)) / bow : 1;
@@ -665,7 +675,9 @@ export class Figure {
       if (this.wounds.length) suffer(plan, this.s, this.wounds, this.shown, solved.at, this.busy, this.body.alive, gait.run, gait.leg, this.pressing);
       this.hold?.write(plan, this.intent, dt);
       this.carried.write(plan, dt);
+      this.entering = this.entry ? enter(plan, this.intent, gait.leg, this.entry.step, this.entry.now) : 0;
       this.aim();
+      actor.punch(solved);
       this.swing(dt);
       this.quiet();
       return;
@@ -1171,7 +1183,7 @@ export class Figure {
     qrot(v, b.Q.subarray(0, 4), s.com[0]);
     for (let k = 0; k < 3; k++) hip[k] = b.X[k] - v[k];
     // At the moment of contact the drawn body is where the plan is, whatever it has been through.
-    const sure = this.actor.effort ** 2;
+    const sure = Math.max(this.actor.effort ** 2, this.mode === 'up' ? this.entering : 0);
     // The arms that swing stay on it from start to end: a body in full swing throws them about.
     const swing = this.actor.striking && this.mode === 'up' ? this.actor.through : 0;
     if (Math.max(sure, swing) > 0.001) for (let i = 0; i < 10; i++) {
@@ -2091,7 +2103,7 @@ export class Figure {
     for (let pass = 0; pass < 2; pass++)
       for (const i of [0, 1]) {
         const f = gait.feet[i], w = this.lock * (this.mode === 'up' && f.swing ? ease(0.7, 1, f.u) : 1), o = P.leg[i] + L.ankle;
-        if (w <= 0 || gait.gone === i) continue;
+        if (w <= 0 || gait.gone === i || (i === 1 && this.actor.name === 'knee' && this.plan[P.leg[1] + L.free] > 0)) continue;
         qrot(v, shown.subarray(0, 4), s.offset[B.leg[i]]);
         if (s.bare[i]) { const d = qrot(w3, this.plan.subarray(P.leg[i] + L.turn, P.leg[i] + L.turn + 4), s.bare[i]!.move); for (let c = 0; c < 3; c++) v[c] -= d[c]; }
         const x = this.plan[o] - hip[0] - v[0], y = this.plan[o + 1] - hip[1] - v[1], z = this.plan[o + 2] - hip[2] - v[2], l = Math.sqrt(x * x + y * y + z * z);
@@ -2139,6 +2151,26 @@ export class Figure {
       if (k < 1) qslerp(own[b + j], shown.subarray(o, o + 4), own[b + j], ease(0, 1, k));
       for (let c = 0; c < 4; c++) shown[o + c] = own[b + j][c];
     }
+  }
+  private transfer?: { start: number; x: number; z: number };
+  /** Share the last few centimetres between the pivot and the reaching limb.
+   * Keep the support foot in its planned place as the weight goes over it. */
+  finishStep(distance: number, sn: number, cs: number) {
+    if (this.mode !== 'up' || this.sheet.unharmed || !Number.isFinite(distance)) return;
+    const leg = this.actor.name === 'frontKick' || this.actor.name === 'sideKick' || this.actor.name === 'knee';
+    const ahead = (this.hip[0] - this.intent.x) * sn + (this.hip[2] - this.intent.z) * cs;
+    const reach = 0.51 * this.gait.leg;
+    const by = clamp(distance, -Math.min(0.45, 0.45 + ahead), Math.min(reach, 0.475 - ahead));
+    this.transfer = { start: this.time, x: sn * by, z: cs * by };
+    this.hip[0] += sn * by;
+    this.hip[2] += cs * by;
+    if (leg) {
+      this.plan[P.leg[1]] += sn * by;
+      this.plan[P.leg[1] + 2] += cs * by;
+    }
+    this.stand(0);
+    if (!leg) this.stand(1);
+    this.skin.write(this.shown, this.hip, this.solved.collar, this.toe, this.fingers);
   }
   /** Is it lying quietly? */
   get resting() {
