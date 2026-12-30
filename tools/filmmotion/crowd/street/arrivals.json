@@ -777,16 +777,13 @@
       "trigger": 0
     },
     "npc.civilian-man-b": {
-      "healthy": 23762,
-      "trigger": 0
+      "healthy": 23762
     },
     "npc.civilian-woman-a": {
-      "healthy": 23762,
-      "trigger": 0
+      "healthy": 23762
     },
     "npc.civilian-woman-b": {
-      "healthy": 23762,
-      "trigger": 0
+      "healthy": 23762
     },
     "npc.helicopter-pilot": {
       "healthy": 6989,

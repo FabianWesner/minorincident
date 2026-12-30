@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { figureTable } from '../../../src/render/characters/film/figureTable';
 import { schedule } from '../../../tools/filmmotion/crowd/street/schedule';
 
@@ -31,4 +31,45 @@ it('every late look has a film body, keeps it after loading and turns with the m
   for (const who of row.later) row.ready.add(who);
   for (const event of row.substitutions) expect(row.choose(event.id, { file: event.requested, turned: null }, false)).toBe(event.used);
   expect(row.choose(id, figureTable['npc.civilian-man-b'], false)).toBe('resident-a');
+});
+
+it('keeps the early story cast and schedules residents who enter after the cure', () => {
+  const cast = ['heroine', 'neighbour-man', 'neighbour-man-infected', 'resident-a', 'resident-a-infected', 'voss', 'voss-infected'];
+  const row = schedule('L10', cast, figureTable, new Set());
+  expect(row.later).toEqual(['resident-a', 'resident-a-infected']);
+  expect(row.first).toContain('voss');
+  expect(row.choose(30, figureTable['npc.civilian-man-b'], false)).toBe('neighbour-man');
+});
+
+it('a cured anonymous infected gets a healthy body', () => {
+  const cast = ['heroine', 'clerk-infected', 'driver-infected', 'neighbour-man', 'neighbour-man-infected'];
+  const row = schedule('test', cast, figureTable, new Set(['inf.common-worker']), { test: {} });
+  expect(row.choose(84, figureTable['inf.delivery-driver'], true)).toBe('clerk-infected');
+  expect(row.choose(84, figureTable['npc.civilian-man-a'], false)).toBe('neighbour-man');
+});
+
+it('strict drawing selects a loaded film stock even when the real one is late', async () => {
+  const given = await import('../../../tools/filmmotion/crowd/street/given');
+  const { filmed } = await import('../../../tools/filmmotion/crowd/street/who');
+  const { film, casting } = given;
+  const cast = ['heroine', 'neighbour-man', 'neighbour-man-infected', 'resident-a', 'resident-a-infected'];
+  const order = schedule('test', cast, figureTable, new Set(['npc.civilian-man-a']), { test: {} });
+  const actor = { id: 42, archetype: 'npc.resident', civilian: { adult: true, model: 'npc.civilian-man-b' } };
+  const stocks = new Set(order.first);
+  vi.stubGlobal('film', { order, chosen: new Set(cast), live: { world: {} } });
+  try {
+    given.give(Object.fromEntries(cast.map(who => [who, {}])) as typeof film, { strict: true, table: figureTable });
+    const look = () => filmed(actor as unknown as Parameters<typeof filmed>[0]);
+    expect(look()).toBe('neighbour-man');
+    expect(stocks.has(look()!)).toBe(true);
+    for (const who of order.later) order.ready.add(who);
+    expect(look()).toBe('neighbour-man');
+    Object.assign(actor, { infected: {} });
+    expect(look()).toBe('neighbour-man-infected');
+    expect(stocks.has(look()!)).toBe(true);
+    expect(order.substitutions).toEqual([{ id: 42, requested: 'resident-a', used: 'neighbour-man' }]);
+  } finally {
+    given.give(film, casting);
+    vi.unstubAllGlobals();
+  }
 });

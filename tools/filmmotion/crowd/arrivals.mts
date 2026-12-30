@@ -14,6 +14,9 @@ function triggers(id: string) {
   const keys = new Set<string>();
   for (const file of readdirSync(root, { recursive: true, encoding: 'utf8' })) {
     if (!/\.(json|ts)$/.test(file) || file.startsWith('views')) continue;
+    // The cure and epilogue require finishing the finale. Use the bot times
+    // with the normal margin for these, retaining triggers in the story itself.
+    if (/(?:CuredPeople|Epilogue)\.ts$/.test(file)) continue;
     const code = readFileSync(root + '/' + file, 'utf8');
     for (const [key] of code.matchAll(/(?:npc|inf)\.[\w.-]+/g)) if (figureTable[key]) keys.add(key);
   }

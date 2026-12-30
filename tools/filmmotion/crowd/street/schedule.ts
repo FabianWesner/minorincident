@@ -8,7 +8,8 @@ const groups = [
   ['neighbour-woman', 'office-woman'],
   ['soldier', 'soldier-sergeant'],
   ['policeman', 'policewoman'],
-  ['clerk-infected', 'student-infected', 'driver-infected', 'baseball-infected', 'barbecue-infected', 'skater-infected'],
+  ['mother-infected', 'jogger-infected'],
+  ['trial-zombie', 'clerk-infected', 'student-infected', 'driver-infected', 'baseball-infected', 'barbecue-infected', 'skater-infected'],
 ];
 type Pair = Pick<FilmFigure, 'file' | 'turned'>;
 type RecordOfTime = Record<string, Record<string, Record<string, number>>>;
@@ -40,18 +41,23 @@ export function schedule(id: string, cast: string[], table: FigureTable, opening
         }
     }
   const later = cast.filter(w => reserve.has(w)).sort((a, b) => ticks.get(a)! - ticks.get(b)!);
-  const first = cast.filter(w => !reserve.has(w)).sort((a,b) => (a === 'heroine' ? -1 : ticks.get(a) ?? 0) - (b === 'heroine' ? -1 : ticks.get(b) ?? 0));
+  const first = cast
+    .filter(w => !reserve.has(w))
+    .sort((a, b) => (a === 'heroine' ? -1 : (ticks.get(a) ?? 0)) - (b === 'heroine' ? -1 : (ticks.get(b) ?? 0)));
   const ready = new Set(first),
-    fixed = new Map<number, Pair>();
+    fixed = new Map<number, { original: string; replacement: Pair }>();
   const substitutions: { id: number; requested: string; used: string }[] = [];
   function choose(id: number, pair: Pair, infected: boolean) {
     const name = infected && pair.turned ? pair.turned : pair.file;
-    let used = fixed.get(id);
+    // A cured anonymous infected can be assigned a new civilian model.
+    // Preserve the choice across a turn, but never give the cured person an infected body.
+    const previous = fixed.get(id);
+    let used = previous?.original === pair.file ? previous.replacement : undefined;
     if (!used) {
       if (ready.has(pair.file) && (!pair.turned || ready.has(pair.turned))) return name;
       used = reserve.get(pair.file) ?? reserve.get(name);
       if (!used) return name;
-      fixed.set(id, used);
+      fixed.set(id, { original: pair.file, replacement: used });
       const event = { id, requested: name, used: infected && used.turned ? used.turned : used.file };
       substitutions.push(event);
       console.info('[film substitution]', JSON.stringify(event));
