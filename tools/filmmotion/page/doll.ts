@@ -346,6 +346,7 @@ export class Doll {
   private drawn = true;
   /** The colours it wears, from `turned`; nothing: those of its pictures. */
   colours?: Float32Array;
+  pale = 0;
   /** Its row in the crowd; -1: not drawn yet. */
   row = -1; private shapes = 0;
   /** Nothing about it moves: `crowd` draws it as it wrote it last. Take it back before it moves, bends its face or loses a limb. */
