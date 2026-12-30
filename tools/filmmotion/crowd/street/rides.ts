@@ -20,7 +20,7 @@ export const rides = {
   'vehicle.police': { fit: 0.55, slide: 0.2, floor: 0.28, wheel: [0.45, 0.22, 0.13] },
   'vehicle.ambulance': { fit: 0.9, slide: 0.12, floor: 0.45, wheel: [0.49, 0.33, 0.18] },
   'vehicle.school-bus': { fit: 0.9, slide: 0.08, floor: 0.46, wheel: [0.5, 0.35, 0.18] },
-  'vehicle.military-apc': { fit: 0.85, slide: 0.05, floor: 0.43, wheel: [0.45, 0.33, 0.18] },
+  'vehicle.military-apc': { eye: 0.52, fit: 0.85, slide: 0.05, floor: 0.43, wheel: [0.45, 0.33, 0.18] },
   'vehicle.fire-engine': { fit: 0.9, slide: 0, floor: 0.45, wheel: [0.32, 0.35, 0.18] },
   coach: { fit: 1, slide: 0, floor: 0.5 },
   bicycle: { forward: 0.012, inset: 0.0075, width: 0.128, radius: 0.022, lift: 0.017 },
@@ -56,11 +56,16 @@ const point = new Vector3(), turn = new Quaternion();
 // The rendered seat already includes suspension and interpolation. Sample it
 // alongside the hands so the cab never moves a tick ahead of the passenger.
 export function cabinLens(camera: CourierFrame['camera'], cab: Cab) {
-  const { fit, slide } = rides[cab.kind];
+  const row = rides[cab.kind];
+  const { fit, slide } = row;
   cab.seat.getWorldQuaternion(turn);
   cab.seat.getWorldPosition(camera.position);
-  camera.position.add(point.set(slide + 0.09, 0.58 * fit, 0).applyQuaternion(turn));
-  if (!cab.driver) {
+  camera.position.add(point.set(slide + 0.09, 'eye' in row ? row.eye : 0.58 * fit, 0).applyQuaternion(turn));
+  if (cab.driver && 'eye' in row) {
+    // The evacuation vehicle drives itself. Face its windscreen from boarding.
+    point.set(1, -0.14, 0).applyQuaternion(turn);
+    camera.lookAt(point.add(camera.position));
+  } else if (!cab.driver) {
     point.set(0.35, -0.08, 1).applyQuaternion(turn);
     camera.lookAt(point.add(camera.position));
   }

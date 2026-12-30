@@ -203,6 +203,12 @@ test('street camera gives a crossing head room before it touches the lens', () =
   expect(passingReach(world, from, direction, 3)).toBe(3);
 });
 
+test('street camera stops before a long animal whose centre is beyond the lens', () => {
+  const zebra = { id: 2, archetype: 'infected.zebra', infected: {}, health: { current: 100 }, transform: { x: 2, y: 0.72, z: 0 } };
+  const world = { entities: { iterate: () => [zebra] } } as unknown as SimWorld;
+  expect(passingReach(world, new Vector3(0, 1.34, 0), new Vector3(1, 0, 0), 1.35)).toBeLessThan(1.1);
+});
+
 test.each(['behind', 'eyes'] as const)('street %s aims through the centre after a turn and a strafe', mode => {
   const { view, player, hero, tick, allow } = stage();
   view.streetPreview = true;

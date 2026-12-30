@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import { infectedTraits } from '../../data/infected';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { DistrictOcclusion } from '../district/DistrictOcclusion';
 
@@ -74,7 +75,12 @@ export function passingReach(world: SimWorld, from: Vector3, direction: Vector3,
     if (e.id === 1 || e.hidden || (!e.civilian && !e.infected) || e.health.current <= 0) continue;
     const dx = e.transform.x - from.x,
       dz = e.transform.z - from.z;
-    if (Math.abs(dx) > wanted + 1 || Math.abs(dz) > wanted + 1) continue;
+    if (Math.abs(dx) > wanted + 3 || Math.abs(dz) > wanted + 3) continue;
+    // The contact circle is at the belly. Include the visible head and rump
+    // of long animals when checking the near plane.
+    const actor = infectedTraits(e.archetype);
+    const extra = actor?.enclosureAnimal ? Math.max(0, 2 * actor.radius - 0.35) : 0;
+    if (Math.abs(dx) > wanted + 1 + extra || Math.abs(dz) > wanted + 1 + extra) continue;
     const dy = e.transform.y + 0.62 - from.y;
     // Start moving sideways before the head reaches the lens. Measure
     // against the neutral shoulder so the correction cannot feed itself.
@@ -86,10 +92,10 @@ export function passingReach(world: SimWorld, from: Vector3, direction: Vector3,
       if (dodge > Math.abs(shift)) shift = across > 0 ? -dodge : dodge;
     }
     const along = dx * direction.x + dz * direction.z + dy * direction.y;
-    if (along < 0 || along > wanted + 0.48) continue;
+    if (along < 0 || along > wanted + 0.48 + extra) continue;
     const side = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - along * along));
-    const weight = Math.min(1, Math.max(0, (0.92 - side) / 0.48));
-    reach = Math.min(reach, wanted + (Math.max(0, along - 0.48) - wanted) * weight * weight * (3 - 2 * weight));
+    const weight = Math.min(1, Math.max(0, (0.92 + extra - side) / 0.48));
+    reach = Math.min(reach, wanted + (Math.max(0, along - 0.48 - extra) - wanted) * weight * weight * (3 - 2 * weight));
   }
   if (sideways) sideways.multiplyScalar(shift * 0.74);
   return reach;

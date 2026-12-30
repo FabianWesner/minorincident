@@ -477,6 +477,7 @@ export class SceneActors {
     this.host.scene.add(this.vehicleFeedback);
     this.host.setVfx(
       new Vfx(this.host.world, {
+        streetLevel: () => this.host.view.streetLevel,
         riderShot: (direction, launch) => this.actions?.rider.fire(direction, launch),
         muzzle: (id, direction) => {
           const e = this.host.world.entities.get(id);
