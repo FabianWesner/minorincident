@@ -44,6 +44,7 @@ import { prepare, prepareLater } from './cloud';
 import { FollowThrough } from './followThrough';
 import { Touches } from './touches';
 import { markOf, measures, running } from '../../../filmpack/fitted';
+import { reserveOpening } from './appear';
 import { expected, horizon } from './horizon';
 import { schedule } from './schedule';
 import { filmed, lookOf, person, worn } from './who';
@@ -377,6 +378,7 @@ export class Film {
     if (casting?.strict && casting.table && this.world.level && !places) {
       const here = this.world.entities.get(1)?.transform;
       const approach = here && horizon(this.world.level.id, this.world.entities.iterate(), here, filmed);
+      if (approach) reserveOpening(this.world, approach, casting.table);
       const opening = new Set<string>();
       if (!approach) {
         for (const e of this.world.entities.iterate()) {
@@ -626,7 +628,7 @@ export class Film {
       const come: [EntitySnapshot, string][] = [];
       let wait = 0;
       for (const e of world.entities.iterate()) {
-        const far = Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z), who = this.all.has(e.id) || !this.seen(e) || ((e.id !== 1 || !staged) && far > near) ? undefined : filmed(e);
+        const far = Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z), who = this.all.has(e.id) || !this.seen(e) || ((e.id !== 1 || !staged) && far > near) ? undefined : filmed(e, true);
         if (who && this.order && !this.order.admitted(who)) continue;
         if (who) { come.push([e, who]); if (far > 18 || this.moves.dead(e)) wait++; }
       }

@@ -2,11 +2,17 @@
 import { lookModelOf } from '../../../../src/render/npc/civilian/shared';
 import type { FigureTable } from '../../../../src/render/characters/film/figureTable';
 import { pedestrianBodies } from '../../../../src/data/npcs';
-import { viewConfigOf } from '../../../../src/presentation/levelPresentation';
+import { presentationOf, viewConfigOf } from '../../../../src/presentation/levelPresentation';
+import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 
 /** What the game's crowd registers for a level (CrowdView.definitions): an infected is always drawn as one of these. */
 type Registered = Iterable<readonly [string, { asset: string }]>;
+export function identityOf(world: SimWorld, entity: EntitySnapshot) {
+  const people = presentationOf(world).people;
+  if (people) for (const person of people) if (person.matches(world, entity)) return person.look;
+}
+
 /** Every look named anywhere in plain data. */
 function named(data: unknown, looks: Set<string>, table: FigureTable) {
   const seen = new Set<unknown>(), left = [data];
@@ -24,7 +30,8 @@ export function looksOf(world: SimWorld, registered: Registered, table: FigureTa
   const looks = new Set<string>([...pedestrianBodies, 'npc.civilian-kid']);
   for (const [key, { asset }] of registered) looks.add(key).add(asset);
   for (const e of world.entities.iterate()) { const look = lookModelOf(e); if (look) looks.add(look); }
-  named([viewConfigOf(world).crowd, world.level, world.rules], looks, table);
+  const presentation = presentationOf(world);
+  named([presentation.people, presentation.openingLooks?.(world), viewConfigOf(world).crowd, world.level, world.rules], looks, table);
   return looks;
 }
 /** The files for them, twins included, of those that are `there`: a person without his twin stays the game's (who.ts). */
@@ -33,4 +40,14 @@ export function castOf(looks: Iterable<string>, table: FigureTable, there: Recor
   for (const look of looks) for (const { file, turned } of table[look] ? [table[look], ...(table[look].also ?? [])] : [])
     if (there[file] && (!turned || there[turned])) { cast.add(file); if (turned) cast.add(turned); }
   return [...cast].filter(who => there[who]);
+}
+
+/** A restored scene can create people before the first background load completes. */
+export function reserveOpening(world: SimWorld, due: Map<string, number>, table: FigureTable) {
+  for (const look of presentationOf(world).openingLooks?.(world) ?? []) {
+    const entry = table[look];
+    if (!entry) continue;
+    due.set(entry.file, 0);
+    if (entry.also) for (const pair of entry.also) due.set(pair.file, 0);
+  }
 }

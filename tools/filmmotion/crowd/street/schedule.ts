@@ -1,3 +1,4 @@
+import { alternates } from './alternates';
 import { priority } from './priority';
 import { split } from './horizon';
 import type { FigureTable, FilmFigure } from '../../../../src/render/characters/film/figureTable';
@@ -17,14 +18,16 @@ type Pair = Pick<FilmFigure, 'file' | 'turned'>;
 type RecordOfTime = Record<string, Record<string, Record<string, number>>>;
 export function schedule(id: string, cast: string[], table: FigureTable, opening: Set<string>, times: RecordOfTime = arrivals, approach?: Map<string, number>) {
   if (approach) {
-    const { first, later } = split(cast, approach);
-    const ready = new Set(first);
-    // Keep ownership even while a distant body loads. The same entity ID
-    // selects the same variant on approach and when turning.
-    function choose(_id: number, pair: Pair, infected: boolean) {
-      return infected && pair.turned ? pair.turned : pair.file;
+    // A named part has no interchangeable understudy, including on a restored checkpoint.
+    const due = new Map(approach);
+    for (const [look, pair] of Object.entries(table)) {
+      if (!look.startsWith('person.') || !cast.includes(pair.file)) continue;
+      due.set(pair.file, 0);
+      if (pair.turned) due.set(pair.turned, 0);
     }
-    return { first, later, ready, choose, substitutions: [], ...priority(later, ready) };
+    const { first, later } = split(cast, due);
+    const ready = new Set(first);
+    return { first, later, ready, ...alternates(ready), ...priority(later, ready) };
   }
   const ticks = new Map<string, number>(),
     pairs = new Map<string, Pair>();
@@ -40,10 +43,13 @@ export function schedule(id: string, cast: string[], table: FigureTable, opening
       if (pair.turned) due(pair.turned, tick);
     }
   }
+  // Some anonymous infected also belong to a resident. They cannot be deferred
+  // independently of the healthy body that will turn into them.
+  const twins = new Set([...pairs.values()].map(pair => pair.turned));
   const reserve = new Map<string, Pair>();
   if (times[id])
     for (const family of groups) {
-      const choices = family.flatMap(name => (pairs.has(name) ? [pairs.get(name)!] : []));
+      const choices = family.flatMap(name => (!twins.has(name) && pairs.has(name) ? [pairs.get(name)!] : []));
       const time = (p: Pair) => Math.min(ticks.get(p.file) ?? Infinity, p.turned ? (ticks.get(p.turned) ?? Infinity) : Infinity);
       choices.sort((a, b) => time(a) - time(b));
       for (const p of choices.slice(1))
@@ -56,25 +62,6 @@ export function schedule(id: string, cast: string[], table: FigureTable, opening
   const first = cast
     .filter(w => !reserve.has(w))
     .sort((a, b) => (a === 'heroine' ? -1 : (ticks.get(a) ?? 0)) - (b === 'heroine' ? -1 : (ticks.get(b) ?? 0)));
-  const ready = new Set(first),
-    fixed = new Map<number, { original: string; replacement: Pair }>();
-  const substitutions: { id: number; requested: string; used: string }[] = [];
-  function choose(id: number, pair: Pair, infected: boolean) {
-    const name = infected && pair.turned ? pair.turned : pair.file;
-    // A cured anonymous infected can be assigned a new civilian model.
-    // Preserve the choice across a turn, but never give the cured person an infected body.
-    const previous = fixed.get(id);
-    let used = previous?.original === pair.file ? previous.replacement : undefined;
-    if (!used) {
-      if (ready.has(pair.file) && (!pair.turned || ready.has(pair.turned))) return name;
-      used = reserve.get(pair.file) ?? reserve.get(name);
-      if (!used) return name;
-      fixed.set(id, { original: pair.file, replacement: used });
-      const event = { id, requested: name, used: infected && used.turned ? used.turned : used.file };
-      substitutions.push(event);
-      console.info('[film substitution]', JSON.stringify(event));
-    }
-    return infected && used.turned ? used.turned : used.file;
-  }
-  return { first, later, ready, choose, substitutions, ...priority(later, ready) };
+  const ready = new Set(first);
+  return { first, later, ready, ...alternates(ready, reserve), ...priority(later, ready) };
 }

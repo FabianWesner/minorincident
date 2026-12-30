@@ -4,6 +4,7 @@ import '../../../src/levels/install';
 import { writeFileSync } from 'node:fs';
 import { levelPackages } from '../../../src/sim/level/levelRegistry';
 import { runLevel } from '../../sim-runner/levels';
+import { identityOf } from './street/appear';
 import { registeredCast } from '../../qa/registeredCast';
 import { lookModelOf } from '../../../src/render/npc/civilian/shared';
 import { figureTable } from '../../../src/render/characters/film/figureTable';
@@ -22,7 +23,7 @@ for (const { id } of levelPackages()) {
         for (const e of world.entities.iterate()) {
           if (e.hidden || e.infected?.hidden || e.civilian?.pet || e.civilian?.enclosureAnimal) continue;
           if (!e.companion && Math.hypot(e.transform.x - here.x, e.transform.z - here.z) > 32) continue;
-          const look = lookModelOf(e) ?? (e.infected ? cast.definitions.get(cast.figureKey(e))?.asset : undefined);
+          const look = identityOf(world, e) ?? lookModelOf(e) ?? (e.infected ? cast.definitions.get(cast.figureKey(e))?.asset : undefined);
           const entry = look && figureTable[look];
           if (!entry) continue;
           const choices = [entry, ...(entry.also ?? [])];
@@ -35,5 +36,5 @@ for (const { id } of levelPackages()) {
     if (run.outcome === 'load-error') throw Error(JSON.stringify(run.blocker));
     console.log(id, seed, run.outcome, Object.keys(level).length);
   }
-  writeFileSync(new URL('./street/opening.json', import.meta.url), JSON.stringify(times, null, 2) + '\n');
 }
+writeFileSync(new URL('./street/opening.json', import.meta.url), JSON.stringify(times, null, 2) + '\n');

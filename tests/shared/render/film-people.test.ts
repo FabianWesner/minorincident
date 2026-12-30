@@ -1,0 +1,122 @@
+import { expect, it, vi } from 'vitest';
+import { levelEightPresentation } from '../../../src/levels/L8/presentation';
+import { levelNinePresentation } from '../../../src/levels/L9/presentation';
+import { levelTenPresentation } from '../../../src/levels/L10/presentation';
+import { L10Services } from '../../../src/levels/L10/services';
+import type { SimWorld } from '../../../src/sim/root/SimWorld';
+import type { EntitySnapshot } from '../../../src/sim/world/types';
+import { figureTable } from '../../../src/render/characters/film/figureTable';
+import { castOf, identityOf, looksOf, reserveOpening } from '../../../tools/filmmotion/crowd/street/appear';
+import * as given from '../../../tools/filmmotion/crowd/street/given';
+import { filmed, worn } from '../../../tools/filmmotion/crowd/street/who';
+
+function stockOf(files: string[]): given.Given {
+  return Object.fromEntries(files.map(file => [file, { motion: { persona: 'bright' }, ill: file.endsWith('-infected'), light: true }]));
+}
+
+function scene(presentation = levelEightPresentation) {
+  const actors = { nadia: 3, privateReyes: 4, majorHale: 5, 'hangar-sam': 6 };
+  const states = { 'sam-alive': false, 'twist-bravo': false };
+  const missions = { state: { actors, states } };
+  const world = { level: { presentation }, systems: { missions }, levelServices: {}, entities: { iterate: () => [] } };
+  return { world: world as unknown as SimWorld, states, missions };
+}
+const actor = (id: number) => ({ id, civilian: { adult: true, model: 'npc.civilian-man-a' } }) as EntitySnapshot;
+
+it('declares both bodies before the named actors spawn and keeps their clothes and IDs through a turn', () => {
+  const { world } = scene();
+  const { film, casting } = given;
+  const files = ['nadia', 'nadia-infected', 'reyes', 'reyes-infected', 'neighbour-man', 'neighbour-man-infected'];
+  const stock = stockOf(files);
+  const cast = castOf(looksOf(world, [], figureTable), figureTable, stock);
+  expect(cast.sort()).toEqual(files.sort());
+  vi.stubGlobal('film', { live: { world }, chosen: new Set(cast) });
+  try {
+    given.give(stock, { strict: true, table: figureTable });
+    for (const [id, file] of [[3, 'nadia'], [4, 'reyes']] as const) {
+      const e = actor(id);
+      expect(filmed(e)).toBe(file);
+      expect(worn(file, false, id, {}, '', e)).toBeUndefined();
+      delete e.civilian;
+      Object.assign(e, { infected: {} });
+      expect(filmed(e)).toBe(file + '-infected');
+    }
+    expect(identityOf(world, actor(5))).toBeUndefined();
+    delete stock['nadia-infected'];
+    expect(filmed(actor(3))).toBe('neighbour-man');
+    expect(filmed({ ...actor(3), escort: { child: true } } as EntitySnapshot)).toBeUndefined();
+  } finally {
+    given.give(film, casting);
+    vi.unstubAllGlobals();
+  }
+});
+
+it('recognizes the replacement guard after a turn without taking the survivor role away from Sam', () => {
+  const { world, missions } = scene(levelNinePresentation);
+  const state = { samId: 7, soldiers: [8] };
+  Object.assign(missions, { controller: { id: 'L9', level: { driving: { state } } } });
+  expect(identityOf(world, actor(7))).toBeUndefined();
+  expect(identityOf(world, actor(8))).toBeUndefined();
+  state.samId = 8;
+  expect(identityOf(world, { id: 8, infected: {} } as EntitySnapshot)).toBe('person.reyes');
+});
+
+it('reveals only the cured pursuit actor, and only casts Reyes at the hangar if Sam is absent', () => {
+  const { world, states } = scene(levelTenPresentation);
+  const services = new L10Services();
+  Object.assign(services, { pursuitSystem: { state: { id: 9 } } });
+  Object.assign(world.levelServices, { L10: services });
+  expect(identityOf(world, actor(6))).toBe('person.reyes');
+  states['sam-alive'] = true;
+  expect(identityOf(world, actor(6))).toBeUndefined();
+  expect(identityOf(world, actor(9))).toBeUndefined();
+  states['twist-bravo'] = true;
+  expect(identityOf(world, { id: 9, infected: {} } as EntitySnapshot)).toBeUndefined();
+  expect(identityOf(world, actor(8))).toBeUndefined();
+  expect(identityOf(world, actor(9))).toBe('person.bravo-two');
+});
+
+it('has the whole cure gathering ready at the console checkpoint without charging the road opening for it', () => {
+  const { world, missions } = scene(levelTenPresentation);
+  Object.assign(missions, { def: { anchors: { 'cure-console': { x: 0, z: 0 } } } });
+  const transform = { x: 1000, z: 0 };
+  Object.assign(world.entities, { get: () => ({ transform }) });
+  const due = new Map<string, number>();
+  reserveOpening(world, due, figureTable);
+  expect(due.size).toBe(0);
+  transform.x = 2;
+  reserveOpening(world, due, figureTable);
+  for (const file of [
+    'neighbour-man', 'builder', 'skater', 'resident-a', 'clerk', 'office-woman', 'neighbour-woman', 'paramedic', 'soldier', 'soldier-sergeant',
+  ]) expect(due.get(file), file).toBe(0);
+});
+
+it('rotates adult residents with their own infected twins and never assigns them to children', () => {
+  const { world } = scene();
+  const { film, casting } = given;
+  const roles = [
+    ['npc.civilian-man-a', 'builder'],
+    ['npc.civilian-adult-m', 'skater'],
+    ['npc.civilian-man-b', 'clerk'],
+    ['npc.civilian-elderly', 'florist'],
+  ];
+  const stock = stockOf(['trial-kid', ...roles.flatMap(([, file]) => [file, file + '-infected'])]);
+  vi.stubGlobal('film', { live: { world } });
+  try {
+    given.give(stock, { strict: true, table: figureTable });
+    for (const [asset, file] of roles) {
+      const e = actor(13);
+      Object.assign(e, { appearance: { asset } });
+      expect(filmed(e)).toBe(file);
+      delete e.civilian;
+      Object.assign(e, { infected: {} });
+      expect(filmed(e)).toBe(file + '-infected');
+      const child = actor(15);
+      Object.assign(child, { appearance: { asset }, civilian: { adult: false } });
+      expect(filmed(child)).toBe('trial-kid');
+    }
+  } finally {
+    given.give(film, casting);
+    vi.unstubAllGlobals();
+  }
+});

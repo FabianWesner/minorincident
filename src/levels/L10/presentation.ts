@@ -1,3 +1,6 @@
+import { dHypot } from '../../core/deterministicMath';
+import { pedestrianBodies } from '../../data/npcs';
+import { l10PursuitOf } from './services';
 import {
   pursuitTelegraphSound,
   pursuitUsesAlphaMoves,
@@ -55,6 +58,27 @@ function listeningInHangar(mission: Mission) {
 }
 
 export const levelTenPresentation: LevelPresentation = {
+  openingLooks(world) {
+    // At a console resume the wave can immediately restore a crowd around the player.
+    const at = world.entities.get(1)?.transform;
+    const consoleAt = world.systems.missions?.def.anchors['cure-console'];
+    if (!at || !consoleAt || dHypot(at.x - consoleAt.x, at.z - consoleAt.z) > finale.perimeterHalf * 2) return [];
+    return [...pedestrianBodies, 'npc.national-guard', 'npc.paramedic'];
+  },
+  people: [
+    {
+      look: 'person.reyes',
+      matches(world, e) {
+        const state = world.systems.missions?.state;
+        return e.civilian?.survivor?.key === 'reyes' || (state?.actors['hangar-sam'] === e.id && !state.states['sam-alive']);
+      },
+    },
+    {
+      look: 'person.bravo-two',
+      matches: (world, e) =>
+        !!world.systems.missions?.state.states['twist-bravo'] && !e.infected && l10PursuitOf(world)?.state.id === e.id,
+    },
+  ],
   actor: {
     telegraphSound: pursuitTelegraphSound,
     usesAlphaMoves: pursuitUsesAlphaMoves,
