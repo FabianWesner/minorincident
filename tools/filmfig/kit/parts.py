@@ -27,7 +27,7 @@ class Parts:
     def skin(self, b):
         s = faces.skin(b, self.T)
         if 'infected' in self.R and not self.R['infected'].get('born'): from . import infect; s['tint'] = infect.paint(b.co, s['tint'], self.eyes, self.R['infected'], infect.covered(b), infect.places(b))
-        if self.R.get('infected', {}).get('born'): from . import infect; s = infect.hide(b, s)
+        if self.R.get('infected', {}).get('born'): from . import infect; s = infect.hide(b, s, self.R['infected'], self.eyes)
         return s
     def dress(self, o, b, film): faces.dress(o, b, self.T, film)
     def weights(self, b, W): return faces.weights(b, W)

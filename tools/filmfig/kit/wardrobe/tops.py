@@ -193,7 +193,7 @@ def tapes(s, D):
     for q in D['rings']: a = np.linspace(0, TAU, 90, endpoint=False); P, N = follow(s.T.at, a, np.full(90, q), 1.6); P = P + N * (1.4 if D.get('braces') else 0); s.add('tape', *G.tape(s.on['trunk'], P, N, D['width'], 1.1, 6, D.get('up', 1.7) + 1.1 if D.get('braces') else .9, True), D['mat'])
     for front_, top, back in D.get('braces', ()):         # from the ring in front over the shoulder to the ring behind, x in chest widths
         S_, g = s.on['trunk'], s.M.wide; y = float(follow(s.T.at, np.zeros(1), np.array([D['rings'][0]]))[0][0, 2]); d = float(s.M.J['armL'][1]); up = s.T.y0 + .3 * g; Q = [S_.cast((x * g, k * FAR, z), (0, -k, 0)) for k, a, b, r in ((1, front_, top, 1), (-1, top, back, 0)) for q in np.linspace(0, 1, 6) for x, z in [(a + (b - a) * q, (y + (up - y) * q) if r else up + (y - up) * q)]]; Q = Q[:6] + [S_.cast((top * g, d + k * .3 * g, -3 * FAR), (0, 0, 1)) for k in (1, 0, -1)] + Q[6:]; P, N = G.on(S_, [q[0] for q in Q if q], 1.6, 60); P, N = P[1:-1], N[1:-1]
-        for m in (1, -1): s.add('tape', *G.tape(S_, P * [m, 1, 1], N * [m, 1, 1], D['width'], 1.1, 6, D.get('up', 1.7)), D['mat'])
+        for m in (1, -1): s.add('tape', *G.tape(S_, P * [m, 1, 1], N * [m, 1, 1], D['width'], 1.1, 6, D.get('up', 1.7) + (-1.4 if back < 0 and m > 0 else 0)), D['mat'])          # `back` below 0: they cross behind, one over the other
     if s.D.get('one'):
         for q in s.pieces:
             if q.name.split('_')[-1] == 'tape': q.weigh = as_trunk(s)

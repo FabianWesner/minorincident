@@ -2,11 +2,11 @@
 "infected": {"amount": 0..1, "seed": n, "motion": {...}}. He keeps weight and voice; gait and habits come from the sheet `undead` and from `motion` here. `torn` (default: the amount) goes to every cloth garment, each with its own seed. `lost`: 'left' or 'right', the shoe he no longer has.
 `sign`: 'shoe left', 'leg right', 'sleeve left', 'back': the one large tear or loss everybody has, so that not all have the same.
 He has lain in the mud (`mud`: one patch on back, seat, one arm and calves, side from the seed) and his clothes are faded towards brown-grey (`fade`), so he is known from behind too.
-`born`: true for a figure that was never healthy: face, skin and hair stay as the library has them, only a few veins in the eyes, nails, dirt and rags are added."""
+`born`: true for a figure that was never healthy: face, skin and hair stay as the library has them, only a few veins in the eyes, nails, dirt and rags are added. For those: `flayed` 0..1, large raw red areas on shoulders, forearms and hands; `green` 0..1, skin towards the green of the dead; `sockets` 0..1, dark round the eyes."""
 import copy, json, random
 from pathlib import Path
 import numpy as np
-HERE = Path(__file__).parent; KNOWN = {'amount', 'seed', 'motion', 'torn', 'lost', 'sign', 'born', 'veins', 'swollen', 'raw'}; RAGS = {'jacket', 'sweater', 'top', 'vest', 'trousers', 'skirt', 'apron'}
+HERE = Path(__file__).parent; KNOWN = {'amount', 'seed', 'motion', 'torn', 'lost', 'sign', 'born', 'veins', 'swollen', 'raw', 'flayed', 'green', 'sockets'}; RAGS = {'jacket', 'sweater', 'top', 'vest', 'trousers', 'skirt', 'apron'}
 # the family colour of all infected, one green-grey for face, neck and hands: in the game this tells them from the healthy at a glance. (colour, how far each part goes there at amount 1)
 SICK = dict(skin=('#94917a', .86), ear=('#8b7f68', .8), nose=('#9c7c68', .8), lip=('#7d6460', .8), knuckle=('#89806a', .8), mouth=('#6b2422', .8), blush=('#94806c', .8), lid=('#6d5558', .8), nostril=('#4c2420', .6))
 SOIL = ('#4f3f2b', '#6d5d47')          # the dusty rim of the mud, on light or coloured cloth and on dark cloth; paler reads as bleached, on the seat even as a hole
@@ -133,9 +133,16 @@ def paint(P, tint, eyes, I, clad=None, at=None):
     v = cloud(P, .045, seed + 5); lay('#3d3f52', .8 * (1 - step(np.abs(v - .5), .01, .045)) * step(cloud(P, .12, seed + 6), .4, .6)); return tint
 
 
-def hide(b, s):
+def hide(b, s, I, eyes):
     """a body that was never healthy: thick skin with pores, veins on forearm and hand, sparse hair and dirt"""
     n = len(b.co); on = np.zeros(n); on[b.verts('forearm', 'palm')] = 1.; arm = b.smooth_field(on, 8); size = float(np.ptp(b.co[:, 2])) / 1.7; P = b.co / size; vein = (1 - step(np.abs(cloud(P, .09, 11) - .5), .01, .06)) * arm; t = np.asarray(s['tint'], float) * (1 - .32 * vein[:, None])
+    lin = lambda h: np.array([(lambda c: c / 12.92 if c < .04045 else ((c + .055) / 1.055) ** 2.4)(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5)]); over = lambda c, w: t * (1 - np.clip(w, 0, 1)[:, None]) + lin(c) * np.clip(w, 0, 1)[:, None]
+    if I.get('green'): t = over('#6f8a4c', float(I['green']) * (.55 + .35 * cloud(P, .2, 61)))
+    if I.get('flayed'):                                  # torn off in rags: a dark rim, wet red inside, black where it is oldest
+        on = np.zeros(n); on[b.verts('shoulder', 'upperarm', 'forearm', 'palm', 'thumb', 'index', 'middle', 'ring', 'little')] = 1.; k = float(I['flayed']); c = .8 * cloud(P, .17, 62) + .2 * cloud(P, .035, 63) - .12 * (1 - b.smooth_field(on, 6)) * 9; e = .60 - .16 * k
+        t = over('#4a1512', step(c, e - .035, e - .01)); t = over('#a81e18', step(c, e, e + .03)); t = over('#5c0f10', .8 * step(cloud(P, .05, 64), .6, .8) * step(c, e, e + .05))
+    if I.get('sockets'):
+        for c, r in eyes.values(): d = np.linalg.norm((b.co - np.asarray(c, float)) * [1, .8, 1.05] - [0, 0, .25 * r], axis=1) / r; t = over('#1f1512', .9 * float(I['sockets']) * (1 - step(d, 1.05, 2.2)))
     return dict(s, tint=t, streak=np.clip(.38 * arm * step(cloud(P, .09, 12), .35, .7), 0, 1), dirt=np.clip(.4 * arm * step(cloud(P, .07, 13), .5, .85), 0, 1), mat={'cloth': 'hide', **s.get('mat', {})})
 
 
