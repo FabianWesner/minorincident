@@ -17,6 +17,8 @@ export interface WalkOut {
   steps?: number;
   /** Ticks he has stood behind somebody in the doorway. */
   held?: number;
+  /** Times he went a little further, because somebody stood where he was to be let go. */
+  further?: number;
 }
 export interface OpenDoorway {
   x: number;
@@ -84,13 +86,27 @@ function blocked(world: SimWorld, e: EntitySnapshot, dx: number, dz: number): bo
   });
   return found;
 }
-/** Without the freedom of the doorway: is he past every wall? */
-function clearOfWalls(world: SimWorld, e: EntitySnapshot): boolean {
-  const lane = e.doorLane;
+/** Asks as if the freedom of the doorway, and of the vehicle he came with, were over. */
+function outside<T>(e: EntitySnapshot, ask: () => T): T {
+  const { doorLane, passengerOf } = e;
   delete e.doorLane;
-  const clear = world.solids.clear(e.transform, actorRadius(e), e.id, false);
-  if (lane) e.doorLane = lane;
-  return clear;
+  delete e.passengerOf;
+  const answer = ask();
+  if (doorLane) e.doorLane = doorLane;
+  if (passengerOf !== undefined) e.passengerOf = passengerOf;
+  return answer;
+}
+const clearOfWalls = (world: SimWorld, e: EntitySnapshot) => outside(e, () => world.solids.clear(e.transform, actorRadius(e), e.id, false));
+/** Let go while he touches somebody he would be thrown aside: he walks on to the next free spot. */
+function goesFurther(world: SimWorld, e: EntitySnapshot, way: WalkOut): boolean {
+  if (outside(e, () => world.solids.clear(e.transform, actorRadius(e), e.id))) return false;
+  if (way.further && way.path.length) return true;
+  if ((way.further ?? 0) >= 3) return false;
+  const spot = outside(e, () => world.solids.find(e.transform, actorRadius(e), e.id, 3, false));
+  if (!spot) return false;
+  way.further = (way.further ?? 0) + 1;
+  way.path = [{ x: spot.x, z: spot.z }];
+  return true;
 }
 /** One tick of the way out; true while he is on it. */
 export function stepWalkOut(world: SimWorld, e: EntitySnapshot): boolean {
@@ -105,7 +121,7 @@ export function stepWalkOut(world: SimWorld, e: EntitySnapshot): boolean {
   if (alive && !walking.has(c.state) && !clearOfWalls(world, e)) return false;
   // Over the sill he need not reach the end of his way: frightened, or with somebody in it, he goes where he can.
   const enough = out > (way.steps ? 1.9 : 0.35) && (c.state !== 'calm' || (way.held ?? 0) >= 20) && clearOfWalls(world, e);
-  if (alive && walking.has(c.state) && !enough && way.path.length) {
+  if (alive && walking.has(c.state) && (!enough || goesFurther(world, e, way)) && way.path.length) {
     if (world.tick < way.at) return true;
     e.hidden = false;
     // Over the threshold he is among the others again: to be pushed, seen and seized.
@@ -126,7 +142,7 @@ export function stepWalkOut(world: SimWorld, e: EntitySnapshot): boolean {
     }
     if (d <= m + 1e-6) way.path.shift();
     settle(world, e, way);
-    if (way.path.length) return true;
+    if (way.path.length || goesFurther(world, e, way)) return true;
   }
   delete c.walkOut;
   delete c.floorY;
