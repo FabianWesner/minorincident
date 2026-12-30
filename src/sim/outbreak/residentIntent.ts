@@ -16,10 +16,11 @@ import { vulnerable } from '../targeting/vulnerable';
 
 const ids: number[] = [];
 
-/** Only keep a hand prop with an existing resident melee action. */
+/** Civilian props with matching melee actions in the catalogue. */
+const meleeWeapons: ReadonlySet<string> = new Set<CivilianProp>(['bat', 'crowbar']);
+
 export function meleeProp(prop: string | null | undefined): prop is CivilianProp {
-  const id = 'weapon.' + prop;
-  return id === 'weapon.bat' || id === 'weapon.crowbar';
+  return prop != null && meleeWeapons.has(prop);
 }
 
 function available(w: SimWorld, e: EntitySnapshot) {
