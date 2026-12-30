@@ -15,7 +15,7 @@ const log = console.warn;
 const { s } = load('heroine'), dt = 1 / 60;
 const goal = Array.from({ length: N }, () => [0, 0, 0, 1]);
 const bend = (b: number, x: number) => (goal[b] = qaxis([0, 0, 0, 1], 1, 0, 0, x) as number[]);
-bend(4, -0.3), bend(7, -0.3), bend(5, -0.9), bend(8, -0.9), bend(6, -0.9), bend(9, -0.9);
+bend(4, -0.3); bend(7, -0.3); bend(5, -0.9); bend(8, -0.9); bend(6, -0.9); bend(9, -0.9);
 const at: number[][] = [s.at[0].slice()];
 for (let b = 1; b < N; b++) at[b] = (qrot([0, 0, 0], goal[parentOf[b]], s.offset[b]) as number[]).map((v, k) => v + at[parentOf[b]][k]);
 const centre = at.map((p, b) => (qrot([0, 0, 0], goal[b], s.com[b]) as number[]).map((v, k) => v + p[k]));
@@ -24,11 +24,11 @@ type Sim = { step(): void; hit(b: number, v: number[]): void; limp(): void; pos(
 
 function own(): Sim {
   const b = new Body(s, new World());
-  for (let i = 0; i < N; i++) for (let k = 0; k < 4; k++) (b.TQ[i * 4 + k] = goal[i][k]), k < 3 && (b.TX[i * 3 + k] = centre[i][k]);
+  for (let i = 0; i < N; i++) for (let k = 0; k < 4; k++) { b.TQ[i * 4 + k] = goal[i][k]; if (k < 3) b.TX[i * 3 + k] = centre[i][k]; }
   b.settle();
   b.torque.set(strength);
   b.muscle.fill(5);
-  for (const i of [0, 12, 15]) (b.holdPlace[i] = 8), (b.holdTurn[i] = 8), (b.holdForce[i] = 2000);
+  for (const i of [0, 12, 15]) { b.holdPlace[i] = 8; b.holdTurn[i] = 8; b.holdForce[i] = 2000; }
   b.light.fill(1);
   return {
     step: () => b.step(dt), hit: (i, v) => b.hit(i, b.X.slice(i * 3, i * 3 + 3), v, 0),
@@ -131,7 +131,7 @@ for (const [name, make] of variants) {
   r.standErrorMm = +(error() * 1000).toFixed(1);
   sim.hit(2, [0, 0, -25]);
   let swing = 0;
-  for (let i = 0; i < 60; i++) sim.step(), (swing = Math.max(swing, error())), (gap = Math.max(gap, sim.gap()));
+  for (let i = 0; i < 60; i++) { sim.step(); swing = Math.max(swing, error()); gap = Math.max(gap, sim.gap()); }
   r.pushSwingCm = +(swing * 100).toFixed(1);
   r.afterPushMm = +(error() * 1000).toFixed(1);
   r.gapMm = +(gap * 1000).toFixed(1);

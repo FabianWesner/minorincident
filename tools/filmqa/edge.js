@@ -1,6 +1,7 @@
 // How deep limbs are inside the stairs when somebody crawls over their high edge: node --import tsx tools/filmqa/probe.mts "$(cat tools/filmqa/edge.js)" BUILD
 // One run says little: a hand passes through for a moment, or not, depending on where the crawl began. So four starts each, looked at every 0.1 s.
 // held: deepest for at least 0.2 s, mm, by the shortest way out, for each start, with limb and time; peak: deepest at any moment.
+const { lab } = window;
 const cuts = [['shinL'], ['shinR'], ['legL'], ['legR'], ['shinL', 'shinR'], ['legL', 'legR'], ['legL', 'foreArmR'], ['legR', 'foreArmL'], ['shinL', 'foreArmL'], ['legL', 'armR'], ['shinR', 'armL', 'foreArmR']], out = {}, step = 1 / 60;
 for (const who of globalThis.whos ?? ['heroine', 'resident', 'zombie', 'alpha']) for (const limbs of cuts) {
   const held = [], peak = [], at = [];

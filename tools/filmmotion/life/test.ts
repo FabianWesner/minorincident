@@ -49,7 +49,7 @@ function depth(l: Life) {
         const s = p.solids[h]; if (!s.on) continue;
         const r = c.tune.thick * p.size, v = [0, 1, 2].map(k => p.X[i * 3 + k] - s.c[k]), q = [0, 1, 2].map(a => v[0] * s.m[a * 3] + v[1] * s.m[a * 3 + 1] + v[2] * s.m[a * 3 + 2]);
         const over = Math.max(0, Math.abs(q[1]) - s.half), d = Math.hypot(q[0] / (s.wide + r), q[2] / (s.deep + r), over / (Math.min(s.wide, s.deep) + r)), clear = p.clear[i * p.solids.length + h];
-        const deep = (clear - d) * Math.min(s.wide, s.deep); if (deep > body) (body = deep), (at = `${l.parts.spec.chains[n].name}/${l.parts.spec.solids[h].name}`);
+        const deep = (clear - d) * Math.min(s.wide, s.deep); if (deep > body) { body = deep; at = `${l.parts.spec.chains[n].name}/${l.parts.spec.solids[h].name}`; }
       }
     }
   });
@@ -86,7 +86,7 @@ const play = (w: Character, name: string, seed = 1, wind = 0) => {
     const d = depth(life), l = f.skin.local;
     ticks++;
     if (d.body > 0.03) over++;
-    if (d.body > body) (body = d.body), (at = d.at + ' ' + t.toFixed(2));
+    if (d.body > body) { body = d.body; at = d.at + ' ' + t.toFixed(2); }
     ground = Math.max(ground, d.ground);
     for (let i = 0; i < l.length; i++) { if (!Number.isFinite(l[i])) nan = true; hash = (Math.imul(hash, 31) + ((l[i] * 1e6) | 0)) | 0; }
     for (const x of life.face.weight) if (!Number.isFinite(x) || x > 2.1 || x < -1.4) nan = true; else face = Math.max(face, x);
@@ -102,7 +102,7 @@ if (process.argv[2] !== 'cost') {
     for (const n of all) {
       const r = play(w, n);
       nan ||= r.nan; ground = Math.max(ground, r.ground); over = Math.max(over, r.over);
-      if (r.body > body) (body = r.body), (where = `${n} ${r.at}`);
+      if (r.body > body) { body = r.body; where = `${n} ${r.at}`; }
     }
     check(!nan, `${w}: finite in ${all.length} scenes`);
     check(ground < 0.01, `${w}: under the ground ${(ground * 1000).toFixed(1)} mm`);
@@ -129,7 +129,7 @@ if (process.argv[2] !== 'cost') {
     // Rolls over to crawl after a cut, as on the page: the cloth may fly up over the belt, but it does not stay there.
     if ((make(w).life.parts as unknown as Nets).skirts.length) {
       let stays = 0, runs = 0;
-      for (const [limb, body] of [['legL', B.leg[0]], ['shinL', B.shin[0]]] as const) for (const pre of [0, 20]) for (const seed of [1, 3, 5]) {
+      for (const body of [B.leg[0], B.shin[0]]) for (const pre of [0, 20]) for (const seed of [1, 3, 5]) {
         const { f, life } = make(w, new World(), seed), puppet = new Puppet(f), at = (n: string) => f.skin.place[f.s.joints.indexOf(n)];
         let up = 0;
         for (let k = 0; k < pre + 420; k++) {
@@ -147,7 +147,7 @@ if (process.argv[2] !== 'cost') {
     {
       const { f, life } = make(w), p = life.parts as unknown as Inside, was = p.X.slice(), step = p.X.slice().fill(0);
       const hold = () => { const { local, world, place } = f.skin, a = local.slice(0, life.parts.spec.joints * 4), b = world.map(q => [...q]), c = place.map(q => [...q]); return () => { local.set(a); b.forEach((q, j) => q.forEach((x, k) => (world[j][k] = x))); c.forEach((q, j) => q.forEach((x, k) => (place[j][k] = x))); }; };
-      const body = (n: number) => { for (let k = 0; k < n; k++) f.tick(dt), life.tick(dt); };
+      const body = (n: number) => { for (let k = 0; k < n; k++) { f.tick(dt); life.tick(dt); } };
       // Acted moods are moves on purpose; this looks for trembling.
       life.face.moods = 0;
       body(200); f.tick(dt);
@@ -178,7 +178,7 @@ if (process.argv[2] !== 'cost') {
         const { f, life } = make(w, new World(), seed), p = new Puppet(f), l = f.skin.local, chains = life.parts.spec.chains, was = l.slice(), up = new Map(chains.map(c => [c.parent, [...f.skin.world[c.parent]]])), loud = new Map<number, number>(), X = (life.parts as unknown as Inside).X, had = X.slice(), nets = (life.parts as unknown as Inside).chains.filter(c => c.ring);
         runs++;
         for (let k = 0, lies = 0; k < 400; k++) {
-          if (k === 20) dead ? f.die(x, z) : p.shove(x, z, 1.8);
+          if (k === 20) if (dead) f.die(x, z); else p.shove(x, z, 1.8);
           p.tick(dt); life.tick(dt);
           lies = f.mode === 'fall' && f.resting ? lies + 1 : 0;
           // A head that tips over takes its hair along: what counts is what hair and cloth do while the part that carries them is quiet.
@@ -188,7 +188,7 @@ if (process.argv[2] !== 'cost') {
             for (let c = j * 4; c < j * 4 + 4; c++) same += l[c] * was[c];
             // Skirts: a piece and the one above it may each turn 24 degrees about themselves, so 48 count as the 28 of hair and cords.
             const turn = (360 / Math.PI) * Math.acos(Math.min(1, Math.abs(same))) * ((follow?.length ?? 0) > 1 ? 28 / 48 : 1);
-            if (turn > most) (most = turn), (at = `${f.s.joints[j]}, ${dead ? 'dead' : 'pushed'} ${x},${z}, seed ${seed}, tick ${k}`);
+            if (turn > most) { most = turn; at = `${f.s.joints[j]}, ${dead ? 'dead' : 'pushed'} ${x},${z}, seed ${seed}, tick ${k}`; }
           }
           if (dead && k > 160) for (const c of nets) for (let i = c.first * 3 + 3; i < (c.first + c.n) * 3; i += 3) crawl = Math.max(crawl, Math.hypot(X[i] - had[i], X[i + 1] - had[i + 1], X[i + 2] - had[i + 2]));
           was.set(l); had.set(X);
@@ -201,7 +201,7 @@ if (process.argv[2] !== 'cost') {
     {
       const { spec } = models.get(w)!, on = spec.chains.map((c, i) => ({ c, i })).filter(({ c }) => swings[c.look].outside);
       if (on.length) {
-        const { f, life } = make(w), p = new Puppet(f), inside = life.parts as unknown as Inside & { chains: { away?: number[]; parent: number }[] }, h = f.s.joints.indexOf('head'), o = [0, 0, 0];
+        const { f, life } = make(w), p = new Puppet(f), inside = life.parts, h = f.s.joints.indexOf('head'), o = [0, 0, 0];
         let into = 0;
         for (let k = 0; k < 400; k++) {
           if (k === 30) p.goal = { x: f.intent.x, z: f.intent.z + 12, run: true }; if (k === 200) p.goal = undefined;
@@ -225,7 +225,7 @@ if (process.argv[2] !== 'cost') {
           if (k === 20) f.die(x, z);
           f.tick(dt); life.tick(dt);
           // In the air only: the ground may press it further.
-          if (k > 20) for (const c of free) if (c.joints.every(j => f.skin.place[j][1] > 0.25)) for (const j of c.joints) { const turn = (360 / Math.PI) * Math.acos(Math.min(1, Math.abs(f.skin.local[j * 4 + 3]))) - (swings[c.look].bend * 180) / Math.PI; if (turn > most) (most = turn), (at = `${c.name}, shot ${x},${z}, seed ${seed}, ${((k - 19) / 60).toFixed(2)} s`); }
+          if (k > 20) for (const c of free) if (c.joints.every(j => f.skin.place[j][1] > 0.25)) for (const j of c.joints) { const turn = (360 / Math.PI) * Math.acos(Math.min(1, Math.abs(f.skin.local[j * 4 + 3]))) - (swings[c.look].bend * 180) / Math.PI; if (turn > most) { most = turn; at = `${c.name}, shot ${x},${z}, seed ${seed}, ${((k - 19) / 60).toFixed(2)} s`; } }
         }
       }
       if (free.length) check(most < 15, `${w}: falling, a loose strand bends at most ${most.toFixed(0)} degrees further than hair does (${at})`);
@@ -238,7 +238,7 @@ if (process.argv[2] !== 'cost') {
       for (const mood of ['', 'happy', 'relieved', 'curious', 'scared', 'angry', 'sad', 'tired', 'pain'] as (Expression | '')[]) for (const way of ['die', 'head', 'belly']) {
         const { f, life } = make(w), p = new Puppet(f), X = f.body.X;
         life.face.rich = readFileSync(`${dir}/${w}.glb`).includes('"bare"');
-        if (mood) (life.face.moods = 0), life.face.express(mood, 1, Infinity);
+        if (mood) { life.face.moods = 0; life.face.express(mood, 1, Infinity); }
         let landed = 0;
         for (let k = 0; k < 260; k++) {
           if (k === 60) { const b = way === 'head' ? B.head : 0; if (way === 'die') f.die(); else p.shot(b, [X[b * 3], X[b * 3 + 1], X[b * 3 + 2] + 0.1], [0, 0, -1]); }
@@ -246,10 +246,10 @@ if (process.argv[2] !== 'cost') {
           const v = life.face.weight, t = (k - 60) * dt;
           if (t < 0.1 || (!f.dead && t > 2)) continue;
           // (Pressed lips use `smile` for their width: there the corners below tell.)
-          if (v[F.smile] > smiles && (f.dead || !life.face.p.lips)) (smiles = v[F.smile]), (at = `${mood || 'own face'}, ${way} ${t.toFixed(2)} s`);
+          if (v[F.smile] > smiles && (f.dead || !life.face.p.lips)) { smiles = v[F.smile]; at = `${mood || 'own face'}, ${way} ${t.toFixed(2)} s`; }
           if (t < 0.3) calmest = Math.min(calmest, v[F.browDown] + v[F.sneer] + v[F.fear]);
           // Until it lies: brows down, the lower lids up (`sneer` lifts them), the corners of the mouth lower than at rest, not counting what the jaw does.
-          if (living && t > 0.2 && (f.dead ? !life.face.gone && t < 0.45 : t < 1.5)) (brows = Math.min(brows, v[F.browDown])), (wrinkle = Math.min(wrinkle, v[F.sneer]));
+          if (living && t > 0.2 && (f.dead ? !life.face.gone && t < 0.45 : t < 1.5)) { brows = Math.min(brows, v[F.browDown]); wrinkle = Math.min(wrinkle, v[F.sneer]); }
           if (living) high = Math.max(high, lift.reduce((sum, y, i) => sum + (i === F.open ? 0 : y * v[i]), 0));
           // Teeth: hardly any while a wound is held, and in a fall never more at the ends of the row than in its middle, which looks like fangs.
           if (living && seen && mood === '' && k % 6 === 0) { const [mid, ends] = seen(v); if (f.dead) fangs = Math.max(fangs, ends - mid); else teeth = Math.max(teeth, mid + ends); }
@@ -278,18 +278,18 @@ if (process.argv[2] !== 'cost') {
     const f = new Face(persona('ill', true), 3), s = quiet(), seen: number[] = []; let shut = 0, open = false;
     f.rich = true; f.moods = 0;
     // A claw every two seconds, so that one meets the time for a blink.
-    for (let n = 0; n < 12; n++) for (let k = 60; k < 240; k++) { if (k < 180) (s.act = ''); else (s.act = 'claw'), (s.hit = 0.33), (s.t = (k - 180) / 60); f.step(s); if (k === 186) open = f.weight[0] < 0.1; if (k > 186 && k < 216) seen.push(f.weight[0], f.weight[1]), open && (shut = Math.max(shut, f.weight[0])); }
+    for (let n = 0; n < 12; n++) for (let k = 60; k < 240; k++) { if (k < 180) (s.act = ''); else { s.act = 'claw'; s.hit = 0.33; s.t = (k - 180) / 60; } f.step(s); if (k === 186) open = f.weight[0] < 0.1; if (k > 186 && k < 216) { seen.push(f.weight[0], f.weight[1]); if (open) shut = Math.max(shut, f.weight[0]); } }
     check(Math.min(...seen) > 0 && shut < 0.1, `fell ill: strikes with narrow eyes, lids at least ${Math.min(...seen).toFixed(2)}, and no blink begins, at most ${shut.toFixed(2)}`);
   }
   {
     const half = (mood: Expression) => { const f = new Face(persona('curious', false), 3), s = quiet(); let most = -9; f.rich = true; f.moods = 0; f.express(mood, 0.5, 99); for (let k = 0; k < 300; k++) if (f.step(s), k > 60) most = Math.max(most, f.weight[shapes.indexOf('smile')]); return most; }, smirk = Math.max(half('pain'), half('sad'), half('tired'));
     check(smirk < 0.02, `child: half pained, sad or tired it does not smile, ${smirk.toFixed(2)}`);
     const f = new Face(persona('curious', false), 3), s = quiet(), at = (n: (typeof shapes)[number]) => f.weight[shapes.indexOf(n)]; f.rich = true; f.moods = 0; f.express('curious', 1, 99);
-    const sum = [0, 0, 0, 0, 0], lid: number[] = []; for (let k = 0; k < 600; k++) if (f.step(s), k >= 60) (['browUp', 'open', 'fear', 'smile'] as const).forEach((n, i) => (sum[i] += at(n) / 540)), lid.push(f.weight[0]);
+    const sum = [0, 0, 0, 0, 0], lid: number[] = []; for (let k = 0; k < 600; k++) if (f.step(s), k >= 60) { (['browUp', 'open', 'fear', 'smile'] as const).forEach((n, i) => (sum[i] += at(n) / 540)); lid.push(f.weight[0]); }
     sum[4] = lid.sort((a, b) => a - b)[lid.length >> 1];
     const off = Math.max(...[1.3, 0.38, 0.12, 0, -0.25].map((v, i) => Math.abs(sum[i] - v)));
     // Half a pain has a face of its own, and on the way to the whole nothing goes further than in either of them.
-    const steady = (strong: number) => { const f = new Face(persona('curious', false), 3); f.rich = true; f.moods = 0; f.express('pain', strong, 99); const w = new Float64Array(shapes.length), lids: number[][] = []; for (let k = 0; k < 600; k++) if (f.step(quiet()), k >= 60) f.weight.forEach((v, i) => (w[i] += v / 540)), lids.push([f.weight[0], f.weight[1]]); [0, 1].forEach(e => (w[e] = lids.map(v => v[e]).sort((a, b) => a - b)[lids.length >> 1])); return (n: (typeof shapes)[number]) => w[shapes.indexOf(n)]; };
+    const steady = (strong: number) => { const f = new Face(persona('curious', false), 3); f.rich = true; f.moods = 0; f.express('pain', strong, 99); const w = new Float64Array(shapes.length), lids: number[][] = []; for (let k = 0; k < 600; k++) if (f.step(quiet()), k >= 60) { f.weight.forEach((v, i) => (w[i] += v / 540)); lids.push([f.weight[0], f.weight[1]]); } [0, 1].forEach(e => (w[e] = lids.map(v => v[e]).sort((a, b) => a - b)[lids.length >> 1])); return (n: (typeof shapes)[number]) => w[shapes.indexOf(n)]; };
     const h = steady(0.5), w = steady(1), miss = Math.max(...([['fear', 0.8], ['browDown', 0.6], ['bare', 0.6], ['sneer', 1.1], ['blinkL', 0.15], ['blinkR', 0.38], ['browUp', 0], ['smile', 0]] as const).map(([n, v]) => Math.abs(h(n) - v)), ...([['fear', 0], ['browDown', 0.95], ['bare', 0.9], ['sneer', 0.8], ['blinkL', 0.97], ['blinkR', 0.97]] as const).map(([n, v]) => Math.abs(w(n) - v))), past = Math.max(...[0.6, 0.7, 0.8, 0.9].flatMap(k => { const m = steady(k); return shapes.map(n => Math.max(m(n) - Math.max(h(n), w(n)), Math.min(h(n), w(n)) - m(n))); }));
     check(miss < 0.05 && past < 0.02, `child: half and whole pain arrive as set, at most ${miss.toFixed(3)} beside it; on the way from one to the other nothing leaves the two by more than ${past.toFixed(3)}`);
     check(off < 0.05, `child: curious arrives as set, at most ${off.toFixed(3)} beside it (${sum.map(v => v.toFixed(2)).join(' ')})`);
@@ -302,15 +302,15 @@ for (const w of who) {
   const row: string[] = [];
   for (const level of [0, 1]) {
     const all = Array.from({ length: 40 }, (_, k) => make(w, new World(), k + 1)), times: number[] = [];
-    for (const a of all) (a.life.level = level), (a.f.intent.look = [0, 1.2, 3]);
+    for (const a of all) { a.life.level = level; a.f.intent.look = [0, 1.2, 3]; }
     let used = 0;
     for (let k = 0; k < 900; k++) {
       for (const [j, { f }] of all.entries()) { const t = (k + j * 9) / 60; f.intent.vz = Math.sin(t) > 0 ? 1.2 : 0; f.intent.z += f.intent.vz * dt; f.tick(dt); }
-      if (k === 300) (globalThis as any).gc?.();
+      if (k === 300) (globalThis as { gc?(): void }).gc?.();
       const h = process.memoryUsage().heapUsed, t0 = performance.now();
       for (const { life } of all) life.tick(dt);
       const t1 = performance.now(), h1 = process.memoryUsage().heapUsed;
-      if (k > 300) times.push(t1 - t0), (used += Math.max(0, h1 - h));
+      if (k > 300) { times.push(t1 - t0); used += Math.max(0, h1 - h); }
     }
     times.sort((a, b) => a - b);
     const mean = times.reduce((a, b) => a + b, 0) / times.length / 40;

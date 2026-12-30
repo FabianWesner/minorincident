@@ -22,5 +22,5 @@ try {
     files.push('(', f, '-gravity', 'south', '-crop', '372x372+0+0', '+repage', '-gravity', 'southwest', '-font', '/System/Library/Fonts/Supplemental/Arial.ttf', '-pointsize', '16', '-fill', 'white', '-undercolor', '#0007', '-annotate', '+6+4', ` ${name} ${at} s `, ')');
   }
   execFileSync('magick', [...files, '+append', '-quality', '90', out]);
-  if (errors.length) console.log('ERRORS, the pictures are not to be trusted:\n' + [...new Set(errors)].join('\n').slice(0, 2000)), (process.exitCode = 1);
+  if (errors.length) { console.log('ERRORS, the pictures are not to be trusted:\n' + [...new Set(errors)].join('\n').slice(0, 2000)); process.exitCode = 1; }
 } finally { await b.close(); close(); }

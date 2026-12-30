@@ -77,7 +77,7 @@ export class RoutineProps extends Group {
   private readonly flower = new Vector3();
   readonly aiming = new EntityCache<{ until: number; direction: { x: number; y?: number; z: number } }>(() => this.epochs());
   private readonly weaponMuzzles = new Map<CrowdGun, Vector3>();
-  private readonly meshes = new Map<CivilianProp | 'hmg', InstancedMesh>();
+  readonly meshes = new Map<CivilianProp | 'hmg', InstancedMesh>();
   /** Authored geometry per prop: a grown batch re-derives its placement geometry from it. */
   private readonly sources = new Map<CivilianProp | 'hmg', BufferGeometry>();
   /** One vertex-colour material for every prop and weapon. Per-draw placement attributes

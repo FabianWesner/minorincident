@@ -76,7 +76,7 @@ export class Near {
       this.set(p.t, p.all);
       this.renderer?.initTexture(p.t);
     }
-    if (on.n >= k.pictures.length) (k.here = true), (this.next = undefined);
+    if (on.n >= k.pictures.length) { k.here = true; this.next = undefined; }
     this.came = [...this.kinds].find(([, x]) => x === k)![0];
   }
   private leave(k: Kind, dolls: Doll[]) {

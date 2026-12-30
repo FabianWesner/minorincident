@@ -34,7 +34,7 @@ import { Moods } from './moods';
 import { boards, Rests } from './rest';
 import { Held } from './things';
 import type { RoutineProps } from '../../../../src/render/npc/RoutineProps';
-import { Moves, type One as Moved } from './moves';
+import { Moves } from './moves';
 import { casting, film as kinds, eyes } from './given';
 import { Solids } from './solids';
 import { endsOf, mirror, play } from './tape';
@@ -47,7 +47,7 @@ import { Near } from '../../../filmpack/near';
 /** From config.ts. */
 const code = import.meta.glob<string>(['../../core/{aside,math,pose,skeleton,skinning,surface}.ts', '../../page/joints.ts'], { query: '?raw', import: 'default', eager: true });
 running.mark = markOf(measures.map(n => code[Object.keys(code).find(f => f.endsWith(`/${n}.ts`))!]));
-for (const [who, { motion, light }] of Object.entries(kinds)) enlist(who, { file: '', motion }), (files[who] = `/film/${who}.glb`), light && ((lights[who] = `/light/${who}.glb`), (specks[who] = `/light/${who}.lod2.glb`));
+for (const [who, { motion, light }] of Object.entries(kinds)) { enlist(who, { file: '', motion }); files[who] = `/film/${who}.glb`; if (light) { lights[who] = `/light/${who}.glb`; specks[who] = `/light/${who}.lod2.glb`; } }
 // She is in every level: read while the menu is open, and again for the next one as soon as a level is over.
 readAhead('heroine');
 shelf.at = '/film/';
@@ -55,8 +55,9 @@ hands.shield = '/film/riot-shield.glb'; hands.stick = '/film/cane.glb';
 for (const g of guns) armoury.add(g);
 /** The game tells its figures nothing of its renderer. */
 let renderer: WebGPURenderer | undefined;
+const seen = (r: WebGPURenderer) => { renderer = r; };
 const init = WebGPURenderer.prototype.init;
-WebGPURenderer.prototype.init = function (this: WebGPURenderer) { renderer = this; return init.call(this); };
+WebGPURenderer.prototype.init = function (this: WebGPURenderer) { seen(this); return init.call(this); };
 
 /** The light the game gives its own people (PaletteMaterial): sky and ground, the moon's lift, lamps, windows and fires. Its sun or moon is the key. */
 class StreetLight extends RigLight {
@@ -173,7 +174,7 @@ class Throng extends Crowd {
     for (const m of list) { for (const k of m.geometry.index!.array) index.push(from + k); from += m.geometry.attributes.position.count; }
     made.setIndex(index);
     const all = new SkinnedMesh(made, list[0].material), size = (m: Mesh) => m.geometry.attributes.position.count, main = list.reduce((a, b) => (size(b) > size(a) ? b : a));
-    for (const m of list) this.one.set(m.geometry, m === main ? all : undefined), this.cut.has(m.material) || this.cut.set(m.material, m === main ? all : undefined);
+    for (const m of list) { this.one.set(m.geometry, m === main ? all : undefined); if (!this.cut.has(m.material)) this.cut.set(m.material, m === main ? all : undefined); }
   }
   override add(m: Mesh, ...rest: Parameters<Crowd['add']> extends [unknown, ...infer R] ? R : never) {
     // What may come loose keeps a shadow of its own: it lies somewhere else then.
@@ -185,13 +186,13 @@ class Throng extends Crowd {
 /** Seen by the game's sun and headlights alone. */
 const casts = 3;
 const near = 26, gone = 32, step = 1 / 60;
-type One = Moved<Doll>;
 /** All but the heroine are moved in a worker, one picture later: only so 95 % of the pictures stay under 17 ms at zoom 0.5 (measured 29 December). `?worker=0`: everything in one. */
 const apart = new URLSearchParams(location.search).get('worker') !== '0';
 const v3 = new Vector3();
 
 /** The film of the level that is played. The game's health bars and mouse ask one object for all levels, so it is changed once and asks here. */
 let now: Film | undefined;
+const show = (film: Film) => { now = film; };
 const { bounds, top } = { bounds: pickBodies.bounds.bind(pickBodies), top: pickBodies.top.bind(pickBodies) }, box = new Box3();
 pickBodies.bounds = (id: number, out: Box3, onto?: Matrix4) => now?.bounds(id, out, onto) ?? bounds(id, out, onto);
 export const headOf = (id: number, out: Vector3) => now?.head(id, out) ?? false;
@@ -253,7 +254,7 @@ export class Film {
     if (casting?.strict) this.crowd.flashes = new Map();
     // In a level of the game whoever falls comes to rest against its walls and cars.
     if (casting?.strict) this.moves.solids = new Solids(world, this.ground).put;
-    if (apart) (this.beside = new Beside(world, this.land)), (this.moves.mine = o => o.e.id === 1);
+    if (apart) { this.beside = new Beside(world, this.land); this.moves.mine = o => o.e.id === 1; }
     this.moves.asks = e => assaultOf(world, e);
     this.touches = new Touches(world, id => this.all.get(id)?.d.figure);
     this.stopHits = world.events.on('combat.hit', s => {
@@ -277,7 +278,7 @@ export class Film {
     this.crowd.near = 700;
     this.root.add(this.crowd.root, this.thrown);
     live.add(this.root);
-    now = this;
+    show(this);
     Object.assign(globalThis, { film: this });
   }
   /** Where a figure is drawn, for health bars and the mouse; nothing for whom the game draws itself. The drawn joints and a little flesh about them, above the head's the skull: a hand stretched out counts, as in the game. */
@@ -371,8 +372,8 @@ export class Film {
     const beside = this.beside!, X = this.all.get(1)?.d.figure.body.X, drawn = beside.alpha;
     if (beside.broken) return this.home(), 1;
     const hers = new Float64Array(160), me = X && (this.me = preyOf(this.all.get(1)!.d.figure, this.me));
-    if (me) hers.set(X!), hers.set(me.at, 48), hers.set(me.turn, 96);
-    const planes = new Float64Array(24), { view } = this.crowd as unknown as { view: { planes: { normal: Vector3; constant: number }[] } };
+    if (me) { hers.set(X!); hers.set(me.at, 48); hers.set(me.turn, 96); }
+    const planes = new Float64Array(24), { view } = this.crowd;
     view.planes.forEach(({ normal: v, constant }, i) => planes.set([v.x, v.y, v.z, constant], i * 4));
     beside.tell({ entry: this.moves.entry, n, eye, scale, pictures: this.pictures, large: this.moves.large, planes, her: hers, patience: this.patience, all }, [...this.all.values()], alpha);
     return drawn;
@@ -455,7 +456,7 @@ export class Film {
       let wait = 0;
       for (const e of world.entities.iterate()) {
         const far = Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z), who = this.all.has(e.id) || !this.seen(e) || ((e.id !== 1 || !staged) && far > near) ? undefined : filmed(e);
-        if (who) come.push([e, who]), (far > 18 || this.moves.dead(e)) && wait++;
+        if (who) { come.push([e, who]); if (far > 18 || this.moves.dead(e)) wait++; }
       }
       const all = this.pictures < 4 || wait > 12;
       let came = 0;
@@ -532,7 +533,7 @@ export class Film {
   private bare(m: Mesh) {
     const place = (m.material as MeshBasicNodeMaterial).positionNode;
     let p = this.plain.get(place);
-    if (!p) this.plain.set(place, (p = new MeshBasicNodeMaterial({ side: DoubleSide }))), (p.positionNode = place);
+    if (!p) { this.plain.set(place, (p = new MeshBasicNodeMaterial({ side: DoubleSide }))); p.positionNode = place; }
     return p;
   }
   /**
@@ -543,8 +544,8 @@ export class Film {
   private cast(view: View) {
     const { film, shade } = this.crowd.draws;
     // Shapes that a cut had made and nobody wears any more.
-    for (const [m, c] of this.casters) if (!m.parent) c.removeFromParent(), this.casters.delete(m);
-    for (const { mesh } of shade.values()) if (!this.casters.has(mesh)) (mesh.material = this.bare(mesh)), this.casters.set(mesh, mesh), this.thrown.add(mesh);
+    for (const [m, c] of this.casters) if (!m.parent) { c.removeFromParent(); this.casters.delete(m); }
+    for (const { mesh } of shade.values()) if (!this.casters.has(mesh)) { mesh.material = this.bare(mesh); this.casters.set(mesh, mesh); this.thrown.add(mesh); }
     for (const { mesh } of film.values()) {
       let c = this.casters.get(mesh);
       if (!c) {

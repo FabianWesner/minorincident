@@ -21,7 +21,7 @@ export function shove(f: Figure, x: number, z: number, speed: number, limits = [
   const m = f.s.total, X = f.body.X, l = Math.hypot(x, z) || 1, j = [(x / l) * speed * m, 0, (z / l) * speed * m];
   f.hit(2, [X[6], X[7] + 0.05, X[8]], j);
   if (speed >= limits[1]) f.fall((x / l) * speed * 0.42, (z / l) * speed * 0.42);
-  else if (speed >= limits[0]) (f.intent.vx += (x / l) * speed * 0.9), (f.intent.vz += (z / l) * speed * 0.9);
+  else if (speed >= limits[0]) { f.intent.vx += (x / l) * speed * 0.9; f.intent.vz += (z / l) * speed * 0.9; }
 }
 const once = (t: number, at: number, dt: number) => t >= at && t < at + dt - 1e-6;
 /** Slows down like after a blow: no will of its own for a while. */
@@ -74,13 +74,13 @@ export const cases: Record<string, Case> = {
   'push-back': pushed(0, -1, 1.1), 'push-front': pushed(0, 1, 1.1), 'push-left': pushed(1, 0, 1.1), 'push-right': pushed(-1, 0, 1.1),
   'fall-back': pushed(0, -1, 2.2, 1.9), 'fall-front': pushed(0, 1, 2.2, 1.9), 'fall-left': pushed(1, 0, 2.2, 1.9), 'fall-right': pushed(-1, 0, 2.2, 1.9),
   'fall-run': { seconds: 5, at: [0.9, 2.4], act(f, t, dt) { if (f.mode === 'up') steer(f, dt, 0, t < 1 ? 4.5 : 0, undefined); if (once(t, 0.9, dt)) f.fall(0, 1.4); if (once(t, 2.6, dt)) f.rise(2.4); } },
-  die: { seconds: 4, at: [0.28, 2], act(f, t, dt) { if (f.mode === 'up') steer(f, dt, 0, 0, undefined); if (once(t, 0.3, dt)) f.hit(2, [f.body.X[6], f.body.X[7], f.body.X[8] + 0.1], [0, 0, -14]), f.die(0, -0.12); } },
+  die: { seconds: 4, at: [0.28, 2], act(f, t, dt) { if (f.mode === 'up') steer(f, dt, 0, 0, undefined); if (once(t, 0.3, dt)) { f.hit(2, [f.body.X[6], f.body.X[7], f.body.X[8] + 0.1], [0, 0, -14]); f.die(0, -0.12); } } },
   'wall-back': { ...pushed(0, -1, 2.4), world: () => new World().add({ x: 0, y: 1, z: -0.62, hx: 1.2, hy: 1, hz: 0.12, yaw: 0 }), at: [0.28, 2.2] },
   'wall-side': { ...pushed(1, 0, 2.4), world: () => new World().add({ x: 0.7, y: 1, z: 0, hx: 0.12, hy: 1, hz: 1.2, yaw: 0 }), at: [0.28, 2.2], az: -1.2 },
   'shot-shoulder': shot(4, [0, 0, 0.05], [0, 0, -1], 0.75, 0.8), 'shot-leg': shot(13, [0, -0.05, 0.05], [0, 0, -1], 0.55, 0.8), 'shot-belly': shot(1, [0, 0, 0.1], [0, 0, -1], 0.8, 0.2), 'shot-head': shot(3, [0, 0.12, 0.1], [0, 0, -1], 0.35, 0.3),
   'die-front': dying(0, 1), 'die-left': dying(1, 0), 'die-right': dying(-1, 0), 'die-back': dying(0, -1),
-  'die-head': { seconds: 3, at: [0.28, 1.7], act(f, t, dt) { if (f.mode === 'up') steer(f, dt, 0, 0, undefined); if (once(t, 0.3, dt)) blow(f, 3, [0, 0.12, 0.1], [0, 0, -1], 0.6, 1), f.die(0, -0.35); } },
-  blast: { seconds: 5.4, at: [0.28, 1.6], act(f, t, dt) { if (f.mode === 'up') steer(f, dt, 0, 0, undefined); if (once(t, 0.3, dt)) f.blast([0.5, 0, 1], 5), f.fall(-0.75, -1.5); if (once(t, 2.4, dt)) f.rise(2.4); } },
+  'die-head': { seconds: 3, at: [0.28, 1.7], act(f, t, dt) { if (f.mode === 'up') steer(f, dt, 0, 0, undefined); if (once(t, 0.3, dt)) { blow(f, 3, [0, 0.12, 0.1], [0, 0, -1], 0.6, 1); f.die(0, -0.35); } } },
+  blast: { seconds: 5.4, at: [0.28, 1.6], act(f, t, dt) { if (f.mode === 'up') steer(f, dt, 0, 0, undefined); if (once(t, 0.3, dt)) { f.blast([0.5, 0, 1], 5); f.fall(-0.75, -1.5); } if (once(t, 2.4, dt)) f.rise(2.4); } },
   kerb: { seconds: 3, at: [0.9, 2.3], world: () => new World().add({ x: 0, y: 0.07, z: 3.2, hx: 2, hy: 0.07, hz: 1.4, yaw: 0 }), act: go(1.6) },
   stairs: { seconds: 5, at: [0.8, 3.6], world: () => [0, 1, 2, 3, 4].reduce((w, i) => w.add({ x: -0.72, y: 0.08 * (i + 1), z: 3.4 + i * 0.32, hx: 1, hy: 0.08 * (i + 1), hz: 2.2, yaw: 0 }), new World()), act: go(1.1) },
   slope: { seconds: 3, at: [1.6, 2.6], world: () => Object.assign(new World(), { flat: false, land: (_x: number, z: number) => 0.3 * Math.max(0, z) }), act: go(1.4) },

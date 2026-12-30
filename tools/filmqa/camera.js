@@ -1,4 +1,5 @@
 // The page's own camera beside the wall, live. For probe.mts. Way of the lens and its speed per second, picture by picture; a strip of small pictures of each walk.
+const { lab } = window;
 const pause = ms => new Promise(r => setTimeout(r, ms)), screen = document.querySelector('canvas'), out = [], strips = [];
 qa.view = undefined;
 for (const who of ['heroine', 'alpha']) for (const [name, from, to, a] of [
@@ -9,7 +10,7 @@ for (const who of ['heroine', 'alpha']) for (const [name, from, to, a] of [
 ]) {
   await qa.who(who, undefined, { x: from[0], z: from[1], yaw: Math.PI }); lab.run(true); await pause(300); lab.eye.a = a; lab.eye.e = 0.24; await pause(1200); lab.eye.a = a; lab.eye.e = 0.24; await pause(800);
   const rows = [], c = Object.assign(document.createElement('canvas'), { width: 1600, height: 100 }), g = c.getContext('2d'); let n = 0, on = true, t0 = performance.now();
-  const cam = lab.camera, beat = t => { if (!on) return; const p = cam.position, d = p.length(); rows.push([t, Math.asin((p.y - lab.eye.to.y) / Math.hypot(p.x, p.y - lab.eye.to.y, p.z)) * 57.3, Math.hypot(p.x, p.y - lab.eye.to.y, p.z)]); if (t - t0 > n * 450 && n < 16) g.drawImage(screen, 100, 0, 440, 440, n++ * 100, 0, 100, 100); requestAnimationFrame(beat); };
+  const cam = lab.camera, beat = t => { if (!on) return; const p = cam.position; rows.push([t, Math.asin((p.y - lab.eye.to.y) / Math.hypot(p.x, p.y - lab.eye.to.y, p.z)) * 57.3, Math.hypot(p.x, p.y - lab.eye.to.y, p.z)]); if (t - t0 > n * 450 && n < 16) g.drawImage(screen, 100, 0, 440, 440, n++ * 100, 0, 100, 100); requestAnimationFrame(beat); };
   requestAnimationFrame(beat); lab.me.puppet.goal = { x: to[0], z: to[1], run: false };
   await pause(7200); on = false; lab.run(false);
   let up = 0, near = 0, jerk = 0, turns = 0, sign = 0; const v = [];

@@ -24,7 +24,7 @@ import { noFigures, ConversationPosition, crowdModelOf, lookModelOf } from './ci
 import { CivilianBatch } from './civilian/CivilianBatch';
 export class CivilianCrowd extends Group {
   private readonly batches: CivilianBatch[];
-  private readonly props: RoutineProps;
+  readonly props: RoutineProps;
   set benchTime(seconds: number) { this.props.benchTime = seconds; }
   setPreferredProps(props: ReadonlyMap<number, import('../../sim/npc/types').CivilianProp>): void { this.props.preferred = props; }
   setConversationObstacles(points: ReadonlyMap<number, readonly { x: number; z: number }[]>): void { this.props.conversationObstacles = points; }

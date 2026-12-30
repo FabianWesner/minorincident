@@ -36,7 +36,7 @@ const state = (o: Scene, s: string) => { const b = o.me.infected as unknown as {
 const infected: Record<string, Case> = {
   idle: { from: 3, long: 6, act: o => { o.list.get(1)!.transform.z = 30; }, rule: s => (s.mid('bare') > 0.4 ? 'shows its teeth at nothing' : undefined) },
   hungry: { from: 2, long: 3, act: o => state(o, 'chase'), rule: s => (s.mid('browDown') < 0.8 || s.mid('bare') < 0.4 ? 'no hunger' : s.off > 25 ? `looks ${s.off.toFixed(0)} deg past its prey` : undefined) },
-  rage: { from: 2, long: 2, act: (o, _t, tick) => { o.list.get(1)!.transform.z = 0.9; state(o, 'attack'); if (tick % 60 === 0) (o.me.infected as unknown as { attackId: number; until: number }).attackId++, ((o.me.infected as unknown as { until: number }).until = tick + 24); }, rule: s => (s.mid('browDown') < 1 || s.most('open') < 0.5 ? 'no rage' : undefined) },
+  rage: { from: 2, long: 2, act: (o, _t, tick) => { o.list.get(1)!.transform.z = 0.9; state(o, 'attack'); if (tick % 60 === 0) { (o.me.infected as unknown as { attackId: number; until: number }).attackId++; (o.me.infected as unknown as { until: number }).until = tick + 24; } }, rule: s => (s.mid('browDown') < 1 || s.most('open') < 0.5 ? 'no rage' : undefined) },
   hit: { from: 2.58, long: 0.35, still: 0.12, act: (o, t, tick) => { state(o, t > 2.5 && t < 3 ? 'stagger' : 'chase'); hurt(o, t, tick); }, rule: s => (s.shut < 0.2 && s.most('open') < 0.2 ? 'no pain in it' : undefined) },
 };
 function run(name: string, c: Case, bare = false) {
@@ -64,7 +64,7 @@ for (const name of who) {
   load(name);
   const cases = sheetOf(name).undead ? infected : people, close: (typeof rows)[number] = [], far: typeof close = [];
   let portrait: Portrait | undefined;
-  if (out) mkdirSync(temp, { recursive: true }), (portrait = new Portrait(find(name).file, temp));
+  if (out) { mkdirSync(temp, { recursive: true }); portrait = new Portrait(find(name).file, temp); }
   for (const [title, c] of Object.entries(cases)) {
     // Children strike nobody.
     if (title === 'attacks' && sheetOf(name).unharmed) continue;

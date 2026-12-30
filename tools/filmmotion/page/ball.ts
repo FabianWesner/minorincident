@@ -16,11 +16,11 @@ function touched(f: Figure, p: Vector3) {
     qrot(v, [-Q[o], -Q[o + 1], -Q[o + 2], Q[o + 3]], [x, y, z]);
     // The points of a large head lie far apart: its inside counts as well.
     const deep = Math.max(0, Math.hypot(x, y, z) - 0.7 * f.s.radius[b]) ** 2;
-    if (deep < least) (least = deep), (found = b);
+    if (deep < least) { least = deep; found = b; }
     const s = f.s.shell[b];
     for (let i = 0; i < s.length; i += 3) {
       const d = (s[i] - c[0] - v[0]) ** 2 + (s[i + 1] - c[1] - v[1]) ** 2 + (s[i + 2] - c[2] - v[2]) ** 2;
-      if (d < least) (least = d), (found = b);
+      if (d < least) { least = d; found = b; }
     }
   }
   return found;
@@ -118,7 +118,7 @@ class Shot {
     const floor = world.top(p.x, p.z, p.y + 0.02) + size;
     if (p.y < floor) {
       // Against the side of a box it comes back, on a floor it bounces and rolls out.
-      if (floor - p.y > 0.09) (v.x *= -0.4), (v.z *= -0.4), p.copy(was);
+      if (floor - p.y > 0.09) { v.x *= -0.4; v.z *= -0.4; p.copy(was); }
       else {
         p.y = floor;
         v.y = v.y < -0.6 ? -v.y * 0.5 : 0;

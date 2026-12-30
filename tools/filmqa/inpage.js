@@ -53,13 +53,13 @@
   if (!window.qaUnharmed) throw Error('children.ts has to run first: who must never be wounded is unknown');
   const small = {};
   const see = d => { if (d && (d.unharmed || d.figure.unharmed || d.figure.sheet.unharmed)) small[d.who] = 'unharmed'; else if (d && !(d.who in small)) small[d.who] = d.skeleton.height < 1.33 ? "child's size" : ''; };
-  qa.young = who => { for (const d of [lab.me, lab.foe]) see(d); if (!who) return false; if (!(who in qaUnharmed) && !(who in small)) throw Error('nobody has looked at ' + who + ' yet: qa.meet first'); return qaUnharmed[who] || small[who] || false; };
+  qa.young = who => { for (const d of [lab.me, lab.foe]) see(d); if (!who) return false; if (!(who in window.qaUnharmed) && !(who in small)) throw Error('nobody has looked at ' + who + ' yet: qa.meet first'); return window.qaUnharmed[who] || small[who] || false; };
   /** Looks at each of them once; says which are locked and why. */
   qa.meet = async all => { for (const w of all) if (!(w in small)) await qa.who(w); return Object.fromEntries(all.map(w => [w, qa.young(w)]).filter(x => x[1])); };
   const never = () => { throw Error('NEVER ON THE KID: no test may wound him'); }, locks = [];
   const spare = free => {
     while (locks.length) { const [o, n] = locks.pop(); delete o[n]; }
-    qaLock.off = !!free;
+    window.qaLock.off = !!free;
     const both = [lab.me, lab.foe].filter(Boolean);
     if (free || !both.some(d => qa.young(d.who))) return;
     const lock = (o, n) => { o[n] = never; locks.push([o, n]); };
@@ -97,7 +97,7 @@
     await lab.choose(me);
     if (foe) {
       await lab.oppose(foe);
-      if (gap !== 1.6) { const f = lab.foe, i = f.figure.intent; f.reset(f.figure.world, x + Math.sin(yaw) * gap, z + Math.cos(yaw) * gap, yaw + Math.PI, 7); lab.me.puppet.rival = undefined; await lab.choose(me); lab.foe.puppet.rival = lab.me.puppet; lab.me.puppet.rival = lab.foe.puppet; }
+      if (gap !== 1.6) { const f = lab.foe; f.reset(f.figure.world, x + Math.sin(yaw) * gap, z + Math.cos(yaw) * gap, yaw + Math.PI, 7); lab.me.puppet.rival = undefined; await lab.choose(me); lab.foe.puppet.rival = lab.me.puppet; lab.me.puppet.rival = lab.foe.puppet; }
     }
     wrap(lab.me); wrap(lab.foe); spare(free);
     // A build without faces never writes the shapes itself: nothing forced may stay.
@@ -119,20 +119,20 @@
       const h = d.skeleton.height;
       for (const [i, side] of ['L', 'R'].entries()) if (f.mode === 'up' && was.mode === 'up' && !now.swing[i] && !was.swing[i] && f.body.alive[i ? 15 : 12]) {
         const move = Math.min(...['toe', 'foot'].map(n => { const v = now.v[names.indexOf(n + side)]; return Math.hypot(v[0], v[2]) * 1000; }));
-        if (move > s.slide) (s.slide = move), (s.slideAt = s.t);
+        if (move > s.slide) { s.slide = move; s.slideAt = s.t; }
       }
       if (was.v) for (let j = 0; j < names.length; j++) {
         if (/^(pony|hair|skirt|sash|ribbon|cord|root|eye)/.test(names[j])) continue;
         const a = Math.hypot(...now.v[j].map((x, k) => x - was.v[j][k])) * 1000 / h;
-        if (a > s.kick) (s.kick = a), (s.kickAt = s.t), (s.kickJoint = names[j]);
+        if (a > s.kick) { s.kick = a; s.kickAt = s.t; s.kickJoint = names[j]; }
       }
       const hip = names.indexOf('hip');
-      if (was.v) { const a = Math.hypot(was.v[hip][0], was.v[hip][2]) * 60, b = Math.hypot(now.v[hip][0], now.v[hip][2]) * 60; if (a - b > s.stop) (s.stop = a - b), (s.stopAt = s.t); }
+      if (was.v) { const a = Math.hypot(was.v[hip][0], was.v[hip][2]) * 60, b = Math.hypot(now.v[hip][0], now.v[hip][2]) * 60; if (a - b > s.stop) { s.stop = a - b; s.stopAt = s.t; } }
       for (let j = 0; j < names.length; j++) {
         if (/^(pony|hair|skirt|sash|ribbon|cord|root|eye)/.test(names[j])) continue;
         let c = 0; for (let k = 0; k < 4; k++) c += now.q[j * 4 + k] * was.q[j * 4 + k];
         const a = 2 * Math.acos(Math.min(1, Math.abs(c))) * 180 / Math.PI;
-        if (a > s.turn) (s.turn = a), (s.turnAt = s.t), (s.turnJoint = names[j]);
+        if (a > s.turn) { s.turn = a; s.turnAt = s.t; s.turnJoint = names[j]; }
       }
     }
     past.set(d, now);
@@ -144,7 +144,7 @@
   };
 
   // Sheets.
-  let sheet, g, W, H, cols, at = 0, top = 0;
+  let sheet, g, W, H, cols, at = 0;
   qa.open = (title, c, rows, w = 320, h = 300) => {
     cols = c; W = w; H = h; at = 0; sheet = document.createElement('canvas'); sheet.width = c * w; sheet.height = 22 + rows * h; g = sheet.getContext('2d', { willReadFrequently: true });
     g.fillStyle = '#111'; g.fillRect(0, 0, sheet.width, sheet.height); g.fillStyle = '#fff'; g.font = '14px sans-serif'; g.fillText(title, 6, 16);
@@ -165,7 +165,7 @@
   };
   let strict = false;
   qa.shot = async (text, view, check = true) => {
-    if (qaLock.off && (qa.young(lab.me.who) || qa.young(lab.foe?.who))) throw Error('NEVER HARMED: no picture while the lock is off');
+    if (window.qaLock.off && (qa.young(lab.me.who) || qa.young(lab.foe?.who))) throw Error('NEVER HARMED: no picture while the lock is off');
     qa.view = { ...view };
     lab.frame(0); await beat(); lab.frame(0);
     const behind = covered(view.who === 'foe' ? lab.foe : lab.me);
@@ -204,7 +204,7 @@
     const sm = d.model.meshes.filter(m => m.isSkinnedMesh), bones = sm[0].skeleton.bones;
     for (const m of sm) {
       const { skinIndex: si, skinWeight: sw, position } = m.geometry.attributes, list = new Uint8Array(position.count);
-      for (let i = 0; i < position.count; i++) { let b = 0, w = 0; for (let k = 0; k < 4; k++) if (sw.getComponent(i, k) > w) (w = sw.getComponent(i, k)), (b = si.getComponent(i, k)); const p = partOf(m.skeleton.bones[b].name); list[i] = p ? 1 + parts.findIndex(x => x[1] === p) : 0; }
+      for (let i = 0; i < position.count; i++) { let b = 0, w = 0; for (let k = 0; k < 4; k++) if (sw.getComponent(i, k) > w) { w = sw.getComponent(i, k); b = si.getComponent(i, k); } const p = partOf(m.skeleton.bones[b].name); list[i] = p ? 1 + parts.findIndex(x => x[1] === p) : 0; }
       r.part.set(m, list);
     }
     for (const name of ['hip', 'torso', 'chest', 'head', 'legL', 'legR']) {
@@ -237,7 +237,7 @@
         m.getVertexPosition(i, p0); p0.applyMatrix4(m.matrixWorld);
         const x = p0.x + lab.eye.to.x, z = p0.z + lab.eye.to.z, sink = world.top(x, z, p0.y + 0.25) - p0.y;
         const p = list[i] ? parts[list[i] - 1][1] : '';
-        if (sink > low) (low = sink), (lowAt = `${kind}/${p}`);
+        if (sink > low) { low = sink; lowAt = `${kind}/${p}`; }
         if (/^(foreArm|hand)/.test(p) || /^leg/.test(p) || /^shin/.test(p)) for (const n of Object.keys(s.tab)) {
           if (/^(leg|shin)/.test(p) && (n === 'hip' || n === p || p.slice(0, 4) === 'shin' && n.slice(-1) === p.slice(-1) || /^(torso|chest|head)/.test(n))) continue;
           const t = s.tab[n]; p1.copy(p0).applyMatrix4(inv[n]);
@@ -270,7 +270,7 @@
   qa.grip = d => {
     const a = d.model.bone('weaponSocketR'), holder = a?.children.find(o => o.visible && o.isGroup); if (!holder || lab.me !== d && !holder) return;
     let far = 0; const from = a.getWorldPosition(new V()), tip = new V();
-    holder.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i += 3) { p0.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); const l = p0.distanceTo(from); if (l > far) (far = l), tip.copy(p0); } });
+    holder.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i += 3) { p0.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); const l = p0.distanceTo(from); if (l > far) { far = l; tip.copy(p0); } } });
     if (far < 0.4) return;
     const l = joint(d, 'weaponSocketL', new V()), dir = tip.sub(from).normalize(), rel = l.sub(from), t = rel.dot(dir);
     return Math.round(rel.addScaledVector(dir, -t).length() * 1000);
@@ -300,7 +300,7 @@
           const px = x + 0.5, py = y + 0.5, u = ((X[b] - px) * (Y[e] - py) - (X[e] - px) * (Y[b] - py)) / area, v = ((X[e] - px) * (Y[a] - py) - (X[a] - px) * (Y[e] - py)) / area, w = 1 - u - v;
           if (u < 0 || v < 0 || w < 0) continue;
           const zz = u * Z[a] + v * Z[b] + w * Z[e], o = y * W + x;
-          if (zz < z[o]) (z[o] = zz), (kindAt[o] = mi), (back[o] = area > 0 ? 1 : 0);
+          if (zz < z[o]) { z[o] = zz; kindAt[o] = mi; back[o] = area > 0 ? 1 : 0; }
         }
       }
     });

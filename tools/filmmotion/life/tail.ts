@@ -69,8 +69,8 @@ for (const c of tails) {
         const spin = c.joints.map((j, i) => { const a = i ? world[c.joints[i - 1]] : Q, b = world[j], q = [0, 1, 2].map(k => a[3] * b[k] - b[3] * a[k] - (a[(k + 1) % 3] * b[(k + 2) % 3] - a[(k + 2) % 3] * b[(k + 1) % 3])), w = a[3] * b[3] + a[0] * b[0] + a[1] * b[1] + a[2] * b[2], r = c.nodes[i + 1].map((x, k) => x - c.nodes[i][k]), l = Math.hypot(...r); return (2 * Math.atan2(q.reduce((n, x, k) => n + (x * r[k]) / l, 0), w) * 180) / Math.PI; });
         const when = `power ${power}, start ${seed}, ${((k - 40) * dt).toFixed(2)} s, ${f.mode}`;
         if (was.length) {
-          now.forEach((q, i) => { const m = Math.hypot(...q.map((x, a) => x - was[i][a])); if (m > way) (way = m), (wayAt = when); });
-          ways.forEach((q, i) => { const a = (Math.acos(Math.min(1, q.reduce((n, x, k) => n + x * dir[i][k], 0))) * 180) / Math.PI; if (a > round) (round = a), (roundAt = when); });
+          now.forEach((q, i) => { const m = Math.hypot(...q.map((x, a) => x - was[i][a])); if (m > way) { way = m; wayAt = when; } });
+          ways.forEach((q, i) => { const a = (Math.acos(Math.min(1, q.reduce((n, x, k) => n + x * dir[i][k], 0))) * 180) / Math.PI; if (a > round) { round = a; roundAt = when; } });
           spin.forEach((a, i) => { const d = Math.abs(((a - spun[i] + 540) % 360) - 180); twist = Math.max(twist, d); });
         }
         was = now; dir = ways; spun = spin;
@@ -80,7 +80,7 @@ for (const c of tails) {
   }
   for (const name of ['die-front', 'die-back', 'die-left', 'die-right']) for (const seed of [1, 2, 3]) {
     const f = new Figure(s, sheetOf(who), new World(), seed, calm()), life = new Life(f, who, spec), { world, place } = f.skin;
-    for (let k = 0; k <= 210; k++) cases[name].act(f, k * dt, dt), f.tick(dt), life.tick(dt);
+    for (let k = 0; k <= 210; k++) { cases[name].act(f, k * dt, dt); f.tick(dt); life.tick(dt); }
     const now = points.map(({ p, by }) => by.reduce((o, [j, w]) => { const v = qrot([0, 0, 0], world[j], [0, 1, 2].map(k => p[k] - g.bind[j][k])) as number[]; return o.map((x, k) => x + w * (place[j][k] + v[k])); }, [0, 0, 0]));
     const y = now.map(p => p[1]).sort((a, b) => a - b);
     // In the back or the backpack: deeper than 2 cm in the body's own oval.

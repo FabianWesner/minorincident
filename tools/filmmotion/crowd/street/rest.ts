@@ -40,13 +40,14 @@ export class Rests {
     const circles = new Map<string, EntitySnapshot[]>(), props = this.props();
     for (const { e } of this.drawn.values()) {
       const key = circle(e);
-      if (key) circles.get(key)?.push(e) ?? circles.set(key, [e]);
+      const round = key ? circles.get(key) : undefined;
+      if (round) round.push(e); else if (key) circles.set(key, [e]);
     }
     for (const o of this.drawn.values()) {
       const rest = (o.rest = this.of(o, circles, props));
       if (!rest) this.own.delete(o.e.id);
     }
-    if (tick % 600 === 0) for (const id of this.own.keys()) if (!this.drawn.has(id)) this.own.delete(id), this.spots.delete(id);
+    if (tick % 600 === 0) for (const id of this.own.keys()) if (!this.drawn.has(id)) { this.own.delete(id); this.spots.delete(id); }
   }
   private of(o: One, circles: Map<string, EntitySnapshot[]>, props?: RoutineProps): Rest | undefined {
     const { e } = o, c = e.civilian, a = c?.ally, now = this.world.tick;
@@ -70,7 +71,7 @@ export class Rests {
         turn = at.n; since = at.from;
         does = speaker === e ? 'talk' : 'listen';
         to = speaker === e ? all.filter(x => x !== e)[Math.floor(mixed(group, at.n + 50) * (all.length - 1))] : speaker;
-      } else if (key) does = 'talk', ({ n: turn, from: since } = this.turn(e.id, now)), mixed(e.id, turn) < 0.45 && (does = 'listen');
+      } else if (key) { does = 'talk'; ({ n: turn, from: since } = this.turn(e.id, now)); if (mixed(e.id, turn) < 0.45) does = 'listen'; }
     }
     const r = this.own.get(e.id) ?? { does, turn, said: 0, nature: { ...characterOf(e) } };
     this.own.set(e.id, r);

@@ -18,7 +18,7 @@ for (const full of process.argv[3] ? [process.argv[3]] : ['stand', 'walk', 'stri
     for (const [j, { p, what }] of all.entries()) {
       const t = k + j * 13;
       if (what === 'walk' && !p.goal) p.goal = { x: Math.sin(t) * 8, z: Math.cos(t * 1.7) * 8, run: j % 5 === 0 };
-      if (what === 'strike' && t % 75 === 0) (p.tool = p.f.sheet.single ? tools.none : tools.bat), p.strike(!p.f.sheet.single ? 'forehand' : p.f.sheet.heavy ? 'slam' : 'claw');
+      if (what === 'strike' && t % 75 === 0) { p.tool = p.f.sheet.single ? tools.none : tools.bat; p.strike(!p.f.sheet.single ? 'forehand' : p.f.sheet.heavy ? 'slam' : 'claw'); }
       if (what === 'fall' && t % 260 === 0) p.f.fall(Math.sin(t), Math.cos(t));
       if (what === 'corpse' && k === 5) p.f.die(0.4, 0.3);
     }

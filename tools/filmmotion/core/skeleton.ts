@@ -161,7 +161,7 @@ export function buildSkeleton(joints: string[], parents: number[], bind: number[
   clouds.forEach((_, b) => (clouds[b] = []));
   gather(0.6);
   // Shorts share their weight between hip and legs.
-  for (let b = 0; b < N; b++) if (clouds[b].length < 60) (clouds[b] = []), gather(0.34, b);
+  for (let b = 0; b < N; b++) if (clouds[b].length < 60) { clouds[b] = []; gather(0.34, b); }
   const quantile = (list: number[], q: number) => list.sort((a, b) => a - b)[Math.floor(q * (list.length - 1))] ?? 0;
   // How far the trunk stands out past the shoulder joints, more than a sleeve is thick: a belly the arms have to go around.
   const side = Math.abs(at[B.arm[0]][0]), wide = [0, 1].flatMap(b => clouds[b].filter(p => p[1] + from[b][1] > at[0][1] - 0.1 * at[3][1]).map(p => p[0] + from[b][0]));
@@ -175,7 +175,7 @@ export function buildSkeleton(joints: string[], parents: number[], bind: number[
   for (let b = 0; b < N; b++) {
     const c = clouds[b].length ? clouds[b] : [[0, 0, 0]], box = [0, 1, 2].map(k => [quantile(c.map(p => p[k]), 0.02), quantile(c.map(p => p[k]), 0.98)]);
     const middle = box.map(([a, z]) => (a + z) / 2);
-    if (next[b]) (middle[0] = 0), (middle[2] = 0), (middle[1] = offset[next[b]][1] * 0.45);
+    if (next[b]) { middle[0] = 0; middle[2] = 0; middle[1] = offset[next[b]][1] * 0.45; }
     // A backpack is light: the weight of the trunk stays in the trunk.
     if (b === B.chest) middle[2] = Math.max(middle[2], -0.02);
     com[b] = middle;
@@ -189,7 +189,7 @@ export function buildSkeleton(joints: string[], parents: number[], bind: number[
       let best = c[0], reach = -Infinity;
       for (const p of c) {
         const r = p[0] * d[0] + p[1] * d[1] + p[2] * d[2];
-        if (r > reach) (reach = r), (best = p);
+        if (r > reach) { reach = r; best = p; }
       }
       if (!out.some(p => Math.hypot(p[0] - best[0], p[1] - best[1], p[2] - best[2]) < 0.018 * at[0][1])) out.push(best);
     };
@@ -217,7 +217,7 @@ export function buildSkeleton(joints: string[], parents: number[], bind: number[
         for (const p of c) {
           if (cut.length > 1 && (p[1] < box[1][0] + from * l || p[1] > box[1][0] + (from + 0.34) * l)) continue;
           const q = p[0] * d[0] + p[1] * d[1] + p[2] * d[2];
-          if (q > reach) (reach = q), (best = p);
+          if (q > reach) { reach = q; best = p; }
         }
         if (best && !net.some(p => Math.hypot(p[0] - best![0], p[1] - best![1], p[2] - best![2]) < 0.012 * at[0][1])) net.push(best);
       }
@@ -243,7 +243,7 @@ export function buildSkeleton(joints: string[], parents: number[], bind: number[
       for (const y of rows) for (let k = 0; k < round; k++) {
         const a = (k * 2 * Math.PI) / round, w = Math.sqrt(1 - y * y), dx = Math.cos(a) * w, dz = Math.sin(a) * w;
         let far = -Infinity, at = -1;
-        for (let i = 0; i < c.length; i += 3) { const r = c[i] * dx + c[i + 1] * y + c[i + 2] * dz; if (r > far) (far = r), (at = i / 3); }
+        for (let i = 0; i < c.length; i += 3) { const r = c[i] * dx + c[i + 1] * y + c[i + 2] * dz; if (r > far) { far = r; at = i / 3; } }
         if (at >= 0) best.add(at);
       }
       few ||= best.size;

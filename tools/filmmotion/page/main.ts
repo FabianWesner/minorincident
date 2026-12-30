@@ -109,13 +109,13 @@ async function start() {
   };
   const prepare = (who: Character) => {
     let s = stocks.get(who);
-    if (!s) stocks.set(who, (s = Doll.stock(who, stage.shared, pauses(who)).then(async s => (q.has('headless') || (await rehearse(who, s)), done.add(who), s)))), s.catch(() => stocks.delete(who));
+    if (!s) { stocks.set(who, (s = Doll.stock(who, stage.shared, pauses(who)).then(async s => (q.has('headless') || (await rehearse(who, s)), done.add(who), s)))); s.catch(() => stocks.delete(who)); }
     return s;
   };
   /** Everything that can come off a figure, too. */
   const finish = (who: Character) => {
     let r = rests.get(who);
-    if (!r) rests.set(who, (r = prepare(who).then(async s => { if (!q.has('headless')) await (unharmed(who) ? wet() : pieces(who, s)); complete.add(who); }))), r.catch(() => rests.delete(who));
+    if (!r) { rests.set(who, (r = prepare(who).then(async s => { if (!q.has('headless')) await (unharmed(who) ? wet() : pieces(who, s)); complete.add(who); }))); r.catch(() => rests.delete(who)); }
     return r;
   };
   /** Does something that needs all of the figure: at once, or as soon as it is there. */
@@ -149,15 +149,15 @@ async function start() {
     if (together) await Promise.all(all.map(m => compile(root, m)));
     for (const m of all) {
       seen.set(m, m.geometry);
-      if (together) stage.prime(root, m), await (live && slow ? picture() : pause());
-      else for (const part of (await compile(root, m), [1, 2, 3])) await pause(), stage.prime(root, m, part);
+      if (together) { stage.prime(root, m); await (live && slow ? picture() : pause()); }
+      else for (const part of (await compile(root, m), [1, 2, 3])) { await pause(); stage.prime(root, m, part); }
       await pause();
     }
   };
   const rehearse = async (who: Character, s: Stock) => {
     const pause = pauses(who);
     performance.mark(who + ' dressed');
-    for (const p of pictures(s.model.meshes)) renderer.initTexture(p), await pause();
+    for (const p of pictures(s.model.meshes)) { renderer.initTexture(p); await pause(); }
     performance.mark(who + ' pictures');
     // The renderer forgets a shader when the last mesh that used it changes or goes: one whole doll and one in pieces stay as they are.
     const whole = new Doll(stage.shared, s, who, new World());
@@ -172,15 +172,15 @@ async function start() {
     const d = new Doll(stage.shared, s, who, new World()), pause = pauses(who);
     kept.push(d);
     d.arm();
-    for (const limb of ['armL', 'foreArmR', 'legL', 'shinR', 'head'] as const) d.cut(limb), await pause(), await play(who, d.root);
+    for (const limb of ['armL', 'foreArmR', 'legL', 'shinR', 'head'] as const) { d.cut(limb); await pause(); await play(who, d.root); }
     d.gore.free();
     performance.mark(who + ' pieces');
   };
   const bleed = async () => {
     const drops = new Group();
-    for (const m of Gore.fill(stage.shared)) (m.count = 1), (m.visible = true), drops.add(m);
+    for (const m of Gore.fill(stage.shared)) { m.count = 1; m.visible = true; drops.add(m); }
     await play(undefined, drops);
-    for (const m of [...drops.children] as InstancedMesh[]) (m.count = 0), m.removeFromParent();
+    for (const m of [...drops.children] as InstancedMesh[]) { m.count = 0; m.removeFromParent(); }
     for (const mesh of ball.meshes) {
       // A rehearsal of its own: the balls in the scene stay where they are.
       const twin = mesh.clone();
@@ -197,7 +197,7 @@ async function start() {
   const mood = { scared: 0, tired: 0, strength: 1, slow: 1, push: 1.1 };
   const link = () => {
     me.puppet.rival = foe?.puppet;
-    if (foe) (foe.puppet.rival = me.puppet), (foe.puppet.wild = wild && !unharmed(me.who));
+    if (foe) { foe.puppet.rival = me.puppet; foe.puppet.wild = wild && !unharmed(me.who); }
     me.hold(weapon);
   };
   /** Where the figure last stood in good order. */
@@ -226,7 +226,7 @@ async function start() {
     const d = await get(who, '').finally(() => turn === latest.me && want('me'));
     if (turn !== latest.me) return;
     const at = me?.sound ? me.figure.intent : place;
-    if (me) scene.remove(me.root), me.lost.length && me.dispose();
+    if (me) { scene.remove(me.root); if (me.lost.length) me.dispose(); }
     d.reset(world, at?.x ?? 0, at?.z ?? 0, at?.yaw ?? 0.6);
     eye.d = 5.2 * Math.max(0.9, d.skeleton.height / 1.45);
     me = d;
@@ -241,7 +241,7 @@ async function start() {
     want('foe', !who || done.has(who) ? undefined : who);
     const d = who && (await get(who, 'foe').finally(() => turn === latest.foe && want('foe')));
     if (turn !== latest.foe) return;
-    if (foe) scene.remove(foe.root), foe.lost.length && foe.dispose(), (foe = undefined);
+    if (foe) { scene.remove(foe.root); if (foe.lost.length) foe.dispose(); foe = undefined; }
     if (d) {
       foe = d;
       const i = me.sound ? me.figure.intent : place, a = i.yaw;
@@ -322,7 +322,7 @@ async function start() {
     if (foe) {
       v.set(foe.at(0, 1) - eye.to.x, eye.to.y, foe.at(2, 1) - eye.to.z);
       const l = v.distanceTo(centre);
-      if (l < 4) centre.lerp(v, 0.5), (r += l / 2 + 0.2);
+      if (l < 4) { centre.lerp(v, 0.5); r += l / 2 + 0.2; }
     }
     stage.cover(centre, r);
     stage.render();
@@ -386,7 +386,7 @@ async function start() {
     pointer.x = e.clientX; pointer.y = e.clientY;
   });
   const up = () => {
-    if (held) held.puppet.release(), (held = undefined), (canvas.className = '');
+    if (held) { held.puppet.release(); held = undefined; canvas.className = ''; }
     else if (pointer.down === 1 && performance.now() - pointer.since > 250 && me.puppet.goal?.run) me.puppet.goal = undefined;
     pointer.down = 0;
   };
@@ -396,7 +396,7 @@ async function start() {
   const keys = new Set<string>();
   const strike = () => {
     if (weapon === 'pistol') return fire();
-    if (weapon === 'bat') me.puppet.strike(next), (next = next === 'forehand' ? 'backhand' : 'forehand');
+    if (weapon === 'bat') { me.puppet.strike(next); next = next === 'forehand' ? 'backhand' : 'forehand'; }
     else me.puppet.strike(me.figure.sheet.heavy ? 'slam' : me.figure.sheet.undead ? 'claw' : 'shove');
   };
   const fire = () => {
@@ -411,7 +411,7 @@ async function start() {
     if (!e.repeat) {
       if (k === ' ') strike();
       if (k === 'f') me.puppet.strike('shove');
-      if (k === 'q' && !unharmed(me.who)) me.figure.actor.name === 'aim' ? me.puppet.lower() : (take('pistol'), me.puppet.strike('aim'));
+      if (k === 'q' && !unharmed(me.who)) if (me.figure.actor.name === 'aim') me.puppet.lower(); else { take('pistol'); me.puppet.strike('aim'); }
       if (k === 'e') fire();
     }
     if (k === ' ') e.preventDefault();
@@ -544,7 +544,7 @@ async function start() {
       const last = open(complete, here), other = sparing ? undefined : open(done, all), rest = sparing ? undefined : open(complete, all), who = last ?? other ?? rest;
       prepared = !who;
       if (who) await (who === last || !other ? finish(who) : prepare(who)).catch(() => failed.add(who));
-      else await new Promise<void>(next => (asleep = next)), failed.clear();
+      else { await new Promise<void>(next => (asleep = next)); failed.clear(); }
     }
   })();
   let last = performance.now(), rest = 0, cost = 0, frames = 0, mark = last;
@@ -588,7 +588,7 @@ async function start() {
     const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     frame(dt);
-    if (++frames && now - mark > 500) (meter.textContent = `${Math.round((frames * 1000) / (now - mark))} fps, motion ${cost.toFixed(2)} ms per tick`), (frames = 0), (mark = now), unharmed(me.who) && refresh();
+    if (++frames && now - mark > 500) { meter.textContent = `${Math.round((frames * 1000) / (now - mark))} fps, motion ${cost.toFixed(2)} ms per tick`; frames = 0; mark = now; if (unharmed(me.who)) refresh(); }
   });
 
   /** A case takes limbs off the figure; the mesh follows. */
@@ -602,8 +602,8 @@ async function start() {
     side.style.display = 'none';
     stage.use(o.rig ?? 'day');
     const c: Case = cases[o.name], d = await get(o.who, ''), box = c.world?.() ?? new World();
-    if (me !== d) scene.remove(me.root), scene.add(d.root), (me = d);
-    if (foe) scene.remove(foe.root), (foe = undefined);
+    if (me !== d) { scene.remove(me.root); scene.add(d.root); me = d; }
+    if (foe) { scene.remove(foe.root); foe = undefined; }
     world = box;
     show(box);
     d.reset(box);
@@ -615,11 +615,11 @@ async function start() {
     eye.wide = 1; eye.a = o.azimuth ?? 1.1; eye.e = o.elevation ?? 0.12; eye.d = tall / 2 / Math.tan((stage.camera.fov * Math.PI) / 360);
     let k = 0, height = 0;
     for (const at of o.at) {
-      while (k * step <= at + 1e-6) c.act(f, k * step, step), o.name === 'life-faces' && k % 90 === 0 && d.shown.express((Object.keys(expressions) as Expression[])[k / 90], 1, 1.1), trim(d), f.tick(step), d.keep(), k++, (height += (box.top(f.intent.x, f.intent.z) - height) * 0.12);
+      while (k * step <= at + 1e-6) { c.act(f, k * step, step); if (o.name === 'life-faces' && k % 90 === 0) d.shown.express((Object.keys(expressions) as Expression[])[k / 90], 1, 1.1); trim(d); f.tick(step); d.keep(); k++; height += (box.top(f.intent.x, f.intent.z) - height) * 0.12; }
       d.show(1);
       eye.to.set(d.at(0, 1), height + (o.lift ?? 0.42) * tall, d.at(2, 1));
       // `follow`: a joint stays in the middle of the picture (faces).
-      if (o.follow) scene.position.set(0, 0, 0), scene.updateMatrixWorld(true), d.model.bone(o.follow)!.getWorldPosition(eye.to), (eye.to.y += (o.lift ?? 0) * tall);
+      if (o.follow) { scene.position.set(0, 0, 0); scene.updateMatrixWorld(true); d.model.bone(o.follow)!.getWorldPosition(eye.to); eye.to.y += (o.lift ?? 0) * tall; }
       aim(0, 1);
       draw(); draw();
       await (renderer.backend as unknown as { device?: { queue: { onSubmittedWorkDone(): Promise<unknown> } } }).device?.queue.onSubmittedWorkDone();

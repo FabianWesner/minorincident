@@ -92,7 +92,7 @@ globalThis.onmessage = ({ data: m }: MessageEvent<Letter | { kind: Kind }>) => {
   for (const id of m.shots) moves.all.get(id)?.gun?.shot();
   for (let n = 0; n < bodies.length; n += size) {
     const id = bodies[n], k = known.get(id);
-    if (k) read(bodies, n, words, k.e), (k.at = picture), (k.mood = moodOf(bodies, n, k.mood)), (k.rest = restOf(bodies, n, k.rest));
+    if (k) { read(bodies, n, words, k.e); k.at = picture; k.mood = moodOf(bodies, n, k.mood); k.rest = restOf(bodies, n, k.rest); }
     else known.set(id, { e: read(bodies, n, words), at: picture, mood: moodOf(bodies, n), rest: restOf(bodies, n) });
   }
   (her.figure.body.X as Float64Array).set(m.her.subarray(0, 48));

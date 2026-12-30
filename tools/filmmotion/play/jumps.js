@@ -1,6 +1,7 @@
 // Jumps in one tick: sh tools/filmmotion/play/jumps.sh BUILD BASE OUT   (about 2 min per build; the table is part of every page build)
 // Flips: a limb that turns 60 degrees or more about its own line in one tick, beyond what its line itself swings.
 // largest turn and shift of every body part in one tick, over all actions of the page; also single-tick jumps (what a tick has over both its neighbours)
+const { lab } = window;
 const PART = { hip: ['hip'], trunk: ['torso', 'chest'], neck: ['neck'], head: ['head'], 'upper arm': ['armL', 'armR'], forearm: ['foreArmL', 'foreArmR'], hand: ['handL', 'handR'], thigh: ['legL', 'legR'], shin: ['shinL', 'shinR'], foot: ['footL', 'footR'], toe: ['toeL', 'toeR'] };
 const UNDER = { armL: ['armL', 'foreArmL', 'handL'], foreArmR: ['foreArmR', 'handR'], legL: ['legL', 'shinL', 'footL', 'toeL'], shinR: ['shinR', 'footR', 'toeR'], head: ['head', 'neck'] };
 lab.run(false); const out = [], raw = [], seeds = 6, flips = [], NEXT = { arm: 'foreArm', foreArm: 'hand', hand: 'middle' }, unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
@@ -15,7 +16,7 @@ const A = [['stand', 300, {}], ['walk, stop', 300, { 0: () => P().goal = { x: -8
   ['Die', 420, { 0: () => F().die() }], ['die front', 420, { 0: () => F().die(0, -1) }], ['die behind', 420, { 0: () => F().die(0, 1) }], ['die left', 420, { 0: () => F().die(1, 0) }], ['die right', 420, { 0: () => F().die(-1, 0) }], ['Fall, then Die', 420, { 0: () => F().fall(0, 0), 45: () => F().die() }],
   ['pulled by the hand', 360, { 0: () => { const i = F().intent; P().grab(9 in F().s.radius ? 5 : 5, [0, 0, 0], [i.x + 0.5, 1.4, i.z + 0.8]); }, 120: () => P().release() }]];
 const CUT = Object.keys(UNDER).map(l => ['cut ' + l, 480, { 0: () => lab.me.cut(l) }, l]);
-for (const who of [WHO]) { await lab.choose(who); await lab.choose(who); let dirty = false;
+for (const who of ['WHO']) { await lab.choose(who); await lab.choose(who); let dirty = false;
   for (const [name, n, does, limb] of [...A, ...CUT]) for (let seed = 1; seed <= (limb ? 2 : seeds); seed++) {
     if (dirty) { const other = who === 'zombie' ? 'heroine' : 'zombie'; await lab.choose(other); await lab.choose(who); dirty = false; }
     const me = lab.me; me.reset(me.figure.world, -8, -9, 0, seed); me.hold('none'); for (let k = 0; k < 40; k++) me.tick(1 / 60);

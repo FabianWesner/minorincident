@@ -15,7 +15,7 @@ function take(g: BufferGeometry, triangles: number[], shapes: boolean) {
     for (let k = 0; k < 3; k++) {
       const v = index[t * 3 + k];
       let n = seen.get(v);
-      if (n === undefined) seen.set(v, (n = from.length)), from.push(v);
+      if (n === undefined) { seen.set(v, (n = from.length)); from.push(v); }
       out[i * 3 + k] = n;
     }
   });

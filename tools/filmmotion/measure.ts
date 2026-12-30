@@ -42,6 +42,6 @@ export function readGlb(file: string): Glb {
 }
 export function skeletonOf(g: Glb, kg: number): Skeleton {
   const position: number[] = [], index: number[] = [], weight: number[] = [];
-  for (const m of g.meshes) if (!isLoad(m.name)) position.push(...m.position), index.push(...m.joint), weight.push(...m.weight);
+  for (const m of g.meshes) if (!isLoad(m.name)) { position.push(...m.position); index.push(...m.joint); weight.push(...m.weight); }
   return buildSkeleton(g.joints, g.parents, g.bind, { position, index, weight }, kg);
 }

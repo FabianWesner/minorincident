@@ -15,7 +15,7 @@ export class Words {
   number(w: string | undefined) {
     if (w === undefined) return -1;
     let n = this.at.get(w);
-    if (n === undefined) this.at.set(w, (n = this.all.length)), this.all.push(w);
+    if (n === undefined) { this.at.set(w, (n = this.all.length)); this.all.push(w); }
     return n;
   }
   /** What the other side does not know yet. */
@@ -42,7 +42,7 @@ export function write(e: EntitySnapshot, d: Float64Array, n: number, words: Word
   d[n++] = number(says?.on); d[n++] = words.number(says?.move); d[n++] = number(says?.count); d[n++] = number(says?.side); d[n++] = number(says?.ended); d[n++] = number(says?.last); d[n++] = number(says?.reach); d[n++] = number(says?.pace); d[n++] = number(says?.held);
   d[n++] = rest ? doings.indexOf(rest.does) : -1; d[n++] = number(rest?.turn); d[n++] = number(rest?.said);
   for (const k of natures) d[n++] = number(rest?.nature[k]);
-  for (let k = 0; k < 3; k++) (d[n + k] = number(rest?.place?.[k])), (d[n + 3 + k] = number(rest?.seat?.[k]));
+  for (let k = 0; k < 3; k++) { d[n + k] = number(rest?.place?.[k]); d[n + 3 + k] = number(rest?.seat?.[k]); }
   n += 9;
   d[n - 3] = number(rest?.thing); d[n - 2] = number(rest?.lift);
   for (let k = 0; k < 6; k++) d[n - 1 + k] = number(rest?.grips?.[k]);

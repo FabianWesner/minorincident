@@ -33,7 +33,7 @@ export class Gore {
   /** No blood of its own: the game that shows it has some already. */
   dry() { this.free(); this.drops = []; this.springs = []; }
   /** Gives the blood back; the limbs stay. */
-  free() { if (this.spots) this.spots.removeFromParent(), (this.spots.count = 0), Gore.spare.push(this.spots), (this.spots = undefined); }
+  free() { if (this.spots) { this.spots.removeFromParent(); this.spots.count = 0; Gore.spare.push(this.spots); this.spots = undefined; } }
   /** The blood of two figures, ready to be taken. */
   static fill(shared: Shared) {
     while (Gore.spare.length < 2) Gore.spare.push(Gore.blood(shared));
@@ -67,7 +67,7 @@ export class Gore {
     let side = up, thin = 1e9;
     for (let i = 0; i < 200; i++) {
       const y = 1 - (i + 0.5) / 200, r = Math.sqrt(1 - y * y), way = new Vector3(Math.cos(i * 2.39996) * r, y, Math.sin(i * 2.39996) * r), t = Gore.tall(points, way);
-      if (t < thin) (thin = t), (side = way);
+      if (t < thin) { thin = t; side = way; }
     }
     return side.clone().multiplyScalar(thin);
   }
@@ -85,7 +85,7 @@ export class Gore {
       const best = new Vector3();
       for (const x of all) {
         const p = x.geometry.attributes.position;
-        for (let k = 0; k < p.count; k += 2) { const s = p.getX(k) * way.x + p.getY(k) * way.y + p.getZ(k) * way.z; if (s > far) (far = s), best.fromBufferAttribute(p, k); }
+        for (let k = 0; k < p.count; k += 2) { const s = p.getX(k) * way.x + p.getY(k) * way.y + p.getZ(k) * way.z; if (s > far) { far = s; best.fromBufferAttribute(p, k); } }
       }
       points.push(best); box.max(v.copy(best).max(lo.copy(best).negate()));
     }
@@ -120,7 +120,7 @@ export class Gore {
       d.v.y -= 9.8 * dt;
       d.x.addScaledVector(d.v, dt);
       const y = world.top(d.x.x, d.x.z, d.was.y + 0.05);
-      if (d.x.y <= y + 0.004) (d.x.y = y + 0.002), (d.flat = 0.01);
+      if (d.x.y <= y + 0.004) { d.x.y = y + 0.002; d.flat = 0.01; }
     }
     for (const p of this.pieces) this.roll(p, dt, world);
   }
@@ -156,7 +156,7 @@ export class Gore {
       }
       touched += touch;
       if (deep > 0.001) p.x.y += (deep - 0.001) * 0.5;
-      if (touch) p.w.multiplyScalar(1 - (3.5 + (p.tips ? 0 : Math.max(0, p.down - 2.5) * 5)) * h) /* it does not rock for ever */, p.v.multiplyScalar(1 - 0.8 * h);
+      if (touch) { p.w.multiplyScalar(1 - (3.5 + (p.tips ? 0 : Math.max(0, p.down - 2.5) * 5)) * h); /* it does not rock for ever */ p.v.multiplyScalar(1 - 0.8 * h); }
     }
     if (touched) p.down += dt;
     // On its cut end, or on the calf with the toes in the air, a piece stands like a signpost: it tips over until it lies on its flat side.
@@ -174,14 +174,14 @@ export class Gore {
     p.w.add(softer(new Vector3().crossVectors(r, push)));
   }
   show(k: number) {
-    for (const p of this.pieces) p.mesh.position.lerpVectors(p.was, p.x, k), p.mesh.quaternion.slerpQuaternions(p.wasQ, p.q, k);
+    for (const p of this.pieces) { p.mesh.position.lerpVectors(p.was, p.x, k); p.mesh.quaternion.slerpQuaternions(p.wasQ, p.q, k); }
     if (!this.spots) return;
     const { spots } = this;
     spots.count = this.drops.length;
     spots.visible = this.drops.length > 0;
     this.drops.forEach((d, i) => {
       a.lerpVectors(d.was, d.x, k);
-      if (d.flat) q.setFromAxisAngle(up, d.yaw), b.set(d.size * (1 + d.wide * d.flat), d.size * (0.12 + 0.6 * (1 - d.flat)), d.size * (1 + d.wide * 0.7 * d.flat));
+      if (d.flat) { q.setFromAxisAngle(up, d.yaw); b.set(d.size * (1 + d.wide * d.flat), d.size * (0.12 + 0.6 * (1 - d.flat)), d.size * (1 + d.wide * 0.7 * d.flat)); }
       else { const s = d.v.length(), long = Math.min(3.2, s * 0.8); q.setFromUnitVectors(up, c.copy(d.v).divideScalar(s || 1)); b.set(1 - long * 0.12, 1 + long, 1 - long * 0.12).multiplyScalar(d.size); }
       spots.setMatrixAt(i, m4.compose(a, q, b));
     });

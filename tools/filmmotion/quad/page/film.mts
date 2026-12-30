@@ -16,7 +16,7 @@ try {
     const list = JSON.parse(readFileSync(jobs, 'utf8')) as { out: string; figure: string; scene: string; n?: number; from?: number; to?: number; rig?: string }[];
     let page: Awaited<ReturnType<typeof b.newPage>> | undefined, now = '';
     for (const { out, figure: f = figure, rig: r = rig, n: many = 4, from: t0, to: t1, ...view } of list) {
-      if (now !== f + r) await page?.close(), (page = await b.newPage({ viewport: { width: 800, height: 700 } })), await open(page, `${origin}/?headless=1&rig=${r}&figure=/file${f}`), (now = f + r);
+      if (now !== f + r) { await page?.close(); page = await b.newPage({ viewport: { width: 800, height: 700 } }); await open(page, `${origin}/?headless=1&rig=${r}&figure=/file${f}`); now = f + r; }
       const s = scenes[view.scene], a = t0 ?? s.from ?? 0, e = t1 ?? s.seconds, at = Array.from({ length: many }, (_, i) => a + ((e - a) * i) / Math.max(1, many - 1));
       const got = (await page!.evaluate(o => (window as any).lab.film(o), { w: 420, h: 360, ratio: 1.5, ...view, at })) as string[], files = got.map((d, i) => (writeFileSync(`${temp}/j${i}.png`, Buffer.from(d.split(',')[1], 'base64')), `${temp}/j${i}.png`));
       execFileSync('magick', [...files, '+append', '-quality', '90', out]);
@@ -29,7 +29,7 @@ try {
     const name = job, s = scenes[name], t0 = from ?? s.from ?? 0, t1 = to ?? s.seconds, base = `${dir}/${name}${tag && '-' + tag}`, view = { scene: name, az, el, tall, y, game, yaw };
     const film = (o: object) => page.evaluate(o => (window as any).lab.film(o), { ...view, ...o }) as Promise<string[]>, save = (file: string, d: string) => (writeFileSync(file, Buffer.from(d.split(',')[1], 'base64')), file);
     const at = Array.from({ length: n }, (_, i) => t0 + ((t1 - t0) * i) / Math.max(1, n - 1)), files = (await film({ at, w: 420, h: 360, ratio: 1.5 })).map((d, i) => save(`${temp}/${i}.png`, d)), rows: string[] = [];
-    for (let i = 0; i < n; i += 4) rows.push(`${temp}/row${i}.png`), execFileSync('magick', [...files.slice(i, i + 4), '+append', rows.at(-1)!]);
+    for (let i = 0; i < n; i += 4) { rows.push(`${temp}/row${i}.png`); execFileSync('magick', [...files.slice(i, i + 4), '+append', rows.at(-1)!]); }
     execFileSync('magick', [...rows, '-append', '-quality', '88', base + '.jpg']);
     console.warn(base + '.jpg');
     if (!video) continue;
@@ -38,5 +38,5 @@ try {
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '30', '-i', `${temp}/${name}%04d.jpg`, '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '30', '-pix_fmt', 'yuv420p', base + '.webm']);
     console.warn(base + '.webm');
   }
-  if (errors.length) console.warn('ERRORS:\n' + [...new Set(errors)].join('\n').slice(0, 3000)), (process.exitCode = 1);
+  if (errors.length) { console.warn('ERRORS:\n' + [...new Set(errors)].join('\n').slice(0, 3000)); process.exitCode = 1; }
 } finally { await b.close(); close(); }

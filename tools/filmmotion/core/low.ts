@@ -4,7 +4,7 @@ import type { Crawl } from './crawl';
 import type { Intent } from './gait';
 import { ease, mix, qrot } from './math';
 import { A, P, type Pose } from './pose';
-import { B, type Skeleton } from './skeleton';
+import { type Skeleton } from './skeleton';
 
 export class Low {
   name: '' | 'grab' | 'snap' = '';
@@ -38,7 +38,7 @@ export class Low {
     this.t = this.due === undefined ? this.t + dt : this.t + (this.hitAt - this.t) / (this.due + 1);
     if (this.t > this.hitAt + this.hold + (this.name === 'snap' ? 0.25 : 0.05)) return this.stop();
     const h = this.arms.hands[this.hand];
-    if (h) (h.swing = true), (h.u = 0.4);
+    if (h) { h.swing = true; h.u = 0.4; }
   }
   /** `turn`: how the hand is turned as last drawn. */
   write(p: Pose, i: Intent, turn: ArrayLike<number>) {

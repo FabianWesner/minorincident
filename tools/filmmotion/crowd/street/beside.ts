@@ -23,7 +23,7 @@ export class Beside {
   private readonly worker = new Worker(new URL('./moves.worker.ts', import.meta.url), { type: 'module' });
   private readonly words = new Words();
   private readonly tiles: Tiles;
-  private readonly got: Block[] = [];
+  readonly got: Block[] = [];
   private readonly spare: Float64Array<ArrayBuffer>[] = [];
   private readonly waits = new Map<Character, () => void>();
   private bodies = new Float64Array(size * 64);

@@ -254,7 +254,7 @@ export class Face {
         // Not twice to the same side in a row, mostly.
         const wide = p.roam * mix(1, 0.35, fast) * (1 + 0.3 * nervous), s = this.yaw > 0.05 ? (this.chance() < 0.75 ? -1 : 1) : this.yaw < -0.05 ? (this.chance() < 0.75 ? 1 : -1) : this.chance() < 0.5 ? -1 : 1;
         // Whoever drags himself along looks where he is going, and now and then back over the shoulder.
-        if (f.crawls && p.toll) this.aim(f, this.back ? s * (0.75 + 0.3 * this.chance()) : s * 0.12 * this.chance(), this.back ? 0.05 : -0.08 + 0.12 * this.chance(), 4), (this.hold = this.back ? 0.5 + 0.4 * this.chance() : 1.1 + 1.6 * this.chance()), (this.back = !this.back && this.chance() < 0.55);
+        if (f.crawls && p.toll) { this.aim(f, this.back ? s * (0.75 + 0.3 * this.chance()) : s * 0.12 * this.chance(), this.back ? 0.05 : -0.08 + 0.12 * this.chance(), 4); this.hold = this.back ? 0.5 + 0.4 * this.chance() : 1.1 + 1.6 * this.chance(); this.back = !this.back && this.chance() < 0.55; }
         else this.aim(f, this.chance() < 0.3 ? 0 : s * wide * (0.35 + 0.65 * this.chance()), (this.chance() - 0.45) * 0.24 + 0.06 * fast, 3 + 5 * this.chance());
         this.offY = (this.chance() - 0.5) * 0.05; this.offP = (this.chance() - 0.5) * 0.04;
       }
@@ -310,7 +310,7 @@ export class Face {
     const u = (t - close - shut) / open;
     if (u < 1) return this.deep * (1 - u) * (1 - u) * (1 + 0.6 * u);
     this.lid = -1;
-    if (this.again) (this.again = false), (this.next = 0.08);
+    if (this.again) { this.again = false; this.next = 0.08; }
     return 0;
   }
   step(f: Feeling) {
@@ -321,11 +321,11 @@ export class Face {
     // What it has been through.
     const danger = mood ? mood.fear * (1 - 0.9 * mood.resolve) : Math.max(f.scared, f.threat * p.timid);
     this.fright += (danger - this.fright) * follow(danger > this.fright ? 9 : 1.1, dt);
-    if (this.wasThreat > 0.5 && danger < 0.25 && this.fright < 0.5) (this.relief = 0), (this.wasThreat = 0), this.blink(2.4);
+    if (this.wasThreat > 0.5 && danger < 0.25 && this.fright < 0.5) { this.relief = 0; this.wasThreat = 0; this.blink(2.4); }
     this.wasThreat = Math.max(this.wasThreat - dt * 0.05, danger);
-    if (f.pain > this.wasPain + 0.12) { if (this.wince > 0.25) (this.wince = 0), (this.chosen = false), (this.hurt = clamp(f.pain - this.wasPain + 0.35 * f.pain, 0.35, 1)); }
+    if (f.pain > this.wasPain + 0.12) { if (this.wince > 0.25) { this.wince = 0; this.chosen = false; this.hurt = clamp(f.pain - this.wasPain + 0.35 * f.pain, 0.35, 1); } }
     this.wasPain = f.pain;
-    if (f.fallen && !this.wasFallen) (this.startle = 0), (this.ground = -0.42);
+    if (f.fallen && !this.wasFallen) { this.startle = 0; this.ground = -0.42; }
     this.wasFallen = f.fallen;
     this.wince += dt; this.relief += dt; this.startle += dt; this.jerk += dt;
     if (f.fallen || this.ground > 0) this.ground += dt;
@@ -352,7 +352,7 @@ export class Face {
     this.awake += (alert - this.awake) * follow(alert > this.awake ? 25 : 1, dt);
     let squint = (p.heavy + p.droop * (0.5 + 0.5 * wander(t * 0.5, p.every)) + 0.32 * f.tired) * (1 - this.awake), wide = 0;
     // On its belly after someone: nothing droops now.
-    if (p.undead && f.rising) (squint *= 0.3), (wide += 0.34);
+    if (p.undead && f.rising) { squint *= 0.3; wide += 0.34; }
     want[S.smile] *= calm * (0.7 + 0.5 * wander(t * 0.33, 2));
     want[S.closed] *= 1 - 0.6 * this.puffed;
     // Brows are never quite still.
@@ -381,11 +381,11 @@ export class Face {
     if (mood) { const l = this.lidded; l[0] = squint; l[1] = wide; much = felt(mood, p, want, l, lean, this.breath, t); squint = l[0]; wide = l[1]; }
     // Effort: teeth together until the blow, then the breath comes out with it.
     if (f.act !== '' && f.act !== 'aim') this.strike(f);
-    else if (f.act === 'aim') (squint += 0.16), (want[S.browDown] += 0.45), (want[S.closed] += 0.2);
+    else if (f.act === 'aim') { squint += 0.16; want[S.browDown] += 0.45; want[S.closed] += 0.2; }
     // Crawling goes on for long: the lids only squeeze for the first heave, then he looks where he is going.
-    if (f.rising) (want[S.browDown] += 0.55), (want[S.sneer] += 0.4), (squint += p.undead ? 0.04 : 0.25 * (f.crawls ? 1 - ease(1, 2.2, f.since) : 1));
+    if (f.rising) { want[S.browDown] += 0.55; want[S.sneer] += 0.4; squint += p.undead ? 0.04 : 0.25 * (f.crawls ? 1 - ease(1, 2.2, f.since) : 1); }
     // Losing the ground: a fright, then the impact.
-    if (this.startle < 0.42 && f.fallen) { const w = ease(0.05, 0.12, this.startle); (wide += 0.35 * w), (lean[1] -= 0.12 * w), (want[S.open] += 0.85 * w), (want[S.browUp] += 0.7 * w), (want[S.browDown] *= 1 - w); }
+    if (this.startle < 0.42 && f.fallen) { const w = ease(0.05, 0.12, this.startle); wide += 0.35 * w; lean[1] -= 0.12 * w; want[S.open] += 0.85 * w; want[S.browUp] += 0.7 * w; want[S.browDown] *= 1 - w; }
     if (f.fallen && this.ground > 0) { const w = ease(0, 0.05, this.ground) * (1 - ease(0.35, 1.1, this.ground)), low = 0.35 * (1 - ease(0.8, 2.5, this.ground)); squint += 0.95 * w + low; want[S.browDown] += 0.8 * w + low; want[S.sneer] += 0.6 * w; want[S.open] += 0.3 * w; }
     // A blow: two ticks of surprise, the wince, and the ache that stays.
     if (this.wince < 1.4) {
@@ -398,9 +398,9 @@ export class Face {
     want[S.browDown] += 0.75 * hurts; want[S.sneer] += 0.45 * hurts; want[S.open] += 0.22 * hurts * (0.6 + 0.4 * this.breath); want[S.fear] += 0.35 * hurts; want[S.smile] = want[S.smile] * (1 - hurts) - 0.55 * hurts; want[S.closed] *= 1 - hurts;
     this.woe = 0;
     if (f.crawls && p.toll) squint += this.drag(f);
-    if (this.rich && p.undead) (want[S.sneer] -= 0.3 * hurts), (want[S.bare] += 0.55 * hurts);
+    if (this.rich && p.undead) { want[S.sneer] -= 0.3 * hurts; want[S.bare] += 0.55 * hurts; }
     squint += (p.undead ? 0.03 : 0.3) * hurts * (1 - 0.8 * this.fright); lean[1] += 0.06 * hurts; lean[2] -= 0.08 * hurts;
-    if (f.stagger > 0.05 && this.wince > 0.5) (wide += 0.15 * f.stagger), (want[S.browUp] += 0.4 * f.stagger), (want[S.open] += 0.25 * f.stagger);
+    if (f.stagger > 0.05 && this.wince > 0.5) { wide += 0.15 * f.stagger; want[S.browUp] += 0.4 * f.stagger; want[S.open] += 0.25 * f.stagger; }
     // Over: the air goes out, the brows drop.
     if (this.relief < 2.6) { const w = ease(0, 0.35, this.relief) * (1 - ease(1.2, 2.6, this.relief)); want[S.open] += 0.35 * w * (1 - ease(0.5, 1.1, this.relief)); want[S.browUp] += 0.5 * w; want[S.smile] += 0.55 * ease(0.8, 1.3, this.relief) * (1 - ease(1.9, 2.6, this.relief)); }
     if (p.undead) this.undead(f);
@@ -426,7 +426,7 @@ export class Face {
       this.whim = 2.2 + 4 * this.chance(); this.playful = true;
     }
     // A whim is over as soon as something is wrong.
-    if (this.playful && this.playing && mood && Math.max(mood.guard, mood.hunger, mood.rage) > 0.1) this.express(), (this.playful = false);
+    if (this.playful && this.playing && mood && Math.max(mood.guard, mood.hunger, mood.rage) > 0.1) { this.express(); this.playful = false; }
     if (this.playing) {
       this.actT += dt;
       const t = this.actT, on = t < this.actEnd;
@@ -448,19 +448,19 @@ export class Face {
       for (let i = S.browUp; i < N; i++) want[i] = want[i] * stays + (half ? mix(this.halved[i] * near, this.acted[i], on2) : this.acted[i] * k) * more;
       want[S.sneer] += 0.45 * rage * k; want[S.browUp] *= 1 - rage * k; want[S.fear] *= 1 - rage * k;
       // A child in pain is about to cry, not angry: the inner ends of the brows go up.
-      if (p.awake && this.playing === 'pain' && !this.childs) (want[S.browDown] *= 1 - 0.85 * k), (want[S.sneer] *= 1 - 0.5 * k), (want[S.fear] += 0.9 * k), (want[S.browUp] += 0.25 * k);
-      if (half) (squint = squint * stays + mix(half[0] * near, shut, on2)), (this.askew = (half[1] - half[0]) * near * (1 - on2));
+      if (p.awake && this.playing === 'pain' && !this.childs) { want[S.browDown] *= 1 - 0.85 * k; want[S.sneer] *= 1 - 0.5 * k; want[S.fear] += 0.9 * k; want[S.browUp] += 0.25 * k; }
+      if (half) { squint = squint * stays + mix(half[0] * near, shut, on2); this.askew = (half[1] - half[0]) * near * (1 - on2); }
       else squint = squint * keep + Math.max(0, shut) * k;
       wide = wide * keep + Math.max(0, -shut) * k * more;
       for (let i = 0; i < 3; i++) lean[i] = lean[i] * keep + (this.actTilt[i] * (i === 1 && this.actTilt[1] > 0 ? p.bow : 1) + (i === 1 ? down : 0)) * k * more;
-      if (!on && this.actK < 0.02) (this.playing = undefined), (this.actK = 0);
+      if (!on && this.actK < 0.02) { this.playing = undefined; this.actK = 0; }
     }
     for (let i = 0; i < 3; i++) this.nod(i, (f.up || f.rising ? lean[i] : 0), 11, dt, this.tilting, this.tilt);
 
     if (mood) sober(mood, want);
     // What it says goes over any face it makes meanwhile.
     const voice = f.voice ?? 0;
-    if (voice > 0.01) want[S.open] = Math.max(want[S.open], 0.42 * voice), (want[S.press] *= 1 - voice), (want[S.closed] *= 1 - voice);
+    if (voice > 0.01) { want[S.open] = Math.max(want[S.open], 0.42 * voice); want[S.press] *= 1 - voice; want[S.closed] *= 1 - voice; }
     // Hurt: from the first moment the whole face is in it, whatever it showed before, and nothing of a smile is left; only a face put on after the blow wins against it. It stays while the wound is held, weaker after a while, then the face is tense for a while.
     const sore = f.unharmed ? 0 : ease(0.1, 0.3, hurts) * mix(1, 0.6, ease(1.5, 4, this.wince));
     this.grip += (sore - this.grip) * follow(sore > this.grip ? 60 : 3, dt);
@@ -476,10 +476,10 @@ export class Face {
         if (p.lips !== 'own') {
           want[S.smile] = Math.min(want[S.smile], -0.5 * s - (this.sorrow - 0.5) * g); want[S.closed] *= 1 - g; least(S.fear, 0.3 * s + 0.2 * g); least(S.sneer, 0.2 * s + 0.9 * g); want[S.open] = want[S.open] * (1 - g) + (0.32 + 0.08 * this.breath) * g;
           // Pressed: nothing opens, or the teeth show at the corners. Fear makes the mouth narrow; so much of `smile` only gives it back its width, the corners stay well below rest. (It lifts the lower lids too: the upper ones hang less for it.)
-          if (p.lips) (want[S.open] *= 1 - g), (want[S.sneer] = mix(want[S.sneer], 0.8, g)), (want[S.fear] = mix(want[S.fear], 0.6 + 0.3 * up, g)), (want[S.smile] = mix(want[S.smile], 0.65, g));
+          if (p.lips) { want[S.open] *= 1 - g; want[S.sneer] = mix(want[S.sneer], 0.8, g); want[S.fear] = mix(want[S.fear], 0.6 + 0.3 * up, g); want[S.smile] = mix(want[S.smile], 0.65, g); }
         }
         // In the game it has to be read from above and far away: steep brows, the mouth open and its corners down.
-        if (mood) (much = Math.max(much, g)), least(S.browDown, 1.9 * g), (want[S.open] = mix(want[S.open], 0.5, g)), (want[S.smile] = mix(want[S.smile], -0.2, g)), least(S.frown, 0.9 * g), (want[S.press] *= 1 - g);
+        if (mood) { much = Math.max(much, g); least(S.browDown, 1.9 * g); want[S.open] = mix(want[S.open], 0.5, g); want[S.smile] = mix(want[S.smile], -0.2, g); least(S.frown, 0.9 * g); want[S.press] *= 1 - g; }
         squint = Math.max(squint, mix(0.88, p.lips ? 0.45 : 0.55, p.plead ? ease(0.45, 0.65, this.wince) : ease(1.4, 2.6, this.wince)) * g * (1 - 0.6 * this.fright));
       }
     }
@@ -575,7 +575,7 @@ export class Face {
           // Fury, not fright: brows down over torn open eyes, the upper teeth first.
           const m = Math.max(before, after);
           want[S.browUp] *= 1 - m; want[S.browDown] += m; want[S.sneer] += 0.6 * before; want[S.fear] *= 1 - m; want[S.bare] += 0.9 * after; this.glare = 0.8 * m;
-        } else (want[S.browUp] += 1 * Math.max(before, after * 0.5)), (want[S.fear] += 0.85 * before), (want[S.browDown] *= 1 - before);
+        } else { want[S.browUp] += 1 * Math.max(before, after * 0.5); want[S.fear] += 0.85 * before; want[S.browDown] *= 1 - before; }
         want[S.open] += 0.95 * before; want[S.closed] = f.act === 'bite' && left <= 0 ? (this.rich ? 0 : after) : want[S.closed] * (1 - before);
         // Who fell ill strikes with narrow eyes: torn open ones are for fright.
         this.press = p.uneven ? 0.05 : -0.5 * Math.max(before, out);
@@ -619,14 +619,14 @@ export class Face {
   private undead(f: Feeling) {
     const { want } = this, { hangs, twitch = [3, 6] } = this.p;
     this.twitch -= f.dt;
-    if (this.twitch < 0) (this.twitch = twitch[0] + this.chance() * twitch[1]), (this.jerk = 0), (this.jerkTo = this.chance());
+    if (this.twitch < 0) { this.twitch = twitch[0] + this.chance() * twitch[1]; this.jerk = 0; this.jerkTo = this.chance(); }
     const j = this.jerk < 0.35 ? ease(0, 0.05, this.jerk) * (1 - ease(0.09, 0.35, this.jerk)) : 0;
     if (hangs) {
       const hang = 0.5 + 0.5 * wander(this.time * 0.55, 4);
       if (f.act === '') { want[S.closed] = (0.5 + 0.25 * hang) * (1 - j); want[S.open] += 0.35 * j * (this.jerkTo < 0.6 ? 1 : 0); }
-      if (this.jerkTo > 0.6) (want[S.sneer] += 0.8 * j), (want[S.browDown] += 0.5 * j);
+      if (this.jerkTo > 0.6) { want[S.sneer] += 0.8 * j; want[S.browDown] += 0.5 * j; }
       if (this.jerkTo > 0.85) want[S.browUp] += j;
-    } else (want[S.sneer] += 0.5 * j + 0.12 * wander(this.time * 0.6, 8)), (want[S.open] += 0.12 * (0.5 + 0.5 * this.breath) + 0.2 * f.effort);
+    } else { want[S.sneer] += 0.5 * j + 0.12 * wander(this.time * 0.6, 8); want[S.open] += 0.12 * (0.5 + 0.5 * this.breath) + 0.2 * f.effort; }
   }
   /** How much pain holds the face, how long it stays tense after it; seconds since it was killed, and how fast and far the head has come down since. */
   private get sorrow() { return this.rich ? 0.8 : this.p.sorrow ?? 0.8; }
@@ -635,7 +635,7 @@ export class Face {
   private end(f: Feeling) {
     const { weight, want } = this, { jaw, undead } = this.p, dt = f.dt, y = f.eye[1];
     if (this.slack >= 4) return;
-    if (this.dying === 0) (this.high = this.last = y), (this.lies = 0);
+    if (this.dying === 0) { this.high = this.last = y; this.lies = 0; }
     this.dying += dt;
     const t = this.dying, sinks = (this.last - y) / dt;
     this.high = Math.max(this.high, y); this.last = y;
@@ -646,11 +646,11 @@ export class Face {
     want.fill(0);
     if (!over) {
       want[S.browUp] = 0.8 * first; want[S.browDown] = (undead ? 0.9 : 1.25) * (1 - first); want[S.open] = undead ? 0.6 + 0.25 * first : 0.38 + 0.47 * first; 
-      if (undead) (want[S.sneer] = 0.45), (want[S.fear] = 0.3), (want[S.bare] = 0.5), (want[S.smile] = -0.45); else (want[S.sneer] = 1.25 * (1 - first)), (want[S.fear] = 0.4 + 0.5 * first), (want[S.smile] = -this.sorrow);
-    } else if (undead) (want[S.browUp] = 0.12), (want[S.closed] = 0.7);
+      if (undead) { want[S.sneer] = 0.45; want[S.fear] = 0.3; want[S.bare] = 0.5; want[S.smile] = -0.45; } else { want[S.sneer] = 1.25 * (1 - first); want[S.fear] = 0.4 + 0.5 * first; want[S.smile] = -this.sorrow; }
+    } else if (undead) { want[S.browUp] = 0.12; want[S.closed] = 0.7; }
     // Mouths are built with a small smile, and `smile` turned round is not enough against it: `frown` where a model has it, else the mouth of fear, with the brows held level against it. Nothing tight is left in it.
-    else if (this.rich) (want[S.browUp] = 0.12), (want[S.open] = jaw), (want[S.smile] = -0.15), (want[S.frown] = 0.8), (want[S.closed] = 1);
-    else (want[S.browDown] = 0.6), (want[S.open] = jaw), (want[S.smile] = -Math.max(1, this.sorrow)), (want[S.fear] = 0.6), (want[S.closed] = 0.5);
+    else if (this.rich) { want[S.browUp] = 0.12; want[S.open] = jaw; want[S.smile] = -0.15; want[S.frown] = 0.8; want[S.closed] = 1; }
+    else { want[S.browDown] = 0.6; want[S.open] = jaw; want[S.smile] = -Math.max(1, this.sorrow); want[S.fear] = 0.6; want[S.closed] = 0.5; }
     for (let i = S.browUp; i < N; i++) weight[i] += (want[i] - weight[i]) * k;
     // Lids: wide for a moment, pressed together, and at last sunk shut, each on its own. All the way on every face: half shut, only the white was left to see.
     const shut = over ? 1.12 : undead ? 0.5 * (1 - first) : 0.93 - 1.13 * first;
@@ -658,7 +658,7 @@ export class Face {
     weight[S.lookDown] *= 1 - slow; weight[S.lookUp] *= 1 - slow;
     this.pitch += (-0.12 - this.pitch) * slow * 0.6; this.yaw += (0.08 - this.yaw) * slow * 0.4;
     this.eyes[0] = this.yaw + 0.03; this.eyes[2] = this.yaw - 0.02; this.eyes[1] = this.pitch; this.eyes[3] = this.pitch + 0.03;
-    for (let i = 0; i < 3; i++) (this.head[i] *= 1 - slow), (this.tilt[i] *= 1 - slow);
+    for (let i = 0; i < 3; i++) { this.head[i] *= 1 - slow; this.tilt[i] *= 1 - slow; }
     this.breath *= 1 - slow; this.breath -= slow * 0.8; this.shrug *= 1 - slow; this.shake = 0;
   }
 }

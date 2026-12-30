@@ -21,7 +21,7 @@ for (const who of a) {
       if (k === 240) f.fall(0.5, -0.7); if (k === 510) f.die();
       p.tick(1 / 60);
       const at = f.skin.place.map(x => x.slice());
-      if (was && t < 4) for (const [j, x] of at.entries()) { const d = Math.hypot(...x.map((n, c) => n - was![j][c])); if (d > jump) (jump = d), (when = t); }
+      if (was && t < 4) for (const [j, x] of at.entries()) { const d = Math.hypot(...x.map((n, c) => n - was![j][c])); if (d > jump) { jump = d; when = t; } }
       was = at; if (k < 240) up = Math.max(up, at[s.joints.indexOf('hip')][1]);
       if (k === 239) way += f.skin.hip[2] / 4;
       const h = f.mode === 'up' || f.mode === 'rise'; if (h) low++;

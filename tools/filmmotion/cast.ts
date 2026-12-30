@@ -1,11 +1,11 @@
 // The figures there are, each with its files. How they move stands in their recipes (filmfig/figures) and nowhere else; the test bodies
 // have none and leave it to the body. Nothing else in the tools asks for a name.
 import { pixar } from '../filmlab/root';
-import data from './cast.json';
-import heroine from '../filmfig/figures/heroine.json';
-import resident from '../filmfig/figures/resident-a.json';
-import alpha from '../filmfig/figures/trial-alpha.json';
-import zombie from '../filmfig/figures/trial-zombie.json';
+import data from './cast.json' with { type: 'json' };
+import heroine from '../filmfig/figures/heroine.json' with { type: 'json' };
+import resident from '../filmfig/figures/resident-a.json' with { type: 'json' };
+import alpha from '../filmfig/figures/trial-alpha.json' with { type: 'json' };
+import zombie from '../filmfig/figures/trial-zombie.json' with { type: 'json' };
 import { character, type Motion, type Sheet } from './core/characters';
 import { fit } from './core/nature';
 import type { Skeleton } from './core/skeleton';
