@@ -46,7 +46,7 @@ export const l5 = {
     places: [
       { at: [-33, 0], who: ['bold', 'sociable'] },
       { at: [-42.5, 4], who: ['bold', 'sociable'] },
-      { at: [-37, 14], who: ['sociable', 'timid'] },
+      { at: [-37, 14], who: ['bold', 'sociable', 'timid'] },
       { at: [-46, 22], who: ['bold', 'sociable'] },
       { at: [-40, 30], who: ['bold', 'sociable'] },
       { at: [-50, 36.5], who: ['bold', 'sociable', 'timid'] },
@@ -54,7 +54,7 @@ export const l5 = {
       { at: [-33, 43], who: ['bold', 'sociable'] },
       { at: [-24, 43], who: ['sociable', 'timid'] },
       { at: [-18, 35], who: ['bold', 'sociable'] },
-      { at: [-9, 23], who: ['sociable', 'timid'] },
+      { at: [-9, 23], who: ['bold', 'sociable', 'timid'] },
       { at: [-14, 12], who: ['bold', 'sociable'] },
       { at: [-5.4, 3.6], who: ['bold', 'sociable'] },
       { at: [5.7, 7.7], who: ['bold', 'sociable', 'timid'] },

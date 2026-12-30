@@ -36,6 +36,14 @@ function pickTarget(w: SimWorld, e: EntitySnapshot) {
   return { target, rescue };
 }
 
+/** Who has just been through it with `e`: they run together, whatever their character. */
+function mate(w: SimWorld, e: EntitySnapshot) {
+  const m = e.mind,
+    o = w.entities.get(m?.partner ?? 0);
+  if (!o || w.tick - (m!.doneAt ?? -neighbourly.restTicks) >= neighbourly.restTicks) return;
+  return available(w, o) && dist(o.transform, e.transform) < neighbourly.partnerM ? o : undefined;
+}
+
 /** Both neighbours must independently choose each other and the same foe before either moves in. */
 function decide(w: SimWorld, e: EntitySnapshot) {
   const tick = w.tick,
@@ -119,7 +127,16 @@ function decide(w: SimWorld, e: EntitySnapshot) {
   const intent = choose(keyed(e), scores);
   if (hidden && !deed(intent)) return;
   if (hidden) comeOut(w, e);
-  const buddy = intent === 'attack together' ? partner : intent === 'fetch' ? frozen : intent === 'flee' && traits.company > 0.5 ? runner : undefined;
+  const buddy =
+    intent === 'attack together'
+      ? partner
+      : intent === 'fetch'
+        ? frozen
+        : intent === 'help' && rescue
+          ? w.entities.get(target!.infected!.human!.biteTargetId)
+          : intent === 'flee'
+            ? (mate(w, e) ?? (traits.company > 0.5 ? runner : undefined))
+            : undefined;
   const m = (e.mind = { ...old, intent, since: old?.intent === intent ? old.since : tick, target: target?.id ?? 0, partner: buddy?.id });
   if (intent === 'fetch') frozen!.mind!.partner = e.id;
   if (intent === 'attack together' && called) caller!.mind!.partner = e.id;
