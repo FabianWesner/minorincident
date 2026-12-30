@@ -11,16 +11,17 @@ import { sheetOf, type Character } from '../cast';
 import { Figure } from '../core/figure';
 import { calm } from '../core/gait';
 import { Puppet } from '../core/puppet';
-import { B, buildSkeleton, type Skeleton } from '../core/skeleton';
+import { B, type Skeleton } from '../core/skeleton';
 import type { World } from '../core/world';
 import { ready, type Crowd } from '../../filmlab/crowd';
 import { alive, faceOrder, Shown } from '../life/show';
 import list from '../play/list.json';
 import type { Skinning } from '../core/skinning';
-import { isLoad } from '../core/carried';
+import { skeletonOf } from './joints';
 import { Gore } from './gore';
 import { type Limb, limbs } from './limbs';
 import { copy, drop, lighten, part, pictures, stock, type Stock } from './stock';
+import { running } from '../../filmpack/fitted';
 import { sleeves } from './sleeves';
 import { prepare, Things } from './things';
 
@@ -35,8 +36,8 @@ const fetched = (file: string) => {
 export function readAhead(who: Character) {
   for (const file of [files[who], lights[who], specks[who]]) if (file && !early.has(file)) {
     const f = loadFigure(file);
-    // Whoever takes it hears of the failure.
-    f.catch(() => {});
+    // Whoever takes it hears of the failure; before that it is only asked for again.
+    f.catch(() => { if (early.get(file) === f) early.delete(file); });
     early.set(file, f);
   }
 }
@@ -51,25 +52,6 @@ export const files: Record<Character, string> = Object.fromEntries(Object.keys(s
 export const lights: Record<Character, string> = {};
 /** And with a third of those, for figures the size of a finger. */
 export const specks: Record<Character, string> = {};
-function skeletonOf(m: Model, kg: number): Skeleton {
-  const bones = (m.meshes.find(x => (x as SkinnedMesh).isSkinnedMesh) as SkinnedMesh).skeleton.bones, names = bones.map(b => b.name), v = new Vector3();
-  const position: number[] = [], index: number[] = [], weight: number[] = [];
-  for (const mesh of m.meshes as SkinnedMesh[]) {
-    if (!mesh.isSkinnedMesh || isLoad(mesh.name)) continue;
-    const { skinIndex, skinWeight } = mesh.geometry.attributes, rest = mesh.userData.rest as Float32Array, own = mesh.skeleton.bones.map(b => names.indexOf(b.name));
-    // A third of the vertices is plenty for a hull.
-    for (let i = 0; i < rest.length / 3; i += 3) {
-      position.push(rest[i * 3], rest[i * 3 + 1], rest[i * 3 + 2]);
-      for (let k = 0; k < 4; k++) index.push(own[skinIndex.getComponent(i, k)]), weight.push(skinWeight.getComponent(i, k));
-    }
-  }
-  const up = bones.map(b => {
-    let p = b.parent;
-    while (p && !names.includes(p.name)) p = p.parent;
-    return p ? names.indexOf(p.name) : -1;
-  });
-  return buildSkeleton(names, up, bones.map(b => b.getWorldPosition(v).toArray()), { position, index, weight }, kg);
-}
 /** Two of the same kind share the eye's material: what was set there for this one goes to its own meshes. */
 function look(meshes: Mesh[]) {
   for (const m of meshes) {
@@ -91,6 +73,8 @@ const arms = (shared: Shared) => Promise.all([...armoury].map(async (name): Prom
     x.geometry.deleteAttribute('color');
   }
   dress(w, shared);
+  // All that is held shares its shaders (Crowd.twin).
+  for (const x of w.meshes) (x.material as Material).userData.sort = 'held';
   return [name, w];
 })).catch(e => ((arsenal = undefined), Promise.reject(e)));
 const m4 = new Matrix4(), v3 = new Vector3(), one = new Vector3(1, 1, 1);
@@ -145,7 +129,8 @@ export class Doll {
     arsenal.catch(() => {});
     const m = await fetched(files[who]);
     await pause();
-    const s = skeletonOf(m, sheetOf(who).kg);
+    if (m.fitted?.skeleton && m.fitted.mark !== running.mark) console.warn(`[film] ${who} was packed with other motion code: pack it again (tools/filmpack/sized.mts)`);
+    const kg = sheetOf(who).kg, known = m.fitted, s = known?.skeleton && known.kg === kg && known.mark === running.mark ? known.skeleton : skeletonOf(m, kg, known ? 1 : 3);
     // Without a sheet in the recipe the values come from the body: known from here on, the size of what it holds as well.
     sheetOf(who, s);
     await pause();
@@ -156,7 +141,7 @@ export class Doll {
     if (shared.crowd) shared.crowd.join(m); else part(m);
     const after = shared.crowd?.filled ?? 0;
     // Before the cuts are worked out, so that what is left has few triangles as well.
-    if (shared.crowd && fewer) for (const x of m.meshes) await shared.crowd.shorten(x as Mesh, fewer[(x.material as { name: string }).name] ?? fewer.film_figure);
+    if (shared.crowd && fewer && !known) for (const x of m.meshes) await shared.crowd.shorten(x as Mesh, fewer[(x.material as { name: string }).name] ?? fewer.film_figure);
     if (shared.crowd && fewer) shared.crowd.settle(m.meshes as Mesh[], before, after);
     await swatch(m.meshes);
     const few: Mesh[][] = [];

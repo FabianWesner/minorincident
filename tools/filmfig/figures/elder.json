@@ -2,7 +2,7 @@
   "body": { "base": "stout", "head": 29, "eye": 7.0, "shape": { "shoulders": 0.92, "waist": 0.80, "hips": 0.92, "hands": 0.95 } },
   "face": { "base": "bony", "skin": "rosy", "eyes": "blue", "teeth": "even", "set": { "age": 0.8, "cheeks": 0.8, "cheerful": 0.9 } },
   "hair": { "style": "bald-ring", "tones": "white", "brows": "bushy", "beard": "moustache", "beard_tones": "white" },
-  "outfit": [ ["top", { "cut": "shirt", "color": "#dfe3df" }], ["vest", { "cut": "knit", "color": "#7a3038" }], ["trousers", { "cut": "slacks", "color": "#6d5a45" }],
+  "outfit": [ ["top", { "cut": "shirt", "color": "#dfe3df" }], ["vest", { "cut": "knit", "color": "#7a3038", "inner": 8.0 }], ["trousers", { "cut": "slacks", "color": "#6d5a45" }],
               ["shoes", { "cut": "boot" }], ["glasses", { "cut": "round" }], ["hat", { "cut": "flat-cap" }] ],
   "wear": { "dirt": 0.05, "worn": 0.25 },
   "motion": { "persona": "warm", "voice": "man-1", "set": { "carries": "stick" } } }

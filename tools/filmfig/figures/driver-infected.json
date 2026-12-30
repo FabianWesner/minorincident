@@ -44,6 +44,7 @@
    {
     "cut": "slacks",
     "ease": 1.1,
+    "torn": 0.3,
     "color": "#6b5842"
    }
   ],

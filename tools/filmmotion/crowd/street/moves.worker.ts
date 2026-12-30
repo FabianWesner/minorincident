@@ -8,10 +8,11 @@ import type { WeaponName } from '../../core/weapons';
 import { World } from '../../core/world';
 import { Life } from '../../life/life';
 import { type Limb, limbs } from '../../page/limbs';
+import type { Prey } from './attacks';
 import type { Kind, Letter, Reply } from './beside';
 import { Land } from './ground';
 import type { Mood } from '../../life/moods';
-import { moodOf, read, size } from './letter';
+import { assaulted, moodOf, read, size } from './letter';
 import { type Body, Moves } from './moves';
 import { Tape } from './tape';
 
@@ -65,6 +66,11 @@ const moves = new Moves({ get tick() { return tick; }, entities: { get: id => { 
 moves.mine = o => o.e.id !== 1;
 /** She is moved on the page; here she is only looked at, and aimed at. */
 const her = { figure: { body: { X: new Float64Array(48) } } } as unknown as Body;
+/** Her skin and how it lies: the joints one tick on, for what is done here is drawn a picture later. */
+let hers: Prey | undefined;
+const others = moves.prey, was = new Float64Array(48);
+moves.asks = assaulted;
+moves.prey = id => (id === 1 ? hers : others(id));
 
 const answer = (m: Reply, move: ArrayBuffer[] = []) => (globalThis as unknown as { postMessage(m: Reply, move: ArrayBuffer[]): void }).postMessage(m, move);
 globalThis.onmessage = ({ data: m }: MessageEvent<Letter | { kind: Kind }>) => {
@@ -88,7 +94,14 @@ globalThis.onmessage = ({ data: m }: MessageEvent<Letter | { kind: Kind }>) => {
     if (k) read(bodies, n, words, k.e), (k.at = picture), (k.mood = moodOf(bodies, n, k.mood));
     else known.set(id, { e: read(bodies, n, words), at: picture, mood: moodOf(bodies, n) });
   }
-  (her.figure.body.X as Float64Array).set(m.her);
+  (her.figure.body.X as Float64Array).set(m.her.subarray(0, 48));
+  if (m.skin) hers = { s: m.skin, at: new Float64Array(48), turn: new Float64Array(64) };
+  if (hers) {
+    const at = m.her.subarray(48, 96), jumps = Math.hypot(at[0] - was[0], at[2] - was[2]) > 0.3;
+    // While the game stands still between two pictures she keeps her lead.
+    if (m.n) { for (let k = 0; k < 48; k++) (hers.at as Float64Array)[k] = at[k] + (jumps ? 0 : (at[k] - was[k]) / m.n); was.set(at); }
+    (hers.turn as Float64Array).set(m.her.subarray(96));
+  }
   for (const [id, who] of m.moved) {
     if (who === undefined) moves.all.delete(id);
     // Come and gone again before this was told.

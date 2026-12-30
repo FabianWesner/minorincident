@@ -39,6 +39,8 @@ export interface FigureViews {
   presentCourier(character: CharacterView, blocked: boolean, stage: StagedCourier | undefined, bicycle: BicycleView | null, frame: CourierFrame): void;
   /** Feet the drawn courier has set down so far, for the sound of her steps; nothing while she does not walk herself. */
   footfalls?(): number | undefined;
+  /** The middle of the head of a film figure as last drawn, in the world; false: the crowd draws this body. */
+  head?(id: number, out: import('three').Vector3): boolean;
   /** A film figure draws this body, so the crowd leaves it out. */
   draws(entity: EntitySnapshot): boolean;
 }

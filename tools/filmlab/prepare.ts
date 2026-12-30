@@ -6,11 +6,10 @@ import { BufferAttribute, BufferGeometry, Matrix3, Matrix4, Mesh, SkinnedMesh, V
 export type Ball = { centre: Vector3; radius: number };
 /** Bind-pose matrix of every vertex, geometry space to metres. */
 function matrices(mesh: Mesh, stage: Matrix4) {
-  const m = new Matrix4(),
-    out = new Matrix4(),
+  const out = new Matrix4(),
     skin = (mesh as SkinnedMesh).isSkinnedMesh ? (mesh as SkinnedMesh) : undefined;
   mesh.updateWorldMatrix(true, false);
-  const { skinIndex, skinWeight } = mesh.geometry.attributes;
+  const { skinIndex, skinWeight } = mesh.geometry.attributes, joints: Matrix4[] = [];
   return (i: number) => {
     if (!skin) return out.copy(stage).multiply(mesh.matrixWorld);
     out.elements.fill(0);
@@ -18,7 +17,7 @@ function matrices(mesh: Mesh, stage: Matrix4) {
       const w = skinWeight.getComponent(i, k);
       if (!w) continue;
       const b = skinIndex.getComponent(i, k);
-      m.multiplyMatrices(skin.skeleton.bones[b].matrixWorld, skin.skeleton.boneInverses[b]);
+      const m = (joints[b] ??= new Matrix4().multiplyMatrices(skin.skeleton.bones[b].matrixWorld, skin.skeleton.boneInverses[b]));
       for (let e = 0; e < 16; e++) out.elements[e] += m.elements[e] * w;
     }
     return out.multiply(skin.bindMatrix).premultiply(stage);
@@ -261,7 +260,7 @@ export function smooth(mesh: Mesh, stage: Matrix4, rest: Float32Array) {
   g.setAttribute('normal', new BufferAttribute(normal, 3));
   return shape.of;
 }
-export function prepare(mesh: Mesh, stage: Matrix4, rest: Float32Array, kind: string, eyes: Ball[], splay = 0, far = false) {
+export function prepare(mesh: Mesh, stage: Matrix4, rest: Float32Array, kind: string, eyes: Ball[], splay = 0, far = false, /** `eyes` are those of the whole mesh, of which this is a part. */ known = false) {
   const g = mesh.geometry as BufferGeometry,
     n = rest.length / 3;
   g.setAttribute('_rest', new BufferAttribute(rest, 3));
@@ -270,7 +269,7 @@ export function prepare(mesh: Mesh, stage: Matrix4, rest: Float32Array, kind: st
     back = new Matrix3(),
     v = new Vector3();
   if (kind === 'eye' || kind === 'emissive') {
-    const own = balls(rest),
+    const own = known && eyes.length === 2 ? eyes : balls(rest),
       eye = new Float32Array(n * 3),
       side = new Float32Array(n),
       normal = new Float32Array(n * 3),
@@ -294,12 +293,15 @@ export function prepare(mesh: Mesh, stage: Matrix4, rest: Float32Array, kind: st
     delete g.morphAttributes.normal;
     return;
   }
-  const shape = weld(rest, g.index!.array);
+  // A packed figure brings what was measured on all of its corners (filmpack/fit.ts).
+  const { _curve: curve, _lie: lie } = g.attributes, combed = kind === 'hair' || (far && kind === 'figure');
+  const shape = (kind === 'skin' && !curve) || (combed && !lie) ? weld(rest, g.index!.array) : undefined;
   if (!g.attributes.normal) smooth(mesh, stage, rest);
   const info = new Float32Array(n * 4),
-    h = kind === 'skin' ? curvature(shape) : undefined;
+    h = kind === 'skin' && !curve ? curvature(shape!) : undefined;
   for (let i = 0; i < n; i++) {
-    if (h) info[i * 4] = h[shape.of[i]];
+    if (h) info[i * 4] = h[shape!.of[i]];
+    else if (curve) info[i * 4] = curve.getX(i);
     let wet = 0;
     if (kind === 'skin')
       for (const e of eyes) {
@@ -312,14 +314,17 @@ export function prepare(mesh: Mesh, stage: Matrix4, rest: Float32Array, kind: st
   }
   g.setAttribute('_info', new BufferAttribute(info, 4));
   g.deleteAttribute('tangent');
-  if (kind === 'hair' || (far && kind === 'figure')) {
-    const t = flow(shape),
+  g.deleteAttribute('_curve');
+  g.deleteAttribute('_lie');
+  if (lie) g.setAttribute('tangent', lie);
+  else if (combed) {
+    const t = flow(shape!),
       tangent = new Float32Array(n * 4),
       given = g.attributes._flow;
     for (let i = 0; i < n; i++) {
       back.setFromMatrix4(at(i)).invert();
       if (given) v.fromBufferAttribute(given, i);
-      if (!given || !v.lengthSq()) v.fromArray(t, shape.of[i] * 3).applyMatrix3(back);
+      if (!given || !v.lengthSq()) v.fromArray(t, shape!.of[i] * 3).applyMatrix3(back);
       v.normalize().toArray(tangent, i * 4);
       tangent[i * 4 + 3] = 1;
     }

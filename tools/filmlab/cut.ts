@@ -460,7 +460,7 @@ function work(f: Figure, limb: string, shared: Shared, first?: Done, fly = true,
   }
   const away = fly ? apply(f, limb, 1, h) : undefined, holder = f.meshes[0].parent as Object3D;
   const wounds = ([1, -1] as const).map(side => {
-    const one = { ...f, meshes: [] as Mesh[] }, own = add(one, h, side, limb, holder, old);
+    const one = { ...f, fitted: undefined, meshes: [] as Mesh[] }, own = add(one, h, side, limb, holder, old);
     if (own) dress(one, shared);
     own?.removeFromParent();
     return own;

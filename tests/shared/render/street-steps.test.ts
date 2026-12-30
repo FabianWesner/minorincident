@@ -33,7 +33,7 @@ function walker(cycle: number, stand: number, speed: number, run = 0, climb = 0)
         camera.position.set(0, 1.33, 0);
         camera.rotation.set(0, 0, 0);
         camera.updateMatrixWorld();
-        steps.move(camera, 1, 1);
+        steps.move(camera, tick + 1, 1);
         out.push({ up: camera.position.y - 1.33, side: camera.position.x, roll: camera.rotation.z });
       }
     },
@@ -76,6 +76,28 @@ test('a hold on a gun leaves a third, and no share nothing', () => {
   aims.go(300);
   expect(range(aims.out.map(o => o.up).slice(120)) / range(free.out.map(o => o.up).slice(120))).toBeCloseTo(0.33, 1);
   const camera = new PerspectiveCamera();
-  free.steps.move(camera, 1, 0);
+  free.steps.move(camera, 301, 0);
   expect(camera.position.toArray()).toEqual([0, 0, 0]);
 });
+
+test('pictures with no tick, one or two are as even as the time between them', () => {
+  // The lens is set before the figure of the same picture is solved.
+  const even = lens([1, 1, 1, 1]), jumpy = lens([2, 0, 1, 1]);
+  expect(jumpy).toBeLessThan(even * 1.1);
+});
+function lens(ticks: number[]) {
+  const w = walker(1, 0.62, 1.7), camera = new PerspectiveCamera(), ups: number[] = [];
+  let solved = 0, tick = 0;
+  for (let i = 0; i < 300; i++) {
+    tick += ticks[i % 4];
+    camera.position.set(0, 0, 0);
+    camera.rotation.set(0, 0, 0);
+    camera.updateMatrixWorld();
+    // Time runs on by one tick a picture.
+    w.steps.move(camera, i + 1, 1);
+    ups.push(camera.position.y);
+    if (tick > solved) w.go(tick - solved);
+    solved = tick;
+  }
+  return Math.max(...ups.slice(1).map((u, i) => Math.abs(u - ups[i])));
+}

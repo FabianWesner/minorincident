@@ -50,14 +50,18 @@ export function kickLeg(p: Pose, i: Intent, name: string, t: number, hit: number
 
 /** Take up reach with the legs. Advance the nearer foot and let the planted
  * leg set the hip height, so leaning into a strike cannot drag the back heel. */
-export function advance(p: Pose, i: Intent, target: number[], leg: number, reach: number, t: number, hit: number, kick: boolean) {
+export function advance(p: Pose, i: Intent, target: number[], leg: number, reach: number, t: number, hit: number, kick: boolean, plant: number[]) {
   const x = target[0] - i.x, z = target[2] - i.z, d = Math.hypot(x, z);
-  const step = Math.min(leg * 0.53, d - reach);
-  if (step <= 0 || hit <= 0) return;
+  const step = Math.max(0, Math.min(leg * 0.53, d - reach));
+  if ((!step && !plant.length) || hit <= 0) return;
   const u = ease(0, hit, t) * (1 - ease(hit, hit + 0.22, t));
-  const l = P.leg[0], dx = x * step / d, dz = z * step / d;
+  const l = P.leg[0], dx = x * step / (d || 1), dz = z * step / (d || 1);
   const foot = ease(0, hit * 0.88, t) * (1 - ease(hit + 0.04, hit + 0.23, t));
-  p[l] += dx * foot; p[l + 2] += dz * foot;
+  // Once the forward foot lands it belongs to the ground. A target
+  // changing direction can still take the shoulders with it.
+  if (!plant.length && foot >= 0.99) plant.push(p[l] + dx, p[l + 2] + dz);
+  p[l] += (plant.length ? plant[0] - p[l] : dx) * foot;
+  p[l + 2] += (plant.length ? plant[1] - p[l + 2] : dz) * foot;
   p[l + 1] += 0.08 * Math.sin(Math.PI * foot);
   p[0] += dx * u; p[2] += dz * u;
   if (!kick) {
