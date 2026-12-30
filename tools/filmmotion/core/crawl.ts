@@ -17,6 +17,8 @@ export class Crawl {
   readonly feet: Hand[] = [0, 1].map(() => ({ at: [0, 0, 0], from: [0, 0, 0], to: [0, 0, 0], u: 1, swing: false }));
   /** 1 while it pulls with all its might, 0 while a hand reaches ahead. */
   heave = 0;
+  /** Seconds a hand waits for the other one to lie on the ground. */
+  private waits = 0;
   /** 0: a limb that bears is stretched out, the body has to wait for the next one. */
   slack = 1;
   /** How steeply the chest is held up, as last drawn. */
@@ -173,7 +175,10 @@ export class Crawl {
     if (hip) this.slack = Math.min(this.slack, 1 - ease(0.25, 0.6, ((i.x - hip[0]) * sn + (i.z - hip[2]) * cs) / arm));
     // Turning over from the back, the shoulders still move too much for a hand to stay.
     for (const a of [0, 1]) if (this.since < (hands[1 - a].swing ? 1.4 : 2.5) && has[a] && !hands[a].swing && this.stretch(hands[a].at, this.roots[a], arm, this.palm[a]) > 1.02) this.lift(a);
-    if (next >= 0 && !hands[next].swing && (!hands[1 - next].swing || !has[1 - next])) this.lift(next);
+    // The one that has just landed is drawn a little behind: it lies there before the other lets go, if it gets there at all.
+    const o = 1 - next, down = next < 0 || !has[o] || this.world.boxes.length > 0 || need > 0.2 || this.waits > 0.07 || !this.roots[o] || this.high[o] < hands[o].at[1] + this.palm[o] + 0.006;
+    this.waits = down ? 0 : this.waits + dt;
+    if (next >= 0 && down && !hands[next].swing && (!hands[o].swing || !has[o])) this.lift(next);
     if (this.since > 1) {
       // Slowly, the trunk is heavy: what a single heave lifts is not meant.
       // Measured over the lowest ground one arm ahead, so that it is down before the shoulders come over an edge; far below there is nothing to reach.
@@ -221,7 +226,7 @@ export class Crawl {
       if (!f.swing && speed > 0.05 && (back < -0.93 * leg || (back < -0.55 * leg && this.stretch(f.at, this.roots[2 + a], leg, this.edge[a]) > 0.93) || this.stretch(f.at, this.roots[2 + a], leg, this.edge[a]) > 0.98 || (hands[1 - a].swing && hands[1 - a].u < 0.3 && back < -0.72 * leg)) || (!f.swing && Math.abs(wide - 0.25 * leg) > 0.3 * leg)) (f.swing = true), (f.u = 0), (f.from = f.at.slice());
       if (f.swing) {
         f.u = Math.min(1, f.u + dt / clamp((0.3 * leg) / (speed + 0.25), 0.28, 0.6));
-        const x = sg * 0.34 * leg, z = -0.5 * leg, k = ease(0, 1, f.u), last = f.u > 0.6 ? f.to.slice() : undefined;
+        const x = sg * 0.34 * leg, z = -0.46 * leg, k = ease(0, 1, f.u), last = f.u > 0.6 ? f.to.slice() : undefined;
         f.to[0] = i.x + cs * x + sn * z; f.to[2] = i.z - sn * x + cs * z; this.within(f.to, this.roots[2 + a], 0.9 * leg, i, this.edge[a], 0.06 * leg);
         // On its side the shoe reaches back from the ankle to the sole. Clear the lip before taking weight.
         if (this.world.boxes.length) for (let d = s.ankle; d > 0; d -= 0.02) {
