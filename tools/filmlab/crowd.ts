@@ -125,6 +125,17 @@ export function turned(to: Partial<Record<Area, string>>, was: Partial<Record<Ar
   });
   return out;
 }
+/** The same clothes, skin and hair in the shade, `share` of their light left: under a roof, whose shadow the light of the figures does not know. */
+export function shaded(colours: Float32Array | undefined, was: Partial<Record<Area, string>>, share: number) {
+  const out = colours ? colours.slice() : new Float32Array(areas.length * 4), b = new Color();
+  areas.forEach((name, i) => {
+    if (!i || !was[name]) return;
+    b.set(was[name]!);
+    [b.r, b.g, b.b].forEach((x, k) => (out[i * 4 + k] = share * (x + out[i * 4 + k]) - x));
+    out[i * 4 + 3] ||= 1 / (0.2126 * b.r + 0.7152 * b.g + 0.0722 * b.b + dim);
+  });
+  return out;
+}
 export class Crowd {
   /** Everything that is drawn. */
   readonly root = new Group();

@@ -42,6 +42,7 @@ import { endsOf, mirror, play } from './tape';
 import { Touches } from './touches';
 import { markOf, measures, running } from '../../../filmpack/fitted';
 import { filmed, worn } from './who';
+import { Riders } from './riders';
 import { nearby } from '../../../filmlab/thin';
 import { Near } from '../../../filmpack/near';
 
@@ -249,6 +250,7 @@ export class Film {
     this.ground.land = this.land = remembered((x, z) => live.street?.(x, z) ?? world.systems.districts?.groundHeight(x, z) ?? 0);
     this.moves = new Moves<Doll>(world, this.ground, (at, height) => (!this.crowd.sees(at, height) ? 0 : this.crowd.inside ? 2 : 1));
     this.moods = new Moods(world, this.moves.all);
+    this.riders = new Riders(world, (e, who) => this.dressed(e, who));
     this.rests = new Rests(world, this.moves.all, this.land, () => casting?.props?.(world));
     // There a hit also shows for a moment.
     if (casting?.strict) this.crowd.flashes = new Map();
@@ -351,9 +353,15 @@ export class Film {
     if (e.id === 1 && (eyes.courier?.passenger || eyes.courier?.mark)) return true;
     return !(e.id === 1 && eyes.through) && !e.hidden && !e.infected?.hidden && !e.pendingAdmission?.hidden && !(e.civilian?.state === 'infected' && !e.infected) && (e.passengerOf === undefined || boards(e) || onVehicleStep(e));
   }
-  private enter(e: EntitySnapshot, who: string) {
+  private dressed(e: EntitySnapshot, who: string) {
     const d = new Doll(this.lit.get(who)!, this.stocks.get(who)!, who, this.ground);
     d.colours = worn(who, kinds[who].ill, e.id, d.model.areas, e.civilian?.ally?.role);
+    return d;
+  }
+  /** Those who sit in vehicles. */
+  readonly riders: Riders;
+  private enter(e: EntitySnapshot, who: string) {
+    const d = this.dressed(e, who);
     this.root.add(d.gore.root);
     this.beside?.come(e.id, who);
     if (!this.beside || e.id === 1) return void this.moves.enter(e, who, d, e.id === 1 ? new Hands(d, this.world) : undefined);
@@ -515,6 +523,8 @@ export class Film {
       if (id === 1 && view.eye) for (const m of o.d.model.meshes)
         if (m.visible && sleeves(m, o.d.skeleton)?.geometry.index?.count !== m.geometry.index?.count) crowd.add(m, o.d.row, 0, 0, 0, 'shade', o.d.row);
     }
+    this.riders.step(alpha, mid, near, who => this.stocks.has(who));
+    for (const { d } of this.riders.all.values()) d.crowd(1, crowd, false, d.figure.skin);
     if (!first) for (const { d } of this.all.values()) if (crowd.prepare(d)) break;
     crowd.end();
     crowd.whole = whole; crowd.near = middle; crowd.speck = speck;
@@ -595,6 +605,7 @@ export class Film {
     this.stopShots(); this.stopHers(); this.stopHits(); this.touches.dispose();
     for (const id of [...this.all.keys()]) this.leave(id);
     for (const d of this.extras.splice(0)) d.dispose();
+    this.riders.dispose();
     this.beside?.dispose();
     this.root.removeFromParent();
     // The next level brings its own light, so nothing that was dressed for this one may live on.
