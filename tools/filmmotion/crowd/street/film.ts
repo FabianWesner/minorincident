@@ -5,6 +5,7 @@ import type { CrowdView as LiveCrowd } from '../../../../src/render/CrowdView';
 import type { Lighting } from '../../../../src/render/Lighting';
 import { pickBodies } from '../../../../src/render/characters/PickBodies';
 import type { View } from '../../../../src/render/View';
+import { Answers, type Source } from './answers';
 import { catalog } from '../../../../src/data/actions/catalog';
 import { meleeChains } from '../../../../src/data/meleeCombos';
 import type { SimWorld } from '../../../../src/sim/root/SimWorld';
@@ -224,7 +225,12 @@ export class Film {
     if (casting?.strict) this.moves.solids = new Solids(world, this.ground).put;
     if (apart) (this.beside = new Beside(world, this.land)), (this.moves.mine = o => o.e.id === 1);
     this.stopHits = world.events.on('combat.hit', s => {
-      if (s.type !== 'combat.hit' || s.sourceId !== 1 || catalog[s.actionId]?.category !== 'melee') return;
+      if (s.type !== 'combat.hit') return;
+      if (s.targetId === 1 && world.entities.get(s.sourceId)?.infected) {
+        this.answers.add(s);
+        return;
+      }
+      if (s.sourceId !== 1 || catalog[s.actionId]?.category !== 'melee') return;
       const combo = world.entities.get(1)?.survivor?.attack?.combo ?? 0;
       const hit = { ...s, beat: meleeChains[s.actionId]?.[combo] ?? '' };
       this.moves.impact(hit);
@@ -328,6 +334,7 @@ export class Film {
     for (const id of [...this.all.keys()]) this.leave(id);
   }
   private readonly stopShots: () => void;
+  private readonly answers = new Answers();
   private readonly stopHits: () => void;
   private readonly stopHers: () => void;
   private readonly extras: Doll[] = [];
@@ -400,6 +407,8 @@ export class Film {
     const n = went ? Math.max(Math.min(2, this.owed), this.owed - 2) : 0;
     this.owed -= n;
     const life = this.moves.cost.life;
+    const player = this.all.get(1);
+    if (n && player) this.answers.step(player.d.figure, this.world.tick, this as Source);
     this.moves.step(n, [eye.x, eye.y, eye.z], scale, this.pictures);
     // What has been cut off a dead one may still roll when he lies still.
     if (n) for (const { d, still } of this.all.values()) if (still >= 60 && !d.gore.rests) for (let k = 0; k < n; k++) d.gore.tick(step, this.ground);

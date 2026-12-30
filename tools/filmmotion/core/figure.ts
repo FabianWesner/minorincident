@@ -28,6 +28,7 @@ export type Mode = 'up' | 'fall' | 'rise' | 'crawl';
 export class Figure {
   entry?: { step: EntryStep; now: number };
   private entering = 0;
+  pressure?: (p: Pose) => void;
   readonly body: Body;
   readonly gait: Gait;
   readonly plan = newPose();
@@ -675,6 +676,7 @@ export class Figure {
       if (this.wounds.length) suffer(plan, this.s, this.wounds, this.shown, solved.at, this.busy, this.body.alive, gait.run, gait.leg, this.pressing);
       this.hold?.write(plan, this.intent, dt);
       this.carried.write(plan, dt);
+      this.pressure?.(plan);
       this.entering = this.entry ? enter(plan, this.intent, gait.leg, this.entry.step, this.entry.now) : 0;
       this.aim();
       actor.punch(solved);
