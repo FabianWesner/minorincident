@@ -1821,6 +1821,8 @@ export class Figure {
   private lift = 0;
   private nape = 0;
   private readonly nod = [0, 0];
+  /** How far a living head was turned out of the ground a tick ago, about which level line: it goes on from there, or it would tip over whenever its lowest point goes from one cheek to the other. */
+  private readonly tilted = [0, 0];
   /** How far the lowest skin point of b is above the ground (below it: negative); `v` is the way there. */
   gap(b: number, P = this.shell[b]) {
     const Q = this.shown, o = b * 4, J = this.joint, jx = J[b * 3], jy = J[b * 3 + 1], jz = J[b * 3 + 2], qx = Q[o], qy = Q[o + 1], qz = Q[o + 2], qw = Q[o + 3];
@@ -1877,6 +1879,12 @@ export class Figure {
         if (this.lock > 0) qslerp(o, keep, o, 1 - this.lock);
       }
       if (free <= 0) continue;
+      const tilts = b === B.head && this.mode === 'crawl' && !this.dead, tilted = this.tilted;
+      if (tilts) {
+        tilted[0] *= 0.9; tilted[1] *= 0.9;
+        const by = Math.hypot(tilted[0], tilted[1]);
+        if (by > 1e-4) { qmul(shown.subarray(12, 16), qaxis(q, tilted[0] / by, 0, tilted[1] / by, by), shown.subarray(12, 16)); this.place(b); }
+      } else if (b === B.head) tilted[0] = tilted[1] = 0;
       for (let n = 0; n < (b >= 4 && (b - 4) % 3 === 0 && !this.body.alive[b + 1] ? 6 : 2); n++) {
         if (n && b === B.head) this.place(b);
         const d = this.deep(b) - out;
@@ -1893,6 +1901,7 @@ export class Figure {
         // About the level line across the limb, so that its far end rises.
         const x = l > 1e-4 ? -v[2] / l : 1, z = l > 1e-4 ? v[0] / l : 0;
         qaxis(q, x, 0, z, a);
+        if (tilts) { tilted[0] += x * a; tilted[1] += z * a; }
         // A thigh turns alone, the shin stays as it lies; so does an upper arm of the dead.
         const thigh = b === B.leg[0] || b === B.leg[1] || (this.dead && (b === B.arm[0] || b === B.arm[1])), end = b < 4 || thigh ? b : b + 2 - ((b - 4) % 3);
         for (let c = b; c <= end; c++) qmul(shown.subarray(c * 4, c * 4 + 4), q, shown.subarray(c * 4, c * 4 + 4));
