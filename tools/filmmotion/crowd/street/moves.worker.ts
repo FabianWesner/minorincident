@@ -109,7 +109,7 @@ globalThis.onmessage = ({ data: m }: MessageEvent<Letter | { kind: Kind }>) => {
     else if (id === 1) moves.all.set(1, Moves.one(known.get(1)!.e, who, her));
     else moves.enter(known.get(id)!.e, who, new Double(id, who));
   }
-  moves.entry = m.entry;
+  moves.entry = m.entry; moves.sweepSteps = m.sweepSteps;
   for (const hit of m.impacts) moves.impact(hit);
   if (m.all) moves.lay(1e9);
   moves.lay(m.patience);

@@ -361,7 +361,7 @@ export class Film {
     if (me) hers.set(X!), hers.set(me.at, 48), hers.set(me.turn, 96);
     const planes = new Float64Array(24), { view } = this.crowd as unknown as { view: { planes: { normal: Vector3; constant: number }[] } };
     view.planes.forEach(({ normal: v, constant }, i) => planes.set([v.x, v.y, v.z, constant], i * 4));
-    beside.tell({ entry: this.moves.entry, n, eye, scale, pictures: this.pictures, large: this.moves.large, planes, her: hers, patience: this.patience, all }, [...this.all.values()], alpha);
+    beside.tell({ sweepSteps: this.moves.sweepSteps, entry: this.moves.entry, n, eye, scale, pictures: this.pictures, large: this.moves.large, planes, her: hers, patience: this.patience, all }, [...this.all.values()], alpha);
     return drawn;
   }
   private me?: Prey;

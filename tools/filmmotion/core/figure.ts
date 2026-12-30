@@ -1219,7 +1219,11 @@ export class Figure {
     qrot(v, b.Q.subarray(0, 4), s.com[0]);
     for (let k = 0; k < 3; k++) hip[k] = b.X[k] - v[k];
     // At the moment of contact the drawn body is where the plan is, whatever it has been through.
-    const sure = Math.max(this.actor.effort ** 2, this.mode === 'up' ? this.entering : 0);
+    // A rapid full turn throws the passive pelvis past its supporting
+    // feet. Carry the weight on the planned step through the unwind.
+    if (this.actor.orbit) this.pivotUntil = this.time + 0.36;
+    const pivot = this.mode === 'up' ? ease(0, 0.16, this.pivotUntil - this.time) : 0;
+    const sure = Math.max(pivot, this.actor.effort ** 2, this.mode === 'up' ? this.entering : 0);
     // The arms that swing stay on it from start to end: a body in full swing throws them about.
     const swing = this.actor.striking && this.mode === 'up' ? this.actor.through : 0;
     if (Math.max(sure, swing) > 0.001) for (let i = 0; i < 10; i++) {
@@ -2282,6 +2286,7 @@ export class Figure {
       for (let c = 0; c < 4; c++) shown[o + c] = own[b + j][c];
     }
   }
+  private pivotUntil = -1;
   private transfer?: { start: number; x: number; z: number };
   /** Share the last few centimetres between the pivot and the reaching limb.
    * Keep the support foot in its planned place as the weight goes over it. */

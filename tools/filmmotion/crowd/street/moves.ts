@@ -48,6 +48,8 @@ const spared = (o: One) => o.d.figure.sheet.unharmed || /^(mia|trial-woman)\b/.t
 export class Moves<D extends Body = Body> {
   readonly all = new Map<number, One<D>>();
   entry?: EntryStep;
+  sweepSteps?: EntryStep[];
+  private sweepStart = -1;
   private landed?: Impact;
   impact(hit: Impact) {
     const o = this.all.get(hit.targetId);
@@ -64,6 +66,23 @@ export class Moves<D extends Body = Body> {
     const landed = hit && hit.tick >= a.activeAt && hit.tick > this.tick && hit.tick <= now;
     if (now >= a.recoveryAt && !landed) return;
     let foe = hit && landed ? this.all.get(hit.targetId) : undefined;
+    const sweep = a.style === 'roundhouse' && catalog[a.actionId]?.roundhouse;
+    if (sweep && this.sweepStart !== a.started) {
+      // A sweep meets the nearest few in angular order. Each distant
+      // opponent has the whole wind-up to take its own step into the arc.
+      this.sweepStart = a.started;
+      const radius = (o: One<D>) => Math.hypot(o.e.transform.x - i.x, o.e.transform.z - i.z);
+      const near = [...this.all.values()].filter(o => o.e.infected && !o.out && !o.e.hidden && o.e.health.current > 0 && radius(o) <= sweep.radius);
+      near.sort((a, b) => radius(a) - radius(b) || a.e.id - b.e.id);
+      this.sweepSteps = [];
+      for (const o of near.slice(0, sweep.maxTargets)) {
+        const dx = o.e.transform.x - i.x, dz = o.e.transform.z - i.z;
+        const arc = (Math.atan2(dx, dz) - e.transform.yaw - up + 4 * Math.PI) % (2 * Math.PI);
+        const tick = a.activeAt + Math.floor(arc / (2 * Math.PI) * (a.recoveryAt - a.activeAt));
+        const step = approach(o.e.id, o.d.figure, 'sweep', a.started, tick, dx, dz, 0.89 + (f.weapon?.hit[0] ?? 0.6) * (f.weapon?.scale ?? 1) * f.sheet.tool);
+        if (step) this.sweepSteps.push(step);
+      }
+    }
     if (a.style === 'roundhouse' && now >= a.activeAt && !foe) {
       // Combat.sweep advances from the aim through a full turn. Between
       // victims carry the edge through the middle of this tick's arc.
@@ -283,7 +302,7 @@ export class Moves<D extends Body = Body> {
   }
   /** One tick of a figure: where the game has it, what it does there. */
   private act(o: One<D>, ticks: number) {
-    const entry = this.entry;
+    const entry = this.sweepSteps?.find(s => s.id === o.e.id && s.start >= (this.entry?.start ?? -1) && this.world.tick < s.tick + 12) ?? this.entry;
     o.d.figure.entry = entry?.id === o.e.id && this.world.tick < entry.tick + 12 ? { step: entry, now: this.world.tick } : undefined;
     const { d, e } = o, f = d.figure, i = f.intent, stage = o.hands && eyes.stage, offset = stage?.exchange?.step;
     const mark = o.hands && eyes.courier?.car;
