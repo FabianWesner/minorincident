@@ -251,9 +251,8 @@ export class Film {
     this.touches = new Touches(world, id => this.all.get(id)?.d.figure);
     this.stopHits = world.events.on('combat.hit', s => {
       if (s.type !== 'combat.hit') return;
-      const by = world.entities.get(s.sourceId);
-      if (s.targetId === 1 && by?.infected) {
-        this.answers.add(s, by.transform, world.entities.get(1)?.transform);
+      if (s.targetId === 1 && world.entities.get(s.sourceId)?.infected) {
+        this.answers.add(s);
         return;
       }
       if (s.sourceId !== 1 || catalog[s.actionId]?.category !== 'melee') return;

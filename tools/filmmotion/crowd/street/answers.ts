@@ -8,20 +8,13 @@ import { B } from '../../core/skeleton';
 type Touch = { by: number; kind: string; body: number; at: number[]; way: number[]; force: number; from: number; until: number };
 export type Source = { touches?: { of(id: number): Touch[] } };
 type Hit = { sourceId: number; tick: number; amount: number; direction?: { x: number; z: number }; knockback?: number };
-type Place = { x: number; z: number };
 /** One number that is none would stay in her body for the rest of the level, and nobody would see her any more. */
 const whole = (v: number[]) => v.every(Number.isFinite);
 
 export class Answers {
   private readonly pending: Hit[] = [];
   private readonly seen = new WeakSet<Touch>();
-  /** `from`, `to`: where the attacker and she stand, for a blow whose direction the game does not know. */
-  add(hit: Hit, from?: Place, to?: Place) {
-    const { direction: d } = hit;
-    if (d && from && to && !Number.isFinite(d.x + d.z)) {
-      const x = to.x - from.x, z = to.z - from.z, far = Math.hypot(x, z);
-      hit = { ...hit, direction: far ? { x: x / far, z: z / far } : undefined };
-    }
+  add(hit: Hit) {
     this.pending.push(hit);
     if (this.pending.length > 24) this.pending.shift();
   }
