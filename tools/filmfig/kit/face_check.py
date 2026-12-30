@@ -2,7 +2,8 @@
 Inside a build: kit.faces.check(glb) runs it in a Blender of its own and stops with a sentence.
 Every finished figure plays every mood and every pair of mouth shapes. A tooth point is wrong when nothing covers it from the front and the OUTER skin of
 lip, chin or beard lies close behind it: then it stands in front of the face. The lining of the mouth is told from the outer skin by looking out from
-every face with the mouth shut: the lining sees nothing but mouth. Works on a file from the build and on a finished one, before or after grown. Prints the worst combinations, ends with an error when there are any."""
+every face with the mouth shut: the lining sees nothing but mouth. A tooth counts only where a camera can see it: one that a gas mask or another part
+of the figure hides from all the views SEEN is nobody's fault to look at; skin and other teeth never excuse it. Works on a file from the build and on a finished one, before or after grown. Prints the worst combinations, ends with an error when there are any."""
 import itertools
 import json
 import struct
@@ -107,6 +108,15 @@ def smirk(skins, edge, w):
     P = np.concatenate(collect(skins, w)[0]); (l, r), m, half = edge; return ((P[l, 2].mean() + P[r, 2].mean()) / 2 - P[m, 2].mean()) / half * 100
 
 
+def in_sight(tree, p, nod):
+    """is the point open to one of the views SEEN, which bend with the head? tree = all of the figure but skin, hair and teeth"""
+    m, n = np.sin(nod), np.cos(nod); at = Vector(p)
+    for x, y, z in SEEN:
+        d = Vector((x, y * n - z * m, y * m + z * n)).normalized()
+        if tree.ray_cast(at + d * 2e-4, d, 1.5)[0] is None: return True
+    return False
+
+
 def check(file):
     """-> [(how far in metres, points, the combination)]"""
     bpy.ops.wm.read_factory_settings(use_empty=True); SHARE.clear(); bpy.ops.import_scene.gltf(filepath=file); skins, teeth, names = [], [], set()
@@ -122,6 +132,7 @@ def check(file):
     tree = BVHTree.FromPolygons([Vector(p) for p in Pa], Fa);          # a beard also hides the chin from view, so hair does not count here
     mid = np.mean([points(o, pose)[f].reshape(-1, 3).mean(0) for o, f in teeth], 0); lining = set(); torn = []
     at0 = {o: points(o, {}) for o, _ in teeth}; face = np.mean([at0[o][f].reshape(-1, 3).mean(0) for o, f in teeth], 0); half = np.ptp(np.concatenate([at0[o][f].reshape(-1, 3) for o, f in teeth])[:, 0]) / 2; bare = [(o, [f for f, h in zip(L, H) if not h], []) for o, L, H in skins]; cover = [(o, [tuple(p.vertices) for p in o.data.polygons if tuple(p.vertices) not in set(L)], []) for o, L, _ in bare]; own = {o for o, _, _ in bare}; cover += [(o, [tuple(p.vertices) for p in o.data.polygons], []) for o in bpy.data.objects if o.type == 'MESH' and o not in own and any(m.type == 'ARMATURE' for m in o.modifiers)]
+    biting = {o: {tuple(sorted(t)) for t in f.tolist()} for o, f in teeth}; hides = [(o, [p for p in L if tuple(sorted(p)) not in biting.get(o, ())], []) for o, L, _ in cover]; masked = 0
     rays = [Vector(d).normalized() for d in np.random.default_rng(1).normal(size=(160, 3))]
     for i, p in enumerate(F):
         if hair[i]: continue
@@ -140,14 +151,16 @@ def check(file):
         V, F, _ = collect([*bare, *cover], w, nod); Q = np.concatenate(V); h, c = head_share(teeth[0][0]); m, n = np.sin(nod), np.cos(nod); Q = Q - c; Q = np.c_[Q[:, 0], Q[:, 1] * n + Q[:, 2] * m, Q[:, 2] * n - Q[:, 1] * m] + c          # one looks along with the bent head
         b = backs(Q, F, sum(len(L) for _, L, _ in bare), face, half) * size; most = max(most, b); torn += [(b, s + (f' head bent {nod:+}' if nod else ''))] if b > BACK else []
         V, F, _ = collect(skins, w, nod)
-        tree = BVHTree.FromPolygons([Vector(p) for p in np.concatenate(V)], F); out = []
+        tree = BVHTree.FromPolygons([Vector(p) for p in np.concatenate(V)], F); out = []; Vh, Fh, _ = collect(hides, w, nod); veil = BVHTree.FromPolygons([Vector(p) for p in np.concatenate(Vh)], Fh) if Fh else None
         for o, f in teeth:
             P = points(o, w, nod); P = P[f]; P = np.concatenate([P.mean(1), P.reshape(-1, 3)])
             for p in np.unique(P.round(5), axis=0):
                 p = Vector(p); front = tree.ray_cast(p, Vector((0, -1, 0)), .3); back = tree.ray_cast(p, Vector((0, 1, 0)), NEAR)
-                if front[0] is None and back[0] is not None and back[2] not in lining and back[1].y < -.55 and back[3] > FREE: out.append(back[3])
+                if front[0] is None and back[0] is not None and back[2] not in lining and back[1].y < -.55 and back[3] > FREE:
+                    if veil is None or in_sight(veil, p, nod): out.append(back[3])
+                    else: masked += 1
         if out: found.append((max(out), len(out), s + (f' head bent {nod:+}' if nod else '')))
-    print('TEETH', file.split('/')[-1], len(sets) + 4 * len(MOODS) + 4, 'combinations,', len(found), 'with teeth outside', [(round(d * 1000, 1), n, s) for d, n, s in sorted(found, reverse=True)[:6]])
+    print('TEETH', file.split('/')[-1], len(sets) + 4 * len(MOODS) + 4, 'combinations,', len(found), 'with teeth outside', [(round(d * 1000, 1), n, s) for d, n, s in sorted(found, reverse=True)[:6]], f'{masked} points outside, but hidden from every view by another part of the figure' if masked else '')
     print('SKIN', file.split('/')[-1], len(torn), 'combinations show the back of the skin at the mouth', [(round(b), s) for b, s in sorted(torn, reverse=True)[:6]], f'most {most:.0f} of {BACK:.0f}, before the size of the head {most / size:.0f}')
     return found + torn + grin
 
