@@ -404,7 +404,7 @@ export class Moves<D extends Body = Body> {
       this.behind = this.tick < 0 ? 0 : Math.max(0, this.behind + this.world.tick - this.tick - n);
       const more = Math.max(0, this.behind - 3);
       this.behind -= more;
-      for (const o of this.all.values()) o.lag = Math.min(8, o.lag + more);
+      for (const o of this.all.values()) o.lag = Math.min(16, o.lag + more);
     }
     for (let k = 0; k < n; k++) for (const o of this.all.values()) {
       if (!this.mine(o)) continue;
