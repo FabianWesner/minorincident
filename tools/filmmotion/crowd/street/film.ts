@@ -1,5 +1,5 @@
 // Film figures at the places of the game's bodies. Reads the simulation, writes nothing into it.
-import { Box3, BufferAttribute, BufferGeometry, Group, type Matrix4, MeshBasicNodeMaterial, DoubleSide, Mesh, Scene, SkinnedMesh, Vector3, WebGPUCoordinateSystem, WebGPURenderer } from 'three/webgpu';
+import { Box3, BufferAttribute, BufferGeometry, DefaultLoadingManager, Group, type Matrix4, MeshBasicNodeMaterial, DoubleSide, Mesh, Scene, SkinnedMesh, Vector3, WebGPUCoordinateSystem, WebGPURenderer } from 'three/webgpu';
 import { cameraNear, cameraPosition, cameraProjectionMatrix, color, float, mix, normalView, positionView, positionWorld, uniform, vec3, vec4 } from 'three/tsl';
 import type { CrowdView as LiveCrowd } from '../../../../src/render/CrowdView';
 import type { Lighting } from '../../../../src/render/Lighting';
@@ -93,11 +93,12 @@ class StreetLight extends RigLight {
     }
   }
   /** Who presses around her stands darker in every light where the game wants it so, as in PaletteMaterial: that is how one finds her in a crowd. */
-  press(meshes: Iterable<{ material: unknown }>) {
+  press(meshes: Iterable<{ material: unknown }>, sort: string) {
     type Drawn = { colorNode: ReturnType<typeof vec4> };
     const g = this.game, close = positionWorld.xz.sub(g.hero.xz).length().smoothstep(3.4, 1.6).mul(g.heroSurfaceFill.greaterThan(0).select(0.55, 0)).oneMinus();
-    for (const own of new Set([...meshes].map(m => m.material as { userData: { again?: (...a: unknown[]) => Drawn } }))) {
+    for (const own of new Set([...meshes].map(m => m.material as { userData: { sort?: string; again?: (...a: unknown[]) => Drawn } }))) {
       const again = own.userData.again;
+      own.userData.sort = sort;
       if (again) own.userData.again = (...a) => { const m = again(...a); m.colorNode = vec4(m.colorNode.rgb.mul(close), m.colorNode.a); return m; };
     }
   }
@@ -264,21 +265,31 @@ export class Film {
   }
   /** The muzzle of whoever fires now, as the next picture shows it. */
   fires(id: number) { const o = this.all.get(id); if (o && !o.out && !o.laid) this.moves.fires(o); }
-  async load() {
+  /** The figures of this level; nothing: all there are. Whoever is not among them stays the game's for good. */
+  chosen?: ReadonlySet<string>;
+  async load(cast = Object.keys(kinds)) {
+    this.chosen = new Set(cast);
+    const sorts = new Map<string, Shared>();
     backend.gl = renderer!.coordinateSystem !== WebGPUCoordinateSystem;
     for (const s of [this.shared.light.key, this.shared.light.rim]) s.zScale.value.set(...((backend.gl ? [0.5, 0.5] : [1, 0]) as [number, number]));
-    const cast = Object.keys(kinds);
-    for (const [i, who] of cast.entries()) {
+    // The loading bar counts files. A figure is as much work as many of them.
+    const steps = cast.flatMap(who => Array.from({ length: 12 }, (_, i) => `film:${who}:${i}`)), step = (n: number) => { while (n--) DefaultLoadingManager.itemEnd(steps.pop()!); };
+    for (const s of steps) DefaultLoadingManager.itemStart(s);
+    try { for (const [i, who] of cast.entries()) {
       if (i + 4 < cast.length) readAhead(cast[i + 4]);
       if (!i) cast.slice(0, 4).forEach(readAhead);
-      const lit = { ...this.shared, light: (this.shared.light as StreetLight).for(who) } as Shared;
+      // One light for each sort: its nodes are part of the shader that all of them share.
+      const sort = who === 'heroine' ? who : kinds[who].ill ? 'ill' : 'well', lit = sorts.get(sort) ?? ({ ...this.shared, light: (this.shared.light as StreetLight).for(who) } as Shared);
+      sorts.set(sort, lit);
       this.lit.set(who, lit);
       const stock = await Doll.stock(who, lit, undefined, who === 'heroine' ? undefined : nearby);
       if (who === 'heroine') (this.shared.light as StreetLight).outline(stock.model.meshes);
-      else (this.shared.light as StreetLight).press([...stock.model.meshes, ...(stock.light ?? []), ...(stock.speck ?? [])]);
+      else (this.shared.light as StreetLight).press([...stock.model.meshes, ...(stock.light ?? []), ...(stock.speck ?? [])], sort);
+      step(4);
       for (const few of [stock.light, stock.speck]) if (few) this.crowd.single(few);
       // The first cut of each limb worked out before play begins; whoever dies in the street loses one more often than not.
       if (kinds[who].ill) await Doll.foresee(who, stock, lit, async () => {});
+      step(4);
       // Where a hand finds hold to get up from the back is searched once for each build of body.
       planRise(stock.skeleton, new World(), [0, 0.12, 0], [0, 0.12, 0.3], [0, 1, 0], 1.4, 1, 0);
       this.stocks.set(who, stock);
@@ -287,7 +298,8 @@ export class Film {
         await this.beside.learn({ who, motion: kinds[who].motion, skeleton: stock.skeleton, spec: d.shown.spec, rich: d.shown.life.face.rich, load: (stock.model.meshes as Mesh[]).filter(m => isLoad(m.name)).flatMap(m => [...(m.userData.rest as Float32Array)]), thing: stock.carried?.cloud });
         d.dispose();
       }
-    }
+      step(4);
+    } } finally { step(steps.length); }
     for (const s of [this.shared.light.key, this.shared.light.rim]) s.camera.layers.mask = (1 << layers.shade) | (1 << casts);
     if (places) (this.near = new Near(this.crowd, places, renderer)).add(this.stocks);
     this.ready = true;
@@ -352,7 +364,7 @@ export class Film {
     };
     // A member of the cast can be outside the camera throughout loading.
     for (const [who, stock] of this.stocks) if (stock.light) extra(who);
-    for (const who of Object.keys(kinds)) if (kinds[who].ill) for (const limb of ['armL', 'armR', 'legL', 'legR'] as const) {
+    for (const who of this.stocks.keys()) if (kinds[who].ill) for (const limb of ['armL', 'armR', 'legL', 'legR'] as const) {
       const d = extra(who);
       d.cut(limb); d.cut('head');
       d.gore.dry();
