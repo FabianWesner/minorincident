@@ -1,6 +1,7 @@
 // Does a hand, foot or the head jump while somebody gets up? node --import tsx tools/filmqa/probe.mts "$(cat tools/filmqa/limb-jump.js)" BUILD
 // All four figures, pushed four ways at two powers from four moments each, 6 s. Pictures 0.1 s apart miss a jump of one tick, this does not.
 // Counted from 0.8 s on, after the fall: furthest way in one tick in cm, and how much further than the ticks before and after it (a jump stands alone, a fast swing does not).
+const { lab } = window;
 const step = 1 / 60, out = {};
 for (const who of ['heroine', 'resident', 'zombie', 'alpha']) {
   const rows = [];

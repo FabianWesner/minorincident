@@ -2,6 +2,7 @@
 import type { Sheet } from './characters';
 import { fit } from './nature';
 import { Aside } from './aside';
+import { Hem } from './hem';
 import { limbs } from './limbs';
 import { Actor, sized, toolOf, tools, type ActionName, type Tool } from './actions';
 import { Body, flesh } from './body';
@@ -27,6 +28,12 @@ const q = [0, 0, 0, 1], e4 = [0, 0, 0, 1], e = [0, 0, 0], v = [0, 0, 0], w3 = [0
 /** How much of a limb is left when it is cut off, by body. */
 const stays: Record<number, number> = { 4: 0.55, 5: 0.4, 7: 0.55, 8: 0.4, 10: 0.5, 11: 0.35, 13: 0.5, 14: 0.35 };
 export type Mode = 'up' | 'fall' | 'rise' | 'crawl';
+/** An upper arm held straight up reads as bent to the front or, a little further, as far behind the back. Both are the same arm: of the two, the bend nearer to what shoulder `b` can do. */
+const overhead = (a: number[], b: number) => {
+  const far = Math.hypot(a[0], a[1]), k = 1 - (2 * Math.PI) / far, m = limits[b], beyond = (x: number, z: number) => Math.hypot(x - clamp(x, m[0], m[1]), z - clamp(z, m[2], m[3]));
+  if (far > 2 && beyond(a[0] * k, a[1] * k) < beyond(a[0], a[1])) { a[0] *= k; a[1] *= k; }
+  return a;
+};
 export class Figure {
   entry?: { step: EntryStep; now: number };
   private entering = 0;
@@ -56,7 +63,7 @@ export class Figure {
   /** Strength of all muscles against the sheet's: 1 is the figure at its best. */
   strength = 1;
   /** Holds both feet of the drawn figure on the plan. */
-  private lock = 1;
+  lock = 1;
   /** How far the body is from where the plan has it, in hip heights: above 0.4 it can only fall. */
   astray = 0;
   /** Turns of the 16 bodies as drawn. */
@@ -80,6 +87,7 @@ export class Figure {
   private readonly live = newPose();
   private readonly from = newPose();
   readonly aside: Aside;
+  private readonly hem: Hem;
   /** Stands, sits, talks and holds things like people who have time (repose.ts); nothing for whoever never did. */
   repose?: Repose;
   /** What it does at rest; nothing: whatever it is getting on with. */
@@ -87,7 +95,7 @@ export class Figure {
   private fallTo = [0, 0];
   private limp = 1;
   private readonly flinches: Flinch[] = [];
-  private rising?: Rise;
+  rising?: Rise;
   /** How far it has got up, 0 to 1: sitting there dazed does not count. */
   private way() {
     const { seconds, dazed: [from, long] } = this.rising!, t = this.since;
@@ -121,6 +129,7 @@ export class Figure {
     this.intent = at;
     this.actor = new Actor(s, this.solved);
     this.aside = new Aside(s);
+    this.hem = new Hem(s);
     this.body.stout = this.aside.stout;
     this.actor.single = sheet.single; this.actor.bow = sheet.bow; this.actor.detour = sheet.detour;
     this.actor.leg = this.gait.leg;
@@ -133,7 +142,9 @@ export class Figure {
     if (sheet.prone) this.prostrate();
   }
   /** Who crawls by nature lies on the front from the first moment. */
-  private prostrate() {
+  private crawlingFromBirth = false;
+  prostrate() {
+    this.crawlingFromBirth = true;
     this.arms.start(this.intent);
     for (let n = 0; n < 2; n++) this.arms.update(1 / 60, this.intent, this.plan, this.body.alive);
     this.solved.solve(this.plan);
@@ -232,14 +243,14 @@ export class Figure {
   /** On the target with it, `seconds` from now, and it stays there until `lower`. */
   aimAt(seconds: number, target?: number[]) {
     if (this.mode !== 'up' || !this.weapon) return;
-    if (this.hold) this.embody(), this.hold.raise(seconds, target);
+    if (this.hold) { this.embody(); this.hold.raise(seconds, target); }
     else if (this.weapon.kind === 'pistol') this.act('aim', seconds, target, toolOf(this.weapon));
   }
   lower() { if (this.hold) this.hold.lower(); else if (this.actor.name === 'aim') this.actor.stop(); }
   /** A new magazine, or shells: done `seconds` from now. */
   reload(seconds: number) {
     if (this.mode !== 'up' || !this.weapon?.feed) return;
-    if (this.hold) this.embody(), this.hold.reload(seconds);
+    if (this.hold) { this.embody(); this.hold.reload(seconds); }
     else this.act('load', seconds * 0.8, undefined, toolOf(this.weapon));
   }
   /** A point of its weapon in the world, as drawn: along, up, to the right of it from the grip, in metres of its model. */
@@ -296,7 +307,7 @@ export class Figure {
       // Swung past the head, it is tipped away from it: a bottle is held by its neck with the fingers. Carried, it stays upright.
       const Q = this.shown.subarray(36, 40), at = solved.at[B.hand[1]], head = solved.at[B.head], way = [0, 1, 2].map(c => at[c] - head[c]), l = Math.hypot(...way), arm = s.upper + s.fore, throws = this.actor.name === 'throw', near = throws ? 1 - ease(0.7, 1.3, l / arm) : w.upright ? 1 : 0;
       way[1] -= 0.4 * l;
-      if (!throws) (way[0] = way[2] = 0), (way[1] = l);
+      if (!throws) { way[0] = way[2] = 0; way[1] = l; }
       const to = qrot([0, 0, 0], qconj(e4, Q), way.map(n => n / l)), axis = [0, 0, 1], round = qbetween([0, 0, 0, 1], axis, to), angle = 2 * Math.acos(clamp(Math.abs(round[3]), 0, 1)), k = angle > 1e-3 ? Math.min(1, 1.9 / angle) * near : 0;
       qslerp(this.tip, this.tip, qslerp([0, 0, 0, 1], [0, 0, 0, 1], round, k), follow(30, dt));
       qmul(inHand.turn, this.tip, inHand.turn);
@@ -334,7 +345,7 @@ export class Figure {
   private fate = 0;
   fall(x: number, z: number, dead = false) {
     dead &&= !this.sheet.unharmed;
-    if (dead) (this.dead = true), (this.fate = this.chance()), [7.3, 13.7].forEach((k, i) => ((this.open[i] = 0.3 + 2.2 * ((this.fate * k) % 1)), (this.kept[i] = Math.min(Math.max(0, this.open[i] - 0.6), 2.0 * Math.abs(Math.sin((this.fate * k + i) * 12.9898) * 43758.5453 % 1)))));
+    if (dead) { this.dead = true; this.fate = this.chance(); [7.3, 13.7].forEach((k, i) => ((this.open[i] = 0.3 + 2.2 * ((this.fate * k) % 1)), (this.kept[i] = Math.min(Math.max(0, this.open[i] - 0.6), 2.0 * Math.abs(Math.sin((this.fate * k + i) * 12.9898) * 43758.5453 % 1))))); }
     if (this.mode === 'fall') return;
     this.embody();
     const b = this.body, d = Math.hypot(x, z), yaw = this.intent.yaw, run = Math.hypot(this.intent.vx, this.intent.vz);
@@ -349,22 +360,22 @@ export class Figure {
     this.folds = dead && !lying && this.fallTo[0] < -0.5 && run < 1.2 && !this.s.rocks && [B.head, ...B.foot].every(i => b.alive[i]) && (this.fate * 5.7) % 1 < 0.66;
     if (this.folds) {
       const of = (n: number) => { const x = Math.sin(this.fate * 12.9898 + (50 + n) * 78.233) * 43758.5453; return x - Math.floor(x); }, side = of(0) < 0.5 ? -1 : 1;
-      this.gives.lead = side * (0.3 + 0.7 * of(1)); this.gives.turn = (of(2) < 0.7 ? side : -side) * (1.2 + 2.8 * of(3)); this.gives.lean = side * (of(4) < 0.75 ? 1 : -1) * (0.3 + 1.3 * of(6)); this.gives.sinks = 0.4 + 1.5 * of(7); if (this.heavy) (this.gives.turn *= 0.3), (this.gives.lean *= 0.3), (this.gives.sinks = 1); this.gives.arm = of(5) < 0.25 ? 0 : of(5) < 0.5 ? 1 : -1;
+      this.gives.lead = side * (0.3 + 0.7 * of(1)); this.gives.turn = (of(2) < 0.7 ? side : -side) * (1.2 + 2.8 * of(3)); this.gives.lean = side * (of(4) < 0.75 ? 1 : -1) * (0.3 + 1.3 * of(6)); this.gives.sinks = 0.4 + 1.5 * of(7); if (this.heavy) { this.gives.turn *= 0.3; this.gives.lean *= 0.3; this.gives.sinks = 1; } this.gives.arm = of(5) < 0.25 ? 0 : of(5) < 0.5 ? 1 : -1;
     }
     // Shoulders go first, the feet stay behind: that is what makes a fall a fall and not a flight.
     const top = this.s.at[3][1], time = 0.55 * Math.sqrt(this.s.at[0][1] / 0.66), along = this.intent.vx * dx + this.intent.vz * dz, pace = Math.max(d / time, dead ? 1.25 : this.faint ? 1 : 0.75, along * 0.7);
     let mx = 0, mz = 0;
-    for (let i = 0; i < N; i++) (mx += b.V[i * 3] * this.s.mass[i]), (mz += b.V[i * 3 + 2] * this.s.mass[i]);
+    for (let i = 0; i < N; i++) { mx += b.V[i * 3] * this.s.mass[i]; mz += b.V[i * 3 + 2] * this.s.mass[i]; }
     mx /= this.s.total; mz /= this.s.total;
     for (let i = 0; i < N; i++) {
       const h = clamp((b.X[i * 3 + 1] - Math.min(b.X[37], b.X[46])) / top, 0, 1.1), k = mix(0.1, 0.55, ease(0.8, 3, run)) + mix(1.5, 0.75, ease(0.8, 3, run)) * h;
       b.V[i * 3] += dx * pace * k - mx * 0.9; b.V[i * 3 + 2] += dz * pace * k - mz * 0.9;
       if (this.folds) {
         // Turning and leaning as it goes down, no two alike.
-        if (i < 10) (b.V[i * 3] += this.gives.turn * (b.X[i * 3 + 2] - b.X[2]) + dz * this.gives.lean * k), (b.V[i * 3 + 2] -= this.gives.turn * (b.X[i * 3] - b.X[0]) + dx * this.gives.lean * k);
+        if (i < 10) { b.V[i * 3] += this.gives.turn * (b.X[i * 3 + 2] - b.X[2]) + dz * this.gives.lean * k; b.V[i * 3 + 2] -= this.gives.turn * (b.X[i * 3] - b.X[0]) + dx * this.gives.lean * k; }
         // Knees ahead, seat back and down, the trunk after it and not over it.
         const q = i >= 10 ? ((i - 10) % 3 === 0 ? -0.25 : -0.45) : (i ? 0.62 - k : 0.8 - k) - 0.25 * (this.gives.sinks - 1);
-        if ((i - 10) % 3 !== 2 || i < 10) (b.V[i * 3] += dx * pace * q), (b.V[i * 3 + 2] += dz * pace * q);
+        if ((i - 10) % 3 !== 2 || i < 10) { b.V[i * 3] += dx * pace * q; b.V[i * 3 + 2] += dz * pace * q; }
         if (i < 10) b.V[i * 3 + 1] -= 0.5 * this.gives.sinks * Math.sqrt(this.s.at[0][1]);
       }
       if (d > 0.9) b.V[i * 3 + 1] += (d - 0.9) * 1.1 * (i < 10 ? 1 : 0.7);
@@ -448,12 +459,12 @@ export class Figure {
   carry(x: number, z: number) {
     const { body: b, gait, arms, went } = this;
     if (b.asleep) b.wake();
-    for (const at of [b.X, this.lastX, this.joint]) for (let i = 0; i < at.length; i += 3) (at[i] += x), (at[i + 2] += z);
+    for (const at of [b.X, this.lastX, this.joint]) for (let i = 0; i < at.length; i += 3) { at[i] += x; at[i + 2] += z; }
     for (const p of [this.plan, this.live, this.from]) shiftPose(p, x, z);
-    for (const at of [this.hip, this.snapHip, ...this.snapHand, ...this.stood, ...gait.feet.flatMap(f => [f.ankle, f.from, f.to]), ...[...arms.hands, ...arms.feet].flatMap(h => [h.at, h.from, h.to])]) (at[0] += x), (at[2] += z);
-    for (const f of gait.feet) (f.x += x), (f.z += z), (f.was[0] += x), (f.was[3] += x), (f.was[2] += z), (f.was[5] += z);
+    for (const at of [this.hip, this.snapHip, ...this.snapHand, ...this.stood, ...gait.feet.flatMap(f => [f.ankle, f.from, f.to]), ...[...arms.hands, ...arms.feet].flatMap(h => [h.at, h.from, h.to])]) { at[0] += x; at[2] += z; }
+    for (const f of gait.feet) { f.x += x; f.z += z; f.was[0] += x; f.was[3] += x; f.was[2] += z; f.was[5] += z; }
     went[0] += x; went[1] += z;
-    if (this.mode === 'rise') (this.intent.x += x), (this.intent.z += z);
+    if (this.mode === 'rise') { this.intent.x += x; this.intent.z += z; }
   }
   /** How far it was carried since it began to get up. */
   private readonly went = [0, 0];
@@ -467,7 +478,7 @@ export class Figure {
     const ux = dx / l, uz = dz / l, over = l - most;
     if (this.mode === 'fall' && !b.asleep) {
       const out = b.V[0] * ux + b.V[2] * uz, may = Math.max(0, (0.95 * most - l) * 6);
-      if (out > may) for (let i = 0; i < b.V.length; i += 3) (b.V[i] -= ux * (out - may)), (b.V[i + 2] -= uz * (out - may));
+      if (out > may) for (let i = 0; i < b.V.length; i += 3) { b.V[i] -= ux * (out - may); b.V[i + 2] -= uz * (out - may); }
     }
     if (over > 0) this.carry(-ux * over, -uz * over);
   }
@@ -526,10 +537,14 @@ export class Figure {
     this.from.set(this.plan);
     this.mode = mode;
     this.since = 0;
+    if (mode === 'fall') this.crawlingFromBirth = false;
     if (mode === 'rise' || mode === 'crawl') this.anew = true;
     this.room = 0;
     // What the clothes asked for while it stood is no use later: it would come back all at once.
     if (mode !== 'up') for (const w of [...this.aside.way, ...this.aside.soft]) w[0] = w[1] = 0;
+    if (mode !== 'up') this.hem.forget();
+    // A crawl goes on from the arms as they were drawn lying, kept out of the ground, not from where the body has them.
+    if (mode === 'crawl') for (let b = B.arm[0]; b < 10; b++) this.was.set(this.before.subarray(b * 4, b * 4 + 4), b * 8);
   }
   /**
    * Far away: it stands and walks by the plan alone, a third of the cost. Whoever is hit, pulled, strikes, falls or gets up has a body,
@@ -572,7 +587,7 @@ export class Figure {
     for (const f of this.flinches) f.age += dt;
     for (const r of this.reels) r.age += dt;
     let worst = 0;
-    for (const w of this.wounds) (w.age += dt), (worst = Math.max(worst, w.deep));
+    for (const w of this.wounds) { w.age += dt; worst = Math.max(worst, w.deep); }
     // It goes on hurting: the face never quite forgets.
     if (worst) feel.pain = Math.max(feel.pain, 0.4 * worst);
     while (this.reels.length && this.reels[0].age > 1.5) this.reels.shift();
@@ -587,7 +602,7 @@ export class Figure {
   private cheap(dt: number) {
     const { solved, shown, hip, plan } = this;
     if (!this.ghost) {
-      (this.ghost = true), (this.lock = this.parting = 1);
+      this.ghost = true; this.lock = this.parting = 1;
       // What the body had made of the plan fades out, it does not end.
       for (let b = 0; b < N; b++) this.rest.set(qmul(q, shown.subarray(b * 4, b * 4 + 4), [-solved.Q[b][0], -solved.Q[b][1], -solved.Q[b][2], solved.Q[b][3]]), b * 4);
       for (let k = 0; k < 3; k++) this.restHip[k] = hip[k] - solved.at[0][k];
@@ -601,7 +616,7 @@ export class Figure {
       for (let b = 0; b < N; b++) shown.set(qmul(q, qslerp(q, [0, 0, 0, 1], this.rest.subarray(b * 4, b * 4 + 4), k), solved.Q[b]), b * 4);
       for (let i = 0; i < 3; i++) hip[i] += this.restHip[i] * k;
     }
-    for (const a of [0, 1]) (this.toe[a] = plan[P.leg[a] + L.toe]), (this.fingers[a] = Math.max(plan[P.curl + a], a && this.actor.tool !== tools.none ? 0.85 : 0));
+    for (const a of [0, 1]) { this.toe[a] = plan[P.leg[a] + L.toe]; this.fingers[a] = Math.max(plan[P.curl + a], a && this.actor.tool !== tools.none ? 0.85 : 0); }
     this.astray = 0;
     solved.centres(this.body.X, this.body.Q);
     this.skin.write(shown, hip, solved.collar, this.toe, this.fingers);
@@ -617,7 +632,7 @@ export class Figure {
     const b = this.body, i = this.intent;
     this.ghost = this.fresh = false;
     this.solved.centres(b.TX, b.TQ);
-    for (let k = 0; k < N; k++) (b.TV[k * 3] = i.vx), (b.TV[k * 3 + 1] = 0), (b.TV[k * 3 + 2] = i.vz);
+    for (let k = 0; k < N; k++) { b.TV[k * 3] = i.vx; b.TV[k * 3 + 1] = 0; b.TV[k * 3 + 2] = i.vz; }
     b.TW.fill(0);
     b.settle();
     this.lastX.set(b.TX); this.lastQ.set(b.TQ);
@@ -676,8 +691,9 @@ export class Figure {
       }
       // A hanging hand keeps off the own clothes; one that is put somewhere, strikes or holds a gun with the other has its own way.
       for (const a of [0, 1]) if (this.body.alive[B.hand[a]]) {
-        if (this.since > 0.1 || (this.since === this.time && this.time > 1.5 * dt)) this.aside.look(a, this.shown, this.skin.place, this.fingers[a], dt), this.aside.sleeve(a, this.shown, this.skin.place);
+        if (this.since > 0.1 || (this.since === this.time && this.time > 1.5 * dt)) { this.aside.look(a, this.shown, this.skin.place, this.fingers[a], dt); this.aside.sleeve(a, this.shown, this.skin.place); }
         this.aside.write(plan, a, (1 - clamp(plan[P.arm[a] + A.reach], 0, 1)) * (actor.name ? 0 : 1), this.intent.yaw, clamp(Math.hypot(this.intent.vx, this.intent.vz) / 0.5, 0, 1), gait.run, !this.sheet.undead, dt);
+        this.hem.write(plan, a, (1 - clamp(plan[P.arm[a] + A.reach], 0, 1)) * (actor.name ? 0 : 1), !!gait.habit.name && !gait.run && this.since > 0.1 && Math.hypot(this.intent.vx, this.intent.vz) < 0.05, this.intent.yaw, this.shown, this.skin.place, this.fingers[a], dt);
       }
       this.repose?.write(plan, dt, this.intent, gait, this.busy, solved, !actor.name && !this.hold && !this.wounds.length);
       this.body.laid = this.repose?.laid;
@@ -689,6 +705,13 @@ export class Figure {
       if (this.wounds.length) suffer(plan, this.s, this.wounds, this.shown, solved.at, this.busy, this.body.alive, gait.run, gait.leg, this.pressing);
       this.hold?.write(plan, this.intent, dt);
       this.carried.write(plan, dt);
+      if (this.guard && !this.weapon && !actor.name && this.intent.look) {
+        const ready = this.guard * (1 - ease(0.1, 1.2, Math.hypot(this.intent.vx, this.intent.vz)));
+        const sway = this.time * 6;
+        plan[P.hip + 1] -= ready * (0.046 + 0.012 * Math.sin(sway * 2));
+        plan[P.belly] += 0.09 * ready;
+        plan[P.chest + 1] += 0.067 * ready * Math.cos(sway);
+      }
       this.pressure?.(plan);
       this.entering = this.entry ? enter(plan, this.intent, gait.leg, this.entry.step, this.entry.now) : 0;
       this.aim();
@@ -708,7 +731,7 @@ export class Figure {
       fallPose(p, this.fallTo[0], this.fallTo[1], this.since + (this.swept ? 0.2 : 0), this.dead ? 0.08 : 1, this.seed, this.sheet.flail, this.folds ? 1 : this.faint, this.sheet.tuck, this.folds ? this.gives.lead : 0, this.folds ? this.gives.arm : -1);
       if (this.swept && this.since < 0.4) {
         // The legs draw up instead of bearing it, and it goes down faster than by its weight alone, from whatever pose: there is no time to lose.
-        for (const l of P.leg) (p[l + L.lift] = 1.25), (p[l + L.knee] = 1.3);
+        for (const l of P.leg) { p[l + L.lift] = 1.25; p[l + L.knee] = 1.3; }
         if (this.gap(B.hip) > 0.015 * this.s.height) for (let i = 0; i < N; i++) this.body.V[i * 3 + 1] -= 14 * dt;
       }
       if (this.folds && this.since < 0.4) {
@@ -723,7 +746,8 @@ export class Figure {
       return;
     }
     if (this.mode === 'crawl') {
-      const w = ease(0, 0.9, this.since);
+      // Only a fallen body has to turn over before it can reach.
+      const w = this.crawlingFromBirth ? 1 : ease(0, 0.9, this.since);
       this.control = Math.max(0.05, w);
       if (this.since > 0.1) [4, 7, 10, 13, 0].forEach((b, k) => (this.arms.roots[k] = Array.from(this.joint.subarray(b * 3, b * 3 + 3))));
       for (const a of [0, 1]) this.arms.ankles[a] = Array.from(this.joint.subarray(B.foot[a] * 3, B.foot[a] * 3 + 3));
@@ -845,7 +869,7 @@ export class Figure {
     for (let k = 0; k < 3; k++) {
       // A joint speeds up, slows down and turns round within its strength, and arrives without shooting past; the hit is never missed for that.
       const w = whirl[k], p = at[k], way = asked[k].map((x, c) => x - p[c]), l = Math.hypot(...way), slow = l > 1e-9 ? Math.min(1, most / l, Math.sqrt(2 * gain * l) / l) : 1, more = w.map((x, c) => mix(way[c] * slow, (hit[k][c] - p[c]) / Math.max(1, steps + 1), sure) - x), m = Math.hypot(...more), cap = steps === 0 ? 1 : Math.min(1, mix(gain, 9, sure) / (m || 1));
-      for (let c = 0; c < 3; c++) (w[c] += more[c] * cap), (p[c] += w[c]);
+      for (let c = 0; c < 3; c++) { w[c] += more[c] * cap; p[c] += w[c]; }
       rounded(p);
       qmul(solved.Q[a + k], solved.Q[parentOf[a + k]], swingTwist([0, 0, 0, 1], p[0], p[1], p[2]));
       // What the last moment put right is no swing to go on with.
@@ -864,7 +888,7 @@ export class Figure {
         const r = (b - 4) * 4;
         qrel(q, solved.Q[parentOf[b]], solved.Q[b]);
         const dot = Math.abs(q[0] * o[r] + q[1] * o[r + 1] + q[2] * o[r + 2] + q[3] * o[r + 3]);
-        if (on && dot < near) (own = true), qslerp(q, o.subarray(r, r + 4) as never, q, most / (2 * Math.acos(dot)));
+        if (on && dot < near) { own = true; qslerp(q, o.subarray(r, r + 4) as never, q, most / (2 * Math.acos(dot))); }
         for (let k = 0; k < 4; k++) o[r + k] = q[k];
       }
       if (!own) continue;
@@ -905,7 +929,7 @@ export class Figure {
       const b = B.arm[i], e = B.hand[i], o = P.arm[i], hand = [0, 0, 0], elbow = [0, 0, 0], sure = ease(0.3, 1, plan[o + A.reach] * plan[o + A.hold]), lay = this.snapHand[i];
       if (sure <= 0 || !body.alive[b] || !body.alive[b + 1] || !body.alive[e]) { this.swung[i] = 0; for (const j of [0, 1]) for (let c = 0; c < 4; c++) this.leant[i][j * 4 + c] = solved.Q[b + j][c]; continue; }
       qrot(elbow, snapQ.subarray(b * 4, b * 4 + 4), [0, 0, -1]);
-      for (let c = 0; c < 3; c++) (hand[c] = mix(lay[c], plan[o + A.hand + c], w)), (elbow[c] = mix(elbow[c], plan[o + A.elbowTo + c], w));
+      for (let c = 0; c < 3; c++) { hand[c] = mix(lay[c], plan[o + A.hand + c], w); elbow[c] = mix(elbow[c], plan[o + A.elbowTo + c], w); }
       hand[1] = Math.max(hand[1], this.world.top(hand[0], hand[2], hand[1] + 0.1 * s.height) + 0.5 * s.radius[e]);
       this.swung[i] = solved.bring(i, hand, qslerp([0, 0, 0, 1], snapQ.subarray(e * 4, e * 4 + 4), palms[i], w), elbow, this.swung[i], sure, this.was.subarray(b * 8 + 4, b * 8 + 8));
       // At a limit of the shoulder the nearest turn may lie on its other side from one step to the next: the arm takes its time to get there.
@@ -946,7 +970,7 @@ export class Figure {
   private follow(dt: number) {
     const b = this.body, { TX, TQ, TV, TW } = b;
     this.solved.centres(TX, TQ);
-    if (this.fresh || this.anew) this.lastX.set(TX), this.lastQ.set(TQ);
+    if (this.fresh || this.anew) { this.lastX.set(TX); this.lastQ.set(TQ); }
     for (let i = 0; i < N; i++) {
       const o = i * 3, r = i * 4;
       // Arms and head may lag behind: that is the overlap an animator would draw.
@@ -954,7 +978,7 @@ export class Figure {
       qlog(e, qmul(q, TQ.subarray(r, r + 4), [-this.lastQ[r], -this.lastQ[r + 1], -this.lastQ[r + 2], this.lastQ[r + 3]]));
       for (let k = 0; k < 3; k++) {
         const nv = (TX[o + k] - this.lastX[o + k]) / dt, nw = e[k] / dt;
-        if (!this.fresh && !this.anew) (b.V[o + k] += (nv - TV[o + k]) * own), (b.W[o + k] += (nw - TW[o + k]) * own);
+        if (!this.fresh && !this.anew) { b.V[o + k] += (nv - TV[o + k]) * own; b.W[o + k] += (nw - TW[o + k]) * own; }
         TV[o + k] = nv; TW[o + k] = nw;
       }
     }
@@ -994,10 +1018,10 @@ export class Figure {
       const palm = b.over(B.hand[a]);
       slide += 18 * ease(-0.3, -0.1, b.V[f + 1]) * ease(0.13, 0.16, palm / tall) * ease(0.035, 0.065, (palm - b.over(B.fore[a])) / tall) * ease(0.6, 1, this.lies);
     }
-    for (const o of [f, h]) (b.V[o] += (x / l) * slide * most), (b.V[o + 1] -= 48 * most), (b.V[o + 2] += (z / l) * slide * most);
+    for (const o of [f, h]) { b.V[o] += (x / l) * slide * most; b.V[o + 1] -= 48 * most; b.V[o + 2] += (z / l) * slide * most; }
     // Between arm and trunk: what takes the arm aside holds the trunk back, so nothing rolls it over.
     const back = (this.s.mass[B.fore[a]] + this.s.mass[B.hand[a]]) / (this.s.mass[B.chest] + this.s.mass[B.belly] + this.s.mass[B.hip]) * slide * most * (1 - ease(1.6, 2.2, this.since));
-    for (const o of [B.chest * 3, B.belly * 3, B.hip * 3]) (b.V[o] -= (x / l) * back), (b.V[o + 2] -= (z / l) * back);
+    for (const o of [B.chest * 3, B.belly * 3, B.hip * 3]) { b.V[o] -= (x / l) * back; b.V[o + 2] -= (z / l) * back; }
     b.V[h] += up[0] * along; b.V[h + 2] += up[2] * along;
   }
   /**
@@ -1055,7 +1079,7 @@ export class Figure {
         if (hangs > 0) this.droop[a] += clamp((low(Math.max(0, now - 0.1)) - low(Math.min(0.85, now + 0.1))) / 0.004, -1, 1) * 0.8 * dt * hangs;
         this.droop[a] = clamp(this.droop[a], -0.85, 0.85);
       }
-      if (b.alive[B.hand[a]]) { b.finger(a, this.fingers[a]); if (this.fingers[a] !== this.fist[a]) (this.fist[a] = this.fingers[a]), (this.shell[B.hand[a]] = closed(this.s.hands[a], this.fingers[a])); }
+      if (b.alive[B.hand[a]]) { b.finger(a, this.fingers[a]); if (this.fingers[a] !== this.fist[a]) { this.fist[a] = this.fingers[a]; this.shell[B.hand[a]] = closed(this.s.hands[a], this.fingers[a]); } }
       const at = (i: number) => (b.X[i * 3 + 1] - this.world.top(b.X[i * 3], b.X[i * 3 + 2], b.X[i * 3 + 1])) / this.s.ankle, up = Math.max(at(B.foot[a]) - 1.1, this.fallTo[0] > 0.5 ? at(B.shin[a]) - 1.4 : 0);
       this.slack[a] = Math.min(this.slack[a], 1 - ease(0, 0.5, up) * ease(0.75, 1.1, this.since));
       const hand = (b.X[B.hand[a] * 3 + 1] - this.world.top(b.X[B.hand[a] * 3], b.X[B.hand[a] * 3 + 2], b.X[B.hand[a] * 3 + 1])) / this.s.radius[B.chest];
@@ -1067,11 +1091,20 @@ export class Figure {
       const f = B.fore[a] * 3, h = B.hand[a] * 3, [e, w] = (this.elbows ??= ['foreArm', 'hand'].map(n => [0, 1].map(i => this.s.joints.indexOf(n + 'LR'[i])))).map(l => this.skin.place[l[a]]), steep = (w[1] - e[1]) / this.s.fore;
       if (!b.asleep) for (const o of [f, h]) b.V[o + 1] -= 12 * dt * ease(0.1, 0.45, steep) * ease(0.8, 1.4, this.since);
       const ox = w[0] - e[0], oz = w[2] - e[2], ol = Math.hypot(ox, oz) || 1, out = b.asleep ? 0 : 25 * dt * ease(0.1, 0.45, steep) * ease(1.5, 2.2, this.since);
+      if (this.heavy && !b.asleep) {
+        // A thick arm behind a falling back would end up under it and prop the trunk up, head in the air: it swings out to its own side while it still can.
+        const c = b.Q.subarray(8, 12), side = qrot([0, 0, 0], c, [a ? -1 : 1, 0, 0]), front = qrot([0, 0, 0], c, [0, 0, 1]), C = B.chest * 3, wide = this.s.radius[B.chest] + this.s.radius[B.fore[a]], falls = ease(0.1, 0.35, front[1]) * ease(0.25, 0.4, this.since) * (1 - ease(0.1, 0.4, this.lies));
+        for (const o of [f, h]) {
+          const d = [0, 1, 2].map(i => b.X[o + i] - b.X[C + i]), out = d[0] * side[0] + d[1] * side[1] + d[2] * side[2], on = d[0] * front[0] + d[1] * front[1] + d[2] * front[2];
+          const go = 40 * dt * falls * (1 - ease(0.8 * wide, 1.2 * wide, out)) * ease(0, 0.4 * wide, -on);
+          for (let i = 0; i < 3; i++) b.V[o + i] += side[i] * go;
+        }
+      }
       if (this.heavy) {
         // Thick arms across a thick chest stay up there: they fall off it to their own side, or forward from one that lies on its side.
         const c = b.Q.subarray(8, 12), side = qrot([0, 0, 0], c, [a ? -1 : 1, 0, 0]), front = qrot([0, 0, 0], c, [0, 0, 1]), lies = ease(0.3, 0.7, Math.hypot(side[0], side[2]));
         const x = mix(front[0], side[0], lies), z = mix(front[2], side[2], lies), l = Math.hypot(x, z) || 1, off = b.asleep ? 0 : 25 * dt * ease(1.2, 1.5, Math.max(hand, (b.X[f + 1] - this.world.top(b.X[f], b.X[f + 2], b.X[f + 1])) / this.s.radius[B.chest])) * ease(1.2, 1.6, this.since);
-        for (const o of [f, h]) (b.V[o] += (x / l) * off), (b.V[o + 2] += (z / l) * off);
+        for (const o of [f, h]) { b.V[o] += (x / l) * off; b.V[o + 2] += (z / l) * off; }
       }
       b.V[h] += (ox / ol) * out; b.V[h + 2] += (oz / ol) * out;
       if (!b.asleep && this.since > 2) this.open[a] = Math.max(0.15, this.open[a] - 0.9 * dt * ease(0.3, 0.45, steep));
@@ -1157,19 +1190,19 @@ export class Figure {
       }
       // Skirts and trousers flatten: the hull of the cloth would hold the legs up.
       b.solid[0] = c > 0.7 ? 0 : 1;
-      for (const h of B.hand) (b.holdPlace[h] = 9 * hold), (b.holdForce[h] = 1.5 * w * hold);
+      for (const h of B.hand) { b.holdPlace[h] = 9 * hold; b.holdForce[h] = 1.5 * w * hold; }
       // Belly down, not over on its side: on a round belly it would roll like a barrel.
       b.holdTurn[0] *= 2; b.holdTurn[1] *= 2.5; b.holdTurn[2] *= 2.5;
       b.friction = 0.35; b.climb = 0.12 * this.s.height;
       return;
     }
-    for (const f of B.foot) (b.holdPlace[f] = 12 * hold), (b.holdTurn[f] = 12 * hold), (b.holdForce[f] = 5 * w * hold);
+    for (const f of B.foot) { b.holdPlace[f] = 12 * hold; b.holdTurn[f] = 12 * hold; b.holdForce[f] = 5 * w * hold; }
     // Tipping over: the soles hold on to the ground a little longer than the rest.
     if (stem > 0)
       for (const a of [0, 1]) {
         const f = B.foot[a];
         b.holdPlace[f] = 8 * this.stands[a]; b.holdForce[f] = 0.5 * w * stem; b.holdTurn[f] = 0;
-        for (let k = 0; k < 3; k++) (b.TX[f * 3 + k] = this.stood[a][k]), (b.TV[f * 3 + k] = 0);
+        for (let k = 0; k < 3; k++) { b.TX[f * 3 + k] = this.stood[a][k]; b.TV[f * 3 + k] = 0; }
       }
     // Slid down a wall one sits, and the trunk would sink forward until the face is between the legs: it goes to the side instead, the one it leans to already.
     if (this.mode === 'fall' && !b.asleep && this.since > 0.4) {
@@ -1180,7 +1213,12 @@ export class Figure {
         if (!this.tips) this.tips = Math.abs(left[1]) > 0.05 ? -Math.sign(left[1]) : this.fallTo[1] < -1e-6 ? -1 : 1;
         // Heavy arms brace against the floor. A living figure needs more sideways drive to roll past that support.
         const l = Math.hypot(left[0], left[2]) || 1, by = ((this.heavy && !this.dead ? 14 : 7) * dt * sits * this.tips) / l;
-        for (const i of [B.chest, B.head]) (b.V[i * 3] += left[0] * by), (b.V[i * 3 + 2] += left[2] * by);
+        for (const i of [B.chest, B.head]) { b.V[i * 3] += left[0] * by; b.V[i * 3 + 2] += left[2] * by; }
+      }
+      // Leaning back on thick arms a dead trunk would stay up on them: it goes down the way it leans.
+      if (this.dead && this.heavy) {
+        const l = Math.hypot(up[0], up[2]) || 1, by = (20 * dt * ease(0.03, 0.09, this.gap(B.chest) / this.s.height) * (1 - ease(0.05, 0.12, this.gap(0) / this.s.height)) * ease(0.15, 0.4, up[1]) * ease(0.7, 1, this.since) * (1 - ease(1, 2, Math.hypot(b.V[B.chest * 3], b.V[B.chest * 3 + 2])))) / l;
+        for (const i of [B.chest, B.head]) { b.V[i * 3] += up[0] * by; b.V[i * 3 + 2] += up[2] * by; }
       }
     } else this.tips = 0;
     if (this.mode === 'fall' && !this.dead && !b.asleep && this.fallTo[0] < -0.5) this.staysOnBack(dt);
@@ -1191,10 +1229,10 @@ export class Figure {
       if (!was && Math.min(y(l), y(r)) > 0.2 && y(B.head) < 0.4 && V[l * 3 + 1] + V[r * 3 + 1] < 1.5) this.tipped = 1e-3;
       if (was > 0) this.tipped += dt;
       // The feet land and the chest rocks up, it settles and the feet lift once more, less.
-      if (was > 0 && was < 9 && feet < 0.14) (this.tipped = 10), (V[B.chest * 3 + 1] += 0.55 * quick), (V[B.head * 3 + 1] += 0.68 * quick);
+      if (was > 0 && was < 9 && feet < 0.14) { this.tipped = 10; V[B.chest * 3 + 1] += 0.55 * quick; V[B.head * 3 + 1] += 0.68 * quick; }
       if (was >= 10 && was < 10.25 && this.tipped >= 10.25) for (const n of [...B.shin, ...B.foot]) V[n * 3 + 1] += 0.65 * quick;
       const slack = this.tipped > 0 && this.tipped < 9 ? 1 : 0;
-      if (slack) for (let i = 10; i < N; i++) (b.torque[i] *= 0.05), (b.muscle[i] *= 0.4), (b.damp[i] *= 0.2);
+      if (slack) for (let i = 10; i < N; i++) { b.torque[i] *= 0.05; b.muscle[i] *= 0.4; b.damp[i] *= 0.2; }
     } else this.tipped = 0;
     // Landed on its back, hand, elbow and head slip on the ground: over an arm that holds on, or between head and feet, the chest would come up again. Without a leg it needs the arms to turn over.
     b.eases = this.mode === 'fall' && !this.dead && this.fallTo[0] < -0.5 && [...B.shin, ...B.leg].every(l => b.alive[l]) ? ease(0.6, 0.9, this.since) : 0;
@@ -1225,11 +1263,19 @@ export class Figure {
     qrot(v, b.Q.subarray(0, 4), s.com[0]);
     for (let k = 0; k < 3; k++) hip[k] = b.X[k] - v[k];
     // At the moment of contact the drawn body is where the plan is, whatever it has been through.
-    const sure = Math.max(this.actor.effort ** 2, this.mode === 'up' ? this.entering : 0);
+    // A rapid full turn throws the passive pelvis past its supporting
+    // feet. Carry the weight on the planned step through the unwind.
+    if (this.actor.orbit) this.pivotUntil = this.time + 0.36;
+    const pivot = this.mode === 'up' ? ease(0, 0.16, this.pivotUntil - this.time) : 0;
+    // A crawler pulls itself over the supporting hand. Without this
+    // transfer the wrist is led but the shoulder trails the game.
+    const low = this.mode === 'crawl' && this.low.name
+      ? ease(0.35, 1, this.low.t / this.low.hitAt) * (1 - ease(0.06, 0.28, this.low.t - this.low.hitAt)) : 0;
+    const sure = Math.max(low, pivot, this.actor.effort ** 2, this.mode === 'up' ? this.entering : 0);
     // The arms that swing stay on it from start to end: a body in full swing throws them about.
     const swing = this.actor.striking && this.mode === 'up' ? this.actor.through : 0;
     if (Math.max(sure, swing) > 0.001) for (let i = 0; i < 10; i++) {
-      const o = i * 4, on = i < 4 ? sure : swing || sure * Math.max(this.busy[0], this.busy[1]);
+      const o = i * 4, on = i < 4 ? sure : low || swing || sure * Math.max(this.busy[0], this.busy[1]);
       // Against the chest as it is drawn, not as it is planned.
       if (i > 3 && swing > 0) qmul(keep, shown.subarray(parentOf[i] * 4, parentOf[i] * 4 + 4), qrel(q, this.solved.Q[parentOf[i]], this.solved.Q[i]));
       qslerp(q, shown.subarray(o, o + 4), i > 3 && swing > 0 ? keep : this.solved.Q[i], on);
@@ -1275,7 +1321,7 @@ export class Figure {
         // The bound just above takes back some of its roll. The hand goes with its forearm.
         const palm = b.bend(a + 2, shown).slice();
         if (this.unroll(a)) { b.set(a + 2, shown, palm[0], palm[1], palm[2]); for (const j of [a, a + 1, a + 2]) this.was.set(shown.subarray(j * 4, j * 4 + 4), j * 8); }
-        const c = b.bend(a, shown).slice(), f = b.bend(a + 1, shown).slice(), h = b.bend(a + 2, shown).slice();
+        const c = overhead(b.bend(a, shown).slice(), a), f = b.bend(a + 1, shown).slice(), h = b.bend(a + 2, shown).slice();
         // Out to the side it goes further back than hanging.
         // Whoever lies on it has it further back, and it stays so until the trunk lifts: pushed forward it would go into the ground.
         const end = limits[a][1] + ease(1.4, 1.9, Math.abs(c[1])) + (this.buried[a === B.arm[0] ? 0 : 1] ? 0.4 * (1 - ease(0.03, 0.11, this.way())) : 0);
@@ -1312,7 +1358,7 @@ export class Figure {
         this.lay();
         for (const a of B.arm) for (const j of [a, a + 1, a + 2]) {
           if (Math.abs([0, 1, 2, 3].reduce((n, c) => n + shown[j * 4 + c] * this.before[j * 4 + c], 0)) > Math.cos(0.34)) continue;
-          for (const k of [a, a + 1, a + 2]) shown.set(drew.subarray(k * 4, k * 4 + 4), k * 4), this.was.set(drew.subarray(k * 4, k * 4 + 4), k * 8);
+          for (const k of [a, a + 1, a + 2]) { shown.set(drew.subarray(k * 4, k * 4 + 4), k * 4); this.was.set(drew.subarray(k * 4, k * 4 + 4), k * 8); }
           break;
         }
       }
@@ -1336,7 +1382,7 @@ export class Figure {
     this.catchUp(dt);
     if (this.mode === 'fall' && !this.dead && this.since > 0.5 && this.fallTo[0] < -0.5) this.rid(ease(0.5, 0.85, this.since));
     // The first moments of getting up go on from there, or the hand would dip into the ground once more before it is taken along.
-    else if (this.mode === 'rise' && this.fallTo[0] < -0.5 && this.since < 0.4) this.rid(1 - ease(0.15, 0.4, this.since)), this.unhurried(true);
+    else if (this.mode === 'rise' && this.fallTo[0] < -0.5 && this.since < 0.4) { this.rid(1 - ease(0.15, 0.4, this.since)); this.unhurried(true); }
     this.before.set(shown);
     if (this.body.hush < Infinity) this.ebb(dt); else this.ebbs = false;
     this.look(dt);
@@ -1385,7 +1431,7 @@ export class Figure {
       behind[i] = false;
       for (let k = 0; k < 3 && body.alive[a + k]; k++) {
         const last = qrel([0, 0, 0, 1], at(before, parentOf[a + k]), at(before, a + k)), t = turn[k], far = 2 * Math.acos(Math.min(1, Math.abs(last[0] * t[0] + last[1] * t[1] + last[2] * t[2] + last[3] * t[3])));
-        if (far > most) (behind[i] = true), qslerp(t, last, t, most / far);
+        if (far > most) { behind[i] = true; qslerp(t, last, t, most / far); }
         qmul(at(shown, a + k), at(shown, parentOf[a + k]), t);
       }
     }
@@ -1394,11 +1440,11 @@ export class Figure {
   private unhurried(again = false) {
     const { shown, before, body, joint } = this, on = this.time - (again ? this.palmsWas : this.palmsAt) < 0.05, most = (again ? 0.078 : 0.077) * this.s.height * this.beat;
     let halfway = false;
-    if (!again) (this.palmsWas = this.palmsAt), (this.palmsAt = this.time);
+    if (!again) { this.palmsWas = this.palmsAt; this.palmsAt = this.time; }
     for (const i of [0, 1]) {
       const a = B.arm[i], h = B.hand[i], last = this.palms[i], then = this.palmsThen[i];
       // The second time in a tick it is the same tick still.
-      for (let c = 0; c < 3; c++) again ? (last[c] = then[c]) : (then[c] = last[c]);
+      for (let c = 0; c < 3; c++) if (again) last[c] = then[c]; else then[c] = last[c];
       if (!body.alive[h]) continue;
       const put = () => { for (let j = a; j <= h; j++) this.place(j); return Math.hypot(...last.map((x, c) => joint[h * 3 + c] - x)); }, far = put();
       const turn = 2 * Math.acos(Math.min(1, ...[a, a + 1].map(j => Math.abs([0, 1, 2, 3].reduce((n, c) => n + shown[j * 4 + c] * before[j * 4 + c], 0))))), share = Math.min(most / far, ((again ? 0.5 : 0.48) * this.beat) / turn);
@@ -1436,7 +1482,7 @@ export class Figure {
     let late = false;
     for (let j = b; j < b + 3; j++) {
       const o = shown.subarray(j * 4, j * 4 + 4), last = was.subarray(j * 8, j * 8 + 4), far = 2 * Math.acos(Math.min(1, Math.abs(o[0] * last[0] + o[1] * last[1] + o[2] * last[2] + o[3] * last[3])));
-      if (far > this.legRate * this.beat) qslerp(o, last, o, (this.legRate * this.beat) / far), (late = true);
+      if (far > this.legRate * this.beat) { qslerp(o, last, o, (this.legRate * this.beat) / far); late = true; }
     }
     if (!late || !f.swing) return;
     const s = this.s, a = qrot([0, 0, 0], shown.subarray(b * 4, b * 4 + 4), s.offset[b + 1]), c = qrot([0, 0, 0], shown.subarray(b * 4 + 4, b * 4 + 8), s.offset[b + 2]), h = qrot([0, 0, 0], shown.subarray(0, 4), s.offset[b]), to = solved.at[b + 2];
@@ -1542,6 +1588,8 @@ export class Figure {
   private readonly prior = new Float64Array(24);
   /** Whatever the steps above add up to: from one step to the next no arm is drawn turning faster than an arm can, nor rolling about its own bone in a jerk. */
   private last() {
+    // Crawling begins from lying still: what is drawn beside the body there, out of the ground, goes over into the crawl in no jerk.
+    const from = this.mode === 'crawl' ? mix(0.2, 0.6, ease(0.05, 0.3, this.since)) : 0.6;
     const { body, shown, was, prior } = this, turn = [0, 0, 0, 1];
     for (const i of [0, 1]) {
       const b = B.arm[i], e = b + 2;
@@ -1551,11 +1599,11 @@ export class Figure {
         const o = shown.subarray(j * 4, j * 4 + 4), p = prior.subarray(j * 4 - 16, j * 4 - 12);
         if (j === e && held) body.set(e, shown, this.wrist[i][0], this.wrist[i][1], this.wrist[i][2]);
         qrel(turn, p, o);
-        const far = 2 * Math.acos(Math.min(1, Math.abs(turn[3]))), most = j === e ? 0.58 : this.mode === 'rise' ? 0.38 : 0.6;
-        if (far > most) (held = true), qslerp(o, p, o, most / far), qrel(turn, p, o);
+        const far = 2 * Math.acos(Math.min(1, Math.abs(turn[3]))), most = Math.min(from, j === e ? 0.58 : this.mode === 'rise' ? 0.38 : 0.6);
+        if (far > most) { held = true; qslerp(o, p, o, most / far); qrel(turn, p, o); }
         if (j === e) { if (far > most) { body.human(e, shown); const a = body.bend(e, shown); for (let c = 0; c < 3; c++) this.wrist[i][c] = a[c]; } continue; }
         const roll = 2 * Math.atan2(turn[1] * (turn[3] < 0 ? -1 : 1), Math.abs(turn[3])), over = roll - clamp(roll, -0.48, 0.48);
-        if (over) (held = true), qmul(o, o, qaxis(q, 0, 1, 0, -over));
+        if (over) { held = true; qmul(o, o, qaxis(q, 0, 1, 0, -over)); }
       }
       // The next step is measured against what is drawn, not against what came before the wrist.
       if (held || this.mode === 'crawl') for (const j of [b, b + 1, e]) was.set(shown.subarray(j * 4, j * 4 + 4), j * 8);
@@ -1701,7 +1749,7 @@ export class Figure {
    * the front leads through. Once it stands that fades within 0.4 s.
    */
   private around() {
-    const { joint, shown, was, body } = this, { radius, thigh, shin, ball, ankle, com } = this.s, w = this.wide = this.mode === 'rise' ? ease(0.1, 0.22, this.way()) : Math.max(0, this.wide - 1 / 24), bone = [0, 0, 0], palm = [0, 0, 0], from = [0, 0, 0], off = [0, 0, 0], arm = [0, 0, 0], own = [0, 0, 0];
+    const { joint, shown, was, body } = this, { radius, thigh, shin, ball, com } = this.s, w = this.wide = this.mode === 'rise' ? ease(0.1, 0.22, this.way()) : Math.max(0, this.wide - 1 / 24), bone = [0, 0, 0], palm = [0, 0, 0], from = [0, 0, 0], off = [0, 0, 0], arm = [0, 0, 0], own = [0, 0, 0];
     if (w <= 0) return;
     for (const g of B.leg) for (let l = g; l < g + 3; l++) if (body.alive[l]) this.place(l);
     for (const b of B.arm) {
@@ -1718,7 +1766,7 @@ export class Figure {
         else qrot(bone, shown.subarray(l * 4, l * 4 + 4), part === 2 ? [0, 0, ball] : [0, part ? -shin : -thigh, 0]);
         if (m === 2) qrot(palm, shown.subarray(e * 4, e * 4 + 4), com[e]);
         let t = 0, long = 0;
-        for (let c = 0; c < 3; c++) (from[c] = m === 2 ? joint[e * 3 + c] + palm[c] : mix(joint[f * 3 + c], joint[e * 3 + c], m)), (arm[c] = from[c] - joint[b * 3 + c]), (from[c] -= joint[l * 3 + c]), (t += from[c] * bone[c]), (long += bone[c] * bone[c]);
+        for (let c = 0; c < 3; c++) { from[c] = m === 2 ? joint[e * 3 + c] + palm[c] : mix(joint[f * 3 + c], joint[e * 3 + c], m); arm[c] = from[c] - joint[b * 3 + c]; from[c] -= joint[l * 3 + c]; t += from[c] * bone[c]; long += bone[c] * bone[c]; }
         t = clamp(t / long, 0, 1);
         for (let c = 0; c < 3; c++) off[c] = from[c] - bone[c] * t;
         const d = Math.hypot(off[0], off[1], off[2]), need = w * (part === 3 ? 0.8 * mix(radius[0], radius[2], t) : 1.15 * radius[l]) + (m === 2 ? 1 : 0.4) * w * radius[m < 1 ? f : e];
@@ -1758,7 +1806,7 @@ export class Figure {
       if (this.world.flat && !this.world.boxes.length && jy + wy > -most) continue;
       // Deeper inside a box than this it is beside the box, not on it.
       const d = this.world.top(jx + wx, jz + wz, jy + wy + 0.07) - jy - wy;
-      if (d > most) (most = d), (v[0] = wx), (v[1] = wy), (v[2] = wz);
+      if (d > most) { most = d; v[0] = wx; v[1] = wy; v[2] = wz; }
     }
     return most;
   }
@@ -1772,13 +1820,13 @@ export class Figure {
   private nape = 0;
   private readonly nod = [0, 0];
   /** How far the lowest skin point of b is above the ground (below it: negative); `v` is the way there. */
-  private gap(b: number, P = this.shell[b]) {
+  gap(b: number, P = this.shell[b]) {
     const Q = this.shown, o = b * 4, J = this.joint, jx = J[b * 3], jy = J[b * 3 + 1], jz = J[b * 3 + 2], qx = Q[o], qy = Q[o + 1], qz = Q[o + 2], qw = Q[o + 3];
     let least = Infinity;
     for (let i = 0; i < P.length; i += 3) {
       const x = P[i], y = P[i + 1], z = P[i + 2], tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x), wx = x + qw * tx + qy * tz - qz * ty, wy = y + qw * ty + qz * tx - qx * tz, wz = z + qw * tz + qx * ty - qy * tx;
       const d = jy + wy - this.world.top(jx + wx, jz + wz, jy + wy + 0.07);
-      if (d < least) (least = d), (v[0] = wx), (v[1] = wy), (v[2] = wz);
+      if (d < least) { least = d; v[0] = wx; v[1] = wy; v[2] = wz; }
     }
     return least;
   }
@@ -2011,7 +2059,7 @@ export class Figure {
         if (b >= 4) was.set(o, b * 8);
       }
       // Halfway from one way to lie to another a shoulder or a wrist would turn further than in either.
-      if (from === B.arm[0] || from === B.arm[1]) this.ends(from), [from, from + 1].forEach(j => { const o = shown.subarray(j * 4, j * 4 + 4); this.ebbed.set(o, j * 4); was.set(o, j * 8); });
+      if (from === B.arm[0] || from === B.arm[1]) { this.ends(from); [from, from + 1].forEach(j => { const o = shown.subarray(j * 4, j * 4 + 4); this.ebbed.set(o, j * 4); was.set(o, j * 8); }); }
       const h = from + 2, hand = shown.subarray(h * 4, h * 4 + 4);
       if ((from === B.arm[0] || from === B.arm[1]) && this.body.alive[h]) {
         const own = this.body.bend(h, shown), m = limits[h], c = [0, 1, 2].map(k => clamp(own[k], m[k * 2], m[k * 2 + 1]));
@@ -2071,7 +2119,7 @@ export class Figure {
       this.place(b);
       if (!body.alive[b + 2] || !body.alive[b + 1] || plan[o + A.reach] < 0.5 || this.arms.hands[i].swing) continue;
       const dx = plan[o + A.hand] - joint[b * 3] - wx, dy = plan[o + A.hand + 1] - joint[b * 3 + 1], dz = plan[o + A.hand + 2] - joint[b * 3 + 2] - wz, l = Math.hypot(dx, dz), over = l - Math.sqrt(Math.max(0, arm * arm - dy * dy));
-      if (over > 0) (wx += (dx / l) * over), (wz += (dz / l) * over);
+      if (over > 0) { wx += (dx / l) * over; wz += (dz / l) * over; }
     }
     const far = Math.hypot(wx, wz), most = far > 0.12 * arm ? (0.12 * arm) / far : 1, by = this.drawnBy;
     // Quickly there, slowly back.
@@ -2082,7 +2130,7 @@ export class Figure {
       if (!body.alive[b] || !body.alive[b + 1] || !body.alive[e] || (leg ? plan[o + L.free] > 0.5 : plan[o + A.reach] < 0.5)) continue;
       const to = o + (leg ? L.ankle : A.hand), pole = o + (leg ? L.kneeTo : A.elbowTo), turn = o + (leg ? L.turn : A.turn), swings = (leg ? this.arms.feet : this.arms.hands)[i].swing;
       this.place(b); this.place(b + 1); this.place(e);
-      for (let c = 0; c < 3; c++) (goal[c] = joint[e * 3 + c] + (plan[to + c] - joint[e * 3 + c]) * w), (side[c] = plan[pole + c] * w + ((joint[(b + 1) * 3 + c] - (joint[b * 3 + c] + joint[e * 3 + c]) / 2) / (leg ? this.s.shin : this.s.fore)) * (1 - w));
+      for (let c = 0; c < 3; c++) { goal[c] = joint[e * 3 + c] + (plan[to + c] - joint[e * 3 + c]) * w; side[c] = plan[pole + c] * w + ((joint[(b + 1) * 3 + c] - (joint[b * 3 + c] + joint[e * 3 + c]) / 2) / (leg ? this.s.shin : this.s.fore)) * (1 - w); }
       const own = shown.subarray(e * 4, e * 4 + 4), flat = qslerp([0, 0, 0, 1], own, plan.subarray(turn, turn + 4), w);
       // Elbow and knee come out of the ground first, then palm or foot are laid on it.
       let up = 0;
@@ -2126,7 +2174,7 @@ export class Figure {
    * the plan's arm that is drawn: the body's may swing over its shoulder, the palm on the ground does not go with it.
    */
   private lean() {
-    const { plan, joint, shown, body, was } = this, goal = [0, 0, 0];
+    const { plan, joint, shown, body } = this, goal = [0, 0, 0];
     for (const i of [0, 1]) {
       const b = B.arm[i], e = b + 2, o = P.arm[i], w = ease(0.05, 0.17, this.way()) * ease(0.02, 0.3, plan[o + A.hold]) * ease(0.5, 0.95, plan[o + A.reach]);
       if (w <= 0 || !body.alive[b] || !body.alive[b + 1] || !body.alive[e]) continue;
@@ -2163,7 +2211,7 @@ export class Figure {
     const turn = Math.acos(clamp(from[0] * to[0] + from[1] * to[1] + from[2] * to[2], -1, 1)), swings = turn > 0.3;
     if (swings) {
       const by = 0.3 * Math.sign((from[1] * to[2] - from[2] * to[1]) * line[0] + (from[2] * to[0] - from[0] * to[2]) * line[1] + (from[0] * to[1] - from[1] * to[0]) * line[2] || 1), d = qrot([0, 0, 0], qaxis(q, line[0], line[1], line[2], by), from);
-      for (let c = 0; c < 3; c++) (side[c] = d[c]), (goal[c] = joint[e * 3 + c]);
+      for (let c = 0; c < 3; c++) { side[c] = d[c]; goal[c] = joint[e * 3 + c]; }
       this.bend(b, goal, side);
       for (let c = 0; c < 4; c++) own[c] = hand[c];
     }
@@ -2195,7 +2243,7 @@ export class Figure {
     const hinge = qrot(w3, shown.subarray(b * 4, b * 4 + 4), [1, 0, 0]), by = -Math.acos(straight) - body.bend(f, shown)[0], turn = (j: number, x: number, y: number, z: number, a: number) => { const o = shown.subarray(j * 4, j * 4 + 4); qmul(o, qaxis(q, x, y, z, a), o); };
     turn(f, hinge[0], hinge[1], hinge[2], by);
     this.place(f); this.place(e);
-    for (let c = 0; c < 3; c++) (from[c] = joint[e * 3 + c] - joint[b * 3 + c]), (to[c] = goal[c] - joint[b * 3 + c]);
+    for (let c = 0; c < 3; c++) { from[c] = joint[e * 3 + c] - joint[b * 3 + c]; to[c] = goal[c] - joint[b * 3 + c]; }
     const x = from[1] * to[2] - from[2] * to[1], y = from[2] * to[0] - from[0] * to[2], z = from[0] * to[1] - from[1] * to[0], l = Math.hypot(x, y, z);
     if (l > 1e-9) for (const j of [b, f]) turn(j, x / l, y / l, z / l, Math.atan2(l, from[0] * to[0] + from[1] * to[1] + from[2] * to[2]));
     this.place(f); this.place(e);
@@ -2245,7 +2293,7 @@ export class Figure {
   private readonly held = [0, 1, 2, 3].map(() => [0, 0, 0, 1]);
   /** Turns the drawn upper arm b back to what is easy, its forearm with it. Whether it had to. In a fall it may go to the end of its joint; lying, that room narrows, not all at once. */
   private unroll(b: number) {
-    const { shown, body } = this, a = body.bend(b, shown), calm = this.mode === 'fall' ? ease(0.02, 0.35, this.lies) : 1, m = easy[b].map((x, k) => mix(limits[b][k], x, calm)), wide = this.mode === 'rise' ? 1 - ease(0, 0.15, this.since) : 1, x = clamp(a[0], m[0], m[1]), more = this.dead && this.mode === 'fall' ? 0.3 : 0, z = clamp(a[1], m[2] - (b === B.arm[0] ? more : 0), m[3] + (b === B.arm[1] ? more : 0)), t = clamp(a[2], mix(m[4], limits[b][4], wide), mix(m[5], limits[b][5], wide));
+    const { shown, body } = this, a = overhead(body.bend(b, shown), b), calm = this.mode === 'fall' ? ease(0.02, 0.35, this.lies) : 1, m = easy[b].map((x, k) => mix(limits[b][k], x, calm)), wide = this.mode === 'rise' ? 1 - ease(0, 0.15, this.since) : 1, x = clamp(a[0], m[0], m[1]), more = this.dead && this.mode === 'fall' ? 0.3 : 0, z = clamp(a[1], m[2] - (b === B.arm[0] ? more : 0), m[3] + (b === B.arm[1] ? more : 0)), t = clamp(a[2], mix(m[4], limits[b][4], wide), mix(m[5], limits[b][5], wide));
     if (this.mode === 'crawl' || (this.mode === 'fall' && this.lies < 0.02) || Math.abs(x - a[0]) + Math.abs(z - a[1]) + Math.abs(t - a[2]) < 1e-6) return false;
     const c = body.bend(b + 1, shown).slice();
     body.set(b, shown, x, z, t); body.set(b + 1, shown, c[0], c[1], c[2]);
@@ -2258,7 +2306,7 @@ export class Figure {
     for (let k = 0; k < 3; k++) at[b][k] = joint[b * 3 + k];
     for (let c = 0; c < 2; c++) for (let k = 0; k < 4; k++) own[b + c][k] = shown[(b + c) * 4 + k];
     solved.reach(b, goal, leg ? s.thigh : s.upper, leg ? s.shin : s.fore, side, !leg, 1);
-    for (let c = 0; c < 2; c++) for (let k = 0; k < 4; k++) (shown[(b + c) * 4 + k] = own[b + c][k]), (own[b + c][k] = keepQ[c][k]);
+    for (let c = 0; c < 2; c++) for (let k = 0; k < 4; k++) { shown[(b + c) * 4 + k] = own[b + c][k]; own[b + c][k] = keepQ[c][k]; }
     for (let c = 0; c < 2; c++) for (let k = 0; k < 3; k++) at[b + c][k] = keepA[c][k];
   }
   /** Brings the drawn hip a touch closer where a leg would not reach its foot: millimetres, but they are what a sliding foot is made of. */
@@ -2277,7 +2325,7 @@ export class Figure {
       }
     // A foot out of reach has to come along instead.
     const far = Math.hypot(hip[0] - x0, hip[1] - y0, hip[2] - z0), cap = 0.06 * s.at[0][1];
-    if (far > cap) (hip[0] = x0 + ((hip[0] - x0) * cap) / far), (hip[1] = y0 + ((hip[1] - y0) * cap) / far), (hip[2] = z0 + ((hip[2] - z0) * cap) / far);
+    if (far > cap) { hip[0] = x0 + ((hip[0] - x0) * cap) / far; hip[1] = y0 + ((hip[1] - y0) * cap) / far; hip[2] = z0 + ((hip[2] - z0) * cap) / far; }
   }
   private readonly give = [0, 0];
   /** Bends leg i so that its foot is where the plan has it, as much as the lock says. */
@@ -2316,6 +2364,7 @@ export class Figure {
       for (let c = 0; c < 4; c++) shown[o + c] = own[b + j][c];
     }
   }
+  private pivotUntil = -1;
   private transfer?: { start: number; x: number; z: number };
   /** Share the last few centimetres between the pivot and the reaching limb.
    * Keep the support foot in its planned place as the weight goes over it. */

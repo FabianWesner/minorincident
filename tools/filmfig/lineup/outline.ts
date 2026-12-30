@@ -17,7 +17,7 @@ function outline(name: string, side: number) {
   for (let k = 0; k < 90; k++) f.tick(1 / 60);
   const shot = shotOf(f.skin, name), all = glb.meshes.map(m => skinned(glb, m, shot));
   let low = 9, high = -9;
-  for (const at of all) for (let i = 1; i < at.length; i += 3) (low = Math.min(low, at[i])), (high = Math.max(high, at[i]));
+  for (const at of all) for (let i = 1; i < at.length; i += 3) { low = Math.min(low, at[i]); high = Math.max(high, at[i]); }
   const scale = (H - 4) / (high - low), hip = f.skin.place[glb.joints.indexOf('hip')], from = side ? hip[2] : hip[0];
   glb.meshes.forEach((m, n) => {
     const at = all[n], X = (i: number) => W / 2 + (at[i * 3 + (side ? 2 : 0)] - from) * scale, Y = (i: number) => H - 2 - (at[i * 3 + 1] - low) * scale;
@@ -34,7 +34,7 @@ function outline(name: string, side: number) {
   return { mask, height: high - low };
 }
 const all = names.map(name => ({ name, views: [outline(name, 0), outline(name, 1)] })), rows: Record<string, Record<string, string>> = {}, close: { a: string; b: string; ahead: number; side: number }[] = [];
-const overlap = (a: Uint8Array, b: Uint8Array) => { let both = 0, any = 0; for (let i = 0; i < a.length; i++) (both += a[i] & b[i]), (any += a[i] | b[i]); return both / any; };
+const overlap = (a: Uint8Array, b: Uint8Array) => { let both = 0, any = 0; for (let i = 0; i < a.length; i++) { both += a[i] & b[i]; any += a[i] | b[i]; } return both / any; };
 for (const a of all) {
   const row: Record<string, string> = (rows[a.name] = {});
   for (const b of all) {

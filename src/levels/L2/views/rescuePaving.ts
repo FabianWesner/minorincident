@@ -193,14 +193,14 @@ export function dutyBoard(c: Brush) {
       c.fill();
     }
   c.fillStyle = '#b93c32';
-  c.fillRect(49, 60, 208, 369);
+  c.fillRect(343, 60, 208, 369);
   c.fillStyle = '#e99a46';
-  c.fillRect(49, 383, 208, 21);
+  c.fillRect(343, 383, 208, 21);
   c.fillStyle = '#ffe3a3';
   c.font = '900 57px Arial';
-  c.fillText('UNIT', 154, 123, 181);
+  c.fillText('UNIT', 448, 123, 181);
   c.font = '900 151px Arial';
-  c.fillText('03', 153, 261, 175);
+  c.fillText('03', 447, 261, 175);
   c.fillStyle = '#ffdda5';
   for (const x of [18, 582])
     for (const y of [18, 502]) {

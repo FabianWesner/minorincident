@@ -42,7 +42,7 @@ const sheets = new Map<string, Promise<Texture[]>>();
 function sheet(name: string, { parser }: GLTF, small: boolean) {
   const key = name + (small ? ' packed' : '');
   let s = sheets.get(key);
-  if (!s) sheets.set(key, (s = Promise.all(['color', 'orm', 'normal'].map(async kind => {
+  if (!s) { sheets.set(key, (s = Promise.all(['color', 'orm', 'normal'].map(async kind => {
     const got = await (parser as unknown as { textureLoader: ImageBitmapLoader | TextureLoader }).textureLoader.loadAsync(`${shelf.at}${name}_${kind}.webp`), t = got instanceof Texture ? got : new Texture(got);
     t.name = `${name}_${kind}`;
     t.flipY = false;
@@ -50,7 +50,7 @@ function sheet(name: string, { parser }: GLTF, small: boolean) {
     if (kind === 'color') t.colorSpace = SRGBColorSpace;
     t.needsUpdate = true;
     return t;
-  })).then((all): Texture[] | Promise<Texture[]> => (small ? packSheet(all) : all)))), s.catch(() => sheets.delete(key));
+  })).then((all): Texture[] | Promise<Texture[]> => (small ? packSheet(all) : all)))); s.catch(() => sheets.delete(key)); }
   return s;
 }
 export async function loadFigure(url: string, albedoUrl?: string): Promise<Figure> {
@@ -99,7 +99,7 @@ export async function loadFigure(url: string, albedoUrl?: string): Promise<Figur
     m.userData.rest = rest;
   }
   const fitted = fittedOf(model);
-  if (fitted) (box.max.y = fitted.height), (box.min.y = fitted.lowest);
+  if (fitted) { box.max.y = fitted.height; box.min.y = fitted.lowest; }
   let albedo: Texture | undefined;
   if (albedoUrl) {
     albedo = await new TextureLoader().loadAsync(albedoUrl);

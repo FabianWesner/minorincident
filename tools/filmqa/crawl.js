@@ -1,6 +1,7 @@
 // Crawling after every cut, as numbers: node --import tsx tools/filmqa/probe.mts "$(cat tools/filmqa/crawl.js)" BUILD
 // Flat: 2.6 s to fall, 3.4 s to get going, then 6 s are measured. Edge: from the middle of the top of the stairs over the high edge, 14 s.
 // `pace` cm/s, `rest` longest time in which the hip gets on less than 2 cm (s), `under` deepest part of the drawn figure inside the ground or the stairs, by the shortest way out (mm), looked at every 0.2 s.
+const { lab } = window;
 const mean = a => Math.round(a.reduce((x, y) => x + y, 0) / a.length);
 const cuts = [['shinL'], ['shinR'], ['legL'], ['legR'], ['shinL', 'shinR'], ['legL', 'legR'], ['legL', 'foreArmR'], ['legR', 'foreArmL'], ['shinL', 'foreArmL'], ['legL', 'armR'], ['shinR', 'armL', 'foreArmR']];
 const out = {}, step = 1 / 60;
@@ -16,8 +17,8 @@ const follow = (seconds, look) => {
   const from = [...hip()], under = [0, ''], faces = [], chests = []; let mark = [...hip()], still = 0, rest = 0;
   for (let k = 0; k < seconds * 60; k++) {
     tick(); const h = hip();
-    if (Math.hypot(h[0] - mark[0], h[1] - mark[1], h[2] - mark[2]) > 0.02) (mark = [...h]), (still = 0); else rest = Math.max(rest, (still += step));
-    if (look && k % 12 === 0) { lab.frame(0); faces.push(face()); chests.push(chest()); for (const [n, v] of Object.entries(qa.gaps(lab.me, true))) if (-v > under[0]) (under[0] = -v), (under[1] = n + ' ' + (k / 60).toFixed(1) + ' s'); }
+    if (Math.hypot(h[0] - mark[0], h[1] - mark[1], h[2] - mark[2]) > 0.02) { mark = [...h]; still = 0; } else rest = Math.max(rest, (still += step));
+    if (look && k % 12 === 0) { lab.frame(0); faces.push(face()); chests.push(chest()); for (const [n, v] of Object.entries(qa.gaps(lab.me, true))) if (-v > under[0]) { under[0] = -v; under[1] = n + ' ' + (k / 60).toFixed(1) + ' s'; } }
   }
   const h = hip(); return { way: Math.hypot(h[0] - from[0], h[2] - from[2]), rest: +rest.toFixed(1), under: under[0] + ' ' + under[1], looks: `face ${mean(faces)} (lowest ${Math.round(Math.min(...faces))}), chest ${mean(chests)} deg` };
 };

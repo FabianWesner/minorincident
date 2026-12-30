@@ -27,6 +27,12 @@ const shoots = (n: string) => !sheetOf(n).undead;
 let bad = 0;
 for (const g of what) if (!groups.includes(g) && g !== 'blowrolls' && g !== 'stops' && g !== 'melee' && g !== 'answers') throw new Error(`there is no group ${g}, only ${groups}`);
 const say = (ok: boolean, text: string) => { if (!ok) bad++; if (!ok || process.env.ALL) console.warn(ok ? 'ok  ' : 'BAD ', text); };
+/** Who has lost a foot, a shin or a leg long ago. */
+const stumps = (n: Character) => sheetOf(n).lost.some(l => /^(leg|shin|foot)/.test(l));
+let spared = 0;
+const spare = (w: Character, text: string) => { spared++; console.warn('n/a ', `${w} ${text}: does not apply, a body without shins`); };
+/** Those of a list who have the feet a check asks for. The others are named, never counted as good. */
+const onFeet = (list: Character[], text: string) => list.filter(w => !stumps(w) || spare(w, text));
 const joint = (p: Puppet, n: string) => p.f.skin.place[p.f.s.joints.indexOf(n)];
 /** Trunk and head as capsules from the drawn joints. */
 const trunk = (p: Puppet) => {
@@ -59,23 +65,24 @@ const rests = (f: Figure, i: number, ground = true) => {
 if (what.includes('fights')) {
   const blows: [ActionName, 'none' | 'bat'][] = [['forehand', 'bat'], ['backhand', 'bat'], ['overhead', 'bat'], ['shove', 'none'], ['claw', 'none'], ['bite', 'none'], ['slam', 'none']];
   let n = 0, hit = 0, deepest = 0, slowest = 0;
-  for (const w of who) for (const [name, tool] of blows) for (const o of all) for (const far of [1.15, 1.6, 2.6]) {
+  // Whoever lies strikes the way the game says: attacks.ts measures that.
+  for (const w of onFeet(who, 'strikes standing')) for (const [name, tool] of blows) for (const o of all) for (const far of [1.15, 1.6, 2.6]) {
     const world = new World(), a = new Puppet(make(w, world)), b = new Puppet(make(o, world, calm(0, far, Math.PI)));
     a.rival = b; b.rival = a; a.tool = tools[tool];
-    for (let k = 0; k < 30; k++) a.tick(dt), b.tick(dt);
+    for (let k = 0; k < 30; k++) { a.tick(dt); b.tick(dt); }
     a.strike(name);
     let when = -1, along = 0, most = 0, into = 0, where = '';
     const start = new Float64Array(48);
     for (let k = 0; k < 240; k++) {
       a.tick(dt); b.tick(dt);
       const X = b.f.body.X, sn = Math.sin(a.f.intent.yaw), cs = Math.cos(a.f.intent.yaw);
-      if (when < 0 && (b.f.feel.pain > 0.05 || b.f.mode !== 'up')) (when = k * dt), start.set(X);
+      if (when < 0 && (b.f.feel.pain > 0.05 || b.f.mode !== 'up')) { when = k * dt; start.set(X); }
       // Hip, belly or chest must give way the way the blow goes.
       if (when >= 0 && k * dt < when + 0.5) for (const q of [0, 3, 6]) {
         const x = X[q] - start[q], z = X[q + 2] - start[q + 2], go = x * sn + z * cs;
-        if (go > most) (most = go), (along = go / (Math.hypot(x, z) || 1));
+        if (go > most) { most = go; along = go / (Math.hypot(x, z) || 1); }
       }
-      if (b.f.mode === 'up') trunk(a).forEach((p, x) => trunk(b).forEach((q, y) => { const deep = -apart(p, q); if (deep > into) (into = deep), (where = `${parts[x]} in ${parts[y]} at ${(k * dt).toFixed(2)} ${a.f.actor.name ?? ''} ${a.f.actor.t?.toFixed(2)}`); }));
+      if (b.f.mode === 'up') trunk(a).forEach((p, x) => trunk(b).forEach((q, y) => { const deep = -apart(p, q); if (deep > into) { into = deep; where = `${parts[x]} in ${parts[y]} at ${(k * dt).toFixed(2)} ${a.f.actor.name ?? ''} ${a.f.actor.t?.toFixed(2)}`; } }));
     }
     n++; if (when >= 0) hit++;
     deepest = Math.max(deepest, into); slowest = Math.max(slowest, when);
@@ -83,19 +90,19 @@ if (what.includes('fights')) {
   }
   console.warn(`fights: ${hit} of ${n} connect, slowest after ${slowest.toFixed(2)} s, deepest overlap ${(deepest * 100).toFixed(1)} cm`);
 }
-if (what.includes('stairs')) for (const w of who) for (const run of [false, true]) for (const to of [6.6, 7, 7.6]) {
+if (what.includes('stairs')) for (const w of onFeet(who, 'walks and runs over the stairs')) for (const run of [false, true]) for (const to of [6.6, 7, 7.6]) {
   const world = new World();
   for (let i = 0; i < 4; i++) world.add({ x: 4.2 + i * 0.32, y: 0.08 * (i + 1), z: -0.5, hx: 1.6, hy: 0.08 * (i + 1), hz: 1.1, yaw: 0 });
   const p = new Puppet(make(w, world, calm(1.6, -0.5, Math.PI / 2)));
   p.goal = { x: to, z: -0.5, run };
   let t = 0, fast = 0, fell = 0, bent = 0;
   const lean = () => { const u = qrot([0, 0, 0], p.f.drawn.subarray(8, 12) as never, [0, 1, 0]) as number[]; return (Math.acos(Math.min(1, u[1])) * 180) / Math.PI; };
-  for (; t < 14 && (p.goal || t < 0.1); t += dt) p.tick(dt), (bent = Math.max(bent, lean())), (fell += p.f.mode === 'up' ? 0 : 1), (fast = Math.max(fast, Math.hypot(p.f.body.V[6], p.f.body.V[7], p.f.body.V[8])));
+  for (; t < 14 && (p.goal || t < 0.1); t += dt) { p.tick(dt); bent = Math.max(bent, lean()); fell += p.f.mode === 'up' ? 0 : 1; fast = Math.max(fast, Math.hypot(p.f.body.V[6], p.f.body.V[7], p.f.body.V[8])); }
   // Off the far edge it drops 64 cm: that is 3.6 m/s down and no more.
   say(bent < 62, `${w} ${run ? 'running' : 'walking'} over the stairs to ${to}: trunk bent ${bent.toFixed(0)} deg`);
   say(Math.abs(p.f.intent.x - to) < 0.35 && !fell && fast < Math.hypot(run ? p.pace.run : p.pace.walk, 3.6) + 2, `${w} ${run ? 'running' : 'walking'} over the stairs to ${to}: at x ${p.f.intent.x.toFixed(2)} after ${t.toFixed(1)} s, trunk up to ${fast.toFixed(1)} m/s${fell ? ', fell' : ''}`);
 }
-if (what.includes('stairs')) for (const w of who) for (const down of [false, true]) {
+if (what.includes('stairs')) for (const w of onFeet(who, 'runs up and down the stairs')) for (const down of [false, true]) {
   // From many distances, so that every foot meets every step: the trunk never folds, the head stays above the hip.
   let bent = 0, low = 9, from = 0, fell = 0;
   for (let x = 0.6; x < 2.5; x += 0.1) {
@@ -107,18 +114,18 @@ if (what.includes('stairs')) for (const w of who) for (const down of [false, tru
     for (let k = 0; k < 220; k++) {
       p.tick(dt);
       const u = qrot([0, 0, 0], p.f.drawn.subarray(8, 12) as never, [0, 1, 0]) as number[], a = (Math.acos(Math.min(1, u[1])) * 180) / Math.PI;
-      if (a > bent) (bent = a), (from = x);
+      if (a > bent) { bent = a; from = x; }
       low = Math.min(low, (joint(p, 'neck')[1] - joint(p, 'hip')[1]) / (s.at[3][1] - s.at[0][1]));
       if (p.f.mode !== 'up') fell = 1;
     }
   }
   say(bent < 66 && low > 0.5 && !fell, `${w} running ${down ? 'back down' : 'up'} the stairs from 19 distances: trunk bent up to ${bent.toFixed(0)} deg (from ${from.toFixed(1)}), neck at least ${(low * 100).toFixed(0)}% of its height above the hip`);
 }
-if (what.includes('fights')) for (const w of who) for (const o of all) {
+if (what.includes('fights')) for (const w of onFeet(who, 'bites standing')) for (const o of all) {
   // The mouth is where it bites, at the tick it bites.
   const world = new World(), a = new Puppet(make(w, world)), b = new Puppet(make(o, world, calm(0, 1.3, Math.PI))), { f } = a, c = f.actor;
   a.rival = b;
-  for (let k = 0; k < 40; k++) a.tick(dt), b.tick(dt);
+  for (let k = 0; k < 40; k++) { a.tick(dt); b.tick(dt); }
   a.strike('bite');
   let off = 99;
   for (let k = 0; k < 200 && off === 99; k++) {
@@ -132,7 +139,7 @@ if (what.includes('fights')) for (const w of who) for (const o of all) {
 if (what.includes('feet')) {
   // A foot that plays: moved by the habit itself, and the hip is over the other one.
   const plays = (p: Puppet, a: number) => {
-    const f = p.f, k = (f.gait.habit as unknown as { now: Float64Array }).now, o = a ? 50 : 46;
+    const f = p.f, k = f.gait.habit.now, o = a ? 50 : 46;
     if (!f.gait.habit.name || Math.max(...[0, 1, 2, 3].map(n => Math.abs(k[o + n]))) < 1e-3) return false;
     const hip = f.skin.place[f.s.joints.indexOf('hip')], own = joint(p, a ? 'footR' : 'footL'), other = joint(p, a ? 'footL' : 'footR'), g = [f.gait.feet[a], f.gait.feet[1 - a]], x = g[0].x - g[1].x, z = g[0].z - g[1].z;
     return own[1] > other[1] - 0.005 && ((hip[0] - g[1].x) * x + (hip[2] - g[1].z) * z) / (x * x + z * z) < 0.45;
@@ -156,9 +163,9 @@ if (what.includes('feet')) {
     const world = new World();
     if (c.stairs) for (let i = 0; i < 4; i++) world.add({ x: 4.2 + i * 0.32, y: 0.08 * (i + 1), z: -0.5, hx: 1.6, hy: 0.08 * (i + 1), hz: 1.1, yaw: 0 });
     const p = new Puppet(make(w, world, calm(c.x ?? 0, c.stairs ? -0.5 : 0, c.stairs ? Math.PI / 2 : 0))), f = p.f, s = f.s, r = c.rival ? new Puppet(make('resident', world, calm(0, c.rival, Math.PI))) : undefined;
-    if (r) (p.rival = r), (r.rival = p);
+    if (r) { p.rival = r; r.rival = p; }
     if (c.bat) p.tool = tools.bat;
-    for (let k = 0; k < 30; k++) p.tick(dt), r?.tick(dt);
+    for (let k = 0; k < 30; k++) { p.tick(dt); r?.tick(dt); }
     const was = [0, 1].map(() => ({ heel: [0, 0, 0], toe: [0, 0, 0], yaw: 0, down: false, slid: 0, turned: 0 })), todo = c.at.slice();
     let slid = 0, turned = 0, deep = 0;
     for (let k = 0; k < c.long * 60; k++) {
@@ -184,12 +191,12 @@ if (what.includes('feet')) {
     }
     return { slid, turned, deep };
   };
-  for (const w of who) for (const c of scenes) {
+  for (const w of onFeet(who, 'feet on the ground stay where they are')) for (const c of scenes) {
     const { slid, turned, deep } = soles(w, c);
     say(slid < 0.005 && turned < 12 && deep < 0.012, `${w} ${c.n}: feet on the ground slide ${(slid * 1000).toFixed(1)} mm, turn ${turned.toFixed(0)} deg, sink ${(deep * 1000).toFixed(0)} mm`);
   }
   // The measure itself: a foot that scuffs and kicks in play is let off, the loaded one beside it is not, nor the same foot once the play is over.
-  for (const w of who.filter(n => make(n, new World(), calm()).sheet.habits.includes('kick'))) {
+  for (const w of onFeet(who.filter(n => make(n, new World(), calm()).sheet.habits.includes('kick')), 'kicks in play')) {
     const pull = (from: number, to: number, side: number) => soles(w, { n: '', long: 4, at: [[0, p => { p.f.gait.quietly = true; p.f.gait.habit.start('kick', false, 1); }]], tamper: (p, k) => { if (k >= from && k < to) p.f.gait.feet[side].x += 0.002; } }).slid * 1000;
     const none = pull(0, 0, 0), loaded = pull(20, 60, 0), after = pull(150, 190, 1);
     say(none < 5 && loaded > 20 && after > 20, `${w} kicks in play: slides ${none.toFixed(1)} mm; pulled by hand 80 mm it shows ${loaded.toFixed(0)} mm of the loaded foot, ${after.toFixed(0)} mm of the other after the play`);
@@ -226,23 +233,23 @@ if (what.includes('wounds')) for (const w of who.filter(w => sheetOf(w).heavy)) 
 }
 if (what.includes('wounds')) for (const w of mortal) {
   const shoot = (p: Puppet, b: number) => { const X = p.f.body.X; p.shot(b, [X[b * 3], X[b * 3 + 1] + 0.02, X[b * 3 + 2] + p.f.s.radius[b]], [0, 0, -1]); };
-  const stood = (seed: number) => { const p = new Puppet(make(w, new World(), calm())); for (let k = 0; k < 40; k++) p.tick(dt); return p; };
+  const stood = () => { const p = new Puppet(make(w, new World(), calm())); for (let k = 0; k < 40; k++) p.tick(dt); return p; };
   const near = (p: Puppet, b: number) => Math.min(...[0, 1].filter(i => !(b >= 4 && b < 7 && !i)).map(i => Math.hypot(...[0, 1, 2].map(k => p.f.body.X[B.hand[i] * 3 + k] - p.f.body.X[b * 3 + k])))) / p.f.gait.leg;
   for (const [name, b] of [['shoulder', B.arm[0]], ['belly', B.belly], ['leg', B.leg[1]]] as const) {
-    const p = stood(3), plain = stood(3), was = Array.from(p.f.body.X);
+    const p = stood(), plain = stood(), was = Array.from(p.f.body.X);
     shoot(p, b);
     let jolt = 0;
-    for (let k = 0; k < 12; k++) p.tick(dt), plain.tick(dt), (jolt = Math.max(jolt, Math.hypot(...[0, 1, 2].map(c => p.f.body.X[b * 3 + c] - was[b * 3 + c]))));
-    for (let k = 0; k < 290; k++) p.tick(dt), plain.tick(dt);
+    for (let k = 0; k < 12; k++) { p.tick(dt); plain.tick(dt); jolt = Math.max(jolt, Math.hypot(...[0, 1, 2].map(c => p.f.body.X[b * 3 + c] - was[b * 3 + c]))); }
+    for (let k = 0; k < 290; k++) { p.tick(dt); plain.tick(dt); }
     // Five seconds later one can still see where it was hit: some part is held elsewhere than in a figure that was not shot.
     let changed = 0;
     for (let c = 1; c < 10; c++) changed = Math.max(changed, Math.hypot(...[0, 1, 2].map(k => p.f.body.X[c * 3 + k] - p.f.body.X[k] - plain.f.body.X[c * 3 + k] + plain.f.body.X[k])));
     say(jolt > (sheetOf(w).heavy ? 0.025 : 0.05) && changed > 0.05 && p.f.mode === 'up', `${w} shot in the ${name}: gives way ${(jolt * 100).toFixed(0)} cm, five seconds later held ${(changed * 100).toFixed(0)} cm otherwise, hand ${near(p, b).toFixed(2)} legs from it, ${p.f.mode}`);
   }
-  const p = stood(5);
+  const p = stood();
   shoot(p, B.head);
   let low = p.f.skin.hip[1], back = p.f.body.X[8];
-  for (let k = 0; k < 150; k++) p.tick(dt), (low = Math.min(low, p.f.skin.hip[1])), (back = Math.min(back, p.f.body.X[8]));
+  for (let k = 0; k < 150; k++) { p.tick(dt); low = Math.min(low, p.f.skin.hip[1]); back = Math.min(back, p.f.body.X[8]); }
   if (sheetOf(w).heavy) say(!p.f.dead && p.f.mode === 'up' && back < -0.3, `${w} shot in the head: reels back ${(-back * 100).toFixed(0)} cm, ${p.f.mode}`);
   else say(p.f.dead && p.f.body.X[7] < 0.45, `${w} shot in the head: ${p.f.dead ? 'dead' : 'alive'}, chest at ${(p.f.body.X[7] * 100).toFixed(0)} cm`);
 }
@@ -252,8 +259,8 @@ if (what.includes('wounds')) for (const w of mortal) {
   for (const pause of [0.05, 0.2, 0.35, 0.6, 1, 1.6, 2.5]) for (const limbs of [[B.arm[0], B.fore[1], B.shin[1], B.head], [B.shin[0], B.head], [B.leg[1], B.arm[1], B.head], [B.leg[0], B.leg[1], B.head]]) for (const first of [0, 1]) {
     const p = new Puppet(make(w, new World(), calm(), 3)), f = p.f, run = (s: number) => { for (let k = 0; k < s * 60; k++) p.tick(dt); };
     run(0.4);
-    if (first) f.fall(0, -1), run(0.7), f.heal();
-    for (const b of limbs) f.cut(b), run(pause);
+    if (first) { f.fall(0, -1); run(0.7); f.heal(); }
+    for (const b of limbs) { f.cut(b); run(pause); }
     run(1);
     if (![...f.body.X, ...f.body.Q, ...f.skin.local].every(Number.isFinite)) broken ||= `${limbs.join(' ')} every ${pause} s`;
   }
@@ -282,11 +289,11 @@ if (what.includes('wrists')) for (const w of who) {
         if (!f.body.alive[h]) continue;
         f.body.bend(h, o, a);
         const s = i ? -1 : 1, at = [-a[1] * s, a[1] * s, a[0], -a[0], a[2] * s, -a[2] * s];
-        at.forEach((v, m) => { if (v * D > wide[m]) (wide[m] = v * D), (where[m] = `${n}, ${f.mode}, ${(k * dt).toFixed(2)} s`); });
+        at.forEach((v, m) => { if (v * D > wide[m]) { wide[m] = v * D; where[m] = `${n}, ${f.mode}, ${(k * dt).toFixed(2)} s`; } });
         const e = B.fore[i] * 4;
         qmul(q, [-o[e], -o[e + 1], -o[e + 2], o[e + 3]], [o[h * 4], o[h * 4 + 1], o[h * 4 + 2], o[h * 4 + 3]]);
         const by = 2 * Math.acos(Math.min(1, Math.abs(q.reduce((t, v, c) => t + v * last[i][c], 0)))) * D;
-        if (k && by > step) (step = by), (when = `${n}, ${f.mode}, ${(k * dt).toFixed(2)} s`);
+        if (k && by > step) { step = by; when = `${n}, ${f.mode}, ${(k * dt).toFixed(2)} s`; }
         last[i].set(q);
       }
     }
@@ -359,7 +366,7 @@ if (what.includes('arms')) for (const w of who) {
 }
 // Heads: in a blow the eyes stay on the opponent as far as the neck goes, and a head changes sides through the front, never round the back.
 if (what.includes('heads')) for (const w of who) {
-  const D = 180 / Math.PI, far = { v: 0, at: '' }, step = { v: 0, at: '' }, off = { v: 0, at: '' }, note = (m: { v: number; at: string }, v: number, at: string) => { if (v > m.v) (m.v = v), (m.at = at); };
+  const D = 180 / Math.PI, far = { v: 0, at: '' }, step = { v: 0, at: '' }, off = { v: 0, at: '' }, note = (m: { v: number; at: string }, v: number, at: string) => { if (v > m.v) { m.v = v; m.at = at; } };
   const turn = (a: ArrayLike<number>, b: ArrayLike<number>, i: number) => 2 * Math.acos(Math.min(1, Math.abs(a[i] * b[i] + a[i + 1] * b[i + 1] + a[i + 2] * b[i + 2] + a[i + 3] * b[i + 3]))) * D;
   const yaw = (q: ArrayLike<number>, i: number) => Math.atan2(2 * (q[i] * q[i + 2] + q[i + 3] * q[i + 1]), 1 - 2 * (q[i] ** 2 + q[i + 1] ** 2)) * D;
   for (const blow of ['forehand', 'backhand', 'overhead', 'throw', 'claw', 'bite', 'shove', 'slam'] as const) for (let seed = 1; seed < 7; seed++) {
@@ -391,7 +398,7 @@ if (what.includes('heads')) for (const w of who) {
     chest = Math.max(chest, turn(was, f.drawn, B.chest * 4)); all = Math.max(all, turn(from, f.drawn, B.chest * 4));
     for (const b of [...B.arm, ...B.fore]) arm = Math.max(arm, turn(was, f.drawn, b * 4));
     const h = turn(from, f.drawn, B.hand[1] * 4);
-    if (h > hand) (hand = h), (peak = k);
+    if (h > hand) { hand = h; peak = k; }
   }
   say(chest < 3 && all < 8 && arm < 12 && hand > (heavy ? 8 : 20) && peak >= 2 && peak <= 4, `${w} shoots: hand up ${hand.toFixed(0)} deg after ${peak} ticks, an arm ${arm.toFixed(0)} deg a tick at most, the chest ${chest.toFixed(1)} and ${all.toFixed(0)} in all`);
 }
@@ -427,7 +434,7 @@ for (const group of ['rolls', 'blowrolls'].filter(g => what.includes(g))) for (c
         if (!f.body.alive[B.hand[c]]) return;
         see('bone in the forearm', roll(half, c * 4, f.skin.local, i));
         const a = Math.abs(roll(f.drawn, B.fore[c] * 4, f.drawn, B.hand[c] * 4));
-        if (a > far) (far = a), (there = `${n}, ${f.mode}, ${(k * dt).toFixed(2)} s`);
+        if (a > far) { far = a; there = `${n}, ${f.mode}, ${(k * dt).toFixed(2)} s`; }
       });
       keep();
     }
@@ -441,7 +448,7 @@ if (what.includes('weapons')) for (const w of who) for (const a of ['carry', 'wa
   const world = new World(), p = new Puppet(make(w, world)), { f } = p, { s } = f, gun = a === 'aim', end = (gun ? 0.18 : 0.62) * f.sheet.tool;
   p.tool = tools[gun ? 'pistol' : 'bat'];
   if (foe) p.rival = new Puppet(make(foe, world, calm(0, 1.6, Math.PI)));
-  for (let k = 0; k < 60; k++) p.tick(dt), p.rival?.tick(dt);
+  for (let k = 0; k < 60; k++) { p.tick(dt); p.rival?.tick(dt); }
   if (a === 'walk') p.goal = { x: 0, z: 6, run: false }; else if (a !== 'carry') p.strike(a);
   // Of the other's head it meets once at most: on the way back it stays out.
   let least = 9, when = 0, off = 0, hit = 0, back = 9, late = 0;
@@ -452,10 +459,10 @@ if (what.includes('weapons')) for (const w of who) for (const a of ['carry', 'wa
     const h = joint(p, 'handR'), n = joint(p, 'head'), q = f.drawn.subarray(36, 40), g = qrot([0, 0, 0], q as never, s.grip[1]) as number[], x = qrot([0, 0, 0], q as never, gun ? [0, -1, 0] : [0, 0, 1]) as number[], m = qrot([0, 0, 0], f.drawn.subarray(12, 16) as never, s.com[3]) as number[];
     for (let i = 0; i <= 14; i++) {
       const t = -0.05 + ((end + 0.05) * i) / 14, l = Math.hypot(...[0, 1, 2].map(c => g[c] + h[c] + x[c] * t - m[c] - n[c])) - s.radius[3];
-      if (l < least) (least = l), (when = k * dt);
+      if (l < least) { least = l; when = k * dt; }
       if (y) other = Math.min(other, Math.hypot(...[0, 1, 2].map(c => g[c] + h[c] + x[c] * t - y[9 + c])) - p.rival!.f.s.radius[3]);
     }
-    if (!hit && other < 0.12) hit = 1; else if (hit === 1 && other > 0.25) hit = 2; else if (hit === 2 && other < back) (back = other), (late = k * dt);
+    if (!hit && other < 0.12) hit = 1; else if (hit === 1 && other > 0.25) hit = 2; else if (hit === 2 && other < back) { back = other; late = k * dt; }
     if (gun && k > 40 && f.actor.target) {
       const d = [0, 1, 2].map(c => f.actor.target![c] - g[c] - h[c]), l = Math.hypot(...d);
       off = Math.max(off, (Math.acos(Math.min(1, d.reduce((v, y, c) => v + (y / l) * x[c], 0))) * 180) / Math.PI);
@@ -494,7 +501,7 @@ if (what.includes('wounds')) for (const w of mortal) {
       const [x, y, z, r] = f.drawn.subarray(8, 12), sx = 2 * (x * y - z * r), sy = 1 - 2 * (x * x + z * z), sz = 2 * (y * z + x * r);
       if (f.mode === 'crawl' && f.since > 1) {
         const off = Math.abs(wrap(Math.atan2(sx, sz) - Math.atan2(-X[0], 28 - X[2])));
-        if (off > 0.5) (up += (Math.asin(sy) * 180) / Math.PI), n++, (way += Math.hypot(X[0] - was[0], X[2] - was[1])), (since += dt);
+        if (off > 0.5) { up += (Math.asin(sy) * 180) / Math.PI; n++; way += Math.hypot(X[0] - was[0], X[2] - was[1]); since += dt; }
       }
       was[0] = X[0]; was[1] = X[2];
     }
@@ -506,7 +513,7 @@ if (what.includes('wounds')) for (const w of mortal) {
 if (what.includes('wounds')) for (const w of mortal) for (const [way, x, z, seed] of [['straight', 0, -9, 3], ['in a curve', 6, 3, 3], ['onto a platform', 0, -9, 3], ['onto a platform', 0, -9, 5], ['onto a platform', 0, -9, 7]] as const) {
   const world = new World();
   if (way === 'onto a platform') world.add({ x: 0, y: 0.08, z: -2.6, hx: 3, hy: 0.08, hz: 1.6, yaw: 0 });
-  const p = new Puppet(make(w, world, calm(), seed)), f = p.f, { s } = f, own = f as unknown as { gap(b: number): number }, names = ['handL', 'handR', 'footR'], was = names.map(() => [0, 0, 0, 0]), slid = [0, 0, 0];
+  const p = new Puppet(make(w, world, calm(), seed)), f = p.f, { s } = f, leg = !stumps(w), names = leg ? ['handL', 'handR', 'footR'] : ['handL', 'handR'], was = names.map(() => [0, 0, 0, 0]), slid = [0, 0, 0];
   let who = '', where = '', through = 0, graze = 0;
   for (let k = 0; k < 30; k++) p.tick(dt);
   f.cut(B.shin[0]);
@@ -515,21 +522,22 @@ if (what.includes('wounds')) for (const w of mortal) for (const [way, x, z, seed
     if (k === 156) p.goal = { x, z, run: false };
     p.tick(dt);
     if (f.mode !== 'crawl' || f.since < 1.6) continue;
-    const gaps = [B.hand[0], B.fore[0], B.hand[1], B.fore[1]].map(b => own.gap(b));
+    const gaps = [B.hand[0], B.fore[0], B.hand[1], B.fore[1]].map(b => f.gap(b));
     longest = Math.max(longest, (air = Math.min(...gaps) > 0.01 ? air + dt : 0));
     const palm = -Math.min(gaps[0], gaps[2]), arm = -Math.min(gaps[1], gaps[3]);
-    if (palm > deep) (deep = palm), (where = `${(k * dt).toFixed(1)} s`);
+    if (palm > deep) { deep = palm; where = `${(k * dt).toFixed(1)} s`; }
     // Over an edge a forearm may graze the corner, for a moment.
     through = Math.max(through, (graze = arm > 0.025 ? graze + dt : 0));
     names.forEach((n, i) => {
       const at = joint(p, n), h = i < 2 ? f.arms.hands[i] : f.arms.feet[1], still = !h.swing && was[i][3];
-      if (still && Math.hypot(h.at[0] - was[i][4], h.at[2] - was[i][5]) < 1e-9) (slid[i] += Math.hypot(at[0] - was[i][0], at[2] - was[i][2])), slid[i] > worst && ((worst = slid[i]), (who = `${n} ${(k * dt).toFixed(1)} s`)); else slid[i] = 0;
+      if (still && Math.hypot(h.at[0] - was[i][4], h.at[2] - was[i][5]) < 1e-9) { slid[i] += Math.hypot(at[0] - was[i][0], at[2] - was[i][2]); if (slid[i] > worst) { worst = slid[i]; who = `${n} ${(k * dt).toFixed(1)} s`; } } else slid[i] = 0;
       if (i === 2 && still && f.mode === 'crawl') { const l = Math.hypot(at[0] - joint(p, 'legR')[0], at[2] - joint(p, 'legR')[2]) / (s.thigh + s.shin); near = Math.min(near, l); far = Math.max(far, l); }
       if (i === 2 && h.swing && was[i][3]) strokes++;
       was[i] = [at[0], at[1], at[2], h.swing ? 0 : 1, h.at[0], h.at[2]];
     });
   }
-  say(longest < 0.05 && deep < 0.012 && through < (way === 'onto a platform' ? 0.25 : 0.05) && worst < 0.03 * s.height && strokes > 3 && far - near > 0.2, `${w} pulls itself ${way}: no hand down for ${longest.toFixed(2)} s, a hand ${(deep * 100).toFixed(1)} cm deep (${where}), a forearm in the ground for ${through.toFixed(2)} s, slides ${(worst * 100).toFixed(1)} cm (${who}), ${strokes} pushes of ${((far - near) * 100).toFixed(0)}% of a leg`);
+  say(longest < 0.05 && deep < 0.012 && through < (way === 'onto a platform' ? 0.25 : 0.05) && worst < 0.03 * s.height && (!leg || (strokes > 3 && far - near > 0.2)), `${w} pulls itself ${way}: no hand down for ${longest.toFixed(2)} s, a hand ${(deep * 100).toFixed(1)} cm deep (${where}), a forearm in the ground for ${through.toFixed(2)} s, slides ${(worst * 100).toFixed(1)} cm (${who})${leg ? `, ${strokes} pushes of ${((far - near) * 100).toFixed(0)}% of a leg` : ''}`);
+  if (!leg) spare(w, `pulls itself ${way}, pushes with the whole leg`);
 }
 // Whatever is gone, two arms or one pull it along at a pace one can see.
 if (what.includes('wounds')) for (const w of mortal) for (const cuts of [[B.shin[0]], [B.leg[0]], [B.leg[1]], [B.leg[0], B.hand[1]], [B.leg[0], B.leg[1]]]) {
@@ -541,7 +549,7 @@ if (what.includes('wounds')) for (const w of mortal) for (const cuts of [[B.shin
     if (k === 156) p.goal = { x: i.x + 30 * Math.sin(i.yaw), z: i.z + 30 * Math.cos(i.yaw), run: false };
     p.tick(dt);
     // Turned over from the fall by then.
-    if (k === 360) (x = i.x), (z = i.z);
+    if (k === 360) { x = i.x; z = i.z; }
   }
   const pace = Math.hypot(i.x - x, i.z - z) / (359 * dt);
   say(pace > 0.42, `${w} pulls itself along without ${cuts.map(b => p.f.s.joints[p.f.s.carrier.indexOf(b)]).join(' and ')} at ${pace.toFixed(2)} m/s`);
@@ -561,9 +569,9 @@ if (what.includes('wounds')) for (const w of mortal) for (const cut of [B.shin[0
     if (last) fast = Math.max(fast, ...now.map((y, j) => (y - last![j]) / dt));
     last = now;
     // Turning over it lies on its side for a moment, and a wide hip is high there without being lifted: what counts is the air under it.
-    if (f.since < 1) (side = Math.max(side, now[0])), air = Math.max(air, now[0] + Math.min(...under.map(q => (qrot([0, 0, 0], f.drawn.subarray(0, 4) as never, q as never) as number[])[1])) / tall); else high = Math.max(high, now[0]);
+    if (f.since < 1) { side = Math.max(side, now[0]); air = Math.max(air, now[0] + Math.min(...under.map(q => (qrot([0, 0, 0], f.drawn.subarray(0, 4) as never, q as never) as number[])[1])) / tall); } else high = Math.max(high, now[0]);
     // (A coat stands off the ground when its wearer lies still, so air alone is no fault: the hip must have come up as well.)
-    if (k >= 360) (face += up(B.head, [0, 0, 1])), (chest += up(B.chest, [0, 1, 0])), (rest += now[0]), n++;
+    if (k >= 360) { face += up(B.head, [0, 0, 1]); chest += up(B.chest, [0, 1, 0]); rest += now[0]; n++; }
   }
   // Open: a big belly lifts him in the middle and he looks at the ground, propped up further his arms do not reach it. These limits only keep it from getting worse.
   const [least, low, quick] = f.s.rocks ? [-30, -20, 1.2] : [5, 15, 1];
@@ -606,7 +614,7 @@ if (what.includes('wounds')) for (const w of mortal) for (const cuts of [[B.leg[
     p.tick(dt);
     if (f.mode === 'crawl' && f.since > 1 && k % 3 === 0) for (const { b, j, points } of stubs) for (const u of points) {
       const y = f.skin.place[j][1] + (qrot([0, 0, 0], f.drawn.subarray(b * 4, b * 4 + 4) as never, u) as number[])[1];
-      if (-y > deep) (deep = -y), (which = `${name(b)} at ${(k * dt).toFixed(1)} s`);
+      if (-y > deep) { deep = -y; which = `${name(b)} at ${(k * dt).toFixed(1)} s`; }
     }
   }
   say(deep < 0.012, `${w} crawls ${on ? 'straight on' : 'round'} without ${cuts.map(name).join(' and ')}: a stump ${(deep * 1000).toFixed(0)} mm in the ground${which && ` (${which})`}`);
@@ -619,7 +627,7 @@ if (what.includes('wounds')) for (const w of who.filter(n => sheetOf(n).unharmed
     ...Array.from({ length: 16 }, (_, b) => [`shot ${b}`, (p: Puppet) => p.shot(b, Array.from(p.f.body.X.subarray(b * 3, b * 3 + 3)), [0, 0, -1], 0.65)] as [string, (p: Puppet) => void]),
   ];
   const harm = (p: Puppet) => p.f.dead || p.f.wounds.length > 0 || !p.f.body.alive.every(Boolean);
-  const hurt = ways.filter(([, act]) => { const p = new Puppet(make(w, new World(), calm(), 3)); let h = false; for (let k = 0; k < 30; k++) p.tick(dt); act(p); for (let k = 0; k < 420; k++) p.tick(dt), (h ||= harm(p)); return h || p.f.mode !== 'up'; });
+  const hurt = ways.filter(([, act]) => { const p = new Puppet(make(w, new World(), calm(), 3)); let h = false; for (let k = 0; k < 30; k++) p.tick(dt); act(p); for (let k = 0; k < 420; k++) { p.tick(dt); h ||= harm(p); } return h || p.f.mode !== 'up'; });
   const world = new World(), kid = new Puppet(make(w, world, calm(), 3)), foe = new Puppet(make('zombie', world, calm(0, 1.4, Math.PI), 3));
   kid.rival = foe; foe.rival = kid; foe.wild = true;
   let hunted = false;
@@ -636,14 +644,14 @@ if (what.includes('idle')) for (const w of who.filter(n => sheetOf(n).unharmed))
   const world = new World(); world.add({ x: 0, y: 0.35, z: 1.5, hx: 0.6, hy: 0.35, hz: 0.25, yaw: 0.3 });
   const kid = new Puppet(make(w, world, calm(1.2, 0.6), 3)), foe = new Puppet(make('zombie', world, calm(0.2, 4, Math.PI), 3)), i = kid.f.intent;
   kid.rival = foe;
-  for (let k = 0; k < 30; k++) kid.tick(dt), foe.tick(dt);
+  for (let k = 0; k < 30; k++) { kid.tick(dt); foe.tick(dt); }
   const tall = kid.f.body.X[10];
   kid.hide();
   let low = 9, hands = 9;
-  for (let k = 0; k < 230; k++) kid.tick(dt), foe.tick(dt), kid.f.body.X[10] / tall < low && ((low = kid.f.body.X[10] / tall), (hands = near(kid)));
+  for (let k = 0; k < 230; k++) { kid.tick(dt); foe.tick(dt); if (kid.f.body.X[10] / tall < low) { low = kid.f.body.X[10] / tall; hands = near(kid); } }
   const behind = i.z < 1.3 && Math.hypot(i.x, i.z - 1.5) < 1;
   kid.goal = { x: 0, z: -3, run: true };
-  for (let k = 0; k < 90; k++) kid.tick(dt), foe.tick(dt);
+  for (let k = 0; k < 90; k++) { kid.tick(dt); foe.tick(dt); }
   say(behind && low < 0.75 && hands < 1.6 && !kid.hiding && i.z < -1, `${w} hides: ${behind ? '' : 'not '}behind the box, head at ${(low * 100).toFixed(0)}% of its height, hands ${hands.toFixed(1)} head radii from its middle, ${kid.hiding ? 'stays' : 'runs when told to'}`);
   for (const [x, z] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
     const p = new Puppet(make(w, new World(), calm(), 3));
@@ -687,7 +695,7 @@ if (what.includes('idle')) for (const w of who.filter(n => sheetOf(n).unharmed))
   }
   say(points.every((P, n) => !n || P.length > 50) && inside / ticks < 0.03 && sleeve < 0.045, `${w} hides: a hand in its head ${((inside / ticks) * 100).toFixed(1)}% of the time, a sleeve ${(sleeve * 1000).toFixed(0)} mm in its cheek`);
 }
-if (what.includes('feet')) for (const w of who) for (const [how, cut] of [['walks', []], ['runs', []], ['runs without arms', [B.arm[0], B.arm[1]]]] as const) {
+if (what.includes('feet')) for (const w of onFeet(who, 'shoes past each other')) for (const [how, cut] of [['walks', []], ['runs', []], ['runs without arms', [B.arm[0], B.arm[1]]]] as const) {
   const p = new Puppet(make(w, new World(), calm(), 3)), f = p.f, s = f.s;
   const ways = [[0, 1, 0], ...Array.from({ length: 36 }, (_, a) => [Math.cos((a * Math.PI) / 36), 0, Math.sin((a * Math.PI) / 36)])];
   for (let k = 0; k < 20; k++) p.tick(dt);
@@ -718,7 +726,7 @@ if (what.includes('wounds')) for (const w of who) {
       const now = new Float64Array(f.drawn);
       if (f.mode !== 'up') for (let b = 0; b < 16; b++) if (f.body.alive[b]) {
         const o = b * 4, turn = (2 * Math.acos(Math.min(1, Math.abs(was[o] * now[o] + was[o + 1] * now[o + 1] + was[o + 2] * now[o + 2] + was[o + 3] * now[o + 3]))) * 180) / Math.PI;
-        if (turn > most) (most = turn), (where = `${name}, seed ${seed}, ${names[b]} after ${(k * dt).toFixed(2)} s, ${f.mode}`);
+        if (turn > most) { most = turn; where = `${name}, seed ${seed}, ${names[b]} after ${(k * dt).toFixed(2)} s, ${f.mode}`; }
       }
       was = now;
     }
@@ -731,7 +739,7 @@ if (what.includes('wounds')) for (const w of who) {
   say(most < 40, `${w} off its feet: a drawn joint turns ${most.toFixed(0)} deg in one step (${where})`);
 }
 // Standing up ends without a step: in the quarter of a second after it no hand, chest or standing foot goes further than 3 cm in a tick (2 % of the height for the tall). a9307e440 fails it, 14 cm.
-if (what.includes('feet')) for (const w of who) {
+if (what.includes('feet')) for (const w of onFeet(who, 'has got up')) {
   let far = 0, way = '', ups = 0;
   for (let n = 0; n < 8; n++) for (const v of [1.8, 3]) {
     const p = new Puppet(make(w, new World(), calm(0, 12), 1 + (n % 3))), { f } = p, parts = ['handL', 'handR', 'footL', 'footR', 'chest'], now = () => parts.map(j => [...joint(p, j)]);
@@ -744,7 +752,7 @@ if (what.includes('feet')) for (const w of who) {
       if (f.mode === 'rise') rose = true;
       if (rose && f.mode === 'up') {
         if (!up++) ups++;
-        at.forEach((q, i) => { if (i > 1 && i < 4 && f.gait.feet[i - 2].swing) return; const d = Math.hypot(...q.map((x, c) => x - was[i][c])); if (d > far) (far = d), (way = `${parts[i]}, shoved to ${n * 45} deg at ${v}, ${(up * dt).toFixed(2)} s after it`); });
+        at.forEach((q, i) => { if (i > 1 && i < 4 && f.gait.feet[i - 2].swing) return; const d = Math.hypot(...q.map((x, c) => x - was[i][c])); if (d > far) { far = d; way = `${parts[i]}, shoved to ${n * 45} deg at ${v}, ${(up * dt).toFixed(2)} s after it`; } });
       }
       was = at;
     }
@@ -765,7 +773,7 @@ if (what.includes('feet')) for (const w of who) {
       if (k >= 90) {
         for (const [b, name] of [[0, 'hip'], [2, 'chest'], [3, 'head'], [10, 'left thigh'], [11, 'left shin'], [12, 'left foot'], [13, 'right thigh'], [14, 'right shin'], [15, 'right foot']] as const) {
           const o = b * 4, turn = (2 * Math.acos(Math.min(1, Math.abs(was[o] * now[o] + was[o + 1] * now[o + 1] + was[o + 2] * now[o + 2] + was[o + 3] * now[o + 3]))) * 180) / Math.PI;
-          if (turn > most) (most = turn), (where = `${name}, ${from}, then ${run ? 'running' : 'walking'} ${deg} deg round, seed ${seed}, after ${((k - 90) * dt).toFixed(2)} s`);
+          if (turn > most) { most = turn; where = `${name}, ${from}, then ${run ? 'running' : 'walking'} ${deg} deg round, seed ${seed}, after ${((k - 90) * dt).toFixed(2)} s`; }
         }
         if (!off && Math.abs(wrap(chest() - start)) > 0.26) off = (k - 89) * dt;
       }
@@ -800,12 +808,12 @@ if (what.includes('places')) for (const w of who) {
     };
     const first = run(0, 0, 0), many = first.length / long;
     let most = 0, where = '';
-    for (const [far, side, yaw] of [[5, 0.9, 0], [40, 2.2, Math.PI / 2], [200, 4, Math.PI], [5, 5.5, -Math.PI / 2], [0, 0, 2.5]]) run(far, side, yaw).forEach((v, i) => { const d = Math.abs(v - first[i]) / high; if (d > most) (most = d), (where = `${far} m off, heading ${((yaw * 180) / Math.PI).toFixed(0)} deg, ${(Math.floor(i / many) * dt).toFixed(2)} s, ${names[Math.floor((i % many) / 3)]}`); });
+    for (const [far, side, yaw] of [[5, 0.9, 0], [40, 2.2, Math.PI / 2], [200, 4, Math.PI], [5, 5.5, -Math.PI / 2], [0, 0, 2.5]]) run(far, side, yaw).forEach((v, i) => { const d = Math.abs(v - first[i]) / high; if (d > most) { most = d; where = `${far} m off, heading ${((yaw * 180) / Math.PI).toFixed(0)} deg, ${(Math.floor(i / many) * dt).toFixed(2)} s, ${names[Math.floor((i % many) / 3)]}`; } });
     say(most < 0.01, `${w} ${name}: ${(most * 100).toFixed(1)} % of the height away from the same at the middle of the world (${where})`);
   }
 }
 // Getting up, a hand that comes free from under the body or off the hip swings round in an arc: no jump in a step, and neither hand nor forearm goes through trunk, thighs, shins or boots.
-if (what.includes('stairs')) for (const w of who) {
+if (what.includes('stairs')) for (const w of onFeet(who, 'gets up, hands past its own body')) {
   let far = 0, way = '', inside = 0, least = 9, part = '';
   for (let n = 0; n < 32; n++) {
     const p = new Puppet(make(w, new World(), calm(-8, -12), n % 2 ? 5 : 1)), { f } = p, { s } = f, a = ((n >> 2) * Math.PI) / 4, hands = () => ['handL', 'handR'].map(h => [...joint(p, h)]);
@@ -818,7 +826,7 @@ if (what.includes('stairs')) for (const w of who) {
       const now = hands();
       if (f.mode === 'rise' && t++) for (const i of [0, 1]) {
         const d = Math.hypot(...now[i].map((v, c) => v - was[i][c])) / s.height;
-        if (d > far) (far = d), (way = `${'LR'[i]}, shoved to ${(n >> 2) * 45} deg, ${(t * dt).toFixed(2)} s`);
+        if (d > far) { far = d; way = `${'LR'[i]}, shoved to ${(n >> 2) * 45} deg, ${(t * dt).toFixed(2)} s`; }
         // Not the first moments: there it lies as it fell.
         if (t * dt < 0.25 * f.sheet.speed.rise) continue;
         const e = joint(p, 'foreArm' + 'LR'[i]), parts: [string, number[], number[], number][] = [['trunk', joint(p, 'hip'), joint(p, 'chest'), (s.radius[0] + s.radius[2]) / 2]];
@@ -832,7 +840,7 @@ if (what.includes('stairs')) for (const w of who) {
         for (const [name, at, to, thick] of parts) for (const [what, from] of [['forearm', now[i].map((v, c) => (v + e[c]) / 2)], ['wrist', now[i]], ['palm', palm]] as [string, number[]][]) {
           const bone = to.map((v, c) => v - at[c]), o = from.map((v, c) => v - at[c]), u = Math.max(0, Math.min(1, o.reduce((n, v, c) => n + v * bone[c], 0) / (Math.hypot(...bone) ** 2 || 1))), near = Math.hypot(...o.map((v, c) => v - bone[c] * u)) / (thick + (what === 'palm' ? 0.6 * s.radius[B.hand[i]] : 0));
           if (near < 0.7) hits = true;
-          if (near < least) (least = near), (part = `${what} ${'LR'[i]} at the ${name}, shoved to ${(n >> 2) * 45} deg, ${(t * dt).toFixed(2)} s`);
+          if (near < least) { least = near; part = `${what} ${'LR'[i]} at the ${name}, shoved to ${(n >> 2) * 45} deg, ${(t * dt).toFixed(2)} s`; }
         }
         inside = Math.max(inside, (stays[i] = hits ? stays[i] + 1 : 0));
       }
@@ -842,13 +850,13 @@ if (what.includes('stairs')) for (const w of who) {
   say(far < 0.08 && !inside, `${w} gets up: a hand goes ${(100 * far).toFixed(1)} % of the height in one step (${way}), inside the own body for ${inside} steps, nearest ${least.toFixed(2)} of its thickness (${part})`);
 }
 if (what.includes('feet')) (await import('./checkBack')).checkBack(who, say);
-if (what.includes('feet')) (await import('./checkStreet')).checkStreet(who, say);
+if (what.includes('feet')) (await import('./checkStreet')).checkStreet(onFeet(who, 'runs through the street and stops at a kerb'), say);
 // Up from the back takes effort: the trunk comes up over a hand on the ground, not like a folding knife, and all of it in the time the game gives.
-if (what.includes('feet')) for (const w of who) {
+if (what.includes('feet')) for (const w of onFeet(who, 'gets up from the back')) {
   // A slim one thrown on its back may roll over its shoulder and come to lie on its front: it gets a line of its own, with the same limits.
   const ways = [false, true].map(() => ({ n: 0, quick: 9, most: 0, held: 9, long: 0, short: 9, deep: 0, arm: 0 }));
   for (const seed of [1, 2, 3, 4, 5, 6]) {
-    const p = new Puppet(make(w, new World(), calm(), seed)), { f } = p, own = f as unknown as { gap(b: number): number; rising: { prone: boolean } };
+    const p = new Puppet(make(w, new World(), calm(), seed)), { f } = p;
     let m = ways[0], low = 0, from = 0, hand = 0, carried = 0, done = false, was = new Float64Array(f.drawn);
     for (let k = 0; k < 600; k++) {
       if (k === 30) f.fall(0.2, -1);
@@ -858,22 +866,22 @@ if (what.includes('feet')) for (const w of who) {
         // Some lie with the chest above 20 deg already: theirs counts from the start of getting up.
         if (!from) {
           from = low = k;
-          (m = ways[+own.rising.prone]).n++;
+          (m = ways[+f.rising!.prone]).n++;
         }
         // Not the first moment: there it lies as it fell.
-        if (k - from > 12 && (k - from) * dt < 0.5 * f.sheet.speed.rise) m.deep = Math.max(m.deep, -Math.min(...B.hand.map(b => own.gap(b))));
+        if (k - from > 12 && (k - from) * dt < 0.5 * f.sheet.speed.rise) m.deep = Math.max(m.deep, -Math.min(...B.hand.map(b => f.gap(b))));
         m.most = Math.max(m.most, 2 * Math.acos(Math.min(1, Math.abs(was[8] * x + was[9] * y + was[10] * z + was[11] * r))) * 57.3);
         for (const b of [...B.arm, ...B.arm.map(a => a + 1)]) if (k - from > 2) {
           const o = b * 4;
           m.arm = Math.max(m.arm, 2 * Math.acos(Math.min(1, Math.abs(was[o] * now[o] + was[o + 1] * now[o + 1] + was[o + 2] * now[o + 2] + was[o + 3] * now[o + 3]))) * 57.3);
         }
         // From the front the hands carry until a foot stands, and the chest comes up after that.
-        const prone = own.rising.prone, down = Math.min(...B.hand.map(b => own.gap(b))) < 0.03;
+        const prone = f.rising!.prone, down = Math.min(...B.hand.map(b => f.gap(b))) < 0.03;
         if (prone && (k - from) * dt < 0.6 * f.sheet.speed.rise) { if (down) carried++; m.held = Math.min(m.held, (k - from) * dt > 0.6 * f.sheet.speed.rise - 1.5 * dt ? carried / (k - from + 1) : 9); }
         if (!done) {
-          if (up < 20) (low = k), (hand = 0);
+          if (up < 20) { low = k; hand = 0; }
           else if (down) hand++;
-          if (up > 60) (done = true), (m.quick = Math.min(m.quick, (k - low) * dt)), prone || (m.held = Math.min(m.held, hand / (k - low)));
+          if (up > 60) { done = true; m.quick = Math.min(m.quick, (k - low) * dt); if (!prone) m.held = Math.min(m.held, hand / (k - low)); }
         }
       } else if (from && f.mode === 'up') { m.long = Math.max(m.long, (k - from) * dt); m.short = Math.min(m.short, (k - from) * dt); break; }
       was = now;
@@ -898,7 +906,7 @@ if (what.includes('corpses')) for (const w of mortal) {
     }
     const up = (last - (lies < 0 ? 300 : lies)) * dt;
     if (up > 0.7) late++;
-    if (up > most) (most = up), (way = `seed ${1 + (n >> 3)}, ${(n % 8) * 45} deg`);
+    if (up > most) { most = up; way = `seed ${1 + (n >> 3)}, ${(n % 8) * 45} deg`; }
     for (const h of ['handL', 'handR']) for (const l of ['L', 'R']) for (const [from, to, r] of [['leg', 'shin', s.radius[B.leg[0]]], ['shin', 'foot', s.radius[B.shin[0]]]] as const) {
       const at = joint(p, from + l), d = joint(p, to + l).map((v, k) => v - at[k]), o = joint(p, h).map((v, k) => v - at[k]), t = Math.max(0, Math.min(1, (o[0] * d[0] + o[1] * d[1] + o[2] * d[2]) / (Math.hypot(...d) ** 2 || 1)));
       if (Math.hypot(...o.map((v, k) => v - d[k] * t)) < 0.7 * r) inside++;
@@ -941,8 +949,8 @@ if (what.includes('corpses')) for (const w of mortal) {
       if (!lies || k < lies + 24) continue;
       low = Math.min(low, at('hip'));
       const hip = at('hip') - low, feet = Math.max(at('footL'), at('footR')), here = `${way}, seed ${seed}, ${(k * dt).toFixed(1)} s`;
-      if (hip > rise) (rise = hip), (whereRise = here);
-      if (feet > foot) (foot = feet), (whereFoot = here);
+      if (hip > rise) { rise = hip; whereRise = here; }
+      if (feet > foot) { foot = feet; whereFoot = here; }
     }
   }
   say(rise < 0.055 && foot < 0.3, `${w} dead: once down, the hip rises by ${(rise * 100).toFixed(1)} % of the height again (${whereRise}), a foot reaches ${(foot * 100).toFixed(0)} % (${whereFoot})`);
@@ -981,17 +989,17 @@ if (what.includes('rest')) for (const w of mortal) {
       const now = J.map((j, b) => ({ q: [...f.drawn.subarray(b * 4, b * 4 + 4)], p: f.skin.place[j].slice() }));
       if (!lies && now[2].p[1] / tall < 0.3) lies = k;
       // A small round one lands sitting, its chest that low already, and only then topples over: it has not landed while its chest still drops.
-      if (lies && k <= lies + 24 && was[2].p[1] - now[2].p[1] > 0.005 * tall) lies = k;
+      if (lies && was.length && k <= lies + 24 && was[2].p[1] - now[2].p[1] > 0.005 * tall) lies = k;
       past.push(now.map((n, b) => (was.length ? { turn: (2 * Math.acos(Math.min(1, Math.abs(n.q.reduce((t, v, i) => t + v * was[b].q[i], 0)))) * 180) / Math.PI, way: (Math.hypot(...n.p.map((v, i) => v - was[b].p[i])) / tall) * 100 } : { turn: 0, way: 0 })));
       was = now;
       if (!lies || k <= lies + 24) continue;
       const [a, b, d] = past.slice(-3), here = (j: number, t: number) => `${bodies[j]}, ${side}, seed ${seed}, ${(t * dt).toFixed(2)} s`;
       for (let j = 0; j < 16; j++) {
         for (const kind of ['turn', 'way'] as const) {
-          if (d[j][kind] > most[kind]) (most[kind] = d[j][kind]), (where[kind] = here(j, k));
+          if (d[j][kind] > most[kind]) { most[kind] = d[j][kind]; where[kind] = here(j, k); }
           // What one tick has above both its neighbours: a jump, and not a quick but even way.
           const jump = b[j][kind] - Math.max(a[j][kind], d[j][kind]), key = `${kind}Jump` as const;
-          if (k > lies + 25 && jump > most[key]) (most[key] = jump), (where[key] = here(j, k - 1));
+          if (k > lies + 25 && jump > most[key]) { most[key] = jump; where[key] = here(j, k - 1); }
         }
         if (k > lies + 90 && still[j] >= 12 && d[j].turn > 0.4) again++;
         still[j] = d[j].turn < 0.1 ? still[j] + 1 : 0;
@@ -1006,7 +1014,7 @@ if (what.includes('rest')) for (const w of mortal) {
         // Close to it, every point counts.
         if (gap > 0.03 && gap < 0.06) for (const o of rest) if (o.b !== h && o.b !== h - 1) for (const p of skinOf(w, f, o.b)) for (const q of hand) gap = Math.min(gap, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]));
         if (gap > 0.03) hangs++;
-        if (gap > hang) (hang = gap), (whose = here(h, k));
+        if (gap > hang) { hang = gap; whose = here(h, k); }
       }
     }
   }
@@ -1023,7 +1031,7 @@ if (what.includes('corpses')) for (const w of mortal) {
     for (let k = 0; k < 30; k++) p.tick(dt);
     if (n < 8) f.die(Math.sin(a), Math.cos(a)); else f.cut(B.head);
     for (let k = 0; k < 240; k++) p.tick(dt);
-    for (const h of ['handL', 'handR']) { const y = joint(p, h)[1] / f.s.height; if (y > high) (high = y), (way = `${h}, ${n < 8 ? `falling to ${n * 45} deg` : 'without a head'}`); }
+    for (const h of ['handL', 'handR']) { const y = joint(p, h)[1] / f.s.height; if (y > high) { high = y; way = `${h}, ${n < 8 ? `falling to ${n * 45} deg` : 'without a head'}`; } }
   }
   say(high < 0.24, `${w} dead: a hand no higher than ${high.toFixed(2)} of the height (${way})`);
 }
@@ -1061,12 +1069,12 @@ if (what.includes('corpses')) for (const w of mortal) {
     for (const i of [0, 1]) {
       const e = at('foreArm' + 'LR'[i]), h = at('hand' + 'LR'[i]), deg = (Math.asin((h[1] - e[1]) / Math.hypot(h[0] - e[0], h[1] - e[1], h[2] - e[2])) * 180) / Math.PI;
       if (deg < 25 || rests(f, i, false)) continue;
-      up++; if (deg > most) (most = deg), (where = `${side}, seed ${seed}, ${'LR'[i]}`);
+      up++; if (deg > most) { most = deg; where = `${side}, seed ${seed}, ${'LR'[i]}`; }
     }
   }
   say(up === 0, `${w} dead: ${up} of 48 forearms point up${up ? `, ${most.toFixed(0)} deg (${where})` : ''}`);
 }
-if (what.includes('corpses')) for (const w of mortal) for (const [side, x] of [['left', 1], ['right', -1]] as const) {
+if (what.includes('corpses')) for (const w of onFeet(mortal, 'dead on its side, one knee bent')) for (const [side, x] of [['left', 1], ['right', -1]] as const) {
   // No board: fallen to the side one knee is bent, in nearly every death, and no two of them look the same.
   const poses: number[][] = [];
   for (let seed = 1; seed < 13; seed++) {
@@ -1125,7 +1133,7 @@ if (what.includes('cloth')) for (const w of who) {
     const v: Skin = { j: [0, 1, 2, 3].map(k => m.joint[i * 4 + k]), k: [0, 1, 2, 3].map(k => m.weight[i * 4 + k]), p: [0, 1, 2].map(k => m.position[i * 3 + k]) }, sum = new Array(16).fill(0);
     v.j.forEach((j, k) => (sum[s.carrier[j]] += v.k[k]));
     const b = sum.indexOf(Math.max(...sum)), at = parts.indexOf(b as never), a = B.hand.indexOf(b as never);
-    if (at >= 0) (v.bare = bare(v)), cloth[at].push(v); else if (a >= 0 && sum[b] > 0.6 && i % 4 === 0) hands[a].push(v);
+    if (at >= 0) { v.bare = bare(v); cloth[at].push(v); } else if (a >= 0 && sum[b] > 0.6 && i % 4 === 0) hands[a].push(v);
   }
   const lines: string[] = [];
   let good = true, onHips = -1;
@@ -1159,7 +1167,7 @@ if (what.includes('cloth')) for (const w of who) {
       });
       long = now > 0.01 ? long + step * dt : 0; longest = Math.max(longest, long);
       if (hips) onHips = Math.max(onHips, now);
-      if (now > deep) (deep = now), (when = k * dt);
+      if (now > deep) { deep = now; when = k * dt; }
     }
     out.sort((x, y) => x - y);
     good &&= longest < 0.1;
@@ -1186,7 +1194,8 @@ if (what.includes('idle')) for (const w of who) for (const seed of [1, 7]) {
     longest = Math.max(longest, hidden);
   }
   const gaps = soles.map(l => l.sort((m, n) => m - n)[l.length >> 2]);
-  say(Math.max(...gaps) < 12, `${w} stands, seed ${seed}: soles ${gaps.map(n => n.toFixed(0)).join(' and ')} mm above the ground`);
+  if (stumps(w)) spare(w, `stands, soles on the ground, seed ${seed}`);
+  else say(Math.max(...gaps) < 12, `${w} stands, seed ${seed}: soles ${gaps.map(n => n.toFixed(0)).join(' and ')} mm above the ground`);
   heads.sort((m, n) => m - n);
   const low = heads[0] / heads[heads.length >> 1];
   say((low > 0.84 || !f.sheet.habits.includes('knuckles')) && (s.girth < 0.03 || longest < 0.5), `${w} waits, seed ${seed}: head down to ${(low * 100).toFixed(0)}% of its usual height, both hands behind the belly for ${longest.toFixed(1)} s`);
@@ -1230,5 +1239,5 @@ if (what.includes('calm')) {
   const { checkCalm } = await import('./checkCalm');
   checkCalm(who.filter(n => !n.endsWith('/3') && n !== 'heroine' && shoots(n)), say);
 }
-console.warn(bad ? `${bad} BAD` : 'all good');
+console.warn((bad ? `${bad} BAD` : spared ? 'the rest good' : 'all good') + (spared ? `, ${spared} do not apply` : ''));
 process.exitCode = bad ? 1 : 0;

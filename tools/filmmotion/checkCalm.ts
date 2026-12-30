@@ -52,7 +52,7 @@ export function checkCalm(names: string[], say: Say) {
           was.set(n, p);
           const far = q ? Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) / most : 0;
           // A child that starts at something does so faster on purpose.
-          if (k > 40 && f.gait.habit.name !== 'startle' && far > worst && !(n.startsWith('shin') && f.gait.feet.some(g => g.swing))) (worst = far), (what = `${n} at ${(k / 60).toFixed(2)} s, ${cm(far * most)} cm`);
+          if (k > 40 && f.gait.habit.name !== 'startle' && far > worst && !(n.startsWith('shin') && f.gait.feet.some(g => g.swing))) { worst = far; what = `${n} at ${(k / 60).toFixed(2)} s, ${cm(far * most)} cm`; }
         }
         if (k < 260 || k > 590) continue;
         const drawn = preyOf(f), hip = f.skin.place[s.joints.indexOf('legL')];

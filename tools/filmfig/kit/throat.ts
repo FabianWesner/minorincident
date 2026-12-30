@@ -15,14 +15,14 @@ export function throat(P: V[], T: V[], kind: ('skin' | 'cloth' | 'other')[], hea
       const x1 = Math.min(N - 1, Math.max(q[0][0], q[1][0], q[2][0])), y1 = Math.min(N - 1, Math.max(q[0][1], q[1][1], q[2][1]));
       for (let y = Math.max(0, Math.ceil(Math.min(q[0][1], q[1][1], q[2][1]))); y <= y1; y++) for (let x = Math.max(0, Math.ceil(Math.min(q[0][0], q[1][0], q[2][0]))); x <= x1; x++) {
         const b = ((x - q[0][0]) * (q[2][1] - q[0][1]) - (q[2][0] - q[0][0]) * (y - q[0][1])) / D, c = ((q[1][0] - q[0][0]) * (y - q[0][1]) - (x - q[0][0]) * (q[1][1] - q[0][1])) / D, i = y * N + x; if (b < 0 || c < 0 || b + c > 1) continue;
-        const far = q[0][2] * (1 - b - c) + q[1][2] * b + q[2][2] * c; if (far <= z[i] || (gone && kind[k] === 'cloth' && gone([0, 1, 2].map(e => P[t[0]][e] * (1 - b - c) + P[t[1]][e] * b + P[t[2]][e] * c) as V))) continue; (z[i] = far), (at[i] = k), (bu[i] = b), (bv[i] = c);
+        const far = q[0][2] * (1 - b - c) + q[1][2] * b + q[2][2] * c; if (far <= z[i] || (gone && kind[k] === 'cloth' && gone([0, 1, 2].map(e => P[t[0]][e] * (1 - b - c) + P[t[1]][e] * b + P[t[2]][e] * c) as V))) continue; z[i] = far; at[i] = k; bu[i] = b; bv[i] = c;
       }
     });
-    const on = new Uint8Array(N * N), l: number[] = [], skin = (i: number) => at[i] >= 0 && kind[at[i]] === 'skin'; for (let i = 0; i < N * N; i++) if (skin(i) && seed[at[i]]) (on[i] = 1), l.push(i);
+    const on = new Uint8Array(N * N), l: number[] = [], skin = (i: number) => at[i] >= 0 && kind[at[i]] === 'skin'; for (let i = 0; i < N * N; i++) if (skin(i) && seed[at[i]]) { on[i] = 1; l.push(i); }
     while (l.length) {
       const i = l.pop()!, x = i % N, [p, q, r] = T[at[i]].map(c => P[c]), m = cross(sub(q, p), sub(r, p));
       if (dot(m, d) > .5 * Math.hypot(...m)) seen.add(key([0, 1, 2].map(e => p[e] * (1 - bu[i] - bv[i]) + q[e] * bu[i] + r[e] * bv[i]) as V).join());
-      for (const o of [x ? i - 1 : -1, x < N - 1 ? i + 1 : -1, i - N, i + N]) if (o >= 0 && o < N * N && !on[o] && skin(o) && Math.abs(z[o] - z[i]) < .006 * unit) (on[o] = 1), l.push(o);
+      for (const o of [x ? i - 1 : -1, x < N - 1 ? i + 1 : -1, i - N, i + N]) if (o >= 0 && o < N * N && !on[o] && skin(o) && Math.abs(z[o] - z[i]) < .006 * unit) { on[o] = 1; l.push(o); }
     }
   }
   return (p: V) => { const c = key(p); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let e = -1; e < 2; e++) if (seen.has([c[0] + a, c[1] + b, c[2] + e].join())) return true; return false; };

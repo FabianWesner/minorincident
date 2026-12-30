@@ -69,7 +69,7 @@ export class Scene {
     const t = ++this.world.tick * dt;
     if (c.foes) for (const [k, [x, z]] of c.foes(t).entries()) { const { transform: at } = this.list.get(100 + k) ?? this.add(100 + k, 'infected', x, z, { infected: { state: 'chase' } }); at.x = x; at.z = z; }
     c.act?.(this, t, this.world.tick);
-    if (!this.bare) this.moods.step(), this.rests.step();
+    if (!this.bare) { this.moods.step(); this.rests.step(); }
     this.moves.step(1, [0, 12, 9], scale, 9);
   }
   /** Where the eyes look against where the nearest enemy's head is, degrees. */

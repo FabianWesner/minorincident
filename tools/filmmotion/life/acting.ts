@@ -54,8 +54,8 @@ export function interpret(e: EntitySnapshot, scene: Mood, out: Mood, tick: numbe
   m.cower = m.fear * (1 - m.resolve) * (0.92 - 0.36 * hot);
   m.focus = +(brave > 0.65 || m.resolve > 0.25 || m.anger > 0.25);
   // Who has decided shows it, also one who shows little else.
-  if (plan === 'help' || plan === 'attack together') (m.resolve = Math.max(m.resolve, 0.8)), (m.anger = Math.max(m.anger, 0.45)), (m.fear *= 0.2), (m.cower *= 0.2);
-  else if (plan) (m.fear = Math.max(m.fear, plan === 'flee' ? 0.7 : 0.9)), (m.resolve *= 0.3), (m.anger *= 0.3), (m.cower = Math.max(m.cower, plan === 'freeze' ? 0.3 : 0.62));
+  if (plan === 'help' || plan === 'attack together') { m.resolve = Math.max(m.resolve, 0.8); m.anger = Math.max(m.anger, 0.45); m.fear *= 0.2; m.cower *= 0.2; }
+  else if (plan) { m.fear = Math.max(m.fear, plan === 'flee' ? 0.7 : 0.9); m.resolve *= 0.3; m.anger *= 0.3; m.cower = Math.max(m.cower, plan === 'freeze' ? 0.3 : 0.62); }
   m.hides = +(plan === 'hide');
   m.focus = +(m.focus || plan === 'freeze');
   bearing(e, m, c, f, plan);

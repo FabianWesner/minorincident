@@ -55,7 +55,7 @@ export function qbetween(o: Vec, a: Vec, b: Vec) {
 }
 export function qslerp(o: Vec, a: Vec, b: Vec, t: number) {
   let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3], s = 1;
-  if (d < 0) (d = -d), (s = -1);
+  if (d < 0) { d = -d; s = -1; }
   let u = 1 - t, v = t;
   if (d < 0.9995) {
     const h = Math.acos(d), k = 1 / Math.sin(h);

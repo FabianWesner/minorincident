@@ -27,7 +27,7 @@ import { armoury, Doll, files, lights, readAhead, specks } from '../../page/doll
 import { sleeves } from '../../page/sleeves';
 import type { Stock } from '../../page/stock';
 import { assaultOf } from './assault';
-import { type Prey, preyOf } from './attacks';
+import { type Prey, preyOf, touchOf } from './attacks';
 import { Beside } from './beside';
 import { remembered } from './ground';
 import { guns, Hands } from './guns';
@@ -35,10 +35,12 @@ import { Moods } from './moods';
 import { boards, Rests } from './rest';
 import { Held } from './things';
 import type { RoutineProps } from '../../../../src/render/npc/RoutineProps';
-import { Moves, type One as Moved } from './moves';
+import { Moves } from './moves';
 import { casting, film as kinds, eyes } from './given';
 import { Solids } from './solids';
 import { endsOf, mirror, play } from './tape';
+import { prepare } from './cloud';
+import { FollowThrough } from './followThrough';
 import { Touches } from './touches';
 import { markOf, measures, running } from '../../../filmpack/fitted';
 import { filmed, worn } from './who';
@@ -49,7 +51,7 @@ import { Near } from '../../../filmpack/near';
 /** From config.ts. */
 const code = import.meta.glob<string>(['../../core/{aside,math,pose,skeleton,skinning,surface}.ts', '../../page/joints.ts'], { query: '?raw', import: 'default', eager: true });
 running.mark = markOf(measures.map(n => code[Object.keys(code).find(f => f.endsWith(`/${n}.ts`))!]));
-for (const [who, { motion, light }] of Object.entries(kinds)) enlist(who, { file: '', motion }), (files[who] = `/film/${who}.glb`), light && ((lights[who] = `/light/${who}.glb`), (specks[who] = `/light/${who}.lod2.glb`));
+for (const [who, { motion, light }] of Object.entries(kinds)) { enlist(who, { file: '', motion }); files[who] = `/film/${who}.glb`; if (light) { lights[who] = `/light/${who}.glb`; specks[who] = `/light/${who}.lod2.glb`; } }
 // She is in every level: read while the menu is open, and again for the next one as soon as a level is over.
 readAhead('heroine');
 shelf.at = '/film/';
@@ -57,8 +59,9 @@ hands.shield = '/film/riot-shield.glb'; hands.stick = '/film/cane.glb';
 for (const g of guns) armoury.add(g);
 /** The game tells its figures nothing of its renderer. */
 let renderer: WebGPURenderer | undefined;
+const seen = (r: WebGPURenderer) => { renderer = r; };
 const init = WebGPURenderer.prototype.init;
-WebGPURenderer.prototype.init = function (this: WebGPURenderer) { renderer = this; return init.call(this); };
+WebGPURenderer.prototype.init = function (this: WebGPURenderer) { seen(this); return init.call(this); };
 
 /** The light the game gives its own people (PaletteMaterial): sky and ground, the moon's lift, lamps, windows and fires. Its sun or moon is the key. */
 class StreetLight extends RigLight {
@@ -175,7 +178,7 @@ class Throng extends Crowd {
     for (const m of list) { for (const k of m.geometry.index!.array) index.push(from + k); from += m.geometry.attributes.position.count; }
     made.setIndex(index);
     const all = new SkinnedMesh(made, list[0].material), size = (m: Mesh) => m.geometry.attributes.position.count, main = list.reduce((a, b) => (size(b) > size(a) ? b : a));
-    for (const m of list) this.one.set(m.geometry, m === main ? all : undefined), this.cut.has(m.material) || this.cut.set(m.material, m === main ? all : undefined);
+    for (const m of list) { this.one.set(m.geometry, m === main ? all : undefined); if (!this.cut.has(m.material)) this.cut.set(m.material, m === main ? all : undefined); }
   }
   override add(m: Mesh, ...rest: Parameters<Crowd['add']> extends [unknown, ...infer R] ? R : never) {
     // What may come loose keeps a shadow of its own: it lies somewhere else then.
@@ -187,13 +190,13 @@ class Throng extends Crowd {
 /** Seen by the game's sun and headlights alone. */
 const casts = 3;
 const near = 26, gone = 32, step = 1 / 60;
-type One = Moved<Doll>;
 /** All but the heroine are moved in a worker, one picture later: only so 95 % of the pictures stay under 17 ms at zoom 0.5 (measured 29 December). `?worker=0`: everything in one. */
 const apart = new URLSearchParams(location.search).get('worker') !== '0';
 const v3 = new Vector3();
 
 /** The film of the level that is played. The game's health bars and mouse ask one object for all levels, so it is changed once and asks here. */
 let now: Film | undefined;
+const show = (film: Film) => { now = film; };
 const { bounds, top } = { bounds: pickBodies.bounds.bind(pickBodies), top: pickBodies.top.bind(pickBodies) }, box = new Box3();
 pickBodies.bounds = (id: number, out: Box3, onto?: Matrix4) => now?.bounds(id, out, onto) ?? bounds(id, out, onto);
 export const headOf = (id: number, out: Vector3) => now?.head(id, out) ?? false;
@@ -256,7 +259,7 @@ export class Film {
     if (casting?.strict) this.crowd.flashes = new Map();
     // In a level of the game whoever falls comes to rest against its walls and cars.
     if (casting?.strict) this.moves.solids = new Solids(world, this.ground).put;
-    if (apart) (this.beside = new Beside(world, this.land)), (this.moves.mine = o => o.e.id === 1);
+    if (apart) { this.beside = new Beside(world, this.land); this.moves.mine = o => o.e.id === 1; }
     this.moves.asks = e => assaultOf(world, e);
     this.touches = new Touches(world, id => this.all.get(id)?.d.figure);
     this.stopHits = world.events.on('combat.hit', s => {
@@ -280,7 +283,7 @@ export class Film {
     this.crowd.near = 700;
     this.root.add(this.crowd.root, this.thrown);
     live.add(this.root);
-    now = this;
+    show(this);
     Object.assign(globalThis, { film: this });
   }
   /** Where a figure is drawn, for health bars and the mouse; nothing for whom the game draws itself. The drawn joints and a little flesh about them, above the head's the skull: a hand stretched out counts, as in the game. */
@@ -331,6 +334,7 @@ export class Film {
       // Where a hand finds hold to get up from the back is searched once for each build of body.
       planRise(stock.skeleton, new World(), [0, 0.12, 0], [0, 0.12, 0.3], [0, 1, 0], 1.4, 1, 0);
       this.stocks.set(who, stock);
+      if (who === 'heroine' || kinds[who].ill) prepare({ figure: { s: stock.skeleton }, model: stock.model });
       if (this.beside && who === 'heroine') this.beside.skin = { rind: stock.skeleton.rind, height: stock.skeleton.height };
       if (this.beside && who !== 'heroine') {
         const d = new Doll(lit, stock, who, this.ground);
@@ -380,10 +384,10 @@ export class Film {
     const beside = this.beside!, X = this.all.get(1)?.d.figure.body.X, drawn = beside.alpha;
     if (beside.broken) return this.home(), 1;
     const hers = new Float64Array(160), me = X && (this.me = preyOf(this.all.get(1)!.d.figure, this.me));
-    if (me) hers.set(X!), hers.set(me.at, 48), hers.set(me.turn, 96);
-    const planes = new Float64Array(24), { view } = this.crowd as unknown as { view: { planes: { normal: Vector3; constant: number }[] } };
+    if (me) { hers.set(X!); hers.set(me.at, 48); hers.set(me.turn, 96); }
+    const planes = new Float64Array(24), { view } = this.crowd;
     view.planes.forEach(({ normal: v, constant }, i) => planes.set([v.x, v.y, v.z, constant], i * 4));
-    beside.tell({ entry: this.moves.entry, n, eye, scale, pictures: this.pictures, large: this.moves.large, planes, her: hers, patience: this.patience, all }, [...this.all.values()], alpha);
+    beside.tell({ sweepSteps: this.moves.sweepSteps, entry: this.moves.entry, n, eye, scale, pictures: this.pictures, large: this.moves.large, planes, her: hers, patience: this.patience, all }, [...this.all.values()], alpha);
     return drawn;
   }
   private me?: Prey;
@@ -404,6 +408,21 @@ export class Film {
   }
   /** Who has whom in his hands or teeth (core/touch.ts). */
   readonly touches: Touches;
+  /** A third body can have moved into the path since the worker aimed.
+   * In that case leave the arc alone instead of reaching through it. */
+  private between(a: Doll, b: Doll) {
+    const [x, y, z] = a.figure.skin.hip, end = b.figure.skin.hip;
+    const dx = end[0] - x, dz = end[2] - z, square = dx * dx + dz * dz;
+    if (square < 0.01) return true;
+    for (const { d, out, laid } of this.all.values()) {
+      if (out || laid || d === a || d === b || d.figure.dead) continue;
+      const p = d.figure.skin.hip, u = p[0] - x, v = p[2] - z, t = (u * dx + v * dz) / square;
+      if (t <= 0 || t >= 1 || Math.abs(p[1] - y - t * (end[1] - y)) > 0.45) continue;
+      if ((u * dz - v * dx) ** 2 < square * (0.14 * d.figure.s.height) ** 2) return true;
+    }
+    return false;
+  }
+  private readonly contacts = new WeakMap<Doll, FollowThrough>();
   private readonly stopShots: () => void;
   private readonly fists = new Fists();
   private readonly answers = new Answers();
@@ -421,6 +440,19 @@ export class Film {
     };
     // A member of the cast can be outside the camera throughout loading.
     for (const [who, stock] of this.stocks) if (stock.light) extra(who);
+    // Warm the three contact paths alongside the other first-use work.
+    // Only the extra is posed, with no event or impulse on either body.
+    const hero = this.all.get(1)?.d, attacker = this.extras.find(d => kinds[d.who].ill);
+    if (hero && attacker && !hero.figure.sheet.unharmed) {
+      const trial = new FollowThrough(), prey = preyOf(hero.figure), hip = attacker.figure.skin.hip, old = hip.slice();
+      const [x, y, z] = hero.figure.skin.hip;
+      for (const side of [-1, 1]) for (const move of ['rake', 'reach', 'bite'] as const) {
+        hip[0] = x + side; hip[1] = y; hip[2] = z;
+        const hit = touchOf(2, { on: 1, move, count: 1, side, ended: -1, last: 0, reach: 1, pace: 0, held: 0 }, [true, true], false, [hip[0], hip[2]], prey, 0);
+        trial.pose(attacker, hero, 0, hit);
+      }
+      for (let k = 0; k < 3; k++) hip[k] = old[k];
+    }
     for (const who of this.stocks.keys()) if (kinds[who].ill) for (const limb of ['armL', 'armR', 'legL', 'legR'] as const) {
       const d = extra(who);
       d.cut(limb); d.cut('head');
@@ -464,7 +496,7 @@ export class Film {
       let wait = 0;
       for (const e of world.entities.iterate()) {
         const far = Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z), who = this.all.has(e.id) || !this.seen(e) || ((e.id !== 1 || !staged) && far > near) ? undefined : filmed(e);
-        if (who) come.push([e, who]), (far > 18 || this.moves.dead(e)) && wait++;
+        if (who) { come.push([e, who]); if (far > 18 || this.moves.dead(e)) wait++; }
       }
       const all = this.pictures < 4 || wait > 12;
       let came = 0;
@@ -502,6 +534,7 @@ export class Film {
     crowd.begin(camera, view.viewportHeight);
     if (first) this.rehearse(mid); else if (this.pictures === 4 && this.extras.length) for (const d of this.extras.splice(0)) d.dispose();
     for (const d of this.extras) d.crowd(1, crowd);
+    const incoming = this.touches.recent(1);
     for (const [id, o] of this.all) if (!o.laid) {
       const t = o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha;
       // A late crowd pose can still cross the lens after the boom tested
@@ -516,7 +549,15 @@ export class Film {
         o.d.reaction = view.filmShot?.reaction;
         o.d.concerned = !!view.filmShot?.concerned;
       }
-      o.d.crowd(t, crowd, id === 1, id === 1 ? eyes.courier?.contacts(o.d, t) : undefined);
+      const hit = incoming.find(h => h.by === id && player && !this.between(o.d, player.d));
+      if (hit && !this.contacts.has(o.d)) this.contacts.set(o.d, new FollowThrough());
+      const correction = player && this.contacts.get(o.d)?.pose(o.d, player.d, world.tick, hit);
+      const skin = o.d.figure.skin, save = correction && skin.local.slice();
+      if (correction) skin.local.set(correction);
+      // Use the very pose the worker correction was measured against.
+      const current = id === 1 && incoming.length > 0;
+      o.d.crowd(current ? 1 : t, crowd, id === 1, id === 1 ? eyes.courier?.contacts(o.d, t) ?? (current && !view.eye ? skin : undefined) : correction || hit ? skin : undefined);
+      if (save) skin.local.set(save);
       const pale = !o.e.infected && o.mood?.anger !== undefined ? o.mood.cower : 0;
       if (o.d.row >= 0 && (pale || o.d.pale)) crowd.wear(o.d.row, o.d.colours, (o.d.pale = pale));
       // Without a head before her own eyes, but with one in her shadow.
@@ -543,7 +584,7 @@ export class Film {
   private bare(m: Mesh) {
     const place = (m.material as MeshBasicNodeMaterial).positionNode;
     let p = this.plain.get(place);
-    if (!p) this.plain.set(place, (p = new MeshBasicNodeMaterial({ side: DoubleSide }))), (p.positionNode = place);
+    if (!p) { this.plain.set(place, (p = new MeshBasicNodeMaterial({ side: DoubleSide }))); p.positionNode = place; }
     return p;
   }
   /**
@@ -554,8 +595,8 @@ export class Film {
   private cast(view: View) {
     const { film, shade } = this.crowd.draws;
     // Shapes that a cut had made and nobody wears any more.
-    for (const [m, c] of this.casters) if (!m.parent) c.removeFromParent(), this.casters.delete(m);
-    for (const { mesh } of shade.values()) if (!this.casters.has(mesh)) (mesh.material = this.bare(mesh)), this.casters.set(mesh, mesh), this.thrown.add(mesh);
+    for (const [m, c] of this.casters) if (!m.parent) { c.removeFromParent(); this.casters.delete(m); }
+    for (const { mesh } of shade.values()) if (!this.casters.has(mesh)) { mesh.material = this.bare(mesh); this.casters.set(mesh, mesh); this.thrown.add(mesh); }
     for (const { mesh } of film.values()) {
       let c = this.casters.get(mesh);
       if (!c) {

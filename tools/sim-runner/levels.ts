@@ -1,5 +1,5 @@
 /** Shared headless QA lifecycle, report collection and disposal; routes live in each level QA package. */
-import { heldAction } from '../../src/sim/progression/selection';
+import { heldAction } from '../../src/sim/combat/Loadout';
 import { levelIds, type LevelId } from '../../src/sim/level/level';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 import type { CampaignSave } from '../../src/sim/progression/Campaign';

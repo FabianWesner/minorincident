@@ -22,7 +22,7 @@ export function rind(cloud: number[][]): Float32Array {
     const was = map.slice();
     for (let i = 0; i < high; i++) for (let k = 0; k < wide; k++) if (was[i * wide + k] < -8) {
       let sum = 0, of = 0;
-      for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const v = i + a < 0 || i + a >= high || k + b < 0 || k + b >= wide ? -9 : was[(i + a) * wide + k + b]; if (v > -8) (sum += v), of++; }
+      for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const v = i + a < 0 || i + a >= high || k + b < 0 || k + b >= wide ? -9 : was[(i + a) * wide + k + b]; if (v > -8) { sum += v; of++; } }
       if (of > 1) map[i * wide + k] = sum / of;
     }
   }
@@ -33,7 +33,7 @@ export function rind(cloud: number[][]): Float32Array {
   }
   // The middle of what lies outermost: the farthest point of each field would make her thicker than she is.
   const sum = new Float32Array(o.length), count = new Float32Array(o.length);
-  cloud.forEach(([x, , z], n) => { const r = Math.hypot(x, z), at = where[n]; if (r > o[at] - 0.015) (sum[at] += r), count[at]++; });
+  cloud.forEach(([x, , z], n) => { const r = Math.hypot(x, z), at = where[n]; if (r > o[at] - 0.015) { sum[at] += r; count[at]++; } });
   for (let k = 2; k < o.length; k++) if (count[k]) o[k] = sum[k] / count[k];
   // Where no point lies the neighbours tell: all round first, then from slice to slice.
   for (let i = 0; i < high; i++) {
@@ -59,7 +59,7 @@ const l = [0, 0, 0], back = [0, 0, 0, 1];
 export function deep(f: Drawn, b: number, p: Vec) {
   const t = f.s.rind[b], low = t[0], top = t[1];
   if (f.alive && !f.alive[b]) return -9;
-  for (let k = 0; k < 3; k++) (l[k] = p[k] - f.at[b * 3 + k]), (back[k] = -f.turn[b * 4 + k]);
+  for (let k = 0; k < 3; k++) { l[k] = p[k] - f.at[b * 3 + k]; back[k] = -f.turn[b * 4 + k]; }
   back[3] = f.turn[b * 4 + 3];
   qrot(l, back, l);
   const h = ((l[1] - low) / (top - low || 1)) * high - 0.5, i = Math.min(high - 2, Math.max(0, Math.floor(h))), v = Math.min(1, Math.max(0, h - i));
@@ -76,7 +76,7 @@ function over(t: ArrayLike<number>, o: number, v: number, e: number) {
   let sum = 0, all = 0;
   for (let k = 0; k < 4; k++) {
     const z = t[o + (k >> 1) * wide + (k & 1)], w = (k >> 1 ? v : 1 - v) * (k & 1 ? e : 1 - e);
-    if (z > -8) (sum += z * w), (all += w);
+    if (z > -8) { sum += z * w; all += w; }
   }
   return all > 0.3 ? sum / all : 9;
 }
@@ -95,7 +95,7 @@ export function meet(f: Drawn, on: readonly number[], through: Vec, way: Vec, ou
   const p = [0, 0, 0], put = (t: number) => { for (let k = 0; k < 3; k++) p[k] = through[k] + way[k] * t; return p; };
   for (let t = -far; t <= 0.25; t += 0.012) {
     const d = depth(f, on, put(t));
-    if (d > least) (least = d), (near = t);
+    if (d > least) { least = d; near = t; }
     if (d >= 0) {
       let a = last, b = t;
       for (let n = 0; n < 5; n++) { const m = (a + b) / 2; if (depth(f, on, put(m)) >= 0) b = m; else a = m; }

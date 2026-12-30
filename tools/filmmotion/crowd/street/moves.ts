@@ -52,6 +52,8 @@ const spared = (o: One) => o.d.figure.sheet.unharmed || /^(mia|trial-woman)\b/.t
 export class Moves<D extends Body = Body> {
   readonly all = new Map<number, One<D>>();
   entry?: EntryStep;
+  sweepSteps?: EntryStep[];
+  private sweepStart = -1;
   private landed?: Impact;
   impact(hit: Impact) {
     const o = this.all.get(hit.targetId);
@@ -68,6 +70,23 @@ export class Moves<D extends Body = Body> {
     const landed = hit && hit.tick >= a.activeAt && hit.tick > this.tick && hit.tick <= now;
     if (now >= a.recoveryAt && !landed) return;
     let foe = hit && landed ? this.all.get(hit.targetId) : undefined;
+    const sweep = a.style === 'roundhouse' && catalog[a.actionId]?.roundhouse;
+    if (sweep && this.sweepStart !== a.started) {
+      // A sweep meets the nearest few in angular order. Each distant
+      // opponent has the whole wind-up to take its own step into the arc.
+      this.sweepStart = a.started;
+      const radius = (o: One<D>) => Math.hypot(o.e.transform.x - i.x, o.e.transform.z - i.z);
+      const near = [...this.all.values()].filter(o => o.e.infected && !o.out && !o.e.hidden && o.e.health.current > 0 && radius(o) <= sweep.radius);
+      near.sort((a, b) => radius(a) - radius(b) || a.e.id - b.e.id);
+      this.sweepSteps = [];
+      for (const o of near.slice(0, sweep.maxTargets)) {
+        const dx = o.e.transform.x - i.x, dz = o.e.transform.z - i.z;
+        const arc = (Math.atan2(dx, dz) - e.transform.yaw - up + 4 * Math.PI) % (2 * Math.PI);
+        const tick = a.activeAt + Math.floor(arc / (2 * Math.PI) * (a.recoveryAt - a.activeAt));
+        const step = approach(o.e.id, o.d.figure, 'sweep', a.started, tick, dx, dz, 0.89 + (f.weapon?.hit[0] ?? 0.6) * (f.weapon?.scale ?? 1) * f.sheet.tool);
+        if (step) this.sweepSteps.push(step);
+      }
+    }
     if (a.style === 'roundhouse' && now >= a.activeAt && !foe) {
       // Combat.sweep advances from the aim through a full turn. Between
       // victims carry the edge through the middle of this tick's arc.
@@ -80,7 +99,7 @@ export class Moves<D extends Body = Body> {
       for (const o of this.all.values()) {
         if (!o.e.infected || o.out || o.d.figure.dead || o.d.figure.sheet.unharmed) continue;
         const x = o.e.transform.x - i.x, z = o.e.transform.z - i.z, d = Math.hypot(x, z);
-        if (d < best && x * Math.sin(facing) + z * Math.cos(facing) > 0.65 * d) best = d, foe = o;
+        if (d < best && x * Math.sin(facing) + z * Math.cos(facing) > 0.65 * d) { best = d; foe = o; }
       }
     }
     if (!foe) return;
@@ -134,7 +153,7 @@ export class Moves<D extends Body = Body> {
     const o = this.all.get(id), f = o?.d.figure;
     if (!f?.skin || spared(o!)) return;
     const p = preyOf(f), at = p.at as Float64Array;
-    if (f.mode === 'up') for (let k = 0; k < at.length; k += 3) (at[k] += f.intent.vx * step), (at[k + 2] += f.intent.vz * step);
+    if (f.mode === 'up') for (let k = 0; k < at.length; k += 3) { at[k] += f.intent.vx * step; at[k + 2] += f.intent.vz * step; }
     return p;
   };
   /**
@@ -193,7 +212,7 @@ export class Moves<D extends Body = Body> {
    */
   private knocked(o: One<D>) {
     const { e, knock: k } = o, now = this.world.tick, until = this.knock(e), r = e.combat?.reaction, whole = Math.ceil(60 * getUpS) + 1;
-    if (until !== k.until) (k.from = until > now && k.until > now ? k.from : now), (k.until = until);
+    if (until !== k.until) { k.from = until > now && k.until > now ? k.from : now; k.until = until; }
     const half = (from: number, to: number, falls: number) => from + Math.min(falls, Math.round((to - from) / 2));
     return Math.max(
       until > now ? Math.max(half(k.from, until, 39), until - whole) : 0,
@@ -264,7 +283,7 @@ export class Moves<D extends Body = Body> {
   /** Its gun, also for whoever gets one only later. */
   private arm(o: One<D>) {
     const gun = o.gun ? undefined : gunOf(o.e);
-    if (gun) (o.armed = true), (o.gun = new Gunner(o.d, gun)), (o.stick = gun === 'pistol' && o.e.civilian!.ally!.role === 'officer' ? new Striker(o.d) : undefined);
+    if (gun) { o.armed = true; o.gun = new Gunner(o.d, gun); o.stick = gun === 'pistol' && o.e.civilian!.ally!.role === 'officer' ? new Striker(o.d) : undefined; }
     else if (!o.stick && strikes(o.e)) o.stick = new Striker(o.d, strikes(o.e));
   }
   /** The middle of whom somebody fires at, as drawn here. */
@@ -299,7 +318,7 @@ export class Moves<D extends Body = Body> {
   }
   /** One tick of a figure: where the game has it, what it does there. */
   private act(o: One<D>, ticks: number) {
-    const entry = this.entry;
+    const entry = this.sweepSteps?.find(s => s.id === o.e.id && s.start >= (this.entry?.start ?? -1) && this.world.tick < s.tick + 12) ?? this.entry;
     o.d.figure.entry = entry?.id === o.e.id && this.world.tick < entry.tick + 12 ? { step: entry, now: this.world.tick } : undefined;
     const { d, e } = o, calm = this.settle(o, ticks), f = d.figure, i = f.intent, stage = o.hands && eyes.stage, offset = stage?.exchange?.step;
     const mark = o.hands && eyes.courier?.car;
@@ -307,10 +326,12 @@ export class Moves<D extends Body = Body> {
     const now = this.world.tick, vx = ((t.x - o.x) * 60) / ticks, vz = ((t.z - o.z) * 60) / ticks;
     const way = Math.hypot(t.x - o.x, t.z - o.z);
     // Set down somewhere else by the game, as a dead one is that rises where somebody stands: there it is, at once.
-    if (f.mode !== 'up' && way > 0.15) f.carry(t.x - o.x, t.z - o.z), (o.moved = true), (o.by = -1);
+    if (f.mode !== 'up' && way > 0.15) { f.carry(t.x - o.x, t.z - o.z); o.moved = true; o.by = -1; }
     o.x = t.x; o.z = t.z;
     if (f.mode === 'up' && way > ticks) return void (this.stand(d, e), (o.off = [0, 0]));
     const lying = this.lying(o), dead = this.dead(e), slide = e.knockbackSlide;
+    // A crawler can wear any infected model. The game supplies its gait.
+    if (!lying && !dead && f.mode === 'up' && e.infected?.special === 'grab') f.prostrate();
     if (lying && !o.down) {
       o.down = true;
       o.from = [t.x, t.z];
@@ -327,7 +348,7 @@ export class Moves<D extends Body = Body> {
       // The game may have moved the dead one bit by bit while nobody looked after it.
       f.dead = false; o.moved = true; o.by = -1;
       if (f.legs) f.rise(e.survivor?.scriptedClip === 'get-up-prone' ? 1 : Math.min(2.6, Math.max(0.25, 0.95 * (this.downUntil(e) - now) * step)));
-      else if (f.since > 0.8) f.crawl(), (o.off = [i.x - t.x, i.z - t.z]);
+      else if (f.since > 0.8) { f.crawl(); o.off = [i.x - t.x, i.z - t.z]; }
       o.down = f.mode === 'fall' && o.down;
     }
     // Falling, lying, getting up and crawling it is held to its place as well: dragged along if the game moves it.
@@ -360,20 +381,31 @@ export class Moves<D extends Body = Body> {
     }
     const me = this.all.get(1), state = e.infected?.state ?? e.civilian?.state ?? '';
     if (me && o !== me && (state === 'chase' || state === 'attack')) { const X = me.d.figure.body.X; i.look = [X[9], X[10], X[11]]; } else i.look = undefined;
+    if (me === o && f.guard && !f.weapon && !f.actor.name) {
+      let nearest = 3;
+      for (const other of this.all.values()) {
+        if (!other.e.infected || other.e.hidden || other.out || other.e.health.current <= 0) continue;
+        const d = Math.hypot(other.e.transform.x - i.x, other.e.transform.z - i.z);
+        if (d >= nearest) continue;
+        nearest = d;
+        const X = other.d.figure.body.X;
+        i.look = [X[9], X[10], X[11]];
+      }
+    }
     if (o.mood?.anger !== undefined && i.scared < 0.48 && o.mood.cower >= 0.48 && f.mode === 'up' && !f.actor.name && !f.hold)
       f.gait.catchStep(-0.45 * Math.sin(i.yaw), -0.45 * Math.cos(i.yaw));
     i.bearing = o.mood?.bearing;
     if (e.civilian && e.id !== 1) f.gait.hiding = !!o.mood?.hides && Math.hypot(i.vx, i.vz) < 0.15 && !f.actor.name && !f.hold;
     i.slow = o.mood?.slow;
     i.tension = o.mood?.anger === undefined ? 0 : e.infected ? o.mood.anger : Math.max(o.mood.anger, o.mood.resolve);
-    if (o.mood) (i.look = o.mood.watch), (i.scared = o.mood.cower), (d.shown.life.mood = o.mood);
+    if (o.mood) { i.look = o.mood.watch; i.scared = o.mood.cower; d.shown.life.mood = o.mood; }
     const s = e.infected?.specialAttack;
     if (f.sheet.heavy && s?.startTick !== o.special) {
       // Broken off before it came to the blow, his arms sink again.
       if (!s && now < o.lands && f.mode === 'up') f.actor.cancel();
       const blow = s && s.stage === 'telegraph' && f.mode === 'up' ? heavyMoves[s.move] : undefined;
       if (blow) f.act(blow, Math.max(0.1, (s!.activeTick - now) / 60), [i.x + Math.sin(i.yaw) * 0.42 * f.s.height, f.skin.hip[1] + 0.25, i.z + Math.cos(i.yaw) * 0.42 * f.s.height]);
-      if (blow || !s) (o.special = s?.startTick), (o.lands = s?.activeTick ?? 0);
+      if (blow || !s) { o.special = s?.startTick; o.lands = s?.activeTick ?? 0; }
     }
     if (state === 'stagger' && now - (o.hitAt ?? -100) > 3 && o.state !== 'stagger' && f.mode === 'up') {
       const X = f.body.X, m = f.s.total, c = B.chest * 3;
@@ -422,25 +454,25 @@ export class Moves<D extends Body = Body> {
         if (out) { o.x = t.x; o.z = t.z; o.out = true; continue; }
         // Just outside: only its shadow falls into the picture.
         aside = sight < 2;
-        if (o.out) (o.out = false), (o.off = [0, 0]), this.stand(o.d, o.e), (f = o.d.figure);
+        if (o.out) { o.out = false; o.off = [0, 0]; this.stand(o.d, o.e); f = o.d.figure; }
       } else if (o.e.id !== 1 && pictures > 3) {
         const sight = this.sees(f.body.X, f.s.height * 1.3);
         aside = sight < 2;
         // Getting up where not even its shadow is seen: it stands.
-        if (!sight && f.mode === 'rise' && !this.lying(o) && !o.cuts) (o.off = [0, 0]), this.stand(o.d, o.e), (f = o.d.figure);
+        if (!sight && f.mode === 'rise' && !this.lying(o) && !o.cuts) { o.off = [0, 0]; this.stand(o.d, o.e); f = o.d.figure; }
       }
       const h = f.skin.hip, { x: fromX, z: fromZ } = f.intent;
       if (k === n - 1) this.act(o, Math.max(1, this.world.tick - this.tick - o.ahead)); else { f.intent.x += f.intent.vx * step; f.intent.z += f.intent.vz * step; }
       const tall = (scale * f.s.height) / Math.hypot(h[0] - eye[0], h[1] - eye[1], h[2] - eye[2]), hero = o.e.id === 1, crowded = !hero && (aside || (this.dense && tall < 620));
       need(f, o.d.shown.life, tall, hero);
-      if (aside) (f.far = true), f.mode === 'up' && (o.d.shown.life.level = 1);
+      if (aside) { f.far = true; if (f.mode === 'up') o.d.shown.life.level = 1; }
       if (!aside && tall > away && (f.mode === 'up' || !f.body.asleep)) large++;
       // In a dense street seen from close by everybody but her walks by plan, until hit, struck or falling, and moves in steps of two ticks, blended; not during a blow, which lands on its tick.
       if (crowded) f.far = true;
       const kind = f.body.asleep ? 'asleep' : f.mode === 'up' ? (f.light ? 'light' : 'body') : f.mode !== 'fall' ? 'rise' : !f.dead ? 'down' : o.by > 2 ? 'settles' : 'fall', s = performance.now();
       // Whoever strikes takes every tick, however small: the hit lies in one of them.
       const by = hero || o.blow || f.entry || this.world.tick - (o.hitAt ?? -100) < 10 || (tall > away && f.actor.name) ? 1 : stride(f, crowded);
-      if (by !== o.by) (o.phase = o.by ? 0 : o.e.id % by), (o.by = by), (o.late = false);
+      if (by !== o.by) { o.phase = o.by ? 0 : o.e.id % by; o.by = by; o.late = false; }
       else o.phase++;
       f.gait.exact = hero || !!o.blow;
       const lag = k === n - 1 && f.mode === 'up' && !o.blow && !f.entry && (!f.actor.name || f.actor.name === 'aim') ? o.lag : 0;
@@ -463,7 +495,7 @@ export class Moves<D extends Body = Body> {
       o.d.still = o.still > 60;
       if (lands && k === n - 1) striking = o;
       else if (o.still < 60) o.d.keep(o.span * step);
-      if (o.moved) o.d.jumped(), (o.moved = false);
+      if (o.moved) { o.d.jumped(); o.moved = false; }
       const u = performance.now() - t;
       this.cost.life += u;
       this.by[kind + ' life'] = (this.by[kind + ' life'] ?? 0) + u;

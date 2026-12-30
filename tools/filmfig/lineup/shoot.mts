@@ -33,7 +33,7 @@ try {
   if (one && lies) execFileSync('magick', ['montage', '-font', '/System/Library/Fonts/Helvetica.ttc', ...files, '-tile', `${columns}x`, '-geometry', '+0+0', '-quality', '90', out]);
   else execFileSync('magick', [...files, one ? '+append' : '-append', '-quality', '90', out]);
   console.log(out);
-  if (errors.length) console.error('ERRORS:\n' + [...new Set(errors)].join('\n').slice(0, 3000)), (process.exitCode = 1);
+  if (errors.length) { console.error('ERRORS:\n' + [...new Set(errors)].join('\n').slice(0, 3000)); process.exitCode = 1; }
 } finally {
   await b.close();
   close();

@@ -14,7 +14,7 @@ for (const file of process.argv.slice(2)) {
     let sum = 0, big = 0, where: V = [0, 0, 0];
     T.forEach((t, k) => {
       const e = sides(at(t[0]), at(t[1]), at(t[2])); if (Math.max(...e.map((v, i) => (v - free * size) / Math.max(rest[k][i], small * size))) < times) return;
-      const h = (e[0] + e[1] + e[2]) / 2, a = Math.sqrt(Math.max(h * (h - e[0]) * (h - e[1]) * (h - e[2]), 0)) * 1e4 / size / size; sum += a; if (a > big) (big = a), (where = P[t[0]]);
+      const h = (e[0] + e[1] + e[2]) / 2, a = Math.sqrt(Math.max(h * (h - e[0]) * (h - e[1]) * (h - e[2]), 0)) * 1e4 / size / size; sum += a; if (a > big) { big = a; where = P[t[0]]; }
     });
     if (sum > worst[0]) worst = [sum, when, where];
   });

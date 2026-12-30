@@ -83,11 +83,13 @@ export class Portrait {
       for (let k = 0; k < 4; k++) {
         const w = weight[i * 4 + k], j = joint[i * 4 + k];
         if (!w) continue;
-        if (w > most) (most = w), (by = j);
+        if (w > most) { most = w; by = j; }
         qrot(v, pose.turn[j], [0, 1, 2].map(a => x[i * 3 + a] - this.bind[j][a]));
         for (let a = 0; a < 3; a++) p[a] += w * (v[a] + pose.place[j][a]);
       }
-      all.get(by)?.push(p) ?? all.set(by, [p]);
+      const same = all.get(by);
+      if (same) same.push(p);
+      else all.set(by, [p]);
     }
     return all;
   }

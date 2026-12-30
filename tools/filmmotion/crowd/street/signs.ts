@@ -20,7 +20,7 @@ export class Signs {
   step(d: Holder, e: EntitySnapshot, now: number, own?: WeaponName) {
     const f = d.figure, i = f.intent, a = e.civilian?.ally, fights = !a || a.targetId || (a.strikeAt ?? 0) > now;
     const sign = f.mode === 'up' && !fights && Math.hypot(i.vx, i.vz) < 0.5 ? signed(e) : undefined;
-    if (f !== this.of) (this.of = f), (this.doing = undefined), own && d.hold(own);
+    if (f !== this.of) { this.of = f; this.doing = undefined; if (own) d.hold(own); }
     if (this.doing && sign !== this.doing) {
       if (f.actor.name === this.doing) f.actor.stop();
       if (this.doing === 'pry' && own) d.hold(own);

@@ -31,7 +31,7 @@ export class Loose {
     let px = 0, pz = 0, most = 0;
     for (const [x, y, z, r] of bodies) {
       const t = clamp(((x - a[0]) * d[0] + (z - a[2]) * d[2]) / l, 0, 1), dx = a[0] + d[0] * t - x, dz = a[2] + d[2] * t - z, far = Math.hypot(dx, dz) || 1e-3, into = r + 0.03 - far;
-      if (into > most && a[1] + d[1] * t < y + r) (most = into), (px = dx / far), (pz = dz / far);
+      if (into > most && a[1] + d[1] * t < y + r) { most = into; px = dx / far; pz = dz / far; }
     }
     const go = Math.min(most, 2.2 * dt);
     at[0] += px * go; at[2] += pz * go;

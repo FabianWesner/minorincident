@@ -270,8 +270,8 @@ export class DestructionView extends Group {
     const entry = this.entries.get(id);
     if (!entry || entry.placement === placement) return;
     entry.placement = placement;
-    const { lightBase, doorYaw, doorAxis, doorHeight } = placement.userData;
-    Object.assign(entry.ref.userData, { lightBase, doorYaw, doorAxis, doorHeight });
+    const { lightBase, doorYaw, doorAxis, doorHeight, doorShift } = placement.userData;
+    Object.assign(entry.ref.userData, { lightBase, doorYaw, doorAxis, doorHeight, doorShift });
   }
   updateCutaway(): void {
     for (const e of this.entries.values()) {

@@ -23,7 +23,7 @@ async function start() {
   const tick = () => (scenes[scene].drive(p.beast, t), p.beast.step(dt), (t += dt));
   const look = () => {
     const at = p.beast.root.at, k = 1;
-    (eye.x += (at[0] - eye.x) * k), (eye.z += (at[2] - eye.z) * k);
+    eye.x += (at[0] - eye.x) * k; eye.z += (at[2] - eye.z) * k;
     world.position.set(-eye.x, 0, -eye.z);
     stage.origin.value.set(eye.x, 0, eye.z);
     if (eye.game) {
@@ -52,15 +52,15 @@ async function start() {
     renderer.setPixelRatio(o.ratio ?? 1);
     stage.size(o.w, o.h);
     eye.game = o.game ?? 0;
-    if (eye.game) (c.aspect = 1920 / 1080), c.setViewOffset(1920, 1080, (1920 - o.w) / 2, (1080 - o.h) / 2, o.w, o.h);
-    else c.clearViewOffset(), (c.aspect = o.w / o.h);
+    if (eye.game) { c.aspect = 1920 / 1080; c.setViewOffset(1920, 1080, (1920 - o.w) / 2, (1080 - o.h) / 2, o.w, o.h); }
+    else { c.clearViewOffset(); c.aspect = o.w / o.h; }
     c.updateProjectionMatrix();
-    (eye.a = o.az ?? 1.57), (eye.e = o.el ?? 0.1), (eye.y = o.y ?? 0.27), (eye.d = (o.tall ?? 0.8) / 2 / Math.tan((c.fov * Math.PI) / 360));
+    eye.a = o.az ?? 1.57; eye.e = o.el ?? 0.1; eye.y = o.y ?? 0.27; eye.d = (o.tall ?? 0.8) / 2 / Math.tan((c.fov * Math.PI) / 360);
     const flat = document.createElement('canvas'), out: string[] = [];
-    (flat.width = o.w * (o.ratio ?? 1)), (flat.height = o.h * (o.ratio ?? 1));
+    flat.width = o.w * (o.ratio ?? 1); flat.height = o.h * (o.ratio ?? 1);
     const ctx = flat.getContext('2d')!;
     for (const s of o.at) {
-      while (t < s - 1e-6) tick(), look();
+      while (t < s - 1e-6) { tick(); look(); }
       draw();
       await (renderer.backend as unknown as { device?: { queue: { onSubmittedWorkDone(): Promise<unknown> } } }).device?.queue.onSubmittedWorkDone();
       draw();
@@ -74,12 +74,12 @@ async function start() {
   const panel = document.querySelector('aside')!, text = document.createElement('p');
   for (const s of Object.keys(scenes)) {
     const b = document.createElement('button');
-    (b.textContent = s), (b.onclick = () => (choose(s), [...panel.querySelectorAll('button')].forEach(x => x.setAttribute('aria-pressed', String(x === b)))));
+    b.textContent = s; b.onclick = () => (choose(s), [...panel.querySelectorAll('button')].forEach(x => x.setAttribute('aria-pressed', String(x === b))));
     panel.append(b);
   }
   text.textContent = 'Drag turns, wheel comes closer. Scenes start again at their end.';
   panel.append(text);
-  addEventListener('pointermove', e => { if (e.buttons) (eye.a -= e.movementX * 0.008), (eye.e = Math.min(1.4, Math.max(0.02, eye.e + e.movementY * 0.006))); });
+  addEventListener('pointermove', e => { if (e.buttons) { eye.a -= e.movementX * 0.008; eye.e = Math.min(1.4, Math.max(0.02, eye.e + e.movementY * 0.006)); } });
   addEventListener('wheel', e => (eye.d = Math.min(20, Math.max(0.7, eye.d * Math.exp(e.deltaY * 0.001)))));
   const size = () => (renderer.setPixelRatio(Math.min(2, devicePixelRatio)), stage.size(innerWidth, innerHeight));
   addEventListener('resize', size);

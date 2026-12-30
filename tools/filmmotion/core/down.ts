@@ -79,7 +79,7 @@ export function planRise(s: Skeleton, world: World, hip: number[], chest: number
     const p = newPose(), a = at(h[0], h[1], h[2]);
     p.set(a, P.hip);
     p[P.yaw] = yaw + turn * m; p[P.pitch] = pitch; p[P.roll] = roll * m; p[P.belly] = belly; p[P.chest] = bust; p[P.front] = yaw; p[P.head + 1] = nod;
-    for (const i of [0, 1]) (p[P.arm[i] + A.swing] = 0.3), (p[P.arm[i] + A.out] = 0.3), (p[P.arm[i] + A.elbow] = 0.5), (p[P.curl + i] = 0.25);
+    for (const i of [0, 1]) { p[P.arm[i] + A.swing] = 0.3; p[P.arm[i] + A.out] = 0.3; p[P.arm[i] + A.elbow] = 0.5; p[P.curl + i] = 0.25; }
     return p;
   };
   const foot = (p: Pose, i: number, x: number, z: number, pitch = 0, lift = 0, knee = [0, 0.4, 1], point = 0) => {
@@ -147,18 +147,18 @@ export function planRise(s: Skeleton, world: World, hip: number[], chest: number
       move(to[0], to[1]);
       const far = spots.length > 1 ? 0.5 * ((to[0] / arm - 0.2) ** 2 + (to[1] / arm - 0.55) ** 2) : 0;
       let best = Infinity, ba = 0, bb = 0;
-      const search = () => { best = Infinity; for (let m = -7; m <= 7; m++) for (let n = -3; n <= 3; n++) { const e = cost(m * 0.4, n * 0.5); if (e < best - 1e-9) (best = e), (ba = m * 0.4), (bb = n * 0.5); } };
+      const search = () => { best = Infinity; for (let m = -7; m <= 7; m++) for (let n = -3; n <= 3; n++) { const e = cost(m * 0.4, n * 0.5); if (e < best - 1e-9) { best = e; ba = m * 0.4; bb = n * 0.5; } } };
       let later = 0;
       if (spots.length > 1 && then) { arms.solve(then); for (let c = 0; c < 3; c++) line[c] = p[o + A.hand + c] - arms.at[B.arm[i]][c]; l = Math.hypot(line[0], line[1], line[2]) || 1; search(); later = best; arms.solve(p); move(to[0], to[1]); }
       if (later + far >= least) continue;
       search();
-      if (best + later + far < least) (least = best + later + far), (a = ba), (b = bb), (spot = to);
+      if (best + later + far < least) { least = best + later + far; a = ba; b = bb; spot = to; }
     }
     const worth = least;
     // Searched for or remembered: the shoulder follows the hand, so it is looked up again with the hand in its place, or the first to get up would lean otherwise than all after him.
     move(spot[0], spot[1]); arms.solve(p); move(spot[0], spot[1]); shifted[i] = spot; least = cost(a, b);
-    if (!before) for (const by of [0.2, 0.1]) for (const [x, y] of [[by, 0], [-by, 0], [0, by], [0, -by]]) { const e = cost(a + x, b + y); if (e < least - 1e-9) (least = e), (a += x), (b += y); }
-    if (!before) for (const as of [asked, asked.replace(/ -?\d+/g, ' ~')]) known.has(as) || known.set(as, { spot, a, b, least: worth });
+    if (!before) for (const by of [0.2, 0.1]) for (const [x, y] of [[by, 0], [-by, 0], [0, by], [0, -by]]) { const e = cost(a + x, b + y); if (e < least - 1e-9) { least = e; a += x; b += y; } }
+    if (!before) for (const as of [asked, asked.replace(/ -?\d+/g, ' ~')]) if (!known.has(as)) known.set(as, { spot, a, b, least: worth });
     set(a, b);
     held[i] = [a, b]; began[i] = true;
     // Out of reach: the hand lets go and hangs where the arm ends.
@@ -213,7 +213,7 @@ export function planRise(s: Skeleton, world: World, hip: number[], chest: number
     keys.add(0.17 * slow, prop);
     // A little further back if its arm needs that to reach the ground: a short one would let go.
     for (const pitch of [-0.74, -0.81, -0.88]) {
-      if (pitch < -0.74) (lean = leans(pitch)), (asked += ' further');
+      if (pitch < -0.74) { lean = leans(pitch); asked += ' further'; }
       hand(lean, 1, beside, behind, out, undefined, 1, [-0.6, 0.2, -1]);
       if (missed[0] < 0.05) break;
     }
@@ -259,7 +259,7 @@ export function planRise(s: Skeleton, world: World, hip: number[], chest: number
     p[P.arm[0] + A.swing] = 0.45; p[P.arm[0] + A.elbow] = 0.75; p[P.arm[0] + A.out] = 0.2;
     return p;
   };
-  if (daze) sits(0.38 * T + 0.4, heels, 1, false), keys.add(0.38 * T + 0.4 + daze + 0.4, four.slice() as Pose);
+  if (daze) { sits(0.38 * T + 0.4, heels, 1, false); keys.add(0.38 * T + 0.4 + daze + 0.4, four.slice() as Pose); }
   const late = daze ? daze + 0.8 : 0;
   // Hips up over the hands, one foot swings through below the chest: with a low hip no leg could come forward.
   const plant = 0.34 * bone, high = 0.6 * leg, pass = make([-0.012 * k, high, -0.1 * bone], 1.05, 0.05, 0, 0.12, 0.1, -0.3);

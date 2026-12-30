@@ -80,7 +80,7 @@ export function play(d: Float64Array, of: (id: number) => One<Player> | undefine
     const { figure: f, shown: { life } } = o.d;
     if (what === is.reset) o.d.empty();
     else if (what === is.hold) o.d.hold(held[d[i]] ?? 'none');
-    else if (what === is.cut) o.d.cut(names[d[i]], !!d[i + 1]), o.d.gore?.dry(), (o.d.still = false);
+    else if (what === is.cut) { o.d.cut(names[d[i]], !!d[i + 1]); o.d.gore?.dry(); o.d.still = false; }
     else if (what === is.jump) o.d.jumped();
     else if (what === is.keep) {
       const dt = d[i++], { local, hip } = f.skin, { move, moved } = life.parts, { weight } = life.face, { at, turn } = f.inHand;

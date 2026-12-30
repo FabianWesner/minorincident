@@ -34,7 +34,7 @@ export class Fists {
   private threatened(world: SimWorld, at: { x: number; z: number }) {
     const reach = this.level > 0 ? stays : comes;
     for (const o of world.entities.iterate())
-      if (o.infected && !o.hidden && o.health.current > 0 && hostile.has(o.infected.state) && Math.hypot(o.transform.x - at.x, o.transform.z - at.z) < reach) return true;
+      if (o.infected && !o.hidden && o.health.current > 0 && Math.hypot(o.transform.x - at.x, o.transform.z - at.z) < (hostile.has(o.infected.state) ? reach : 3)) return true;
     return false;
   }
 }

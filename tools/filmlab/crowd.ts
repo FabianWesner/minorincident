@@ -12,8 +12,9 @@ import type { Figure } from './figure';
 import { dim } from './surfaces';
 import { thin, type Limit } from './thin';
 
-// The types of three's shading language do not follow what is built here.
-const { Fn, If, Loop, attribute, dot, int, ivec2, normalGeometry, normalLocal, positionGeometry, tangentGeometry, tangentLocal, textureLoad, vec3, vec4 } = TSL as unknown as Record<string, any>;
+/** A shader node: everything on it is one again. The types of three's shading language do not follow what is built here. */
+interface Chain { (...args: unknown[]): Chain; [part: string]: Chain }
+const { Fn, If, Loop, attribute, dot, int, ivec2, normalGeometry, normalLocal, positionGeometry, tangentGeometry, tangentLocal, textureLoad, vec3, vec4 } = TSL as unknown as Record<string, Chain>;
 
 /** Shapes a face may have, by the names in the files; the place in this list is their number everywhere. */
 export const faces = ['blinkL', 'blinkR', 'lookUp', 'lookDown', 'browUp', 'browDown', 'smile', 'open', 'closed', 'sneer', 'fear', 'press', 'bare', 'frown', 'wide', 'blinkMidL', 'blinkMidR'];
@@ -24,6 +25,7 @@ export type Area = (typeof areas)[number];
 const joints = 120, most = 12, tones = joints * 3 + most / 2, wide = tones + areas.length, across = 120, long = across * faces.length * 2;
 /** What the shader has no use for. */
 const idle = /^(skinIndex|skinWeight|_sway|_piece|_loose|_flow|_FLOW|uv1)$/;
+const table = (t: DataTexture) => textureLoad(t) as Chain & { value: DataTexture };
 const plain = (data: Float32Array | Uint16Array, w: number, h: number, type: typeof FloatType | typeof HalfFloatType) => {
   const t = new DataTexture(data as never, w, h, RGBAFormat, type);
   t.minFilter = t.magFilter = NearestFilter;
@@ -64,7 +66,7 @@ function coarse(g: BufferGeometry, box: number) {
     const a = to[index[t]], b = to[index[t + 1]], c = to[index[t + 2]];
     if (a === b || b === c || c === a) continue;
     const low = Math.min(a, b, c), key = a === low ? (a * n + b) * n + c : b === low ? (b * n + c) * n + a : (c * n + a) * n + b;
-    if (!seen.has(key)) seen.add(key), (out[at] = a), (out[at + 1] = b), (out[at + 2] = c), (at += 3);
+    if (!seen.has(key)) { seen.add(key); out[at] = a; out[at + 1] = b; out[at + 2] = c; at += 3; }
   }
   return out.subarray(0, at);
 }
@@ -77,7 +79,7 @@ function pack(from: BufferGeometry, how: 'light' | 'bare' | 'all'): Packed {
   let n = 0;
   for (let i = 0; i < index.length; i++) {
     const v = index[i];
-    if (to[v] < 0) (corners[n] = v), (to[v] = n++);
+    if (to[v] < 0) { corners[n] = v; to[v] = n++; }
     out[i] = to[v];
   }
   /** One buffer for all of a kind of number; each takes a whole number of four bytes. */
@@ -142,12 +144,12 @@ export class Crowd {
   private rows = 64;
   /** The rows of all figures; `row` tells where one begins. */
   data = new Float32Array(this.rows * wide * 4);
-  private readonly bones = textureLoad(plain(this.data, wide, this.rows, FloatType));
+  private readonly bones = table(plain(this.data, wide, this.rows, FloatType));
   private readonly free: number[] = [];
   private used = 0;
   /** How each corner of a face moves with each shape: way and slope, in half numbers. */
   private bends = new Uint16Array(long * 4);
-  private readonly bent = textureLoad(plain(this.bends, long, 1, HalfFloatType));
+  private readonly bent = table(plain(this.bends, long, 1, HalfFloatType));
   private corners = 0;
   /** Who has just been hit, by row, in hundredths of full light. Travels with the pupil, whole steps of four, so it costs no room. Set before anything is drawn, or not at all. */
   flashes?: Map<number, number>;
@@ -192,7 +194,7 @@ export class Crowd {
   face(row: number, weights: ArrayLike<number>) {
     const { data } = this, from = Crowd.at(row) + joints * 12;
     let n = 0;
-    for (let i = 0; i < faces.length && n < most; i++) if (Math.abs(weights[i]) > 0.004) (data[from + n * 2] = i), (data[from + n * 2 + 1] = weights[i]), n++;
+    for (let i = 0; i < faces.length && n < most; i++) if (Math.abs(weights[i]) > 0.004) { data[from + n * 2] = i; data[from + n * 2 + 1] = weights[i]; n++; }
     return n;
   }
 
@@ -205,7 +207,7 @@ export class Crowd {
         const id = attribute('_shape', 'float').toVar();
         If(id.greaterThanEqual(0), () => {
           const v = int(id.add(0.5)).toVar(), row = v.div(across).toVar(), col = v.sub(row.mul(across)).mul(faces.length * 2).toVar();
-          Loop(int(slot.w).bitAnd(15), ({ i }: any) => {
+          Loop(int(slot.w).bitAnd(15), ({ i }: Chain) => {
             const two = this.bones.load(ivec2(int(joints * 3).add(i.div(2)), y)).toVar(), one = i.bitAnd(1).equal(0).select(two.xy, two.zw).toVar(), c = col.add(int(one.x).mul(2)).toVar();
             p.addAssign(this.bent.load(ivec2(c, row)).xyz.mul(one.y));
             n.addAssign(this.bent.load(ivec2(c.add(1), row)).xyz.mul(one.y));
@@ -219,7 +221,7 @@ export class Crowd {
         b.addAssign(this.bones.load(ivec2(at.add(1), y)).mul(W[k]));
         c.addAssign(this.bones.load(ivec2(at.add(2), y)).mul(W[k]));
       });
-      const turn = (v: any) => vec3(dot(a.xyz, v), dot(b.xyz, v), dot(c.xyz, v));
+      const turn = (v: Chain) => vec3(dot(a.xyz, v), dot(b.xyz, v), dot(c.xyz, v));
       if (thin) p.subAssign(n.mul(thinner));
       normalLocal.assign(turn(n));
       if (tangent) tangentLocal.assign(turn(tangentGeometry.xyz));
@@ -242,9 +244,9 @@ export class Crowd {
       m.userData = { cut: own.userData.cut, maps };
       return (list[at] = m);
     }
-    const again = (own.userData as { again?: (pupil: unknown, plain: 0 | 1 | 2, wear?: (area: unknown) => unknown, flash?: unknown) => Material }).again;
+    const again = (own.userData as { again?: (pupil: unknown, plain: 0 | 1 | 2, wear?: (area: Chain) => unknown, flash?: unknown) => Material }).again;
     const z = attribute('_slot', 'vec4').z.toVarying(), steps = z.add(1).div(4).floor();
-    m = again ? again(this.flashes ? z.sub(steps.mul(4)) : z, way === 'film' ? 0 : way === 'picture' ? 1 : 2, way === 'shade' ? undefined : (area: any) => {
+    m = again ? again(this.flashes ? z.sub(steps.mul(4)) : z, way === 'film' ? 0 : way === 'picture' ? 1 : 2, way === 'shade' ? undefined : (area: Chain) => {
       // The row of who wears it: a limb that flies has its bones elsewhere.
       const turn = this.bones.load(ivec2(int(area).add(tones), int(attribute('_slot', 'vec4').w).shiftRight(4))).toVarying();
       return turn.setInterpolation('flat');
@@ -274,7 +276,7 @@ export class Crowd {
     return b;
   }
 
-  private readonly view = new Frustum();
+  readonly view = new Frustum();
   private readonly ball = new Sphere();
   private readonly eye = new Vector3();
   private scale = 1;
@@ -322,7 +324,7 @@ export class Crowd {
   /** One more of a thing without bones, where the matrix says. */
   put(m: Mesh, { elements: e }: Matrix4, pupil = 0.42, by = -1) {
     const { rows } = this.loose, n = this.loose.n++, x = (n % joints) * 3;
-    if (n === rows.length * joints) rows.push(this.take()), this.wear(rows[rows.length - 1]);
+    if (n === rows.length * joints) { rows.push(this.take()); this.wear(rows[rows.length - 1]); }
     const row = rows[Math.floor(n / joints)], at = Crowd.at(row) + x * 4, d = this.data;
     for (let k = 0; k < 3; k++) for (let c = 0; c < 4; c++) d[at + k * 4 + c] = e[c * 4 + k];
     this.add(m, row, pupil, 0, x, 'film', by < 0 ? row : by);
@@ -357,7 +359,7 @@ export class Crowd {
   dispose() {
     this.root.removeFromParent();
     for (const all of Object.values(this.batches)) {
-      for (const { mesh, geometry } of all.values()) mesh.removeFromParent(), (mesh.material as Material).dispose(), geometry.dispose();
+      for (const { mesh, geometry } of all.values()) { mesh.removeFromParent(); (mesh.material as Material).dispose(); geometry.dispose(); }
       all.clear();
     }
     this.bones.value.dispose();
@@ -405,8 +407,8 @@ export class Crowd {
     faces.forEach((_, s) => {
       const w = weights[s], i = at + s * 8;
       if (Math.abs(w) < 0.004) return;
-      (p.x += get(d[i]) * w), (p.y += get(d[i + 1]) * w), (p.z += get(d[i + 2]) * w);
-      (n.x += get(d[i + 4]) * w), (n.y += get(d[i + 5]) * w), (n.z += get(d[i + 6]) * w);
+      p.x += get(d[i]) * w; p.y += get(d[i + 1]) * w; p.z += get(d[i + 2]) * w;
+      n.x += get(d[i + 4]) * w; n.y += get(d[i + 5]) * w; n.z += get(d[i + 6]) * w;
     });
   }
   /**

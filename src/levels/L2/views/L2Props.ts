@@ -16,13 +16,14 @@ import {
   TorusGeometry,
   Vector3,
 } from 'three/webgpu';
-import { stationApronY, axeStandX, l2, l2Anchors, l2Beacons, l2Station } from '../data';
+import { stationApronY, l2, l2Anchors, l2Beacons, l2Station } from '../data';
 import { l2Dressing } from '../layout';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { Materials } from '../../../render/Materials';
 import { paint } from '../../../render/district/signCanvas';
 import { gatePanel } from './gatePanel';
 import { dutyBoard } from './rescuePaving';
+import { axeEdge, axeHead, axeRackParts, axeRackX } from './axeRack';
 import { L2RescueProps } from './L2RescueProps';
 import { markerSurfaceY } from '../../../render/ObjectiveMarker';
 import { objectiveRingRadius } from '../../../presentation/markerAnchor';
@@ -200,8 +201,7 @@ export class L2Props extends Group {
   // Built in the station frame (local +x out of the bays) at the stand-to-interact anchor, so it follows the station.
   // The ring sits on the authored anchor's ground (Scene Lab has no mission).
   private axeRack(world: SimWorld): void {
-    const [rx, rz] = l2Anchors['l2-axe-rack'],
-      wx = -(axeStandX - 1.55);
+    const [rx, rz] = l2Anchors['l2-axe-rack'];
     for (const g of [this.axe, this.glint]) {
       g.position.set(rx, 0, rz);
       g.rotation.y = l2Station.yaw;
@@ -210,20 +210,14 @@ export class L2Props extends Group {
     this.axeRing.renderOrder = 94;
     this.axeRing.position.set(rx, markerSurfaceY(world, { x: rx, z: rz, y: stationApronY }) + 0.08, rz);
     this.add(this.axeRing);
-    const part = (
-      material: ReturnType<Materials['get']> | MeshBasicNodeMaterial,
-      size: [number, number, number],
-      at: [number, number, number],
-    ) => {
-      const m = new Mesh(this.box, material);
+    const materials = { frame: this.frame, board: this.board, haft: this.haft, head: this.red, edge: this.frame },
+      shapes = { head: axeHead(), edge: axeEdge() };
+    for (const { part, size, at } of axeRackParts) {
+      const m = new Mesh(part === 'head' || part === 'edge' ? shapes[part] : this.box, materials[part]);
       m.scale.set(...size);
       m.position.set(...at);
       this.axe.add(m);
-    };
-    part(this.frame, [0.08, 1.5, 1.7], [wx, 1.55, 0]);
-    part(this.board, [0.12, 1.3, 1.5], [wx + 0.05, 1.55, 0]);
-    part(this.haft, [0.14, 1.3, 0.14], [wx + 0.16, 1.5, -0.55]);
-    part(this.red, [0.14, 0.55, 0.75], [wx + 0.17, 2.05, -0.35]);
+    }
     // Only the border draws through foreground props, keeping the axe itself legible inside it.
     for (const [y, z, height, width] of [
       [0.675, 0, 0.08, 1.95],
@@ -234,7 +228,7 @@ export class L2Props extends Group {
       const glow = new Mesh(this.box, this.gold);
       glow.renderOrder = 94;
       glow.scale.set(0.05, height, width);
-      glow.position.set(wx - 0.02, y, z);
+      glow.position.set(axeRackX - 0.02, y, z);
       this.glint.add(glow);
     }
     this.add(this.glint);
@@ -343,6 +337,7 @@ export class L2Props extends Group {
   dispose(): void {
     for (const { mesh } of this.gates) mesh.geometry.dispose();
     for (const mesh of this.children) if (mesh instanceof InstancedMesh) mesh.dispose();
+    for (const part of this.axe.children) if (part instanceof Mesh && part.geometry !== this.box) part.geometry.dispose();
     this.rescue.dispose();
     this.axeRing.geometry.dispose();
     this.axeRing.material.dispose();

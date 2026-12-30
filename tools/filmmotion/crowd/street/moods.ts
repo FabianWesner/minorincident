@@ -83,8 +83,8 @@ export class Moods {
   /** The head of somebody: where it is drawn, or where the game has him. */
   private headOf(e: EntitySnapshot, to: number[]) {
     const X = this.drawn.get(e.id)?.d.figure.body.X, t = e.transform;
-    if (X && Math.hypot(X[9] - t.x, X[11] - t.z) < 2) (to[0] = X[9]), (to[1] = X[10]), (to[2] = X[11]);
-    else (to[0] = t.x), (to[1] = t.y + 0.55), (to[2] = t.z);
+    if (X && Math.hypot(X[9] - t.x, X[11] - t.z) < 2) { to[0] = X[9]; to[1] = X[10]; to[2] = X[11]; }
+    else { to[0] = t.x; to[1] = t.y + 0.55; to[2] = t.z; }
     return to;
   }
   private living(o: One, mind: Mind, dt: number, blind: boolean) {
@@ -95,7 +95,7 @@ export class Moods {
       const d = Math.hypot(x.transform.x - t.x, x.transform.z - t.z), much = x.id === mind.foe ? d * 0.75 : d;
       if (d < near) near = d;
       if (d < 4) around++;
-      if (much < least) (least = much), (foe = x);
+      if (much < least) { least = much; foe = x; }
     }
     const held = c?.state === 'grabbed' || c?.state === 'bitten', { speed } = mind, panic = !!c && frightenedCivilian(c, now, false);
     // A blow, a throw, a shot and the gun held on somebody; for the armed also as long as the game gives them a target.

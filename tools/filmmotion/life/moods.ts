@@ -57,7 +57,7 @@ export function felt(m: Mood, p: Persona, want: Float64Array, lids: number[], le
     lids[0] = lids[0] * keep + Math.max(0, l) * k; lids[1] = lids[1] * keep + Math.max(0, -l) * k;
     lean[1] = lean[1] * keep + nod * k;
     // Short breaths through a trembling mouth; a sigh lets the jaw sink.
-    if (n === 'fear') want[open] += k * (0.1 * breath + 0.05 * Math.sin(time * 47)), (lean[2] += 0.05 * k);
+    if (n === 'fear') { want[open] += k * (0.1 * breath + 0.05 * Math.sin(time * 47)); lean[2] += 0.05 * k; }
     if (n === 'relief') want[open] -= 0.25 * k * breath;
     much = Math.max(much, n === 'guard' ? 0.5 * k : k);
   }

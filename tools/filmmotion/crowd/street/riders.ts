@@ -63,7 +63,7 @@ export class Riders {
       d.shown.life.parts.reset();
       d.keep(dt > 0 ? dt : 1 / 60);
     }
-    for (const [id, r] of this.all) if (!sits.has(id)) r.d.dispose(), this.all.delete(id);
+    for (const [id, r] of this.all) if (!sits.has(id)) { r.d.dispose(); this.all.delete(id); }
   }
   dispose() {
     for (const { d } of this.all.values()) d.dispose();

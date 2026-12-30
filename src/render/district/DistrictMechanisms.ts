@@ -5,8 +5,18 @@ import { Matrix4, Vector3, Mesh, type Object3D, type Material } from 'three/webg
 import { attribute, luminance, uniform } from 'three/tsl';
 import { spinNodes } from '../../data/spinNodes';
 import { buildingDoors, doorwayOf, doorZone, doorSwingS } from '../../data/buildingDoors';
+import { vehicleDoors, vehicleDoorTicks, vehicleLeaves } from '../../data/vehicleDoors';
+import { doorPlane } from '../../sim/vehicles/climbIn';
 import type { Materials } from '../Materials';
 import type { DistrictParts, LodBatch } from './DistrictBuild';
+import type { EntitySnapshot } from '../../sim/world/types';
+
+/** Living, shown people (courier, pedestrians, story actors, infected) for the automatic street doors. */
+export function* doorBodies(entities: Iterable<EntitySnapshot>): Generator<{ x: number; z: number }> {
+  for (const e of entities)
+    // An actor waiting for a free spot still walks through the door in the picture.
+    if (!(e.pendingAdmission ? e.pendingAdmission.hidden : e.hidden) && e.health.current > 0 && (e.id === 1 || e.civilian || e.infected)) yield e.transform;
+}
 export class DistrictMechanisms {
   constructor(
     private readonly parts: DistrictParts,
@@ -53,6 +63,8 @@ export class DistrictMechanisms {
    */
   updateDoors(bodies: Iterable<{ x: number; z: number }>, held: Iterable<{ x: number; z: number }> = []): void {
     const seconds = this.seconds();
+    held = [...held];
+    this.vehicleDoors(held, seconds);
     const doored = this.parts.lodBatches.filter(entry => buildingDoors[entry.id]?.leaves.length);
     if (!doored.length) return;
     const list = [...bodies],
@@ -94,6 +106,25 @@ export class DistrictMechanisms {
             const closed = leaf.closed ?? 0;
             group.pose(leaf.node, closed + (leaf.open - closed) * eased, ref);
           }
+      }
+    }
+  }
+  /** Vehicles that stand there as part of the place: only a story opens their doors. */
+  private vehicleDoors(held: Iterable<{ x: number; z: number }>, seconds: number): void {
+    const holds = [...held];
+    for (const entry of this.parts.lodBatches) {
+      if (!vehicleDoors[entry.id]?.leaves) continue;
+      for (const ref of entry.refs) {
+        const was = (ref.userData.vehicleDoorK as number | undefined) ?? 0;
+        if (!was && !holds.length) continue;
+        const [x, z] = [ref.position.x + entry.origin[0], ref.position.z + entry.origin[1]],
+          door = doorPlane(entry.id, { x, z, yaw: 2 * Math.atan2(ref.quaternion.y, ref.quaternion.w) }),
+          open = holds.some(h => Math.hypot(h.x - door.x, h.z - door.z) < 0.5);
+        const k = Math.max(0, Math.min(1, was + ((open ? 1 : -1) * seconds * 60) / vehicleDoorTicks));
+        if (k === was) continue;
+        ref.userData.vehicleDoorK = k;
+        for (const { node, yaw, ...shift } of vehicleLeaves(entry.id, k * k * (3 - 2 * k)))
+          for (const group of [entry.hero, entry.near, entry.far]) group.pose(node, yaw, ref, 'y', shift);
       }
     }
   }

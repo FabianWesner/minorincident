@@ -35,6 +35,8 @@ export interface AssetViewTraits extends FigureViewTraits {
   readonly followsFrontage?: true;
   /** Never settled onto the ground field (trains on their tracks, helicopters in the air). */
   readonly ownGround?: true;
+  /** Rails and sleepers lowered into their bed, asset metres: half width of the track, top of the ballast and of the authored rails, how far they still stand out. */
+  readonly embeddedTrack?: { half: number; bed: number; top: number; proud: number };
   /** Rigid mission actor drawn unbatched (its animated nodes are spun every frame). */
   readonly unbatched?: true;
   /** Wheels batched as hinged parts so they can turn. */
@@ -256,6 +258,8 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   },
   'wpn.fists': { smallActionPlaceholder: true },
   'wpn.kick': { smallActionPlaceholder: true },
+  'kit.metro-tunnel': { embeddedTrack: { half: 1.3, bed: 0.27, top: 0.6, proud: 0.05 } },
+  'kit.metro-track': { embeddedTrack: { half: 1.3, bed: 0.27, top: 0.6, proud: 0.05 } },
   'bld.metro-entrance': { splitDoors: ['shutter'] },
   'prop.l10-warning-effigy': { splitDoors: ['swing'] },
   'prop.l10-field-tent': { splitDoors: ['flapL', 'flapR'] },

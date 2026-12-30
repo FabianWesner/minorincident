@@ -69,18 +69,18 @@ try {
     if (Date.now() - from > minutes * 60000) break;
     round++;
     await press(w, 'Figure'); await pause(300);
-    for (const f of ['Happy', 'Angry', 'Pain']) await press(f, 'Face'), await pause(350);
+    for (const f of ['Happy', 'Angry', 'Pain']) { await press(f, 'Face'); await pause(350); }
     await press(w === 'Zombie' ? 'Resident' : 'Zombie', 'Opponent'); await pause(400);
-    for (const a of ['Forehand', 'Overhead', 'Shoot', 'Throw', 'Claw', 'Slam', 'Roar']) await press(a, 'Actions'), await pause(600);
+    for (const a of ['Forehand', 'Overhead', 'Shoot', 'Throw', 'Claw', 'Slam', 'Roar']) { await press(a, 'Actions'); await pause(600); }
     await press('None', 'Opponent');
-    for (const h of ['Front', 'Left']) await press(h, 'Push from'), await pause(300);
-    for (const s of ['Belly', 'Blast']) await press(s, 'Shots and falls'), await pause(700);
+    for (const h of ['Front', 'Left']) { await press(h, 'Push from'); await pause(300); }
+    for (const s of ['Belly', 'Blast']) { await press(s, 'Shots and falls'); await pause(700); }
     await press('Heal'); await pause(500);
-    for (const c of ['Left arm', 'Right arm', 'Right shin', 'Head']) await press(c, 'Cut off'), await pause(350);
+    for (const c of ['Left arm', 'Right arm', 'Right shin', 'Head']) { await press(c, 'Cut off'); await pause(350); }
     await pause(400);
     notes.push({ round, figure: w, second: Math.round((Date.now() - from) / 1000), ...await page.evaluate(() => { const m = (window as any).lab.stage.renderer.info.memory; return { geometries: m.geometries, uniformBuffers: m.uniformBuffers, MB: +(m.total / 1e6).toFixed(1), textures: m.textures }; }) });
     // Every second time the wounded figure is left as it lies, with Pain on its face.
-    if (round % 2) await press('Heal'), await pause(500), await press('Pain', 'Face'), await pause(300);
+    if (round % 2) { await press('Heal'); await pause(500); await press('Pain', 'Face'); await pause(300); }
   }
   notes.push({ rounds: round, seconds: Math.round((Date.now() - from) / 1000) });
   await measure('end');

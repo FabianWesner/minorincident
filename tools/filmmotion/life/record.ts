@@ -40,7 +40,7 @@ for (const who of ['heroine', 'resident', 'zombie', 'alpha'] as Character[]) {
   }
 }
 const n = Object.keys(out).filter(k => !k.endsWith(' file')).length;
-if (process.argv[2] === 'write') (writeFileSync(file, JSON.stringify(out, null, 1)), console.warn(`${n} scenes kept in ${file}`));
+if (process.argv[2] === 'write') { writeFileSync(file, JSON.stringify(out, null, 1)); console.warn(`${n} scenes kept in ${file}`); }
 else {
   if (!existsSync(file)) throw Error('nothing kept yet: run with `write` first');
   const was = JSON.parse(readFileSync(file, 'utf8')) as Record<string, string>, all = [...new Set([...Object.keys(was), ...Object.keys(out)])], bad = all.filter(k => was[k] !== out[k]);

@@ -36,6 +36,7 @@ import { Occlusion } from './Occlusion';
 import { PostFx } from './PostFx';
 import { Vfx } from './vfx/Vfx';
 import { DistrictView } from './DistrictView';
+import { doorBodies } from './district/DistrictMechanisms';
 import type { ProbeTargets, RenderProbes } from './RenderProbes';
 import { collectViewDiagnostics, collectViewLabControls, type RenderDiagnostics, type ViewDiagnostics, type ViewLabControls } from './game/viewDiagnostics';
 import type { ViewQa } from '../presentation/ViewQa';
@@ -592,12 +593,6 @@ export class GameView implements Lifecycle {
       await new Promise(resolve => setTimeout(resolve, 250));
     await loadGate.wait();
   }
-  /** Living, shown people (courier, pedestrians, story actors, infected) for the automatic street doors. */
-  private *doorBodies(): Generator<{ x: number; z: number }> {
-    for (const e of this.world.entities.iterate())
-      // An actor waiting for a free spot still walks through the door in the picture.
-      if (!(e.pendingAdmission ? e.pendingAdmission.hidden : e.hidden) && e.health.current > 0 && (e.id === 1 || e.civilian || e.infected)) yield e.transform;
-  }
   advance(seconds: number): void {
     this.cameraFrame.advance(seconds, {
       districts: this.districtScene.districts,
@@ -865,7 +860,7 @@ export class GameView implements Lifecycle {
       this.barOccluded,
       !!this.districtScene.lighting && !!timeOfDayPresets[this.districtScene.lighting.preset].cityNight,
     );
-    if (!this.qa?.doorsFrozen) this.districtScene.districts?.updateDoors(this.doorBodies(), this.world.doors.opened.values());
+    if (!this.qa?.doorsFrozen) this.districtScene.districts?.updateDoors(doorBodies(this.world.entities.iterate()), this.world.doors.opened.values());
     for (const view of this.levelScene.list) view.overlay?.();
     this.actors.wireframe?.update();
   }
