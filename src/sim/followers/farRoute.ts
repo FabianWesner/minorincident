@@ -29,10 +29,9 @@ export class FarRoutes {
     let next = nav.flowNext(cell);
     if (next >= 0 && next !== cell) {
       for (let i = 0; i < 7; i++) next = nav.flowNext(next);
-      this.waypoint.x = nav.x(next);
-      this.waypoint.z = nav.z(next);
-      c.panic!.target = null;
-      return this.waypoint;
+      // The field starts afresh with every cell a running courier enters and takes several ticks to reach this far. Until
+      // it is here again he keeps walking to the last point it gave him; standing meanwhile left him ever further behind.
+      return (c.panic!.target = { x: nav.x(next), z: nav.z(next) });
     }
     if (!c.panic!.target || dist(e.transform, c.panic!.target) <= 0.6) {
       if ((this.world.tick + ordinalOf(e)) % 30 !== 0) return null;
