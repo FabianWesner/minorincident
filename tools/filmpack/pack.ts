@@ -5,24 +5,31 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
+import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { MeshoptEncoder } from 'meshoptimizer/encoder';
 
-type Accessor = { bufferView?: number; byteOffset?: number; componentType: number; count: number; type: string; normalized?: boolean; sparse?: { count: number; indices: { bufferView: number; byteOffset?: number; componentType: number }; values: { bufferView: number; byteOffset?: number } }; min?: number[]; max?: number[]; name?: string };
-type View = { buffer: number; byteOffset?: number; byteLength: number; byteStride?: number; target?: number; extensions?: object };
-type Primitive = { attributes: Record<string, number>; indices: number; targets?: Record<string, number>[]; material: number };
+export type Accessor = { bufferView?: number; byteOffset?: number; componentType: number; count: number; type: string; normalized?: boolean; sparse?: { count: number; indices: { bufferView: number; byteOffset?: number; componentType: number }; values: { bufferView: number; byteOffset?: number } }; min?: number[]; max?: number[]; name?: string };
+type View = { buffer: number; byteOffset?: number; byteLength: number; byteStride?: number; target?: number; extensions?: { EXT_meshopt_compression?: { buffer: number; byteOffset: number; byteLength: number; byteStride: number; count: number; mode: string; filter?: string } } };
+export type Primitive = { attributes: Record<string, number>; indices: number; targets?: Record<string, number>[]; material: number };
 type Image = { bufferView: number; mimeType: string; name?: string };
 type Texture = { source?: number; extensions?: { EXT_texture_webp?: { source: number } } };
 type Slot = { index: number };
-type Json = { accessors: Accessor[]; bufferViews: View[]; buffers: { byteLength: number; extensions?: object }[]; meshes: { primitives: Primitive[] }[]; skins: { inverseBindMatrices: number }[]; images: Image[]; textures: Texture[]; materials: { pbrMetallicRoughness?: { baseColorTexture?: Slot; metallicRoughnessTexture?: Slot }; normalTexture?: Slot }[]; extensionsUsed?: string[]; extensionsRequired?: string[] };
+export type Json = { accessors: Accessor[]; bufferViews: View[]; buffers: { byteLength: number; extensions?: object }[]; meshes: { primitives: Primitive[] }[]; skins: { inverseBindMatrices: number }[]; images: Image[]; textures: Texture[]; materials: { pbrMetallicRoughness?: { baseColorTexture?: Slot; metallicRoughnessTexture?: Slot }; normalTexture?: Slot }[]; extensionsUsed?: string[]; extensionsRequired?: string[] };
 type Kind = 'colour' | 'slopes' | 'surface';
 
 const kinds = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, sizes: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
-type Numbers = Int8Array | Uint8Array | Int16Array | Uint16Array | Uint32Array | Float32Array;
+export type Numbers = Int8Array | Uint8Array | Int16Array | Uint16Array | Uint32Array | Float32Array;
 /** The numbers of an accessor, closely packed and without holes. */
-function read(j: Json, bin: Buffer, a: Accessor): Numbers {
+export function read(j: Json, bin: Buffer, a: Accessor): Numbers {
   const T = kinds[a.componentType as 5126], k = sizes[a.type], size = T.BYTES_PER_ELEMENT * k, out = new Uint8Array(a.count * size);
   if (a.bufferView !== undefined) {
-    const v = j.bufferViews[a.bufferView], from = (v.byteOffset ?? 0) + (a.byteOffset ?? 0), stride = v.byteStride ?? size;
+    const v = j.bufferViews[a.bufferView], small = v.extensions?.EXT_meshopt_compression;
+    if (small) {
+      const all = new Uint8Array(small.count * small.byteStride);
+      MeshoptDecoder.decodeGltfBuffer(all, small.count, small.byteStride, bin.subarray(small.byteOffset, small.byteOffset + small.byteLength), small.mode as never, small.filter as never);
+      return new T(all.buffer);
+    }
+    const from = (v.byteOffset ?? 0) + (a.byteOffset ?? 0), stride = v.byteStride ?? size;
     for (let i = 0; i < a.count; i++) out.set(bin.subarray(from + i * stride, from + i * stride + size), i * size);
   }
   if (a.sparse) {
@@ -31,8 +38,8 @@ function read(j: Json, bin: Buffer, a: Accessor): Numbers {
   }
   return new T(out.buffer);
 }
-function open(file: string) {
-  const b = readFileSync(file), n = b.readUInt32LE(12);
+export function open(b: Buffer) {
+  const n = b.readUInt32LE(12);
   return { json: JSON.parse(b.toString('utf8', 20, 20 + n)) as Json, bin: b.subarray(28 + n) };
 }
 /** Smaller (those of light bodies stay as they are), and numbers in grey: webp keeps colour at half the size, which would blur slopes twice. */
@@ -77,9 +84,10 @@ function grainy(surface: Float32Array, place: Float32Array, index: Uint32Array, 
   const strength = new Map([...seen].map(([r, all]) => [r, Math.min(7, Math.round((all.sort((p, q) => p - q)[all.length >> 1] / strongest) * 7))]));
   for (let i = 0; i < up.length; i++) surface[i * 2] += 256 * (strength.get(root(i)) ?? 0);
 }
-await MeshoptEncoder.ready;
-export function pack(file: string, edges: Record<Kind, number>) {
-  const { json: j, bin } = open(file), views: View[] = [], parts: Uint8Array[] = [], accessors: Accessor[] = [], dir = mkdtempSync(join(tmpdir(), 'filmpack-'));
+await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
+/** Lays numbers, packed, and pictures into a new file. */
+export function writer() {
+  const views: View[] = [], parts: Uint8Array[] = [], accessors: Accessor[] = [];
   let length = 0, plain = 0;
   const put = (data: Uint8Array) => {
     const at = length;
@@ -94,16 +102,34 @@ export function pack(file: string, edges: Record<Kind, number>) {
     plain += (count * stride + 3) & ~3;
     return views.length - 1;
   };
-  const numbers = (a: Accessor, name: string, x: Numbers) => {
+  /** `exact`: numbers that were rounded before stay what they are. */
+  const numbers = (a: Accessor, name: string, x: Numbers, exact = false) => {
     const k = sizes[a.type], stride = x.BYTES_PER_ELEMENT * k, rest: Accessor = { componentType: a.componentType, count: a.count, type: a.type, ...(a.normalized ? { normalized: true } : {}), ...(a.min ? { min: a.min, max: a.max } : {}) };
     if (x instanceof Float32Array && k <= 4) {
-      const bits = name === 'shape POSITION' ? 9 : name === 'shape NORMAL' ? 7 : /POSITION/.test(name) ? 14 : /TEXCOORD/.test(name) ? 15 : /NORMAL|SURFACE/.test(name) ? 11 : 9, one = /NORMAL|WEIGHTS|COLOR/.test(name) ? 'SharedVector' : 'SharedComponent';
+      const bits = exact ? 24 : name === 'shape POSITION' ? 9 : name === 'shape NORMAL' ? 7 : /POSITION/.test(name) ? 14 : /TEXCOORD/.test(name) ? 15 : /NORMAL|SURFACE/.test(name) ? 11 : 9, one = /NORMAL|WEIGHTS|COLOR/.test(name) ? 'SharedVector' : 'SharedComponent';
       const view = squeezed(MeshoptEncoder.encodeFilterExp(x, a.count, stride, bits, one as never), a.count, stride, 'ATTRIBUTES', 'EXPONENTIAL');
       return accessors.push({ ...rest, bufferView: view }) - 1;
     }
     const view = stride & 3 ? views.push({ buffer: 0, byteOffset: put(new Uint8Array(x.buffer)), byteLength: x.byteLength }) - 1 : squeezed(new Uint8Array(x.buffer), a.count, stride, 'ATTRIBUTES');
     return accessors.push({ ...rest, bufferView: view }) - 1;
   };
+  /** The file: `j` with what was put. */
+  const done = (j: Json) => {
+    j.accessors = accessors;
+    j.bufferViews = views;
+    j.buffers = [{ byteLength: length }, { byteLength: plain, extensions: { EXT_meshopt_compression: { fallback: true } } }];
+    j.extensionsUsed = [...new Set([...(j.extensionsUsed ?? []), 'EXT_meshopt_compression'])];
+    j.extensionsRequired = [...new Set([...(j.extensionsRequired ?? []), 'EXT_meshopt_compression'])];
+    const text = Buffer.from(JSON.stringify(j)), head = Buffer.alloc(20), pad = -text.length & 3, mid = Buffer.alloc(8);
+    head.write('glTF');
+    head.writeUInt32LE(2, 4); head.writeUInt32LE(28 + text.length + pad + length, 8); head.writeUInt32LE(text.length + pad, 12); head.write('JSON', 16);
+    mid.writeUInt32LE(length, 0); mid.write('BIN\0', 4);
+    return Buffer.concat([head, text, Buffer.alloc(pad, ' '), mid, ...parts]);
+  };
+  return { views, accessors, put, squeezed, numbers, done };
+}
+export function pack(file: string, edges: Record<Kind, number>) {
+  const { json: j, bin } = open(readFileSync(file)), { views, accessors, put, squeezed, numbers, done } = writer(), dir = mkdtempSync(join(tmpdir(), 'filmpack-'));
   const slot = j.materials.find(m => m.normalTexture)?.normalTexture, normal = slot && j.images[j.textures[slot.index].extensions?.EXT_texture_webp?.source ?? j.textures[slot.index].source!], view = normal && j.bufferViews[normal.bufferView];
   const loss = view && lost(bin.subarray(view.byteOffset ?? 0, (view.byteOffset ?? 0) + view.byteLength), edges.slopes, dir);
   // Pieces that share their corners keep them shared.
@@ -155,16 +181,7 @@ export function pack(file: string, edges: Record<Kind, number>) {
     for (const t of j.textures) if ((t.extensions?.EXT_texture_webp?.source ?? t.source) === i) (t as { name?: string }).name = image.name;
   });
   rmSync(dir, { recursive: true });
-  j.accessors = accessors;
-  j.bufferViews = views;
-  j.buffers = [{ byteLength: length }, { byteLength: plain, extensions: { EXT_meshopt_compression: { fallback: true } } }];
-  j.extensionsUsed = [...new Set([...(j.extensionsUsed ?? []), 'EXT_meshopt_compression'])];
-  j.extensionsRequired = [...new Set([...(j.extensionsRequired ?? []), 'EXT_meshopt_compression'])];
-  const text = Buffer.from(JSON.stringify(j)), head = Buffer.alloc(20), pad = -text.length & 3, mid = Buffer.alloc(8);
-  head.write('glTF');
-  head.writeUInt32LE(2, 4); head.writeUInt32LE(28 + text.length + pad + length, 8); head.writeUInt32LE(text.length + pad, 12); head.write('JSON', 16);
-  mid.writeUInt32LE(length, 0); mid.write('BIN\0', 4);
-  return { data: Buffer.concat([head, text, Buffer.alloc(pad, ' '), mid, ...parts]), pictures: said };
+  return { data: done(j), pictures: said };
 }
 /** Always near the camera: at 1024 the white stitches on her shorts go soft. Four times the memory for this one picture. */
 const finer: Record<string, number> = { heroine: 2048 };

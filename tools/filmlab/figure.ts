@@ -8,6 +8,7 @@ import { attribute, float } from 'three/tsl';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { balls, holes, lidEdge, prepare, restPositions, type Ball } from './prepare';
 import type { Area } from './crowd';
+import { type Fitted, fittedOf } from '../filmpack/fitted';
 import { pack, packable, packSheet } from '../filmpack/pictures';
 import { pixar } from './root';
 import { classed, classOf, crowdMaterial, filmMaterial, type Maps, type Shared, type SurfaceClass } from './surfaces';
@@ -29,6 +30,8 @@ export type Figure = {
   areas?: Partial<Record<Area, string>>;
   model: Object3D;
   albedo?: Texture;
+  /** What was worked out when it was packed. */
+  fitted?: Fitted;
 };
 /** Pictures that many figures share lie here once: `<sheet>_color.webp`, `<sheet>_orm.webp`, `<sheet>_normal.webp`. */
 export const shelf = { at: `/file${pixar}/shared/` };
@@ -90,6 +93,8 @@ export async function loadFigure(url: string, albedoUrl?: string): Promise<Figur
     for (let i = 0; i < rest.length; i += 3) box.expandByPoint(v.fromArray(rest, i));
     m.userData.rest = rest;
   }
+  const fitted = fittedOf(model);
+  if (fitted) (box.max.y = fitted.height), (box.min.y = fitted.lowest);
   let albedo: Texture | undefined;
   if (albedoUrl) {
     albedo = await new TextureLoader().loadAsync(albedoUrl);
@@ -103,7 +108,7 @@ export async function loadFigure(url: string, albedoUrl?: string): Promise<Figur
   }
   const triangles = meshes.reduce((n, m) => n + (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3, 0);
   return {
-    root, stage, meshes, model, albedo,
+    root, stage, meshes, model, albedo, fitted,
     clips: gltf.animations,
     height: box.max.y,
     areas: (model.userData.figure as { areas?: Figure['areas'] } | undefined)?.areas,
@@ -127,13 +132,13 @@ export function dress(f: Figure, shared: Shared, crowd = false, far = false) {
   const identity = new Matrix4(),
     rest = new Map(f.meshes.map(m => [m, m.userData.rest as Float32Array]));
   const kindOf = (m: Mesh) => (m.userData.kind as SurfaceClass) ?? classOf((m.material as MeshStandardMaterial).name);
-  f.eyes = f.meshes.filter(m => /^(eye|emissive)$/.test(kindOf(m))).flatMap(m => balls(rest.get(m)!)).filter(b => !!b) as Ball[];
-  if (!crowd) for (const m of f.meshes) if (/^(eye|emissive)$/.test(kindOf(m)) && m.geometry.index) {
+  f.eyes = f.fitted?.eyes ?? f.meshes.filter(m => /^(eye|emissive)$/.test(kindOf(m))).flatMap(m => balls(rest.get(m)!)).filter(b => !!b) as Ball[];
+  if (!crowd && !f.fitted) for (const m of f.meshes) if (/^(eye|emissive)$/.test(kindOf(m)) && m.geometry.index) {
     const open = holes(rest.get(m)!, m.geometry.index.array);
 if (Math.max(...open) > 0.5) console.warn(`EYEBALL NOT CLOSED: mesh "${m.name}" has a hole ${open.map(w => w.toFixed(2)).join(' and ')} radii wide. Its middle is guessed wrong and the iris will slide: export a whole ball.`);
   }
   const skins = f.meshes.filter(m => kindOf(m) === 'skin').map(m => rest.get(m)!);
-  const lids = f.eyes.length === 2 ? f.eyes.map(b => lidEdge(b, skins)) : [];
+  const lids = f.fitted?.lids ?? (f.eyes.length === 2 ? f.eyes.map(b => lidEdge(b, skins)) : []);
   const burning = f.meshes.map(m => m.material as MeshStandardMaterial).find(o => classOf(o.name) === 'emissive' || (o.userData as Extras).glow);
   const shed = far ? f.glow : burning && (classOf(burning.name) === 'emissive' ? burning.emissive.clone().multiplyScalar(0.5) : new Color((burning.userData as Extras).irisColor ?? '#c01010').multiplyScalar(((burning.userData as Extras).glow ?? 0) * 2));
   f.glow = shed;
@@ -150,7 +155,7 @@ if (Math.max(...open) > 0.5) console.warn(`EYEBALL NOT CLOSED: mesh "${m.name}" 
       m.visible = false;
       continue;
     }
-    prepare(m, identity, rest.get(m)!, kind, f.eyes, ((m.material as MeshStandardMaterial).userData as Extras).splay, far);
+    prepare(m, identity, rest.get(m)!, kind, f.eyes, ((m.material as MeshStandardMaterial).userData as Extras).splay, far, !!f.fitted);
     if (crowd) classed(m.geometry, kind);
     const extras = old.userData as Extras;
     const maps: Maps & Record<string, unknown> = {

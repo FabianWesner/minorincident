@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { heightOf, resize, scaleOf } from '../filmmotion/crowd/street/size';
 import { pixar } from '../filmlab/root';
+import { find } from '../filmmotion/recipes';
+import { fit } from './fit';
 import { her } from './her';
 
 const [models, ...whos] = process.argv.slice(2), raw = join(models, 'sized');
@@ -22,3 +24,9 @@ for (const who of whos) {
   console.log(who, 'times', k.toFixed(3));
 }
 execFileSync('node', ['--import', 'tsx', 'tools/filmpack/pack.ts', models, ...made], { stdio: 'inherit' });
+// She is never drawn with fewer triangles.
+for (const who of whos.filter(w => w !== 'heroine')) for (const v of ['', '.lod1', '.lod2']) {
+  const file = join(models, `${who}${v}.glb`);
+  if (existsSync(file)) writeFileSync(file, await fit(readFileSync(file), find(who).motion.kg ?? 0, v !== ''));
+}
+console.log('fitted for the street');

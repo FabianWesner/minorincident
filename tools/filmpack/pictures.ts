@@ -27,14 +27,14 @@ export function card() {
 /** For trials: reads as if the device had this card. */
 export const pretend = (to: 'bc' | 'etc' | 'none') => void (known = to);
 
-/** Reading, making smaller and packing takes a fifth of a second for a full figure: it is done beside the game, on two threads. */
+/** Reading, making smaller and packing takes a fifth of a second for a full figure: it is done beside the game, on as many threads as the device can spare. A small phone keeps two. */
 type Reply = { made?: Made; error?: string };
 let crew: { worker: Worker; waiting: ((r: Reply) => void)[] }[] | undefined;
 function hire() {
   const text = `const { make } = (${encoder})(); onmessage = ({ data }) => { try { const made = make(data); postMessage({ made }, [...new Set([...made.levels, made.plain, made.small].filter(Boolean).map(l => l.data.buffer))]); } catch (e) { postMessage({ error: String(e) }); } };`;
   // Some builders wrap every function in a helper called __name.
   const url = URL.createObjectURL(new Blob(['globalThis.__name = f => f;', text], { type: 'text/javascript' }));
-  return [0, 1].map(() => {
+  return Array.from({ length: Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 2) - 3)) }, () => {
     const one = { worker: new Worker(url), waiting: [] as ((r: Reply) => void)[] };
     one.worker.onmessage = e => one.waiting.shift()!(e.data as Reply);
     one.worker.onerror = e => { for (const w of one.waiting.splice(0)) w({ error: e.message }); };
