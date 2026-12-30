@@ -72,8 +72,9 @@ export function prepare(d: Dressing) {
 }
 
 // Build each rotation once instead of twice per point.
+let projected = new Float64Array(0);
 let rows = new Float64Array(0);
-export function project(data: Float32Array, at: ReturnType<typeof joints>, visit: (x: number, y: number, z: number) => void) {
+export function project(data: Float32Array, at: ReturnType<typeof joints>, out = projected) {
   const r = rows.length >= at.turn.length * 12 ? rows : (rows = new Float64Array(at.turn.length * 12));
   for (let j = 0, k = 0; j < at.turn.length; j++, k += 12) {
     const q = at.turn[j],
@@ -95,7 +96,8 @@ export function project(data: Float32Array, at: ReturnType<typeof joints>, visit
     r[k + 10] = 1 - 2 * (x * x + y * y);
     r[k + 11] = p[2];
   }
-  for (let i = 0; i < data.length; i += 9) {
+  if (out.length < data.length / 3) projected = out = new Float64Array(data.length / 3);
+  for (let i = 0, k = 0; i < data.length; i += 9) {
     const j = data[i] * 12,
       w = data[i + 8],
       a = data[i + 1],
@@ -113,6 +115,9 @@ export function project(data: Float32Array, at: ReturnType<typeof joints>, visit
       y += w * (r[h + 4] * u + r[h + 5] * v + r[h + 6] * t + r[h + 7] - y);
       z += w * (r[h + 8] * u + r[h + 9] * v + r[h + 10] * t + r[h + 11] - z);
     }
-    visit(x, y, z);
+    out[k++] = x;
+    out[k++] = y;
+    out[k++] = z;
   }
+  return out;
 }

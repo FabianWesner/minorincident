@@ -23,19 +23,25 @@ function surface(d: Doll, body: Float32Array, sn: number, cs: number) {
   depth.fill(Infinity);
   const u = (a: number, c: number) => 72 + scale * ((a - x) * cs - (c - z) * sn);
   const v = (b: number) => 80 + scale * (b - y);
-  project(body, skin, (a, b, c) => {
-    const i = Math.round(u(a, c)),
-      j = Math.round(v(b));
-    if (i < 0 || i >= width || j < 0 || j >= height) return;
-    const k = j * width + i;
-    const z = a * sn + c * cs;
-    depth[k] = Math.min(depth[k], z);
-    const across = k + (u(a, c) > i ? 1 : -1),
-      up = k + (v(b) > j ? width : -width);
-    if (!Number.isFinite(z)) return;
+  const samples = project(body, skin);
+  for (let k = 0; k < body.length / 3; k += 3) {
+    const a = samples[k],
+      b = samples[k + 1],
+      c = samples[k + 2];
+    const col = u(a, c),
+      row = v(b);
+    const i = (col + 0.5) | 0,
+      j = (row + 0.5) | 0;
+    if (i < 1 || i >= width - 1 || j < 1 || j >= height - 1) continue;
+    const at = j * width + i,
+      z = a * sn + c * cs;
+    if (!Number.isFinite(z)) continue;
+    depth[at] = Math.min(depth[at], z);
+    const across = at + (col > i ? 1 : -1),
+      up = at + (row > j ? width : -width);
     depth[across] = Math.min(depth[across], z + 0.006);
     depth[up] = Math.min(depth[up], z + 0.006);
-  });
+  }
   // A swipe may be off the silhouette, or aiming between moving legs.
   // Steer towards the closest patch on the near side in that case.
   function toward([a, b, c]: number[]) {
@@ -89,20 +95,21 @@ export function settle(a: Doll, b: Doll, touch: Touch) {
       inv = qconj([], start.turn[joint]),
       base = start.place[joint];
     const relative = [0, 0, 0];
-    let count = 0;
-    project(bite ? him.head : side === 'L' ? him.L : him.R, start, (x, y, z) => {
-      const p = relative;
-      p[0] = x - base[0];
-      p[1] = y - base[1];
-      p[2] = z - base[2];
-      qrot(p, inv, p);
-      points[count++] = p[0];
-      points[count++] = p[1];
-      points[count++] = p[2];
-    });
+    const data = bite ? him.head : side === 'L' ? him.L : him.R;
+    project(data, start, points);
+    const count = data.length / 3;
+    for (let k = 0; k < count; k += 3) {
+      relative[0] = points[k] - base[0];
+      relative[1] = points[k + 1] - base[1];
+      relative[2] = points[k + 2] - base[2];
+      qrot(relative, inv, relative);
+      points[k] = relative[0];
+      points[k + 1] = relative[1];
+      points[k + 2] = relative[2];
+    }
     return { joint, side, points, count };
   });
-  const moving = (bite ? ['torso', 'chest', 'neck'] : ['torso', 'chest', ...arms.flatMap(side => ['arm' + side, 'foreArm' + side])])
+  const moving = (bite ? ['torso', 'spine', 'chest', 'neck', 'head'] : ['torso', 'chest', ...arms.flatMap(side => ['arm' + side, 'foreArm' + side])])
     .map(name => s.joints.indexOf(name) * 4)
     .filter(j => j >= 0);
   const { before, best, inside, outside } = him;
@@ -114,10 +121,10 @@ export function settle(a: Doll, b: Doll, touch: Touch) {
   let least = Infinity,
     deep = -Infinity,
     short = Infinity;
-  for (let pass = 0; pass < 6; pass++) {
+  for (let pass = 0; pass < 9; pass++) {
     const at = pass ? update(f) : start;
     let near = Infinity,
-      tip = touch.at,
+      tip = [0, 0, 0],
       side = '',
       distance = Infinity,
       dir: Vec = [sn, 0, cs];
@@ -137,37 +144,45 @@ export function settle(a: Doll, b: Doll, touch: Touch) {
           g = gap(x, y, z);
         if (g < near) {
           near = g;
-          tip = [x, y, z];
+          tip[0] = x;
+          tip[1] = y;
+          tip[2] = z;
           side = group.side;
-          dir = [sn, 0, cs];
+          dir[0] = sn;
+          dir[1] = 0;
+          dir[2] = cs;
         } else if (near === Infinity) {
           const d = (aim[0] - x) ** 2 + (aim[1] - y) ** 2 + (aim[2] - z) ** 2;
           if (d < distance) {
             distance = d;
-            tip = [x, y, z];
+            tip[0] = x;
+            tip[1] = y;
+            tip[2] = z;
             side = group.side;
-            dir = aim.map((x, i) => x - tip[i]);
-            unit(dir);
+            dir[0] = aim[0] - x;
+            dir[1] = aim[1] - y;
+            dir[2] = aim[2] - z;
           }
         }
       }
     }
     if (near > 0.02 && deep === -Infinity && (near < Infinity || distance < Infinity)) {
       const patch = toward(tip);
-      if (patch.distance < near * (bite ? 0.85 : 1)) {
+      if (patch.distance < near * (bite && pass < 3 ? 0.85 : 1) || (bite && pass >= 3 && least > 0.02 && patch.distance < Infinity)) {
         near = patch.distance;
         dir = patch.direction;
       }
     }
-    const error = (near === Infinity ? Math.sqrt(distance) : near) - 0.003;
+    if (near === Infinity) unit(dir);
+    const error = (near === Infinity ? Math.sqrt(distance) : near) - (bite ? 0.006 : 0.003);
     if (!Number.isFinite(error)) break;
     if (Math.abs(error) < least) {
       least = Math.abs(error);
       best.set(skin.local);
     }
-    if (least < 0.005 || pass === 5) break;
+    if (least < 0.005 || pass === 8) break;
     const bracket = deep > -Infinity && short < Infinity;
-    if (!bracket && (error > short || error < deep)) {
+    if (!bracket && (error > short || error < deep) && pass < 2) {
       // The fingertip slipped off an edge. Try half the rotation.
       for (const j of moving) {
         const q = skin.local.subarray(j, j + 4);
@@ -176,10 +191,10 @@ export function settle(a: Doll, b: Doll, touch: Touch) {
       continue;
     }
     if (error > 0) {
-      short = error;
+      short = Math.min(short, error);
       outside.set(skin.local);
     } else {
-      deep = error;
+      deep = Math.max(deep, error);
       inside.set(skin.local);
     }
     if (deep > -Infinity && short < Infinity) {
@@ -188,9 +203,15 @@ export function settle(a: Doll, b: Doll, touch: Touch) {
       }
       continue;
     }
-    if (pass >= 5) break;
+
     // The change of reach per radian is the lever arm normal to the blow.
-    const axes = (bite ? ['torso', 'chest', 'neck'] : ['torso', 'chest', 'arm' + side, 'foreArm' + side]).flatMap(name => {
+    const axes = (
+      bite
+        ? pass >= 3 && least > 0.02
+          ? ['torso', 'spine', 'chest', 'neck', 'head']
+          : ['torso', 'chest', 'neck']
+        : ['torso', 'chest', 'arm' + side, 'foreArm' + side]
+    ).flatMap(name => {
       const j = s.joints.indexOf(name);
       if (j < 0) return [];
       const axis = cross(
@@ -204,7 +225,7 @@ export function settle(a: Doll, b: Doll, touch: Touch) {
     // When the limb is nearly straight, a forward rotation can send the
     // fingertip sideways past the sleeve. Penalise that sideways travel.
     let gain = error / (0.008 + axes.reduce((v, a) => v + a.lever ** 2, 0));
-    if (error > 0.015 && !bite) {
+    if ((error > 0.015 && !bite) || (!bite && error < -0.035 && pass > 2)) {
       let xx = 0.02,
         yy = 0.02,
         zz = 0.02,
