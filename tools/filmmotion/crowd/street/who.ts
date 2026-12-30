@@ -6,6 +6,7 @@ import { turned, type Area } from '../../../filmlab/crowd';
 
 import { lookModelOf } from '../../../../src/render/npc/civilian/shared';
 import { ill, people } from './cast';
+import { identityOf } from './appear';
 import { casting, film } from './given';
 
 /** What is asked of the game's own crowd and of the street's film. */
@@ -13,19 +14,28 @@ type Live = { figureKey(e: EntitySnapshot): string; definitions: Map<string, { a
 type Street = { order?:ReturnType<typeof import('./schedule').schedule>; live: Live; crowd: { whole: number }; chosen?: ReadonlySet<string> };
 const street = () => (globalThis as { film?: Street }).film;
 const animal = /dog|cat|rat|corgi|crow|deer|bear|ape|gorilla|chimp|monkey|horse|tiger|lion|boar/i;
-export function filmed(e: EntitySnapshot): string | undefined {
+export function filmed(e: EntitySnapshot, admitting = false): string | undefined {
   if (e.id === 1) return 'heroine';
   if (!casting) return standIn(e);
   if (!person(e)) return;
   if (casting.asked) return called(e, casting.asked);
-  const look = lookOf(e), entry = casting.table![look], all = entry ? [entry, ...(entry.also ?? [])] : [], one = all[e.id % all.length], who = one && (e.infected && one.turned ? one.turned : one.file);
+  const table = casting.table!;
+  const world = street()?.live.world;
+  const named = world && identityOf(world, e);
+  const own = named && table[named];
+  const look = named && own && film[own.file] && (!own.turned || film[own.turned]) ? named : lookOf(e);
+  const entry = table[look];
+  const all = entry ? [entry, ...(entry.also ?? [])] : [];
+  const selected = all[e.id % all.length];
+  const one = selected && film[selected.file] && (!selected.turned || film[selected.turned]) ? selected : entry;
+  const who = one && (e.infected && one.turned ? one.turned : one.file);
   // In the game a person is ours only with the twin he may turn into: nobody changes hands on the way.
   if (casting.strict) {
     if (!who || !film[who] || !film[one.file] || (one.turned && !film[one.turned])) return;
     const chosen = street()?.chosen;
     if (chosen && !chosen.has(who)) return void missed(look, who);
     if (casting.original?.(e, street()?.live.world)) return;
-    return street()?.order?.choose(e.id, one, !!e.infected) ?? who;
+    return street()?.order?.choose(e.id, one, !!e.infected, admitting ? entry : undefined) ?? who;
   }
   if (who && film[who]) return who;
   const other = standIn(e);
@@ -90,6 +100,8 @@ const soiled = (c: string) => '#' + [0x3d, 0x3a, 0x30].map((dirt, i) => Math.rou
 export function worn(who: string, sick: boolean, id: number, was?: Colours, role = '', e = street()?.live.world.entities.get(id)) {
   if (!was || casting?.asked) return;
   if (casting?.table) {
+    const world = street()?.live.world;
+    if (world && e && identityOf(world, e)) return;
     // A look that is another one's figure in other colours: the Mega under the ash of the bridge.
     const look = e && casting.table[lookOf(e)]?.palette;
     if (look) return turned((palettes.looks as Record<string, Colours>)[look], was);

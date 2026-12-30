@@ -73,3 +73,20 @@ it('strict drawing selects a loaded film stock even when the real one is late', 
     vi.unstubAllGlobals();
   }
 });
+
+it('reserves named pairs and fixes a late resident only at admission, through a later turn', () => {
+  const cast = ['nadia', 'nadia-infected', 'neighbour-man', 'neighbour-man-infected', 'builder', 'builder-infected'];
+  const approach = new Map([['neighbour-man', 0], ['neighbour-man-infected', 0]]);
+  const row = schedule('test', cast, figureTable, new Set(), {}, approach);
+  expect(row.later).toEqual(['builder', 'builder-infected']);
+  const role = figureTable['npc.civilian-man-a'];
+  const builder = role.also![0];
+  expect(row.choose(3, builder, false)).toBe('builder');
+  expect(row.choose(3, builder, false, role)).toBe('neighbour-man');
+  row.complete('builder');
+  row.complete('builder-infected');
+  expect(row.choose(3, builder, false)).toBe('neighbour-man');
+  expect(row.choose(3, builder, true)).toBe('neighbour-man-infected');
+  expect(row.choose(5, builder, false, role)).toBe('builder');
+  expect(row.substitutions).toEqual([{ id: 3, requested: 'builder', used: 'neighbour-man' }]);
+});

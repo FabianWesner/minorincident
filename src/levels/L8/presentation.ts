@@ -17,6 +17,10 @@ const keeperLines = [
 ];
 
 export const levelEightPresentation: LevelPresentation = {
+  people: [
+    { look: 'person.nadia', matches: (world, e) => world.systems.missions?.state.actors.nadia === e.id },
+    { look: 'person.reyes', matches: (world, e) => world.systems.missions?.state.actors.privateReyes === e.id },
+  ],
   actor: {
     traits(entity) {
       const boss = arenaBoss(entity);

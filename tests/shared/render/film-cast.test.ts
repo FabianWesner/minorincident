@@ -16,7 +16,7 @@ function namedIn(folder: string): string[] {
     .map(file => readFileSync(join(folder, file), 'utf8').replace(/^\s*(\/\/|\*).*$/gm, ''))
     .join('\n');
   return [...new Set([...code.matchAll(/['"`]([\w.-]+)['"`]/g)].map(match => match[1]))].filter(
-    name => name.startsWith('npc.') && name in figureTable,
+    name => name.startsWith('person.') || (name.startsWith('npc.') && name in figureTable),
   );
 }
 
@@ -25,7 +25,9 @@ describe('the film figures of a level', () => {
   it.each([...levelIds])('%s loads everybody it can show', async id => {
     const world = await loadLevel(id, 1, startCampaign(id, 1));
     const looks = looksOf(world, registeredCast(world).definitions, figureTable);
-    expect(namedIn(`src/levels/${id}`).filter(look => !looks.has(look))).toEqual([]);
+    const named = namedIn(`src/levels/${id}`);
+    expect(named.filter(look => !looks.has(look))).toEqual([]);
+    for (const role of world.level?.presentation?.people ?? []) expect(figureTable[role.look], role.look).toBeDefined();
   });
   it('takes an infected twin along, and leaves out who has none', () => {
     const table = { a: { file: 'a', turned: 'a2', also: [{ file: 'b', turned: 'b2' }] } } as never;

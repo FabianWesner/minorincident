@@ -8,6 +8,17 @@ import { dogCoats } from '../../data/dogAppearance';
 import { survivorName } from '../../sim/missions/survivorName';
 
 export const levelNinePresentation: LevelPresentation = {
+  people: [
+    {
+      look: 'person.reyes',
+      matches(world, e) {
+        if (e.civilian?.survivor?.key === 'reyes') return true;
+        // A turn removes civilian.survivor. The first soldier takes Sam's place only when Sam is absent.
+        const driving = l9Of(world.systems.missions)?.driving.state;
+        return driving?.samId === e.id && driving.soldiers[0] === e.id;
+      },
+    },
+  ],
   vehicle: {
     smokeColumn: (entity, low) => {
       if (!entity.vehicle?.floor || (entity.vehicle.stage ?? 0) < 3) return undefined;

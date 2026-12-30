@@ -1,5 +1,8 @@
 import { expect, test, vi } from 'vitest';
 import { FigureRoster, type Detail } from '../../../src/render/characters/film/FigureRoster';
+import { levelEightPresentation } from '../../../src/levels/L8/presentation';
+import { levelNinePresentation } from '../../../src/levels/L9/presentation';
+import { levelTenPresentation } from '../../../src/levels/L10/presentation';
 import { figureTable, filesOf, offered, type FigureTable } from '../../../src/render/characters/film/figureTable';
 import manifest from '../../../src/assets/manifest.json' with { type: 'json' };
 
@@ -96,6 +99,15 @@ test('a public build offers approved figures only, and a level loads the twins w
 // The child, the brother and Mia are never infected (sim/targeting/vulnerable.ts).
 test('the table names looks the game draws, and people keep a twin', () => {
   const known = new Set(manifest.map(asset => asset.id));
+  // Named people have no look of their own in the game: a level says who they are.
+  const named = [levelEightPresentation, levelNinePresentation, levelTenPresentation].flatMap(level => (level.people ?? []).map(person => person.look));
+  expect(new Set(Object.keys(figureTable).filter(look => look.startsWith('person.')))).toEqual(new Set(named));
+  for (const look of named) known.add(look);
   expect(Object.keys(figureTable).filter(look => !known.has(look) && !known.has(look.replace(/^npc\./, 'skin.')))).toEqual([]);
-  expect(Object.entries(figureTable).filter(([look, figure]) => look.startsWith('npc.') && !figure.turned).map(([look]) => look)).toEqual(['npc.civilian-kid', 'npc.mia.aftermath', 'npc.brother']);
+  expect(Object.entries(figureTable).filter(([look, figure]) => /^(npc|person)\./.test(look) && !figure.turned).map(([look]) => look)).toEqual([
+    'person.bravo-two', // He steps out of the cured Mega when nobody is infected any more.
+    'npc.civilian-kid',
+    'npc.mia.aftermath',
+    'npc.brother',
+  ]);
 });

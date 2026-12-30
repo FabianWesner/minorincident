@@ -246,6 +246,10 @@ export interface ActorPresentation {
 /** What shared views may ask about the loaded level, by concept. Every member is optional and takes the world (or the
  * mission); a level supplies only what it presents. */
 export interface LevelPresentation {
+  /** Looks that can spawn immediately from the current checkpoint, before there are entities to scan. */
+  openingLooks?(world: SimWorld): readonly string[];
+  /** Story identities take precedence over a shared civilian outfit. */
+  readonly people?: readonly { look: string; matches(world: SimWorld, entity: EntitySnapshot): boolean }[];
   /** Static switches (LevelViewConfig, merged over the defaults). */
   readonly config?: LevelViewSettings;
   readonly camera?: CameraPresentation;
