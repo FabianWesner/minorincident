@@ -77,6 +77,20 @@ def bib(s, D, y1):
     return P
 
 
+def fitted(U, path, normal, width, thick, n, closed=False):
+    """Turn the two inside edges onto the shirt. On a round back the
+    centre of a flat strap touches while its edges stand away from it."""
+    V, F = W.ribbon(path, normal, width, thick, n, closed=closed)
+    rows = V.reshape(-1, 6 if W.LOW else 8, 3)
+    for row in rows:
+        for v in row[-2:]:
+            p, outward = U.near(v)
+            gap = (v - p) @ outward
+            if gap > 0:
+                v -= outward * min(gap + 1., width * .55)
+    return V, F
+
+
 def straps(s, D, P, y):
     """`neck`: one strap round the neck; `cross`: two over the shoulders that cross behind and end at the band"""
     M, g = s.M, s.M.wide; U = worn(s, ('trunk', 'skin')); K = D['straps']; w = K['wide'] * g; a = P[0, -1] + [-.55 * w, 0, 2.]; d = float(M.J['armL'][1]); up = float(s.T.y0) + .10 * g; near = float(M.J['armL'][2]) - .1 * g; H = []; over = lambda x: (lambda h: h if h and h[0][2] < near else None)(U.cast((x, d, -9999.), (0, 0, 1))); top = next((x * g for x in np.arange(K['over'], 1.1, .04) if over(x * g)), K['over'] * g)
@@ -87,7 +101,7 @@ def straps(s, D, P, y):
         x1 = -K['to'] * g
         for q in np.linspace(.08, 1, 10): z = up + .10 * g + (y - up - .10 * g) * q; H.append(U.cast((top + (x1 - top) * q ** 1.05, -FAR, z), (0, 1, 0)))
         L, N = tidy([h for h in H if h], U, 60); L = np.vstack([a + [0, 1.2, 0], L]); N = np.vstack([[0, 1., 0], N])
-        for k in (1, -1): s.add('strap' + 'LR'[k < 0], *turn(W.ribbon(L + N * (1.6 if k > 0 else 3.4 * np.linspace(.5, 1, len(L))[:, None]), N, w, 2.2, 90 if s.film else 34), k), D['trim'], 'trunk')
+        for k in (1, -1): s.add('strap' + 'LR'[k < 0], *turn(fitted(U, L + N * (1.6 if k > 0 else 3.4 * np.linspace(.5, 1, len(L))[:, None]), N, w, 2.2, 90 if s.film else 34), k), D['trim'], 'trunk')
     else:
         low = up + K.get('low', .14) * g
         for x in (.72, .38, 0.): H.append(U.cast((top * x, -FAR, low + .06 * g * (1 - x)), (0, 1, 0)))
@@ -113,7 +127,7 @@ def band(s, D):
     for z in np.linspace(-.5, .5, 5) * w:
         for i in range(96): k = U.cast(d[i] * 600 + [0, m, y + z], -d[i]); far[i] = max(far[i], (k[0] - [0, m, 0]) @ d[i] if k else 0)
     for _ in range(20): far = np.maximum(far, .5 * far + .25 * (np.roll(far, 1) + np.roll(far, -1)))
-    P = d * (far + 1.2)[:, None] + [0, m, y]; s.add('waistband', *W.ribbon(P, d, w, h, 110, closed=True), D['trim'], 'trunk'); s.sash = (y, .5 * w)
+    P = d * (far + 1.2)[:, None] + [0, m, y]; s.add('waistband', *fitted(U, P, d, w, h, 110, closed=True), D['trim'], 'trunk'); s.sash = (y, .5 * w)
     for z in (-.36, .36): s.seam(np.vstack([P, P[:1]]) + np.vstack([d, d[:1]]) * h + [0, 0, z * w], np.vstack([d, d[:1]]), 'waistband', D['thread'])
     B = D.get('bow')
     if not B: return
