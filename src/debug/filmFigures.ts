@@ -18,9 +18,11 @@ export async function installFilmFigures(): Promise<void> {
     console.warn('[film] no figures are served at /film/, the crowd draws everybody');
     return;
   }
-  const { give, eyes } = await import('../../tools/filmmotion/crowd/street/given');
+  const [{ give, eyes }, { signed }] = await Promise.all([import('../../tools/filmmotion/crowd/street/given'), import('../../tools/filmmotion/crowd/street/signs')]);
+  signs = signed;
   const routines = new WeakMap<SimWorld, RoutineProps>();
-  give(await served.json(), { table: figureTable, strict: true, original: (e, world) => staysOriginal(e, world, world && routines.get(world)) });
+  let staged: RoutineProps | undefined;
+  give(await served.json(), { table: figureTable, strict: true, facing: e => staged?.stagedPoses.get(e.id)?.yaw, original: (e, world) => staysOriginal(e, world, world && routines.get(world)) });
   const [{ CharacterView }, { CrowdView }, { ActionView }, { filmed }] = await Promise.all([
     import('../../tools/filmmotion/crowd/street/CharacterView'),
     import('../../tools/filmmotion/crowd/street/CrowdView'),
@@ -33,6 +35,7 @@ export async function installFilmFigures(): Promise<void> {
     ActionView,
     routines(world, props) {
       routines.set(world, props);
+      staged = props;
     },
     exchange(matrix) { eyes.courier?.exchange(matrix); },
     presentCourier(character, blocked, stage, bicycle, frame) {
@@ -44,8 +47,18 @@ export async function installFilmFigures(): Promise<void> {
 
 /** Whoever was a film figure once stays one while only standing, talking and cowering: a fright or a walk between two chats changed the body back and forth in plain sight. */
 const once = new WeakMap<SimWorld, Set<number>>();
+/** An ally whose scene needs the crowd's body keeps it to the end of that sight of him: until he has got in somewhere, or nobody has asked for him for a while. When that was last. */
+const kept = new WeakMap<SimWorld, Map<number, number>>();
 function staysOriginal(e: EntitySnapshot, world?: SimWorld, props?: RoutineProps): boolean {
-  if (needsOriginal(e, world, props)) return true;
+  const needs = needsOriginal(e, world, props);
+  if (world && props && e.civilian?.ally && !e.infected) {
+    let last = kept.get(world);
+    if (!last) kept.set(world, (last = new Map()));
+    const stays = world.tick - (last.get(e.id) ?? -Infinity) <= 30;
+    if (e.passengerOf !== undefined || e.hidden) last.delete(e.id);
+    else if (needs || stays) return last.set(e.id, world.tick), true;
+  }
+  if (needs) return true;
   if (!world) return talks(e);
   let ids = once.get(world);
   if (!ids) once.set(world, (ids = new Set()));
@@ -61,23 +74,29 @@ function needsOriginal(e: EntitySnapshot, world?: SimWorld, props?: RoutineProps
   const c = e.civilian;
   if (!c || e.infected) return false;
   const step = c.schedule?.[c.scheduleStep ?? 0];
-  if ((c.story && c.story.clip !== 'npc-cower' && !fights(c)) || e.appearance?.handProp || c.ally?.weapon === 'hmg') return true;
+  if ((c.story && c.story.clip !== 'npc-cower' && !plays(e)) || e.appearance?.handProp || c.ally?.weapon === 'hmg') return true;
   if (c.state === 'calm' || c.state === 'alarmed') {
     if (step?.prop) return true;
-    if (step && (step.seat || ['sit', 'water'].includes(step.activity))) return true;
+    // Chats at his own post until he is called away, which begins with a climb that only the crowd has.
+    if (c.ally && step?.activity === 'chat' && Math.hypot(step.target.x - e.transform.x, step.target.z - e.transform.z) < 1) return true;
+    if (step && (step.seat || step.activity === 'sit' || (step.activity === 'water' && !c.ally))) return true;
   }
   if (!world || !props) return false;
-  return props.stagedPoses.has(e.id) || props.stagedMotions.has(e.id) || props.preferred.has(e.id) || props.idleClips.has(e.id);
+  const pose = props.stagedPoses.get(e.id);
+  // An ally who is only turned where he stands (the crew at the doors) is turned on the film figure as well.
+  const turned = pose && c.ally && !pose.bracedWrists && !pose.waveAt && Math.hypot(pose.x - e.transform.x, pose.z - e.transform.z) < 0.05;
+  return (!!pose && !turned) || props.stagedMotions.has(e.id) || props.preferred.has(e.id) || props.idleClips.has(e.id);
 }
 
-/** An ally's blows, shots and flinches: the film figure has its own (tools/filmmotion/crowd/street/guns.ts), or a policeman changed body with every shot. */
-const fights = (c: NonNullable<EntitySnapshot['civilian']>): boolean => !!c.ally && /^(shoot|swing|hurt)$/.test(c.story?.clip ?? '');
+/** An ally's blows, shots, flinches and signs: the film figure has its own (tools/filmmotion/crowd/street/guns.ts, signs.ts), or he changed body with every one. */
+const plays = (e: EntitySnapshot): boolean => !!e.civilian?.ally && (/^(shoot|swing|hurt)$/.test(e.civilian.story?.clip ?? '') || !!signs?.(e));
+let signs: ((e: EntitySnapshot) => unknown) | undefined;
 
-/** Stands and chats or cowers, with gestures only the crowd has. */
+/** Stands and chats or cowers, with gestures only the crowd has. An ally does not: his next fight or errand would change his body. */
 function talks(e: EntitySnapshot, world?: SimWorld, props?: RoutineProps): boolean {
   const c = e.civilian;
-  if (!c || e.infected) return false;
-  if (c.story && !fights(c)) return true;
+  if (!c || e.infected || c.ally) return false;
+  if (c.story) return true;
   if ((c.state === 'calm' || c.state === 'alarmed') && ['stand', 'chat'].includes(c.schedule?.[c.scheduleStep ?? 0]?.activity ?? '')) return true;
   if (!world || !props) return false;
   return props.conversationParticipants.has(e.id) || props.talkGestures.has(e.id) || speakingNpc(world, e.id) || bubbleSpeaker(world, e.id);

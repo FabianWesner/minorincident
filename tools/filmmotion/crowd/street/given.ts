@@ -7,10 +7,11 @@ import type { Entry } from '../../cast';
 /** The figures that are there. */
 export type Given = Record<string, { motion: Entry['motion']; ill: boolean; light: boolean }>;
 /** By the table, only those asked for, or (null) the first ones by turns. `strict`: whoever has no finished figure stays the game's. */
-export type Casting = { table?: FigureTable; asked?: string[]; strict?: boolean; original?(e: EntitySnapshot, world?: SimWorld): boolean } | null;
+export type Casting = { table?: FigureTable; asked?: string[]; strict?: boolean; /** Where a view has somebody look, if not where the game has. */ facing?(e: EntitySnapshot): number | undefined; original?(e: EntitySnapshot, world?: SimWorld): boolean } | null;
 declare const FILM: Given, CAST: Casting;
 export let film: Given = typeof FILM === 'undefined' ? {} : FILM, casting: Casting = typeof CAST === 'undefined' ? null : CAST;
 export function give(figures: Given, by: Casting) { film = figures; casting = by; }
+export const facing = (e: EntitySnapshot) => casting?.facing?.(e) ?? e.transform.yaw;
 /** `through`: the game draws its own courier and weapon, including first-person and staged poses. */
 export const eyes: {
   through: boolean;

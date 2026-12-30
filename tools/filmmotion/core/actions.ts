@@ -96,6 +96,29 @@ export const actions = {
       { at: 2 },
     ],
   },
+  /** Calls people over: the free left hand reaches up and out, and is drawn to the chest. */
+  beckon: {
+    grip: 'palm', tip: 'none', after: 0.6, fore: [0.12, -0.06], wide: 1.1, curl: 0.15, stare: 0.8, keys: [
+      { at: 0.55, hip: [0.02, 0, 0.02], yaw: 0.1, back: [-0.02, -0.04, 0.24], l: { az: 0.75, rad: 0.92, h: 0.62, dir: [0.2, 0.4], pole: [1.9, -0.4] } },
+      { at: 1, hip: [-0.02, -0.02, 0], yaw: -0.05, back: [0.03, 0.02, -0.16], l: { az: 0.42, rad: 0.5, h: 0.04, dir: [2.2, 0.5], pole: [1.8, -0.8] } },
+      { at: 1.7, hip: [0.02, 0, 0.02], yaw: 0.08, back: [-0.02, -0.03, 0.18], l: { az: 0.72, rad: 0.85, h: 0.55, dir: [0.3, 0.4], pole: [1.9, -0.4] } },
+      { at: 2 },
+    ],
+  },
+  /** Both hands on a bar in a door, one boot ahead, the back in it; the hands go where the bar goes. */
+  pry: {
+    grip: 'fist', tip: 'hands', after: 0.4, held: true, fore: [0.3, -0.26], wide: 1.25, curl: 1, keys: [
+      { at: 1, hip: [0, -0.12, -0.02], pitch: 0.1, back: [0.24, 0, 0], ...both({ az: 0.2, rad: 0.62, h: -0.3, dir: [0, 0], pole: [1.7, -1] }) },
+      { at: 2 },
+    ],
+  },
+  /** Keeps people back: the left palm out to the side, the right arm low. */
+  halt: {
+    grip: 'palm', tip: 'none', after: 0.4, held: true, fore: [0.14, -0.1], wide: 1.25, curl: 0, stare: 0.6, keys: [
+      { at: 1, hip: [0, -0.03, 0.02], yaw: 0.12, back: [0.06, 0, 0.14], l: { az: 0.62, rad: 0.92, h: 0.1, dir: [0.4, 0.2], pole: [1.8, -0.8] } },
+      { at: 2 },
+    ],
+  },
   /** The pistol close to the chest, muzzle up and ahead, while the other hand gets a new magazine from the belt and pushes it in: that is the contact. */
   load: {
     grip: 'gun', tip: 'none', after: 0.35, fore: [0.05, -0.05], curl: 0.6, keys: [
