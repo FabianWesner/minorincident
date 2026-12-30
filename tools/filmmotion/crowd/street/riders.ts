@@ -8,6 +8,7 @@ import { coachSeat } from '../../../../src/data/vehicles';
 import { shaded } from '../../../filmlab/crowd';
 import type { Doll } from '../../page/doll';
 import { rides, RidePose, type Cab } from './rides';
+import { brother } from './brother';
 import { filmed } from './who';
 
 /** The seat each copy was last put on. A coach poses its passengers once, a car in every picture. */
@@ -40,7 +41,9 @@ export class Riders {
     const now = (this.world.tick + alpha) / 60, dt = Math.min(0.05, now - this.last), sits = new Set<number>();
     this.last = now;
     for (const [copy, { seat, driver }] of seats) {
-      const e = this.world.entities.get(copy.actorId), who = e && e.health.current > 0 && drawn(copy) ? filmed(e) : undefined;
+      const e = this.world.entities.get(copy.actorId);
+      const child = e?.escort?.child && brother(this.world);
+      const who = e && e.health.current > 0 && drawn(copy) ? (child ? 'brother' : filmed(e)) : undefined;
       const { elements: m } = seat.matrixWorld, near = !!who && ready(who) && Math.hypot(m[12] - mid.x, m[14] - mid.z) < reach;
       copy.model.visible = !near;
       if (!near) continue;

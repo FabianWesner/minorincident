@@ -98,7 +98,7 @@ const soiled = (c: string) => '#' + [0x3d, 0x3a, 0x30].map((dirt, i) => Math.rou
  * Cast from the table only the ordinary crowd changes clothes, where many wear the same; everybody else, and whoever is asked for, wears the colours it was made in.
  */
 export function worn(who: string, sick: boolean, id: number, was?: Colours, role = '', e = street()?.live.world.entities.get(id)) {
-  if (!was || casting?.asked) return;
+  if (!was || casting?.asked || who === 'brother') return;
   if (casting?.table) {
     const world = street()?.live.world;
     if (world && e && identityOf(world, e)) return;

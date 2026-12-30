@@ -1,3 +1,4 @@
+import { viewProbes } from '../../presentation/ViewQa';
 import { residentBody } from '../crowdModels';
 import { CorgiFace } from '../characters/corgiFace';
 import { bubbleSpeaker, speakingNpc } from './talkingNpc';
@@ -499,6 +500,12 @@ export class NpcView extends Group {
     const warning = warn ?? (lureBark ? { stage: 'bark' as const } : undefined);
     const facing = foe && !stagedHero ? { ...body, yaw: Math.atan2(body.z - foe.transform.z, foe.transform.x - body.x) } : body;
     const presented = this.presentation.sample(e.id, facing, this.world.tick, alpha, turn);
+    if (e.escort?.child && viewProbes.figures?.brother?.(this.world)) {
+      hero.root.visible = false;
+      hero.root.position.set(presented.x, presented.y - rootOffset, presented.z);
+      if (hero.badge) this.escortBadge(e, hero, hero.badge, e.escort, camera);
+      return;
+    }
     hero.root.visible = !e.hidden && e.companion?.state !== 'hide';
     hero.root.position.set(presented.x, presented.y - rootOffset, presented.z);
     hero.root.rotation.set(0, presented.yaw, 0);

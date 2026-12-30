@@ -44,6 +44,7 @@ import { prepare, prepareLater } from './cloud';
 import { FollowThrough } from './followThrough';
 import { Touches } from './touches';
 import { markOf, measures, running } from '../../../filmpack/fitted';
+import { Children } from './brother';
 import { reserveOpening } from './appear';
 import { expected, horizon } from './horizon';
 import { schedule } from './schedule';
@@ -372,14 +373,20 @@ export class Film {
   order?: ReturnType<typeof schedule>;
   private cancelled = false;
   private streamed = false;
+  private children?: Children;
   private sorts = new Map<string, Shared>();
   async load(cast = Object.keys(kinds)) {
+    if (casting?.strict && kinds.brother) {
+      if (!cast.includes('brother')) cast = [...cast, 'brother'];
+      this.children = new Children(this.ground, () => new Doll(this.lit.get('brother')!, this.stocks.get('brother')!, 'brother', this.ground));
+    }
     this.chosen = new Set(cast);
     if (casting?.strict && casting.table && this.world.level && !places) {
       const here = this.world.entities.get(1)?.transform;
       // The measured approaches begin at the start of a level. After a checkpoint somebody else may step up at any moment (the Mega two seconds in).
       const resumed = Object.values(this.world.systems.missions?.state.steps ?? {}).some(step => step.status === 'completed');
       const approach = here && !resumed ? horizon(this.world.level.id, this.world.entities.iterate(), here, filmed) : undefined;
+      if (this.children) approach?.set('brother', 0);
       if (approach) reserveOpening(this.world, approach, casting.table);
       const opening = new Set<string>();
       if (!approach) {
@@ -440,7 +447,7 @@ export class Film {
         prepare({ figure: { s: stock.skeleton }, model: stock.model });
       }
       if (this.beside && who === 'heroine') this.beside.skin = { rind: stock.skeleton.rind, height: stock.skeleton.height };
-      if (this.beside && who !== 'heroine') {
+      if (this.beside && who !== 'heroine' && who !== 'brother') {
         // The worker needs the rig and shape list, both already on the stock.
         learnt.push(this.beside.learn({ holds, who, motion: kinds[who].motion, skeleton: stock.skeleton, spec: life(stock.model), rich: richFace(stock.model), load: (stock.model.meshes as Mesh[]).filter(m => isLoad(m.name)).flatMap(m => [...(m.userData.rest as Float32Array)]), thing: stock.carried?.cloud }));
       }
@@ -700,6 +707,7 @@ export class Film {
       if (id === 1 && view.eye) for (const m of o.d.model.meshes)
         if (m.visible && sleeves(m, o.d.skeleton)?.geometry.index?.count !== m.geometry.index?.count) crowd.add(m, o.d.row, 0, 0, 0, 'shade', o.d.row);
     }
+    this.children?.draw(world, crowd);
     this.riders.step(alpha, mid, near, who => this.stocks.has(who));
     for (const { d } of this.riders.all.values()) d.crowd(1, crowd, false, d.figure.skin);
     if (!first) for (const { d } of this.all.values()) if (crowd.prepare(d)) break;
@@ -783,6 +791,7 @@ export class Film {
     this.stopShots(); this.stopHers(); this.stopHits(); this.touches.dispose();
     for (const id of [...this.all.keys()]) this.leave(id);
     for (const d of this.extras.splice(0)) d.dispose();
+    this.children?.dispose();
     this.riders.dispose();
     this.beside?.dispose();
     this.root.removeFromParent();

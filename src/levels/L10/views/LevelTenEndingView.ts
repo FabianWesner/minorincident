@@ -1,3 +1,4 @@
+import { viewProbes } from '../../../presentation/ViewQa';
 import {
   type Texture,
   Group,
@@ -149,6 +150,16 @@ export class LevelTenEndingView extends Group {
   }
   private async figure(group: Group, id: string, x: number, z: number, yaw: number, shot: number): Promise<Actor | undefined> {
     if (this.disposed || !id) return;
+    if (id === 'npc.brother') {
+      const mark = new Group();
+      if (viewProbes.figures?.brother?.(this.world, mark)) {
+        mark.position.set(x, 0, z);
+        group.add(mark);
+        const actor = { root: mark, perform: (age: number) => Math.min(5, age) * actor.walk, yaw: -yaw, shot, x, z, walk: 0 };
+        this.actors.push(actor);
+        return actor;
+      }
+    }
     const root = await this.cast.take(id);
     if (!root || this.disposed) return;
     root.position.set(x, 0, z);

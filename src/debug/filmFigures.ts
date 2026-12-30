@@ -31,6 +31,7 @@ export async function installFilmFigures(): Promise<void> {
     import('../../tools/filmmotion/crowd/street/film'),
   ]);
   viewProbes.figures = {
+    brother: (await import('../../tools/filmmotion/crowd/street/brother')).brother,
     prepare: prepareOpening,
     CharacterView,
     CrowdView,

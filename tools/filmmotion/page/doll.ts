@@ -64,6 +64,7 @@ function look(meshes: Mesh[]) {
 export const armoury = new Set<WeaponName>(['bat', 'pistol']);
 type Arm = [WeaponName, Model];
 let arsenal: Promise<Arm[]> | undefined;
+const available = new WeakMap<Stock, Arm[]>();
 /** What a part of a weapon is made of, by the game's name for its colour. */
 const made = (kind: string, n: string) => (/wood/.test(n) ? 'leather' : /sidewalk|asphalt/.test(n) || (/dark/i.test(n) && kind !== 'two') ? 'metal' : 'rubber');
 const arms = (shared: Shared) => Promise.all([...armoury].map(async (name): Promise<Arm> => {
@@ -119,7 +120,6 @@ export class Doll {
     this.bones = (m.meshes.find(x => (x as SkinnedMesh).isSkinnedMesh) as SkinnedMesh).skeleton.bones;
     this.hipBone = m.bone('hip')!;
     this.root.add(m.root);
-    m.root.traverse(o => o.name.startsWith('held_') && this.held.set(o.name.slice(5), o));
     this.reset(world, x, z);
   }
   static async load(who: Character, shared: Shared, world: World) { return new Doll(shared, await Doll.stock(who, shared), who, world); }
@@ -174,19 +174,8 @@ export class Doll {
     }
     await pause();
     const { carries } = sheetOf(who), carried = carries ? await prepare(carries, shared) : undefined;
-    const socket = m.bone('weaponSocketR')!;
-    for (const [name, w] of await (arsenal ??= arms(shared))) {
-      const holder = new Group(), it = copy(w), { scale, grip, stands } = sized(name, sheetOf(who).weapons);
-      // The models lie along +Z here.
-      if (stands) it.root.quaternion.premultiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2));
-      it.root.position.copy(grip ? new Vector3(0, grip[1], grip[0]) : it.bone('grip')!.getWorldPosition(new Vector3())).negate();
-      holder.scale.setScalar(scale * sheetOf(who).tool);
-      holder.add(it.root);
-      holder.name = 'held_' + name;
-      holder.visible = false;
-      socket.add(holder);
-    }
     const made = Object.assign(stock(m, s, ...few), { carried, lightDigest }), old = sheetOf(who).lost;
+    if (!unharmed(who)) available.set(made, await arsenal);
     if (old.length) { made.cuts.old = old; made.lightCuts.old = old; }
     return made;
   }
@@ -272,9 +261,25 @@ export class Doll {
     for (const l of this.figure.sheet.lost) this.cut(l, false);
   }
   private carries: WeaponName | 'none' = 'none';
+  /** Share the armoury. Only clone a weapon onto a rig when it actually carries it. */
+  private attach(name: WeaponName) {
+    if (this.held.has(name)) return;
+    const source = available.get(this.from)?.find(([key]) => key === name);
+    if (!source) throw Error(`${name} is not in this page's armoury`);
+    const holder = new Group(), it = copy(source[1]);
+    const { scale, grip, stands } = sized(name, this.figure.sheet.weapons);
+    if (stands) it.root.quaternion.premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2));
+    it.root.position.copy(grip ? new Vector3(0, grip[1], grip[0]) : it.bone('grip')!.getWorldPosition(new Vector3())).negate();
+    holder.scale.setScalar(scale * this.figure.sheet.tool);
+    holder.add(it.root);
+    holder.name = 'held_' + name;
+    this.model.bone('weaponSocketR')!.add(holder);
+    this.held.set(name, holder);
+  }
   /** Takes a weapon into its hands; a child does not. */
   hold(name: WeaponName | 'none') {
-    if (name !== 'none' && !this.held.has(name)) throw Error(`${name} is not in this page's armoury`);
+    if (this.figure.sheet.unharmed && name !== 'none') return;
+    if (name !== 'none') this.attach(name);
     this.carries = name;
     this.figure.wield(name === 'none' ? undefined : name);
     const w = this.figure.weapon;
@@ -303,7 +308,10 @@ export class Doll {
     return holder;
   }
   /** Shows all weapons at once, for the rehearsal of everything that can be seen. */
-  arm() { for (const o of this.held.values()) o.visible = true; }
+  arm() {
+    for (const [name] of available.get(this.from) ?? []) this.attach(name);
+    for (const o of this.held.values()) o.visible = true;
+  }
   tick(dt: number) {
     this.puppet.tick(dt);
     this.keep();
@@ -351,7 +359,7 @@ export class Doll {
     this.grasp();
     this.carry.keep();
     if (this.shared.crowd && this.gore.runs) this.stand();
-    this.gore.tick(dt, this.figure.world);
+    if (!this.figure.sheet.unharmed) this.gore.tick(dt, this.figure.world);
     const old = this.was;
     this.was = this.now;
     (this.now = old).set(this.figure.skin.local);
@@ -503,6 +511,7 @@ export class Doll {
       });
     }
     if (this.drawn) this.carry.crowd(t, c, this.size, this.row);
+    if (this.figure.sheet.unharmed) return;
     this.gore.show(t);
     this.gore.crowd((m, at) => c.put(m, at, (m.userData.pupil as number | undefined) ?? this.shown.pupil, this.row));
   }
