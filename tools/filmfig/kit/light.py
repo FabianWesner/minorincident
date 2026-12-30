@@ -219,11 +219,15 @@ def components(P, F):
 
 
 def coattail(body, J, small):
-    """The long open jacket has three swinging joints per column. Melting it with the legs
-    would close the front. Reduce the double-sided panel separately, overlapping the waist."""
-    if 'skirtcoat1c' not in J: return
+    """Open jackets swing on two joints per column, long coats on three. Separate either
+    panel so the legs can spread before remeshing. Otherwise the knees weld together
+    and the shirt takes the swinging weights of the jacket across its hem."""
+    if 'skirtcoat1b' not in J: return
     waist = J['skirtcoat1a'][1]
+    short = 'skirtcoat1c' not in J
+    # Cover the full 3 cm blend into the fixed trunk even on short columns.
     overlap = .4 * (waist - J['skirtcoat1b'][1])
+    if short: overlap = max(overlap, .04)
     for o in body:
         A = together([o]); P = A['P']
         hang = np.array([sum(x for j, x in w.items() if j.startswith('skirtcoat')) for w in A['W']])
@@ -232,10 +236,19 @@ def coattail(body, J, small):
         # Choose by hanging surface area. A small tear can have more corners than the coat.
         a, b, c = P[F].transpose(1, 0, 2)
         area = np.linalg.norm(np.cross(b - a, c - a), axis=1) * hang[F].mean(1)
-        main = piece == np.bincount(piece[F[:, 0]], area).argmax()
+        score = np.bincount(piece[F[:, 0]], area, minlength=piece.max() + 1)
+        if short:
+            # A rolled hem can have more swinging area than a short panel.
+            # Only the panel continues up into the fitted part of the jacket.
+            above = np.bincount(piece[P[:, 2] >= waist + overlap], minlength=len(score)) > 0
+            if (score[above] > 0).any(): score[~above] = 0
+        main = piece == score.argmax()
         # Bake pockets and bindings with the panel. Keep the shirt behind it on the body.
         same = A['Q'] == np.bincount(A['Q'][main]).argmax()
         cloth = main | (same & (hang > 0))
+        # A short jacket ends beside the shirt. Take along even the differently
+        # coloured trim that swings there, or its weights stay on the body.
+        if short: cloth |= hang > .5
         src = o.copy(); src.data = o.data.copy(); bpy.context.scene.collection.objects.link(src)
         for obj, drop in ((src, ~cloth), (o, cloth & (hang > .5))):
             bm = bmesh.new(); bm.from_mesh(obj.data)
