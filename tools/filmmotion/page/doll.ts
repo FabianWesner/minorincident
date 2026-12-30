@@ -106,7 +106,7 @@ export class Doll {
   /** The smallest one. Without a limb it is not used any more. */
   private speck?: Mesh[];
   readonly skeleton: Skeleton;
-  constructor(private readonly shared: Shared, private readonly from: Stock, readonly who: Character, world: World) {
+  constructor(private readonly shared: Shared, private readonly from: Stock, readonly who: Character, world: World, x = 0, z = 0) {
     const m = (this.model = copy(from.model));
     this.skeleton = from.skeleton;
     this.light = from.light; this.speck = from.speck;
@@ -119,7 +119,7 @@ export class Doll {
     this.hipBone = m.bone('hip')!;
     this.root.add(m.root);
     m.root.traverse(o => o.name.startsWith('held_') && this.held.set(o.name.slice(5), o));
-    this.reset(world);
+    this.reset(world, x, z);
   }
   static async load(who: Character, shared: Shared, world: World) { return new Doll(shared, await Doll.stock(who, shared), who, world); }
   /** Loads and dresses a figure once. `pause` lets the picture go on in between. `fewer`: with fewer triangles, by the name of the material (`Crowd.shorten`). */
@@ -142,7 +142,7 @@ export class Doll {
     const after = shared.crowd?.filled ?? 0;
     // Before the cuts are worked out, so that what is left has few triangles as well.
     if (shared.crowd && fewer && !known) for (const x of m.meshes) await shared.crowd.shorten(x as Mesh, fewer[(x.material as { name: string }).name] ?? fewer.film_figure);
-    if (shared.crowd && fewer) shared.crowd.settle(m.meshes as Mesh[], before, after);
+    if (shared.crowd && fewer && !known) shared.crowd.settle(m.meshes as Mesh[], before, after);
     await swatch(m.meshes);
     const few: Mesh[][] = [];
     if (shared.crowd) for (const file of [lights[who], specks[who]]) if (file) {
@@ -444,19 +444,26 @@ export class Doll {
   /** What it holds, what was cut off, and the blood. */
   private things(t: number, c: Crowd) {
     const { turn: W, place: P } = this;
-    for (const holder of this.held.values()) if (holder.visible && this.drawn) { this.lay(holder, t); holder.updateMatrix(); holder.traverse(o => {
-      const m = o as Mesh;
-      if (!m.isMesh) return;
-      let how = this.tools.get(m);
-      if (!how) {
-        let up = holder.parent!, joint = -1;
-        while ((joint = this.bones.indexOf(up as Bone)) < 0) up = up.parent!;
-        this.root.updateMatrixWorld(true);
-        this.tools.set(m, (how = { joint, from: holder.matrixWorld.clone().invert().multiply(m.matrixWorld) }));
-      }
-      const { joint: j } = how;
-      c.put(m, m4.compose(v3.fromArray(P, j * 3), this.a.fromArray(W, j * 4), one).multiply(holder.matrix).multiply(how.from));
-    }); }
+    for (const holder of this.held.values()) if (holder.visible && this.drawn) {
+      this.lay(holder, t);
+      holder.updateMatrix();
+      let placed = false;
+      holder.traverse(o => {
+        const m = o as Mesh;
+        if (!m.isMesh) return;
+        let how = this.tools.get(m);
+        if (!how) {
+          let up = holder.parent!, joint = -1;
+          while ((joint = this.bones.indexOf(up as Bone)) < 0) up = up.parent!;
+          // All pieces of this weapon use the same pose.
+          if (!placed) holder.updateWorldMatrix(true, true);
+          placed = true;
+          this.tools.set(m, (how = { joint, from: holder.matrixWorld.clone().invert().multiply(m.matrixWorld) }));
+        }
+        const { joint: j } = how;
+        c.put(m, m4.compose(v3.fromArray(P, j * 3), this.a.fromArray(W, j * 4), one).multiply(holder.matrix).multiply(how.from));
+      });
+    }
     if (this.drawn) this.carry.crowd(t, c, this.size, this.row);
     this.gore.show(t);
     this.gore.crowd((m, at) => c.put(m, at, (m.userData.pupil as number | undefined) ?? this.shown.pupil, this.row));

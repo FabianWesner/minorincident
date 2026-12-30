@@ -105,52 +105,69 @@ export function encoder() {
   function bc7(from: Bytes, w: number, h: number) {
     const out = room(w, h, 16), p = new Float32Array(64), a = new Float32Array(4), b = new Float32Array(4), steps = new Float32Array(16), s = new Int32Array(5), e = new Int32Array(5);
     let start = new Int32Array(5), end = new Int32Array(5), pick = new Uint8Array(16), best = new Uint8Array(16);
+    const low = new Int32Array(4), high = new Int32Array(4), delta = new Int32Array(4);
     /** Chooses the step of each pixel; returns the error. */
     const fit = () => {
       let error = 0, long = 0;
-      for (let k = 0; k < 4; k++) long += (e[k] * 2 + e[4] - s[k] * 2 - s[4]) ** 2;
+      for (let k = 0; k < 4; k++) {
+        low[k] = s[k] * 2 + s[4];
+        high[k] = e[k] * 2 + e[4];
+        delta[k] = high[k] - low[k];
+        long += delta[k] ** 2;
+      }
       for (let i = 0; i < 16; i++) {
         let t = 0;
-        if (long) for (let k = 0; k < 4; k++) t += ((p[i * 4 + k] - s[k] * 2 - s[4]) * (e[k] * 2 + e[4] - s[k] * 2 - s[4])) / long;
+        if (long) for (let k = 0; k < 4; k++) t += ((p[i * 4 + k] - low[k]) * delta[k]) / long;
         pick[i] = nearest[Math.max(0, Math.min(64, Math.round(t * 64)))];
         steps[i] = steps16[pick[i]] / 64;
-        for (let k = 0; k < 4; k++) error += ((s[k] * 2 + s[4]) * (1 - steps[i]) + (e[k] * 2 + e[4]) * steps[i] - p[i * 4 + k]) ** 2;
+        for (let k = 0; k < 4; k++) error += (low[k] * (1 - steps[i]) + high[k] * steps[i] - p[i * 4 + k]) ** 2;
       }
       return error;
     };
     for (let y = 0, n = 0; y < h; y += 4)
       for (let x = 0; x < w; x += 4, n += 16) {
         block(from, w, h, x, y, p);
-        line(p, a, b);
-        let least = Infinity;
-        for (let pass = 0; pass < 3; pass++) {
-          round(a, s);
-          round(b, e);
-          const error = fit();
-          if (error >= least) break;
-          least = error;
-          start.set(s);
-          end.set(e);
-          [best, pick] = [pick, best];
-          if (error < 8 || !pull(p, steps, a, b)) break;
+        // A flat block has zero covariance. Both ends are the pixel and all indices are zero.
+        let same = 4;
+        while (same < 64 && p[same] === p[same & 3]) same++;
+        if (same === 64) {
+          round(p, start);
+          end.set(start);
+          best.fill(0);
+        } else {
+          line(p, a, b);
+          let least = Infinity;
+          for (let pass = 0; pass < 3; pass++) {
+            round(a, s);
+            round(b, e);
+            const error = fit();
+            if (error >= least) break;
+            least = error;
+            start.set(s);
+            end.set(e);
+            [best, pick] = [pick, best];
+            if (error < 8 || !pull(p, steps, a, b)) break;
+          }
+          // The first pixel has one bit less, so it must lie in the lower half: else the ends change places.
+          if (best[0] > 7) {
+            [start, end] = [end, start];
+            for (let i = 0; i < 16; i++) best[i] = 15 - best[i];
+          }
         }
-        // The first pixel has one bit less, so it must lie in the lower half: else the ends change places.
-        if (best[0] > 7) {
-          [start, end] = [end, start];
-          for (let i = 0; i < 16; i++) best[i] = 15 - best[i];
-        }
-        let at = n * 8;
-        const put = (value: number, count: number) => {
-          for (let k = 0; k < count; k++, at++) if ((value >> k) & 1) out[at >> 3] |= 1 << (at & 7);
-        };
-        put(64, 7);
+        // Mode 6. Write whole fields instead of branching on each of the 128 bits.
+        let bits = 64, used = 7, at = n;
         for (let k = 0; k < 4; k++) {
-          put(start[k], 7);
-          put(end[k], 7);
+          bits |= (start[k] | (end[k] << 7)) << used;
+          used += 14;
+          while (used >= 8) {
+            out[at++] = bits;
+            bits >>>= 8;
+            used -= 8;
+          }
         }
-        put(start[4], 1);
-        put(end[4], 1);
-        for (let i = 0; i < 16; i++) put(best[i], i ? 4 : 3);
+        out[n + 7] = bits | (start[4] << 7);
+        out[n + 8] = end[4] | (best[0] << 1) | (best[1] << 4);
+        for (let i = 2; i < 16; i += 2) out[n + 8 + i / 2] = best[i] | (best[i + 1] << 4);
       }
     return out;
   }

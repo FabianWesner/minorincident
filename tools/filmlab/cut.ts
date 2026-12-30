@@ -27,23 +27,43 @@ const stuff = (m: Mesh) => {
 const wounded = (m: Mesh) => m.name.startsWith('wound');
 const turns = 48, full = Math.PI * 2;
 
+// A figure is split many times. Number coincident corners once on the immutable source mesh.
+// A representative need not survive the split, so each piece still chooses its own first corner.
+type Positions = BufferGeometry['attributes'][string];
+const seams = new WeakMap<Positions, Uint32Array>();
+function seamOf(at: Positions) {
+  const known = seams.get(at);
+  if (known) return known;
+  const ids = new Uint32Array(at.count), spot = new Map<number, number>(), step = (x: number) => (Math.round(x * 5e4) + 65536) & 131071;
+  for (let v = 0; v < at.count; v++) {
+    const key = (step(at.getX(v)) * 131072 + step(at.getY(v) - 1.3)) * 131072 + step(at.getZ(v));
+    let id = spot.get(key);
+    if (id === undefined) spot.set(key, (id = v));
+    ids[v] = id;
+  }
+  seams.set(at, ids);
+  return ids;
+}
+
 /** Takes out tiny pieces that hang on nothing any more: a thread of a fringe whose root is on the other side. */
-function crumbs(at: { getX(i: number): number; getY(i: number): number; getZ(i: number): number }, from: number[], share: number[], out: number[], few = 14) {
-  const up = from.map((_, i) => i), root = (i: number) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, spot = new Map<number, number>(), step = (x: number) => (Math.round(x * 5e4) + 65536) & 131071;
-  // Corners at one place belong together, also across a seam of the texture.
-  from.forEach((v, i) => {
-    if (share[i]) return;
-    const key = (step(at.getX(v)) * 131072 + step(at.getY(v) - 1.3)) * 131072 + step(at.getZ(v)), other = spot.get(key);
-    if (other === undefined) spot.set(key, i); else up[root(i)] = root(other);
-  });
+function crumbs(at: Positions, from: number[], share: number[], out: number[], few = 14) {
+  const up = new Uint32Array(from.length), root = (i: number) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  const ids = seamOf(at), first = new Int32Array(at.count).fill(-1);
+  for (let i = 0; i < from.length; i++) {
+    up[i] = i;
+    if (share[i]) continue;
+    const id = ids[from[i]];
+    if (first[id] < 0) first[id] = i;
+    else up[i] = first[id];
+  }
   for (let i = 0; i < out.length; i += 3) { up[root(out[i])] = root(out[i + 1]); up[root(out[i + 1])] = root(out[i + 2]); }
-  const size = new Map<number, number>(), torn = new Set<number>();
-  for (let i = 0; i < out.length; i += 3) size.set(root(out[i]), (size.get(root(out[i])) ?? 0) + 1);
-  share.forEach((x, i) => x && torn.add(root(i)));
+  const size = new Uint32Array(from.length), torn = new Uint8Array(from.length);
+  for (let i = 0; i < out.length; i += 3) size[root(out[i])]++;
+  for (let i = 0; i < share.length; i++) if (share[i]) torn[root(i)] = 1;
   let n = 0;
   for (let i = 0; i < out.length; i += 3) {
     const r = root(out[i]);
-    if (!torn.has(r) || size.get(r)! > few) for (let k = 0; k < 3; k++) out[n++] = out[i + k];
+    if (!torn[r] || size[r] > few) for (let k = 0; k < 3; k++) out[n++] = out[i + k];
   }
   out.length = n;
 }
@@ -51,6 +71,10 @@ function crumbs(at: { getX(i: number): number; getY(i: number): number; getZ(i: 
 type Made = { triangles: number; get(): BufferGeometry };
 /** The part of a mesh where `f` is below 0. New corners lie where an edge crosses 0. */
 function split(m: SkinnedMesh, f: Float32Array, stiff = false): Made | null | undefined {
+  // Most meshes lie entirely on one side, especially when cutting a second limb.
+  let other = 1;
+  while (other < f.length && (f[other] < 0) === (f[0] < 0)) other++;
+  if (other === f.length) return f[0] < 0 ? undefined : null;
   const g = m.geometry, index = g.index!.array, from: number[] = [], to: number[] = [], share: number[] = [], out: number[] = [], count = f.length, seen = new Map<number, number>(), kept = new Int32Array(count).fill(-1);
   const old = (i: number) => {
     let n = kept[i];
@@ -79,9 +103,9 @@ function split(m: SkinnedMesh, f: Float32Array, stiff = false): Made | null | un
     for (let k = 2; k < ring.length; k++) out.push(ring[0], ring[k - 1], ring[k]);
   }
   if (whole) return undefined;
-  crumbs(g.attributes.position, from, share, out);
+  if (seen.size) crumbs(g.attributes.position, from, share, out);
   if (!out.length) return null;
-  const n = from.length, few = Uint32Array.from(from), index16 = n < 65536 ? Uint16Array.from(out) : Uint32Array.from(out), fresh = [...share.keys()].filter(i => share[i]).map(i => [i, to[i], share[i]] as const);
+  const n = from.length, few = Uint32Array.from(from), index16 = n < 65536 ? Uint16Array.from(out) : Uint32Array.from(out), fresh = [...seen.values()].filter(i => share[i]).map(i => [i, to[i], share[i]] as const);
   let got: BufferGeometry | undefined;
   return { triangles: out.length / 3, get: () => (got ??= fill(g, few, fresh, index16, stiff)) };
 }
@@ -293,6 +317,7 @@ function halves(f: Figure, limb: string, plan?: Plan) {
         if (t) mine[i] += w;
         if (t === 2) far[i] += w;
       }
+      if (!mine[i] && !far[i]) continue;
       x.fromArray(rest, i * 3).sub(o);
       along[i] = x.dot(a);
       const p = x.dot(u), q = x.dot(v);
@@ -305,9 +330,11 @@ function halves(f: Figure, limb: string, plan?: Plan) {
     // The outline of the cut.
     const ix = m.geometry.index!.array;
     if (!wounded(m)) for (let i = 0; i < ix.length; i += 3) for (let k = 0; k < 3; k++) {
-      const p = ix[i + k], q = ix[i + ((k + 1) % 3)], { skin: sk, soft: cl } = made(p);
+      const p = ix[i + k], q = ix[i + ((k + 1) % 3)];
+      if (mine[p] < 0.5 || mine[q] < 0.5 || (along[p] < 0) === (along[q] < 0)) continue;
+      const { skin: sk, soft: cl } = made(p);
       if (!sk && !cl) continue;
-      if (along[p] < 0 === along[q] < 0 || mine[p] < 0.5 || mine[q] < 0.5 || (cl && limb === 'head')) continue;
+      if (cl && limb === 'head') continue;
       const t = along[p] / (along[p] - along[q]), r = out[p] + (out[q] - out[p]) * t, slot = Math.floor(((angle[p] / full + 1) % 1) * turns) % turns;
       if (r > long * 1.1) continue;
       if (sk) skin[slot] = Math.max(skin[slot], r);
