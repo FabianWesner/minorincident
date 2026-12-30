@@ -108,7 +108,7 @@ export class DistrictAssets {
     private readonly materials: Materials,
     private readonly renderer?: WebGPURenderer,
     private readonly sourceLoader?: (url: string) => Promise<Object3D>,
-    private readonly modelAssets: Readonly<Record<string, string>> = {},
+    private modelAssets: Readonly<Record<string, string>> = {},
     private readonly courierLettering?: string,
   ) {
     this.assets = new AssetRegistry(event => console.info(JSON.stringify(event)), { renderer, materials, load: sourceLoader });
@@ -238,6 +238,16 @@ export class DistrictAssets {
       if (child.material instanceof PaletteMaterial) child.material.seeThrough();
     }
   }
+  /** Levels of one town share this registry and may put other models at the same placements (L1's staffed Annex, L2's
+   * burnt one): the next level names its own before it asks for anything. */
+  useModels(modelAssets: Readonly<Record<string, string>> = {}): void {
+    this.modelAssets = modelAssets;
+  }
+  /** Prototypes are kept by placement and by the model drawn for it, or a level would get the building of the one before. */
+  private cacheId(id: string): string {
+    const model = this.modelAssets[id];
+    return model ? `${id}=${model}` : id;
+  }
   private prototypeId(id: string) {
     return this.modelAssets[id] ?? productionIds[id] ?? worldAssets[id]?.aliasOf ?? id;
   }
@@ -262,9 +272,10 @@ export class DistrictAssets {
   /** Powered and unpowered placements share their large diffuse geometry. */
   private base(id: string, lod: AssetQuality, decay?: string): Promise<Group> {
     const def = worldAssets[id],
+      model = this.modelAssets[id],
       productionId = this.prototypeId(id),
       canonical = this.canonical(id, lod);
-    const baseKey = `${id}:batch:${canonical}:${decay ?? ''}`;
+    const baseKey = `${this.cacheId(id)}:batch:${canonical}:${decay ?? ''}`;
     if (!this.cache.has(baseKey))
       this.cache.set(
         baseKey,
@@ -279,7 +290,7 @@ export class DistrictAssets {
             this.assets.definition(productionId).decayVariants.includes('wrecked')
           )
             decay = 'wrecked';
-          const bakeId = this.modelAssets[id] ?? def?.aliasOf ?? id;
+          const bakeId = model ?? def?.aliasOf ?? id;
           const url = !this.sourceLoader && (staticBakes as Record<string, string>)[`${bakeId}:${canonical}:${decay ?? ''}`];
           if (url) {
             try {
@@ -298,7 +309,7 @@ export class DistrictAssets {
           }
           const asset = await this.assets.loadAsset(productionId, canonical, decay);
           await loadGate.wait();
-          if (productionIds[id] && !this.modelAssets[id]) {
+          if (productionIds[id] && !model) {
             const source = this.assets.definition(productionId).dimensions,
               target = def.dimensions;
             const straight = Math.min(1, target.x / source.x, target.z / source.z),
@@ -529,7 +540,7 @@ export class DistrictAssets {
     const assembly = assemblyAt(id, rise);
     if (assembly) {
       const powered = assembly.kind === 'mast' || assembly.kind === 'pole';
-      const key = powered ? `assembly:${id}:${lit}:${lod}:${decay ?? ''}` : `assembly:${id}`;
+      const key = powered ? `assembly:${this.cacheId(id)}:${lit}:${lod}:${decay ?? ''}` : `assembly:${id}`;
       if (!this.cache.has(key)) {
         const source = powered ? this.asset(id, lit, lod, decay) : Promise.resolve(new Group());
         this.cache.set(
@@ -543,7 +554,7 @@ export class DistrictAssets {
     // Registered decals, camp kits and character dressing have no world footprint.
     // Keep their original materials (including decal alpha/texture) in static instances.
     if (!def) {
-      const key = `dressing:${id}:${lod}:${decay ?? ''}`;
+      const key = `dressing:${this.cacheId(id)}:${lod}:${decay ?? ''}`;
       if (!this.cache.has(key))
         this.cache.set(
           key,
@@ -564,8 +575,8 @@ export class DistrictAssets {
     const productionId = this.prototypeId(id);
     if (atLeast(this.assets.definition(productionId).status, 'integrated')) {
       const canonical = this.canonical(id, lod);
-      const key = `${id}:${lit}:${canonical}:${decay ?? ''}`;
-      const baseKey = `${id}:batch:${canonical}:${decay ?? ''}`;
+      const key = `${this.cacheId(id)}:${lit}:${canonical}:${decay ?? ''}`;
+      const baseKey = `${this.cacheId(id)}:batch:${canonical}:${decay ?? ''}`;
       void this.base(id, lod, decay);
       if (!this.cache.has(key))
         this.cache.set(
