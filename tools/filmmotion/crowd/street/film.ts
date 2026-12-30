@@ -8,6 +8,8 @@ import type { Lighting } from '../../../../src/render/Lighting';
 import { pickBodies } from '../../../../src/render/characters/PickBodies';
 import type { View } from '../../../../src/render/View';
 import { Fists } from './fists';
+import { stepShare } from '../../../../src/render/characters/film/figureViews';
+import { HitBearing } from './hitBearing';
 import { Answers, type Source } from './answers';
 import { catalog } from '../../../../src/data/actions/catalog';
 import { meleeChains } from '../../../../src/data/meleeCombos';
@@ -327,7 +329,9 @@ export class Film {
     this.touches = new Touches(world, id => this.all.get(id)?.d.figure);
     this.stopHits = world.events.on('combat.hit', s => {
       if (s.type !== 'combat.hit') return;
-      if (s.targetId === 1 && world.entities.get(s.sourceId)?.infected) {
+      const source = s.targetId === 1 ? world.entities.get(s.sourceId) : undefined;
+      if (source?.infected) {
+        this.bearing.add(s.tick, source.transform, s.position, s.amount);
         this.answers.add(s);
         return;
       }
@@ -569,6 +573,7 @@ export class Film {
   private readonly contacts = new WeakMap<Doll, FollowThrough>();
   private readonly stopShots: () => void;
   private readonly fists = new Fists();
+  private readonly bearing = new HitBearing();
   private readonly answers = new Answers();
   private readonly stopHits: () => void;
   private readonly stopHers: () => void;
@@ -622,6 +627,7 @@ export class Film {
     this.lastView = view;
     if (!this.streaming && this.pictures >= 4 && this.world.tick > 2) this.streaming = this.stream(view);
     const { world, crowd, cost } = this, { camera } = view, mid = view.cameraTarget;
+    this.bearing.update(camera, world.tick + alpha, view.streetLevel && !!view.eye, stepShare(view));
     if (this.beside) { const t = performance.now(); this.take(); cost.motion += performance.now() - t; }
     const staged = eyes.courier?.mark || eyes.courier?.passenger;
     for (const [id, o] of this.all) {
@@ -796,6 +802,7 @@ export class Film {
   }
   dispose() {
     this.cancelled = true;
+    this.bearing.clear();
     this.stopShots(); this.stopHers(); this.stopHits(); this.touches.dispose();
     for (const id of [...this.all.keys()]) this.leave(id);
     for (const d of this.extras.splice(0)) d.dispose();
