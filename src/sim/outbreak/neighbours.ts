@@ -32,6 +32,11 @@ export const neighbourly = {
   backing: 0.2,
   /** The courier, and everybody armed, this near the foe counts as one more on their side. */
   sideM: 8,
+  /** Whoever hides holds out while she is this near, and dares to come out once she is right there. */
+  holdOutM: 28,
+  comeOutM: 8,
+  /** An infected this near finds them, and drives them out. */
+  foundM: 3.5,
   /** A look at each other before they go; none when the foe is on them. */
   lookTicks: 42,
   lookM: 3.2,
@@ -41,17 +46,21 @@ export const neighbourly = {
   blows: 3,
   goTicks: 240,
   backTicks: 36,
-  cheerTicks: 48,
+  cheerTicks: 60,
   /** Rest after a deed; one that came to nothing is soon tried again. */
   restTicks: 300,
   triedTicks: 48,
   lingerTicks: 60,
-  frozenTicks: 72,
+  frozenTicks: 240,
   fetchM: 6,
   fetchTicks: 150,
   pullTicks: 24,
-  /** A blow of a resident holds an infected up at least so much. */
-  push: { knockback: 0.45, stagger: 0.35 },
+  /** A blow of a resident holds an infected up at least so much: until the next one comes. */
+  push: { knockback: 0.7, stagger: 0.75 },
+  /** They reach back while still this far out of reach, sooner when it comes for them, and hold the blow for so many ticks (m). */
+  leadM: 0.25,
+  comingM: 0.95,
+  heldTicks: 10,
   /** No fighters: they reach back first, and take their time between two blows (s). */
   windup: 0.16,
   cooldown: 0.75,
@@ -68,6 +77,11 @@ export function meleeProp(prop: string | null | undefined): prop is CivilianProp
 export function sheltering(e: EntitySnapshot) {
   const c = e.civilian!;
   return !!c.panic?.haven?.cower && (c.state === 'calm' || c.state === 'flee' || c.state === 'alarmed');
+}
+/** The courier is in sight: whoever hides holds out. */
+export function helpNear(w: SimWorld, e: EntitySnapshot) {
+  const her = w.entities.get(1)!;
+  return her.health.current > 0 && dist(her.transform, e.transform) < neighbourly.holdOutM;
 }
 /** Out of the hiding place, for a deed. */
 export function comeOut(w: SimWorld, e: EntitySnapshot) {
@@ -178,7 +192,13 @@ function strike(w: SimWorld, e: EntitySnapshot, target: EntitySnapshot, m: Mind,
   const p = e.transform,
     q = target.transform,
     hit = attackOf(e).hit;
-  if (w.tick === m.strikeAt && m.strikeTarget === target.id && d <= hit.range)
+  if (m.strikeTarget !== target.id || d > hit.range) {
+    // Into the air: the next one follows as soon as it is near.
+    delete m.strikeAt;
+    m.nextAttack = w.tick + 6;
+    return;
+  }
+  if (w.tick <= m.strikeAt! + neighbourly.heldTicks)
     w.systems.combat!.damage.apply({
       attackId: 0,
       actionId: hit.id,
@@ -213,8 +233,9 @@ function approach(w: SimWorld, e: EntitySnapshot, target: EntitySnapshot, m: Min
     p = e.transform,
     q = target.transform,
     c = e.civilian!;
-  if (d > hit.range * 0.92) {
-    const side = other && d > hit.range + 0.25 ? (e.id < other.id ? 1 : -1) * 1.1 : 0,
+  const reach = hit.range * 0.92 + (comesFor(target, e) ? neighbourly.comingM : neighbourly.leadM);
+  if (d > reach) {
+    const side = other && d > reach + 0.4 ? (e.id < other.id ? 1 : -1) * 1.1 : 0,
       dx = (q.x - p.x) / d,
       dz = (q.z - p.z) / d;
     w.followers.move(e, { x: q.x - dz * side, z: q.z + dx * side }, c.panic!.fleeSpeed, c, 0.2);
@@ -225,13 +246,24 @@ function approach(w: SimWorld, e: EntitySnapshot, target: EntitySnapshot, m: Min
   }
 }
 
+const comesFor = (target: EntitySnapshot, e: EntitySnapshot) => target.infected!.state !== 'bite' && target.infected!.human?.targetId === e.id;
+/** Into the blow, without slowing down in front of the foe. */
+function stepIn(w: SimWorld, e: EntitySnapshot, q: { x: number; z: number }, d: number) {
+  const p = e.transform,
+    step = e.civilian!.panic!.fleeSpeed / 60 / d;
+  npcStep(w, e, (q.x - p.x) * step, (q.z - p.z) * step);
+  w.spatial.set(e.id, p.x, p.z);
+}
+
 function fightStep(w: SimWorld, e: EntitySnapshot, m: Mind): boolean {
   const { tick } = w,
     target = w.entities.get(m.target),
     p = e.transform;
   if (!target?.infected || !ordinaryZombie(target)) return done(w, e, m);
   if (!isLiveInfected(target)) {
-    if (!m.blows) return done(w, e, m);
+    // She was faster: they were on their way, and cheer her.
+    const hers = m.stage === 'go' && helpNear(w, e) && dist(w.entities.get(1)!.transform, p) < neighbourly.backedM;
+    if (!m.blows && !hers) return done(w, e, m);
     Object.assign(m, { intent: 'cheer', since: tick, stage: undefined, strikeAt: undefined });
     return true;
   }
@@ -256,7 +288,8 @@ function fightStep(w: SimWorld, e: EntitySnapshot, m: Mind): boolean {
   }
   if (m.stage === 'look') {
     const saves = target.infected.state === 'bite';
-    if (d > neighbourly.lookM && !saves && tick - m.stageAt! < neighbourly.lookTicks) {
+    const nearest = other ? Math.min(d, dist(other.transform, target.transform)) : d;
+    if (nearest > neighbourly.lookM && !saves && tick - m.stageAt! < neighbourly.lookTicks) {
       turnTo(e, other && tick - m.stageAt! < neighbourly.lookTicks / 2 ? other.transform : target.transform);
       return true;
     }
@@ -273,7 +306,9 @@ function fightStep(w: SimWorld, e: EntitySnapshot, m: Mind): boolean {
   }
   if (tick - m.stageAt! > neighbourly.goTicks || d > neighbourly.seeM + 2) return done(w, e, m);
   if (m.strikeAt) {
-    if (tick >= m.strikeAt) strike(w, e, target, m, d);
+    const { range } = attackOf(e).hit;
+    if (tick >= m.strikeAt && (d <= range || tick >= m.strikeAt + neighbourly.heldTicks)) strike(w, e, target, m, d);
+    else if (d > range * 0.8 && !comesFor(target, e)) stepIn(w, e, target.transform, d);
     return true;
   }
   approach(w, e, target, m, d, other);
@@ -285,6 +320,7 @@ export function neighbourStep(w: SimWorld, e: EntitySnapshot, m: Mind): boolean 
   if (m.intent === 'fetch') return fetchStep(w, e, m);
   if (m.intent !== 'cheer') return fightStep(w, e, m);
   const other = w.entities.get(m.partner ?? 0);
-  if (other) turnTo(e, other.transform);
+  if (!m.blows) turnTo(e, w.entities.get(1)!.transform);
+  else if (other) turnTo(e, other.transform);
   return w.tick - m.since < neighbourly.cheerTicks || done(w, e, m, m.partner);
 }

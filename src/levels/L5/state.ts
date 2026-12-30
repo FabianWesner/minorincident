@@ -39,6 +39,8 @@ export interface L5State {
   /** L5-05 search pressure (l5.searchCall): last call tick and searchers spawned so far. */
   searchCallAt?: number;
   searchCalled?: number;
+  /** The places of `l5.hiding` already filled. */
+  hidersUsed?: number[];
   /** Sunset gloom, 1 = full sun at the basement exit, falling monotonically; the sun intensity factor the renderer applies. */
   gloom: number;
   /** The latest sign of life the courier heard (HUD ping), and the "Wait!" bark. */

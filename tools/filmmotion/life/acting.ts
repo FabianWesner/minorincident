@@ -56,7 +56,7 @@ export function interpret(e: EntitySnapshot, scene: Mood, out: Mood, tick: numbe
   m.focus = +(brave > 0.65 || m.resolve > 0.25 || m.anger > 0.25);
   // Who has decided shows it, also one who shows little else.
   if (plan === 'help' || plan === 'attack together' || plan === 'fetch') { m.resolve = Math.max(m.resolve, 0.8); m.anger = Math.max(m.anger, 0.45); m.fear *= 0.2; m.cower *= 0.2; }
-  else if (plan === 'cheer') { m.relief = Math.max(m.relief, 0.5); m.resolve = 0.6; m.anger = m.fear = m.cower = 0; }
+  else if (plan === 'cheer') { m.resolve = 0.6; m.relief = m.anger = m.fear = m.cower = 0; }
   else if (plan) { m.fear = Math.max(m.fear, plan === 'flee' ? 0.7 : 0.9); m.resolve *= 0.3; m.anger *= 0.3; m.cower = Math.max(m.cower, plan === 'freeze' ? 0.3 : 0.62); }
   m.hides = +(plan === 'hide');
   // One of the two calls; the other one makes ready.

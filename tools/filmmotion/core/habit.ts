@@ -383,13 +383,13 @@ export class Habit {
       p[o + A.reach] = ease(0, 1, w * k[r + REACH]);
     }
   }
-  /** After the legs stand: a foot that plays, and a jump. */
-  feet(p: Pose, yaw: number, leg: number, foot: Skeleton) {
-    if (!this.name) return;
-    const k = this.now, s = this.strength, sn = Math.sin(yaw), cs = Math.cos(yaw), hop = Math.max(0, k[HOP]) * leg * s;
+  /** After the legs stand: a foot that plays, and a jump; `leap`: one of somebody who has no time for a habit. */
+  feet(p: Pose, yaw: number, leg: number, foot: Skeleton, leap = 0) {
+    if (!this.name && !leap) return;
+    const k = this.now, s = this.strength, sn = Math.sin(yaw), cs = Math.cos(yaw), hop = (Math.max(0, k[HOP]) * s + leap) * leg;
     p[P.hip + 1] += hop;
     for (const a of [0, 1]) {
-      const o = P.leg[a], f = FEET[a], pitch = k[f + 3] * s, over = foot.ankle - foot.ballHeight, turned = Math.max(0, pitch);
+      const o = P.leg[a], f = FEET[a], pitch = k[f + 3] * s + 2.6 * leap, over = foot.ankle - foot.ballHeight, turned = Math.max(0, pitch);
       // Toes down, the heel comes up over the ball: the toes do not go into the ground.
       const rise = foot.ball * Math.sin(turned) - over * (1 - Math.cos(turned)), high = Math.max(0, k[f + 1]) * leg * s + hop;
       // In a jump a foot goes its own way only once its toes are off the ground.

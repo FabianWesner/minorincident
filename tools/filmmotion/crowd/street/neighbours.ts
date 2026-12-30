@@ -1,5 +1,6 @@
 // Residents who help one another: the game says whom one strikes and when it lands (sim/outbreak/residentIntent.ts). With bare hands they push him off with all
 // their weight; a bat or a crowbar they carry they use.
+import { characterOf } from '../../../../src/sim/character/character';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import { toolOf, tools } from '../../core/actions';
 import type { Figure } from '../../core/figure';
@@ -11,10 +12,14 @@ export const club = (e: EntitySnapshot): WeaponName | undefined => {
   const prop = e.civilian ? (e.appearance?.handProp as string | undefined) : undefined;
   return prop === 'pipe' ? 'baton' : prop === 'bat' || prop === 'crowbar' || prop === 'baton' ? prop : undefined;
 };
+/** Lively or fond of people: one that jumps for joy. */
+const cheerful = (e: EntitySnapshot) => { const c = characterOf(e); return c.expression + c.company > 1; };
 export class Neighbour {
   private last = 0;
   private count = 0;
   private sign?: 'beckon' | 'cheer';
+  /** One hop for each time it is glad. */
+  private hopped = false;
   /** Every tick. `aim`: the middle of whom it strikes. Gives the heading to stand in while it does. */
   step(d: Holder, e: EntitySnapshot, now: number, aim?: number[], gesture = 0) {
     const f: Figure = d.figure, own = club(e), at = e.mind?.strikeAt ?? 0;
@@ -29,7 +34,11 @@ export class Neighbour {
     const sign = gesture ? (gesture > 1.5 ? 'cheer' : 'beckon') : undefined;
     if (this.sign && this.sign !== sign && f.actor.name === this.sign) f.actor.stop();
     this.sign = at > now ? undefined : sign;
-    if (this.sign && (!f.actor.name || (f.actor.name === this.sign && f.actor.t > 0.88))) f.act(this.sign, 0.4, undefined, tools.none);
+    if (sign !== 'cheer') this.hopped = false;
+    if (this.sign && (!f.actor.name || (f.actor.name === this.sign && f.actor.t > 0.88))) {
+      f.act(this.sign, 0.4, undefined, tools.none);
+      if (this.sign === 'cheer' && !this.hopped) { this.hopped = true; f.actor.hops = cheerful(e); }
+    }
     if (!f.actor.name || !aim) return;
     const [x, , z] = f.skin.hip;
     return Math.atan2(aim[0] - x, aim[2] - z);

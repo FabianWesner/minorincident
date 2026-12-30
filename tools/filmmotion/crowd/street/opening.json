@@ -20,10 +20,10 @@
     "elder-infected": 4614,
     "clerk-infected": 4744,
     "skater-infected": 4661,
-    "resident-a-infected": 5070,
-    "builder-infected": 4897,
-    "firefighter": 6288,
-    "builder": 1462
+    "resident-a-infected": 5115,
+    "firefighter": 6144,
+    "builder": 1462,
+    "builder-infected": 4879
   },
   "L2": {
     "firefighter": 2,
@@ -47,7 +47,7 @@
     "clerk-infected": 4889,
     "skater-infected": 4836,
     "builder-infected": 6923,
-    "florist-infected": 5064
+    "florist-infected": 5059
   },
   "L3": {
     "policewoman": 2,
@@ -123,11 +123,11 @@
     "clerk-infected": 2281,
     "builder-infected": 2817,
     "sam": 4874,
+    "skater-infected": 5697,
     "builder": 1997,
-    "butcher": 6157,
+    "butcher": 6504,
     "florist-infected": 3517,
-    "dale": 7010,
-    "skater-infected": 7137
+    "florist": 3610
   },
   "L6": {
     "marcus": 2,

@@ -42,6 +42,8 @@ export interface L2State {
   escapeIds: number[];
   clusterIds: number[];
   escapeSpawned: boolean;
+  /** The places of `l2.escape.hiding` already filled. */
+  hidersUsed?: number[];
   clusterSpawned: boolean;
   clusterReached: boolean;
   /** Checkpoints waiting for a calm moment (escape, cluster). */
