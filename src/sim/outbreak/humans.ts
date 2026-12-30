@@ -1,3 +1,4 @@
+import { vulnerable } from '../targeting/vulnerable';
 import { activeCivilianStates, visibleCivilianStates } from '../../core/civilianStates';
 import type { Vec2 } from '../../core/maths';
 import type { SimWorld } from '../root/SimWorld';
@@ -16,7 +17,7 @@ export function countActivePedestrians(world: SimWorld): number {
 
 /** Civilian states in which a pedestrian is a live human (perceivable, chaseable, biteable). */
 function isLiveHuman(e: EntitySnapshot): boolean {
-  if (e.hidden || e.health.current <= 0) return false;
+  if (e.hidden || e.health.current <= 0 || vulnerable(e)) return false;
   if (e.id === 1) return e.kind === 'player';
   if (e.escort && !e.escort.child && e.escort.state !== 'dead' && e.escort.state !== 'downed') return true;
   const c = e.civilian;

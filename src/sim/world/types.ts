@@ -62,6 +62,8 @@ export interface EntitySnapshot {
   motion?: { velocity: { x: number; z: number }; speed: number; moving: boolean; distance: number };
   /** What it feels now (character/character.ts); who it is follows from its look and is not stored. */
   feelings?: import('../character/character').Feelings;
+  /** Current decision and commitments across personal beats. */
+  mind?: import('../character/decisions').Mind;
   civilian?: import('../npc/types').Civilian;
   companion?: import('../npc/types').Companion;
   escort?: import('../npc/types').Escort;
