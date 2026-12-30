@@ -19,6 +19,7 @@ def outline(low, a, f, r, more, n):
 
 def make(s, D):
     M, film = s.M, s.film; mm = .001 / M.k; a, f, r, P, low, s0, s1 = foot(M); l = s1 - s0; m = D['mats']; bed = float(np.quantile(low[:, 2][low[:, 2] > np.quantile(low[:, 2], .6)], .9)); n = 96 if film else 28; O, c = outline(low, a, f, r, D.get('rim', 4.) * mm, n)
+    _, _, sw, sl = M.foot(); ow, ol = np.ptp(O[:, 0]) * 1.015, np.ptp(O[:, 1]) * 1.015; O = c + (O - c) * [max(1., .95 * sw / ow), max(1., .96 * sl / ol)]          # bare_foot is sized for the inside of a shoe; the sandal sole fills the body's shoe size
     place = lambda q, z: a * [1, 1, 0] + q[:, :1] * r + q[:, 1:] * f + np.outer(np.broadcast_to(z, len(q)), [0, 0, 1.]); inn = lambda k: c + (O - c) * k; bed = min(bed, -8 * mm)
     rows = [inn(.86), inn(.985), inn(1.0), inn(1.0), inn(.985), inn(1.015), inn(1.015), inn(.985), inn(.90), inn(.5)]; z = [0, 0, -.12 * -bed, -.52 * -bed, -.58 * -bed, -.64 * -bed, bed - 1.2 * mm, bed - 2.4 * mm, bed + .3 * mm, bed + .5 * mm]          # rubber below, a lip of leather above it, the bed inside
     V = np.vstack([place(q, y) for q, y in zip(rows, z)]); F = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(9) for j in range(n)]; k = len(rows) * n; V = np.vstack([V, place(c[None], bed + .5 * mm), place(c[None], 0.)]); F += [(9 * n + j, 9 * n + (j + 1) % n, k) for j in range(n)] + [((j + 1) % n, j, k + 1) for j in range(n)]; F = F if W.normals(V, F)[k][2] < 0 else [q[::-1] for q in F]
