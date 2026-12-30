@@ -10,6 +10,15 @@ export function rehearseRise(s: Skeleton, holds?: Holds) {
 }
 export function matching(data: Prepared | undefined, digest: string, version: string) {
   if (data?.digest !== digest || data.version !== version || !Array.isArray(data.holds)) return;
-  if (data.holds.every(row => Array.isArray(row) && typeof row[0] === 'string' && Array.isArray(row[1]?.spot) &&
-    row[1].spot.length === 2 && [...row[1].spot, row[1].a, row[1].b, row[1].least].every(Number.isFinite))) return data.holds;
+  if (
+    data.holds.every(
+      row =>
+        Array.isArray(row) &&
+        typeof row[0] === 'string' &&
+        Array.isArray(row[1]?.spot) &&
+        row[1].spot.length === 2 &&
+        [...row[1].spot, row[1].a, row[1].b, row[1].least].every(Number.isFinite),
+    )
+  )
+    return data.holds;
 }

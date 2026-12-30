@@ -1,4 +1,5 @@
 import type { MeshStandardMaterial, SkinnedMesh } from 'three/webgpu';
+import { preparationPool } from './preparationPool';
 import { patterns, type Patterns } from './cut';
 import { read, remember } from '../filmpack/cache';
 import type { Figure } from './figure';
@@ -30,24 +31,7 @@ export function cloth(f: Figure) {
 }
 export type Fabric = ReturnType<typeof cloth>;
 export type SetOfCuts = Record<string, Patterns>;
-export async function partition(f: Figure, fly: boolean, limbs: string[]): Promise<SetOfCuts | undefined> {
-  if (typeof Worker === 'undefined') return;
-  let worker: Worker | undefined;
-  try {
-    const thread = (worker = new Worker(new URL('./patterns.worker.ts', import.meta.url), { type: 'module' }));
-    return await new Promise<SetOfCuts>((resolve, reject) => {
-      thread.onmessage = e => resolve(e.data);
-      thread.onerror = reject;
-      thread.onmessageerror = reject;
-      thread.postMessage({ input: cloth(f), fly, limbs });
-    });
-  } catch (e) {
-    console.warn('Cut preparation on page', e);
-    return;
-  } finally {
-    worker?.terminate();
-  }
-}
+const partition = preparationPool(() => new Worker(new URL('./patterns.worker.ts', import.meta.url), { type: 'module' }), 2);
 
 // A cut stores its prepared index buffers and remapping rather than copies of
 // the whole body. Wounds are dressed in the current light after retrieval.
@@ -55,7 +39,8 @@ export async function savedCuts(f: Figure, fly: boolean, limbs: string[], backgr
   const found = key ? await read<SetOfCuts>(key) : undefined;
   if (found) return found;
   if (!background && !key) return;
-  const made = background ? await partition(f, fly, limbs) : Object.fromEntries(limbs.map(l => [l, patterns(f, l, fly)]));
+  const worker = typeof Worker === 'undefined' ? undefined : await partition<SetOfCuts>({ input: cloth(f), fly, limbs });
+  const made = worker ?? Object.fromEntries(limbs.map(l => [l, patterns(f, l, fly)]));
   if (!made || !key) return made;
   let bytes = 0;
   for (const p of Object.values(made)) {

@@ -62,7 +62,10 @@ if (dir === '--build') {
             );
             span('sync-compile', 'const submitted = renderer!', 'compileAsync(scene, eye);');
             span('stock', 'const stock = await Doll.stock', 'undefined : nearby, background);');
-            span('cuts', 'if (kinds[who].ill) await Doll.foresee', 'stock, lit, pause, background);');
+            code = code.replace(
+              'const cuts = Doll.foresee(who, stock, lit, pause, background);',
+              'const tCuts=performance.now(); const cuts=Doll.foresee(who,stock,lit,pause,background).then(()=>{performance.measure("load:cuts",{start:tCuts})});',
+            );
             span('worker', 'await Promise.all(learnt);', 'await Promise.all(learnt);');
             span('cloud', 'prepare({ figure: { s: stock.skeleton }', 'model: stock.model });');
             span('contacts', 'const hero = this.all.get(1)?.d', 'hip[k] = old[k];');

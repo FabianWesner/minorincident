@@ -398,7 +398,11 @@ export class Film {
       await pause();
       for (const few of [stock.light, stock.speck]) if (few) this.crowd.single(few);
       // The first cut of each limb worked out before play begins; whoever dies in the street loses one more often than not.
-      if (kinds[who].ill) await Doll.foresee(who, stock, lit, pause, background);
+      if (kinds[who].ill) {
+        const cuts = Doll.foresee(who, stock, lit, pause, background);
+        cuts.catch(() => {});
+        learnt.push(cuts);
+      }
       step(4);
       await pause();
       // The motion worker searches for the handhold before acknowledging learn().
