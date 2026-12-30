@@ -170,6 +170,8 @@ export class Crawl {
         // One that hangs over a high edge finds no ground: it bears nothing and holds nobody back.
         const hangs = !!root && root[1] - h.at[1] - this.palm[a] > 0.98 * arm;
         if (front < 0.5 && !hangs) this.slack = Math.min(this.slack, ease(1, 0.94, full));
+        // Nor can it fold any further: with the shoulder right over the hand, the body waits until the other one is down.
+        if (root && has[1 - a] && hands[1 - a].swing) this.slack = Math.min(this.slack, ease(0.25, 0.42, full));
         if (late > need) { need = late; next = a; }
       }
     }
