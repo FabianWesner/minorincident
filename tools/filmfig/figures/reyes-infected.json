@@ -1,1 +1,7 @@
-{ "name": "reyes-infected", "from": "reyes", "infected": { "amount": 1, "seed": 14, "sign": "leg left" } }
+{ "name": "reyes-infected", "from": "reyes",
+  "body": { "eye": 7.1 },
+  "face": { "set": { "age": 0.78, "furrows": 0.85, "deep": 0.5 } },
+  "hair": { "beard": "full" },
+  "change": { "trousers": { "ripped": "hem left", "torn": 0.65, "seed": 142 } },
+  "wear": { "mud_gap": [0.25, 0.35, 0.575, 0.65] },
+  "infected": { "amount": 1, "seed": 14, "sign": "none" } }
