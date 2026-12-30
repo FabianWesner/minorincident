@@ -66,6 +66,7 @@ export const runtimeFieldSeams = {
     levels: ['L2', 'L8'],
     reason: 'L2 and L8 author child civilians through the common pedestrian factory.',
   },
+  'src/sim/npc/types.ts:Civilian.ordered': { levels: ['L2'], reason: 'L2 marks the people from the market, who run as the rescue sends them.' },
   'src/sim/npc/types.ts:Civilian.eyesGlow': {
     levels: ['L2', 'L10'],
     reason: 'L2 stages infected cast eyes; L10 supplies its cured actor appearance.',

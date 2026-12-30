@@ -91,6 +91,8 @@ export interface Civilian extends RouteState {
   vehicleYield?: { target: Point; until: number };
   /** On the way out of a building through its open door (npc/walkOut.ts). */
   walkOut?: import('./walkOut').WalkOut;
+  /** Follows the order of a rescue: no plans of his own about the infected (residentIntent.ts). */
+  ordered?: true;
   /** Direct attack/release reaction; persisted through checkpoints. */
   dangerUntil?: number;
   /** Shared threat reaction of a held person (threatReaction.ts): the spot, pose and activity it resumes once calm. */
