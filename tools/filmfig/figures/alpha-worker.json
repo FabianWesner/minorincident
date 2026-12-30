@@ -1,8 +1,8 @@
 { "name": "alpha-worker",
-  "body": {"base": "giant", "top": 252, "head": 39.9, "eye": 10.3, "shape": {"waist": 1.06}},
+  "body": {"base": "giant", "top": 252, "head": 39.9, "eye": 10.3},
   "face": {"base": "alpha", "set": {"jaw": 0.6, "nose": 0.7, "brow": -0.4}},
   "hair": {"style": "short-under-cap", "tones": "grey", "beard": "full", "brows": "bushy"},
-  "outfit": [["top", {"cut": "roadshirt", "torn": 0.2, "mats": {"cloth_shirt": {"cloth": "workshirt", "color": "#6b2a2c"}}}], ["trousers", {"cut": "heavy", "torn": 0.3, "mats": {"cloth_canvas": {"cloth": "drill", "color": "#4a5262"}}}], ["belt", {"cut": "leather"}], ["shoes", {"cut": "boot", "mats": {"leather_boot": {"cloth": "leather_worn", "color": "#4b3527"}, "leather_boot2": {"cloth": "leather_worn", "color": "#3d2b20"}, "cloth_bootlace": {"color": "#a98d74"}}}], ["vest", {"cut": "roadwork", "torn": 0.3, "mats": {"cloth_hivis": {"cloth": "hivis", "color": "#b8621c"}, "cloth_hivis2": {"cloth": "hivis", "color": "#9a4f1a"}, "cloth_tape": {"cloth": "tape", "color": "#a8a294"}}}], ["hat", {"cut": "hard-hat", "color": "#d8cfba"}]],
+  "outfit": [["top", {"cut": "roadshirt", "torn": 0, "mats": {"cloth_shirt": {"cloth": "workshirt", "color": "#6b2a2c"}}}], ["trousers", {"cut": "heavy", "torn": 0.3, "mats": {"cloth_canvas": {"cloth": "drill", "color": "#4a5262"}}}], ["belt", {"cut": "leather"}], ["shoes", {"cut": "boot", "mats": {"leather_boot": {"cloth": "leather_worn", "color": "#4b3527"}, "leather_boot2": {"cloth": "leather_worn", "color": "#3d2b20"}, "cloth_bootlace": {"color": "#a98d74"}}}], ["vest", {"cut": "roadwork", "torn": 0.3, "mats": {"cloth_hivis": {"cloth": "hivis", "color": "#b8621c"}, "cloth_hivis2": {"cloth": "hivis", "color": "#9a4f1a"}, "cloth_tape": {"cloth": "tape", "color": "#a8a294"}}}], ["hat", {"cut": "hard-hat", "color": "#c9bda2"}]],
   "wear": {"dirt": 0.4, "worn": 0.6},
   "motion": {"sheet": "giant", "persona": "sour", "kg": 320, "voice": "man-1", "traits": ["heavy", "undead", "one-handed"], "speed": {"walk": 1.2, "run": 3, "accel": 4, "brake": 5, "turn": 2.6, "rise": 3.4}},
   "infected": {"amount": 0.7, "seed": 11, "born": true, "veins": 0.8} }

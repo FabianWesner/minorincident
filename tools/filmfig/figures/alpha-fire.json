@@ -2,7 +2,7 @@
   "body": {"base": "giant", "top": 256, "head": 39.9, "eye": 10.3},
   "face": {"base": "alpha", "set": {"jaw": 0.3, "cheeks": 0.4}},
   "hair": {"style": "short-under-cap", "tones": "brown-black", "beard": "moustache-thick", "brows": "thick"},
-  "outfit": [["sweater", {"cut": "turnout", "torn": 0.25, "mats": {"cloth_turnout": {"color": "#b45a24"}}}], ["trousers", {"cut": "turnout", "torn": 0.25, "mats": {"cloth_turnout": {"color": "#4a4038"}}}], ["shoes", {"cut": "boot", "color": ["#2a2625", "#1f1c1b", "#383230"]}], ["hat", {"cut": "fire", "color": "#8d2623"}], ["bands", {"cut": "turnout"}]],
+  "outfit": [["sweater", {"cut": "turnout", "torn": 0, "mats": {"cloth_turnout": {"color": "#b45a24"}}}], ["trousers", {"cut": "turnout", "torn": 0.25, "mats": {"cloth_turnout": {"color": "#4a4038"}}}], ["shoes", {"cut": "boot", "color": ["#2a2625", "#1f1c1b", "#383230"]}], ["hat", {"cut": "fire", "color": "#8d2623"}], ["bands", {"cut": "turnout"}]],
   "wear": {"dirt": 0.4, "worn": 0.5},
   "motion": {"sheet": "giant", "persona": "firm", "kg": 340, "voice": "man-1", "traits": ["heavy", "undead", "one-handed"], "speed": {"walk": 1.2, "run": 3, "accel": 4, "brake": 5, "turn": 2.6, "rise": 3.4}},
   "infected": {"amount": 0.7, "seed": 17, "born": true, "veins": 0.8} }
