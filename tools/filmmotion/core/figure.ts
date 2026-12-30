@@ -1245,6 +1245,7 @@ export class Figure {
         b.set(a + 1, shown, f[0], f[1], f[2]); b.set(a + 2, shown, h[0], h[1], h[2]);
       }
       // An elbow folds and opens no further than it can, whatever drew the hand.
+      let folds = false;
       for (const e of B.fore) if (b.alive[e]) {
         const c = b.bend(e, shown).slice(), h = b.bend(e + 1, shown).slice(), at = (o: Float64Array, j: number) => o.subarray(j * 4, j * 4 + 4);
         if (c[0] >= limits[e][0] && c[0] <= limits[e][1] + 0.08) continue;
@@ -1256,7 +1257,10 @@ export class Figure {
         if (all > 0.48) qslerp(own, then, own, 0.48 / all);
         b.set(e + 1, shown, h[0], h[1], h[2]);
         for (const j of [e, e + 1]) this.was.set(at(shown, j), j * 8);
+        folds = true;
       }
+      // Opened, it would push a hand it crawls on into the ground: the shoulder gives instead.
+      if (folds && this.mode === 'crawl') this.lay();
     }
     // The bounds just above may have taken back what lifted a hand out of the ground.
     if (this.mode === 'rise') this.unhurried();
