@@ -344,6 +344,11 @@ export class Moves<D extends Body = Body> {
     }
     const me = this.all.get(1), state = e.infected?.state ?? e.civilian?.state ?? '';
     if (me && o !== me && (state === 'chase' || state === 'attack')) { const X = me.d.figure.body.X; i.look = [X[9], X[10], X[11]]; } else i.look = undefined;
+    if (o.mood?.anger !== undefined && i.scared < 0.48 && o.mood.cower >= 0.48 && f.mode === 'up' && !f.actor.name && !f.hold)
+      f.gait.catchStep(-0.45 * Math.sin(i.yaw), -0.45 * Math.cos(i.yaw));
+    i.bearing = o.mood?.bearing;
+    i.slow = o.mood?.slow;
+    i.tension = o.mood?.anger === undefined ? 0 : e.infected ? o.mood.anger : Math.max(o.mood.anger, o.mood.resolve);
     if (o.mood) (i.look = o.mood.watch), (i.scared = o.mood.cower), (d.shown.life.mood = o.mood);
     const s = e.infected?.specialAttack;
     if (f.sheet.heavy && s?.startTick !== o.special) {
