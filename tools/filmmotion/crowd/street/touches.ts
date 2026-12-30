@@ -21,17 +21,21 @@ export class Touches {
     // The Alpha's great blows are not laid on anybody: they throw whoever is near.
     if (!e?.infected || !her || !him || her.sheet.unharmed || special.startsWith('alpha.')) return;
     const said = assaultOf(this.world, e, true) ?? { on, count: e.infected.attackId, side: 1, ended: -1, last: 0, reach: 2, pace: 0, held: 0 }, says = { ...said, on, ...(special === 'bite' && !e.infected.strike ? { move: 'bite' as const } : {}) };
-    this.all.push({ ...touchOf(by, says, this.has(him), him.sheet.heavy, this.from(him), preyOf(her), this.world.tick), on, says });
+    this.all.push({ ...touchOf(by, says, this.has(him), him.sheet.heavy, this.from(him, by), preyOf(her), this.world.tick), on, says });
     if (this.all.length > 24) this.all.shift();
   }
   private has(f: Figure): [boolean, boolean] { return [!!f.body.alive[B.hand[0]], !!f.body.alive[B.hand[1]]]; }
-  private from(f: Figure) { return [f.skin.hip[0], f.skin.hip[2]]; }
+  /** Where he stands as drawn; before he has been drawn, where the game has him. */
+  private from(f: Figure, id: number) {
+    const [x, , z] = f.skin.hip, t = this.world.entities.get(id)?.transform;
+    return Number.isFinite(x + z) || !t ? [x, z] : [t.x, t.z];
+  }
   /** Those on somebody now, their places as she is drawn: ask once a tick. A blow stays in here for the one tick of its hit. */
   of(id: number): Touch[] {
     const { tick } = this.world;
     for (let n = this.all.length; n--;) if (this.all[n].until < tick) this.all.splice(n, 1);
     const her = this.figure(id), mine = this.all.filter(t => t.on === id);
-    if (her) for (const t of mine) if (t.from < tick) { const him = this.figure(t.by); if (him) follow(t, t.says, this.has(him), him.sheet.heavy, this.from(him), preyOf(her)); else t.until = tick; }
+    if (her) for (const t of mine) if (t.from < tick) { const him = this.figure(t.by); if (him) follow(t, t.says, this.has(him), him.sheet.heavy, this.from(him, t.by), preyOf(her)); else t.until = tick; }
     return mine;
   }
   dispose() { for (const f of this.stop) f(); }

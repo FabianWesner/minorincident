@@ -8,11 +8,20 @@ import { B } from '../../core/skeleton';
 type Touch = { by: number; kind: string; body: number; at: number[]; way: number[]; force: number; from: number; until: number };
 export type Source = { touches?: { of(id: number): Touch[] } };
 type Hit = { sourceId: number; tick: number; amount: number; direction?: { x: number; z: number }; knockback?: number };
+type Place = { x: number; z: number };
+/** One number that is none would stay in her body for the rest of the level, and nobody would see her any more. */
+const whole = (v: number[]) => v.every(Number.isFinite);
 
 export class Answers {
   private readonly pending: Hit[] = [];
   private readonly seen = new WeakSet<Touch>();
-  add(hit: Hit) {
+  /** `from`, `to`: where the attacker and she stand, for a blow whose direction the game does not know. */
+  add(hit: Hit, from?: Place, to?: Place) {
+    const { direction: d } = hit;
+    if (d && from && to && !Number.isFinite(d.x + d.z)) {
+      const x = to.x - from.x, z = to.z - from.z, far = Math.hypot(x, z);
+      hit = { ...hit, direction: far ? { x: x / far, z: z / far } : undefined };
+    }
     this.pending.push(hit);
     if (this.pending.length > 24) this.pending.shift();
   }
@@ -22,6 +31,7 @@ export class Answers {
     const landed = new Set<number>();
     let held: Touch | undefined;
     for (const t of touches) {
+      if (!whole(t.at) || !whole(t.way)) continue;
       if (t.until > t.from && (!held || held.force < t.force)) held = t;
       if (this.seen.has(t)) continue;
       this.seen.add(t);
@@ -39,7 +49,7 @@ export class Answers {
     f.pressure = held ? p => resist(f, p, held, now) : undefined;
   }
   private push(f: Figure, body: number, at: number[], way: number[], force: number) {
-    if (force <= 0) return;
+    if (!(force > 0) || !whole(at) || !whole(way)) return;
     const impulse = Math.min(1.7 * f.s.total, force * 48);
     f.gait.catchStep(way[0] * impulse / f.s.total, way[2] * impulse / f.s.total);
     f.hit(body, at, way.map(n => n * impulse));
