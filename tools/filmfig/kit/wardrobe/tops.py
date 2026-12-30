@@ -274,7 +274,7 @@ def settle_layers(s, g, n):
             for o in outer:
                 if hasattr(o, 'edge'): x = np.abs(q.V[:, 0]) - o.edge(q.V[:, 2]); q.V = q.V + (S.tucked(o.T, q.V, 1.15 * o.D.get('inner', 4.5)) - q.V) * ((1 - S.step((x + .02 * s.M.wide) / (.17 * s.M.wide)) ** .5) * (1 - S.step((q.V[:, 2] - o.edge.low) / o.edge.way)))[:, None]; below(q, o)
     for o in outer:
-        if not o.D.get('sleeve') and (not hasattr(o, 'edge') or getattr(o, 'rag', 0)): continue       # through a torn vest one sees the shirt
+        if not o.D.get('sleeve') and (not hasattr(o, 'edge') or getattr(o, 'rag', 0) >= .35): continue       # through a torn vest one sees the shirt; below .35 only its hem frays (torn.py)
         for q in mine:
             if q.name.endswith('trunk') and not q.host: show_only(q, o)
             elif o.D.get('sleeve') and 'waist' in (q.name.split('_')[-1], (q.host or '').split('_')[-1]) and q.V[:, 2].max() < o.T.y1 + 24: show_only(q, o)          # and the hem of a shorter shirt
