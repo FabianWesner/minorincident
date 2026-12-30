@@ -52,7 +52,8 @@ export class AimCursor {
     this.laser.setAttribute('hidden', '');
     this.line = document.createElementNS(svgNamespace, 'line');
     this.laser.append(this.line);
-    this.marker.setAttribute('data-testid', 'aim-cursor-marker');
+    this.root.className = 'aim-cursor';
+    this.marker.className = 'aim-cursor-marker';
     const pulse = node('span', 'aim-cursor-pulse');
     pulse.className = 'aim-cursor-pulse';
     const glow = node('span', 'aim-cursor-glow');
