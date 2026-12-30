@@ -8,12 +8,12 @@ import type { Mood } from './moods';
 const unit = (v: number) => clamp(v, 0, 1);
 /** What somebody has made up his mind to do (src/sim/character/decisions.ts) as the posture it is told by. The nature only colours it, or from the game's view nobody knows who does what. */
 const plans: Record<string, typeof responses[number]> = {
-  rush: 'advance', flank: 'study', circle: 'study', wait: 'still', 'fall back': 'shrink', call: 'react',
-  flee: 'shrink', hide: 'shrink', freeze: 'still', help: 'advance', 'attack together': 'advance',
+  rush: 'advance', flank: 'study', circle: 'still', wait: 'still', 'fall back': 'shrink', call: 'react',
+  flee: 'shrink', hide: 'shrink', freeze: 'still', help: 'advance', 'attack together': 'advance', fetch: 'react', cheer: 'advance',
 };
 /** That mind, as long as it counts: a while after the last look at the danger it is only a memory. */
 function planOf(e: EntitySnapshot, tick: number) {
-  const m = (e as { mind?: { intent: string } }).mind;
+  const m = e.mind;
   return m && tick - (e.feelings?.at ?? -99) < 45 && !(e.civilian && e.civilian.state === 'calm' && m.intent !== 'hide') ? m.intent : undefined;
 }
 export function interpret(e: EntitySnapshot, scene: Mood, out: Mood, tick: number) {
@@ -25,6 +25,7 @@ export function interpret(e: EntitySnapshot, scene: Mood, out: Mood, tick: numbe
   m.lurk = 0;
   m.focus = 0;
   m.hides = 0;
+  m.gesture = 0;
   const plan = planOf(e, tick);
   if (e.infected) {
     const hunt = Math.max(scene.hunger, f.resolve, f.anger);
@@ -54,9 +55,15 @@ export function interpret(e: EntitySnapshot, scene: Mood, out: Mood, tick: numbe
   m.cower = m.fear * (1 - m.resolve) * (0.92 - 0.36 * hot);
   m.focus = +(brave > 0.65 || m.resolve > 0.25 || m.anger > 0.25);
   // Who has decided shows it, also one who shows little else.
-  if (plan === 'help' || plan === 'attack together') { m.resolve = Math.max(m.resolve, 0.8); m.anger = Math.max(m.anger, 0.45); m.fear *= 0.2; m.cower *= 0.2; }
+  if (plan === 'help' || plan === 'attack together' || plan === 'fetch') { m.resolve = Math.max(m.resolve, 0.8); m.anger = Math.max(m.anger, 0.45); m.fear *= 0.2; m.cower *= 0.2; }
+  else if (plan === 'cheer') { m.relief = Math.max(m.relief, 0.5); m.resolve = 0.6; m.anger = m.fear = m.cower = 0; }
   else if (plan) { m.fear = Math.max(m.fear, plan === 'flee' ? 0.7 : 0.9); m.resolve *= 0.3; m.anger *= 0.3; m.cower = Math.max(m.cower, plan === 'freeze' ? 0.3 : 0.62); }
   m.hides = +(plan === 'hide');
+  // One of the two calls; the other one makes ready.
+  const mind = e.mind;
+  if (plan === 'cheer') m.gesture = 2;
+  else if (plan === 'fetch') m.gesture = 1;
+  else if ((plan === 'help' || plan === 'attack together') && (!mind!.stage || mind!.stage === 'look') && e.id < (mind!.partner ?? Infinity)) m.gesture = 1;
   m.focus = +(m.focus || plan === 'freeze');
   bearing(e, m, c, f, plan);
   // A brief glance to either side between looks at the danger.

@@ -9,6 +9,7 @@ import { l7Bus, l7CorridorAnchors } from './corridor';
 import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
 import { emitEngine, stopEngine } from '../../sim/vehicles/EngineSound';
 import { TickSlot } from '../../core/SimPhase';
+import { maxPersonMs } from '../../sim/body/motion';
 import { dist as distance } from '../../core/maths';
 import { l7EncountersOf } from './services';
 import { deriveStoryLock } from '../../sim/level/worldFlags';
@@ -132,8 +133,10 @@ export class LevelSevenDeparture {
   }
   /** One tick on foot toward the shoulder, past whoever stands there. */
   private walkAside(e: EntitySnapshot, side: number, left: number): void {
+    // What his own legs still do in this tick counts in.
     const w = this.world,
-      step = Math.min(left, 3.6 / 60),
+      own = e.locomotion?.updatedAt === w.tick ? dHypot(e.locomotion.vx, e.locomotion.vz) : 0,
+      step = Math.min(left, 3.6 / 60, Math.max(0, maxPersonMs - own) / 60),
       r = Math.SQRT1_2;
     e.civilian!.pauseUntil = w.tick + 2;
     delete e.civilian!.vehicleYield;

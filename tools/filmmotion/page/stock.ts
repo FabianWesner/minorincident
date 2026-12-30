@@ -5,7 +5,7 @@ import type { Figure as Model } from '../../filmlab/figure';
 import type { Skeleton } from '../core/skeleton';
 import type { prepare } from './things';
 
-export type Stock = { /** The thing in its hand (things.ts). */ carried?: Awaited<ReturnType<typeof prepare>>; model: Model; skeleton: Skeleton; /** What a doll may not throw away. */ own: Set<unknown>; /** The same body with few triangles, for figures that are small in the picture; its corners know the joints of the whole one. */ light?: Mesh[]; /** And with fewer still. */ speck?: Mesh[]; /** What a first cut leaves, whole and light. */ cuts: Known; lightCuts: Known };
+export type Stock = { lightDigest?: string; /** The thing in its hand (things.ts). */ carried?: Awaited<ReturnType<typeof prepare>>; model: Model; skeleton: Skeleton; /** What a doll may not throw away. */ own: Set<unknown>; /** The same body with few triangles, for figures that are small in the picture; its corners know the joints of the whole one. */ light?: Mesh[]; /** And with fewer still. */ speck?: Mesh[]; /** What a first cut leaves, whole and light. */ cuts: Known; lightCuts: Known };
 type Any = BufferAttribute | InterleavedBufferAttribute;
 
 /** Triangles of a mesh with their own plain corners. One layout everywhere: a cut mesh then draws with the shader of the whole one. */

@@ -1,5 +1,6 @@
 import { vulnerable } from '../targeting/vulnerable';
-import { hideAway, meleeProp, residentStep } from './residentIntent';
+import { meleeProp, sheltering } from './neighbours';
+import { hideAway, residentStep } from './residentIntent';
 import { CivilianSteps } from './CivilianSteps';
 import { ThreatScan } from './ThreatScan';
 export type { Refuge, RefugeApproach } from './types';
@@ -288,7 +289,7 @@ export class Outbreak {
       if (c.schedule && (c.state === 'calm' || c.state === 'alarmed')) followSeat(this.world, e);
       if (onBeat(keyed(e), tick, 6) || this.heard.length) this.perceive(e);
       if (c.state === 'calm' && this.gunfire.length && onBeat(keyed(e), tick, 6, 3)) this.hearGunfire(e);
-      const acting = (c.state === 'alarmed' || c.state === 'flee') && residentStep(world, e);
+      const acting = (c.state === 'alarmed' || c.state === 'flee' || sheltering(e)) && residentStep(world, e);
       if (e.mind?.intent === 'hide' && e.mind.since === tick && !c.panic.haven) hideAway(this.world, e);
       if (!acting && c.state === 'calm') this.routine(e);
       else if (!acting && c.state === 'alarmed') {
@@ -422,9 +423,10 @@ export class Outbreak {
     // unarmed bystander: a startled person stands up (shared threat rule, npc/threatReaction.ts).
     if (state !== 'calm' && !c.survivor && (c.story?.clip === 'npc-cower' || (c.story && !c.ally))) c.story = null;
     if (state === 'grabbed' || state === 'finished' || (state === 'calm' && e.mind?.intent !== 'hide')) {
-      // A new alarm cannot reset an unfinished swing's recovery.
-      const next = e.mind?.nextAttack;
-      if (next && next > this.world.tick) e.mind = { intent: 'flee', target: 0, since: this.world.tick, nextAttack: next };
+      // A new alarm cannot reset an unfinished swing's recovery, nor what they have just been through.
+      const { nextAttack: next = 0, doneAt, frozeAt } = e.mind ?? {};
+      if (next > this.world.tick || doneAt !== undefined || frozeAt !== undefined)
+        e.mind = { intent: 'flee', target: 0, since: this.world.tick, nextAttack: next, doneAt, frozeAt };
       else delete e.mind;
     }
     if (state === 'finished') e.health.current = 0;

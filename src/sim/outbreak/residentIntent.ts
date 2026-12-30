@@ -1,61 +1,39 @@
-import { beginSwing } from './swing';
 import { onBeat } from '../../core/agent';
-import { dAtan2, dHypot } from '../../core/deterministicMath';
+import { dHypot } from '../../core/deterministicMath';
 import { isLiveInfected } from '../../core/liveInfected';
 import { dist } from '../../core/maths';
-import { action } from '../../data/actions/catalog';
 import { campaignTuning } from '../../data/campaignTuning';
 import { ordinaryZombie } from '../../data/infected';
 import { characterOf } from '../character/character';
 import { choose, feel, responseScores } from '../character/decisions';
-import type { CivilianProp } from '../npc/types';
 import type { SimWorld } from '../root/SimWorld';
-import { storyProtected } from '../targeting/storyProtection';
 import { keyed } from '../world/AgentKeys';
 import type { EntitySnapshot } from '../world/types';
-import { vulnerable } from '../targeting/vulnerable';
+import { available, comeOut, deed, follows, neighbourly, neighbourStep, willing } from './neighbours';
 
-const ids: number[] = [];
+const ids: number[] = [],
+  foes: EntitySnapshot[] = [],
+  friends: EntitySnapshot[] = [];
 
-/** Civilian props with matching melee actions in the catalogue. */
-const meleeWeapons: ReadonlySet<string> = new Set<CivilianProp>(['bat', 'crowbar']);
-
-export function meleeProp(prop: string | null | undefined): prop is CivilianProp {
-  return prop != null && meleeWeapons.has(prop);
-}
-
-function available(w: SimWorld, e: EntitySnapshot) {
-  const c = e.civilian;
-  return (
-    !!c?.panic &&
-    c.panic.noticed >= 0 &&
-    !vulnerable(e) &&
-    !c.pet &&
-    !c.enclosureAnimal &&
-    !c.survivor &&
-    !c.ally &&
-    !c.panic.haven &&
-    !c.walkOut &&
-    !c.ordered &&
-    e.contactExempt === undefined &&
-    !e.escort &&
-    !e.hidden &&
-    !e.infection &&
-    e.passengerOf === undefined &&
-    !c.vehicleYield &&
-    !c.startled &&
-    !c.schedule?.[c.scheduleStep ?? 0]?.seat &&
-    (!c.story || (c.story.clip === 'swing' && c.story.start === e.mind?.swingAt)) &&
-    e.health.current > 0 &&
-    w.tick >= c.knockedUntil &&
-    (c.state === 'alarmed' || c.state === 'flee') &&
-    !storyProtected(w, e)
-  );
-}
-
-function willing(e: EntitySnapshot) {
-  const c = characterOf(e);
-  return e.health.current > 0.55 * e.health.max && c.courage >= 0.48 && c.courage + c.company * 0.55 + c.temper * 0.2 > 0.97;
+/** Whom `e` would take on: somebody at a neighbour's throat first, then who is busy with the courier or anybody else, then the nearest. */
+function pickTarget(w: SimWorld, e: EntitySnapshot) {
+  const her = w.entities.get(1)!;
+  let target: EntitySnapshot | undefined,
+    best = Infinity,
+    rescue = false;
+  for (const o of foes) {
+    if (!ordinaryZombie(o) || w.tick < (o.infected!.spearheadUntil ?? 0)) continue;
+    const prey = o.infected!.human?.targetId ?? 0,
+      held = w.entities.get(o.infected!.human?.biteTargetId ?? 0);
+    const saves = !!held?.civilian && held !== e && held.civilian.state === 'grabbed' && held.civilian.attacker === o.id;
+    const cost = dist(o.transform, e.transform) - (saves ? 20 : 0) - (prey && prey !== e.id ? 3 : 0) - (dist(o.transform, her.transform) < 6 ? 2 : 0);
+    if (cost < best) {
+      best = cost;
+      target = o;
+      rescue = saves;
+    }
+  }
+  return { target, rescue };
 }
 
 /** Both neighbours must independently choose each other and the same foe before either moves in. */
@@ -63,139 +41,105 @@ function decide(w: SimWorld, e: EntitySnapshot) {
   const tick = w.tick,
     old = e.mind,
     p = e.transform,
-    c = e.civilian!;
-  let target: EntitySnapshot | undefined, partner: EntitySnapshot | undefined, runner: EntitySnapshot | undefined;
-  let foes = 0,
-    friends = 0,
-    nearest = 8,
-    rescue = false;
-  w.spatial.query({ ...p, r: 8 }, ids, false);
+    c = e.civilian!,
+    her = w.entities.get(1)!;
+  let runner: EntitySnapshot | undefined, frozen: EntitySnapshot | undefined;
+  let crowd = 0,
+    armed = 0,
+    nearest = 8;
+  foes.length = friends.length = 0;
+  w.spatial.query({ ...p, r: neighbourly.seeM }, ids, false);
+  ids.sort((a, b) => a - b);
   for (const id of ids) {
     const o = w.entities.get(id);
     if (!o || o === e || Math.abs(o.transform.y - p.y) > 1.4) continue;
     const d = dist(o.transform, p);
-    if (o.infected && d < 8 && isLiveInfected(o) && w.systems.combat!.query.visible(p, o.transform, id)) {
-      foes++;
-      const held = w.entities.get(o.infected.human?.biteTargetId ?? 0);
-      const helping = !!held?.civilian && held.civilian.state === 'grabbed' && held.civilian.attacker === id && !vulnerable(held);
-      if (
-        ((helping && !rescue) || (helping === rescue && (d < nearest || (d === nearest && id < target!.id)))) &&
-        ordinaryZombie(o) &&
-        tick >= (o.infected.spearheadUntil ?? 0)
-      ) {
-        nearest = d;
-        target = o;
-        rescue = helping;
-      }
-    } else if (o.civilian && d < 5 && available(w, o) && w.systems.combat!.query.visible(p, o.transform, id)) {
-      if (characterOf(o).company > 0.5 && (!runner || id < runner.id)) runner = o;
-      if (!willing(o)) continue;
-      friends++;
-      if (!partner || id < partner.id) partner = o;
+    if (o.infected && d < neighbourly.seeM && isLiveInfected(o) && w.systems.combat!.query.visible(p, o.transform, id)) {
+      foes.push(o);
+      if (d < 8) crowd++;
+      nearest = Math.min(nearest, d);
+    } else if (o.civilian?.ally && o.health.current > 0 && d < neighbourly.sideM) armed++;
+    else if (o.civilian && d < neighbourly.partnerM && available(w, o) && w.systems.combat!.query.visible(p, o.transform, id)) {
+      if (d < 5 && characterOf(o).company > 0.5) runner ??= o;
+      if (d < neighbourly.fetchM && o.mind?.intent === 'freeze' && (!o.mind.partner || o.mind.partner === e.id)) frozen ??= o;
+      if (follows(w, o)) friends.push(o);
     }
   }
-  const player = w.entities.get(1)!;
-  const beside =
-    !!target && !!player.survivor?.attack && tick < player.survivor.attack.endsAt && dist(player.transform, target.transform) < 4;
+  const { target: chosen, rescue } = pickTarget(w, e);
+  // Whoever calls has already chosen. Anybody near may answer.
+  const calls = (o: EntitySnapshot) => o.mind?.intent === 'attack together' && !o.mind.stage;
+  const caller = friends.find(o => calls(o) && o.mind!.partner === e.id) ?? friends.find(calls);
+  const called = caller && foes.find(o => o.id === caller.mind!.target);
+  const target = called && !rescue ? called : chosen;
+  // The bold first.
+  const near = (o: EntitySnapshot) => !!target && dist(o.transform, target.transform) < neighbourly.seeM;
+  const partner = caller ?? friends.find(o => near(o) && willing(w, o)) ?? friends.find(near);
+  const beside = armed + Number(!!target && her.health.current > 0 && dist(her.transform, target.transform) < neighbourly.sideM);
   const { c: traits, f } = feel(
     e,
     tick,
-    Math.min(2, friends + Number(beside)),
-    Math.min(1.6, 0.5 + foes * 0.22 + Number(nearest < 4) * 0.45),
+    Math.min(2, friends.length + beside),
+    Math.min(1.6, 0.5 + crowd * 0.22 + Number(nearest < 4) * 0.45),
     false,
   );
-  const pair =
-    !!partner &&
-    !!target &&
-    nearest < 5.5 &&
-    dist(partner.transform, target.transform) < 5.5 &&
-    willing(e) &&
-    friends + 1 + Number(beside) > foes * 1.6 &&
-    foes <= 2;
-  const help = rescue && traits.courage > 0.62 && nearest < 4 && e.health.current > e.health.max * 0.4 && foes <= 2;
+  // A deed that has begun runs its course (neighbours.ts).
+  if (old && deed(old.intent) && (old.stage || old.intent === 'cheer')) return;
+  const rested = tick - (old?.doneAt ?? -neighbourly.restTicks) >= neighbourly.restTicks;
+  let odds = 0;
+  for (const o of foes) if (target && (dist(o.transform, target.transform) < neighbourly.crowdM || dist(o.transform, p) < neighbourly.crowdM)) odds++;
+  const pair = rested && !!partner && !!target && (called ? follows(w, e) : willing(w, e)) && friends.length + 1 + beside > odds * 1.6 && odds <= 3;
+  const backed = dist(her.transform, p) < neighbourly.backedM && her.health.current > 0;
+  const reach = target ? dist(target.transform, p) : Infinity;
+  // Alone: for a neighbour who is held, or, the boldest only, at the back of one who is after the courier.
+  const help =
+    rested &&
+    e.health.current > e.health.max * 0.4 &&
+    odds <= 2 + Number(beside > 0) &&
+    (rescue
+      ? traits.courage > (backed ? 0.42 : 0.55) && reach < neighbourly.helpM
+      : !pair && traits.courage > 0.52 && odds === 1 && backed && reach < neighbourly.helpM && target?.infected!.human?.targetId === 1);
+  const fetch = rested && !!frozen && nearest > 4 && traits.company > 0.5 && traits.courage > 0.38;
   const opening = tick - c.panic!.noticed < 24 && c.state === 'alarmed';
-  // Answer a direct invitation on the next personal beat. Otherwise keep a plan for two beats.
-  const invited = pair && partner?.mind?.intent === 'attack together' && partner.mind.partner === e.id && partner.mind.target === target?.id;
-  const hold = invited && old?.intent === 'flee' ? 12 : 24;
-  if (old && tick - old.since < hold && !help && (old.intent !== 'attack together' || pair) && old.intent !== 'help') return;
-  const scores = responseScores(traits, f, opening, help, pair);
+  // Answer a direct invitation on the next personal beat. Otherwise keep a plan for two beats; fright lasts longer, until somebody comes or the danger is close.
+  const invited = pair && !!called;
+  const hold = invited && old?.intent !== 'attack together' ? 12 : old?.intent === 'freeze' && nearest > 1.5 ? (old.partner ? neighbourly.fetchTicks : neighbourly.frozenTicks) : 24;
+  if (old && tick - old.since < hold && !(help && rescue) && !fetch && (old.intent !== 'attack together' || pair)) {
+    if (old.intent === 'freeze') c.until = Math.max(c.until, tick + 14);
+    return;
+  }
+  const scores = responseScores(traits, f, opening, help, pair, fetch);
+  // Who has found cover stays there, unless for a deed.
+  const hidden = !!c.panic!.haven;
+  if (hidden && !help && !pair && !fetch) return;
   if (nearest < 4 || !opening) scores.hide = -1;
+  if (tick - (old?.frozeAt ?? -neighbourly.restTicks) < neighbourly.restTicks) scores.freeze = -1;
+  // It is easier to go along than to begin.
+  if (invited) scores['attack together'] += neighbourly.calledOn;
   const intent = choose(keyed(e), scores);
-  const buddy = intent === 'attack together' ? partner : intent === 'flee' && traits.company > 0.5 ? runner : undefined;
+  if (hidden && !deed(intent)) return;
+  if (hidden) comeOut(w, e);
+  const buddy = intent === 'attack together' ? partner : intent === 'fetch' ? frozen : intent === 'flee' && traits.company > 0.5 ? runner : undefined;
   const m = (e.mind = { ...old, intent, since: old?.intent === intent ? old.since : tick, target: target?.id ?? 0, partner: buddy?.id });
+  if (intent === 'fetch') frozen!.mind!.partner = e.id;
+  if (intent === 'attack together' && called) caller!.mind!.partner = e.id;
   if (opening && intent === 'flee' && traits.courage < 0.45) c.until = Math.min(c.until, tick + 3);
-  if (intent === 'freeze') c.until = Math.max(c.until, m.since + 24);
+  // The bold look round for company before they run.
+  else if (intent === 'flee' && rested && c.state === 'alarmed' && nearest > 5 && willing(w, e) && tick - c.panic!.noticed < neighbourly.lingerTicks)
+    c.until = Math.max(c.until, tick + 14);
+  if (intent === 'freeze') {
+    m.frozeAt = tick;
+    c.until = Math.max(c.until, m.since + 24);
+  }
 }
 
 export function residentStep(w: SimWorld, e: EntitySnapshot): boolean {
-  const c = e.civilian!,
-    tick = w.tick;
   if (!available(w, e)) return false;
-  if (onBeat(keyed(e), tick, 12)) decide(w, e);
-  const m = e.mind;
-  if (!m || tick - (e.feelings?.at ?? -24) > 12) return false;
-  if (c.story?.clip === 'swing' && tick - c.story.start >= 12) c.story = null;
-  if (m.intent !== 'help' && m.intent !== 'attack together') return false;
-  const target = w.entities.get(m.target);
-  if (
-    !target?.infected ||
-    !isLiveInfected(target) ||
-    !ordinaryZombie(target) ||
-    !w.systems.combat!.query.visible(e.transform, target.transform, target.id)
-  )
-    return false;
-  const other = w.entities.get(m.partner ?? 0);
-  if (m.intent === 'attack together') {
-    if (
-      !other ||
-      !available(w, other) ||
-      !willing(other) ||
-      !willing(e) ||
-      dist(other.transform, e.transform) > 6 ||
-      other.mind?.intent !== m.intent ||
-      other.mind.partner !== e.id ||
-      other.mind.target !== target.id ||
-      tick - (other.feelings?.at ?? -30) > 12
-    )
-      return false;
-  } else if (m.intent !== 'help' || target.infected.state !== 'bite') return false;
-  const p = e.transform,
-    q = target.transform,
-    d = dist(p, q) || 0.001;
-  const prop = e.appearance?.handProp;
-  const weapon = meleeProp(prop) ? prop : undefined;
-  const hit = action(weapon ? 'weapon.' + weapon : 'weapon.fists');
-  const dx = (q.x - p.x) / d,
-    dz = (q.z - p.z) / d;
-  p.yaw = -dAtan2(dz, dx);
-  if (m.strikeAt && tick >= m.strikeAt) {
-    if (tick === m.strikeAt && m.strikeTarget === target.id && d <= hit.range)
-      w.systems.combat!.damage.apply({
-        attackId: 0,
-        actionId: hit.id,
-        sourceId: e.id,
-        targetId: target.id,
-        origin: p,
-        direction: { x: dx, z: dz },
-        base: hit.damage,
-        multiplier: 1,
-        type: 'melee',
-        knockback: hit.knockback,
-        stagger: hit.stagger,
-      });
-    delete m.strikeAt;
-    return true;
-  }
-  if (m.strikeAt) return true;
-  if (d > hit.range * 0.92) {
-    const side = other && d > hit.range + 0.25 ? (e.id < other.id ? 1 : -1) * 1.1 : 0;
-    w.followers.move(e, { x: q.x - dz * side, z: q.z + dx * side }, c.panic!.fleeSpeed, c, 0.2);
-    w.spatial.set(e.id, p.x, p.z);
-  } else if (tick >= (m.nextAttack ?? 0)) {
-    m.swingAt = tick;
-    beginSwing(w, e, target, m, hit.windup, hit.cooldown, weapon);
-  }
-  return true;
+  if (onBeat(keyed(e), w.tick, 12)) decide(w, e);
+  const m = e.mind,
+    c = e.civilian!;
+  if (!m || w.tick - (e.feelings?.at ?? -24) > 12) return false;
+  if (c.story?.clip === 'swing' && w.tick - c.story.start >= 12) c.story = null;
+  return deed(m.intent) && neighbourStep(w, e, m);
 }
 
 /** A few metres away from the threat, then crouch there facing it. Without a clear spot the plan stays as it was. */

@@ -91,7 +91,7 @@ export class VehicleView extends Group {
     private readonly createDamageModel?: LevelViews['vehicleDamageModel'],
   ) {
     super();
-    this.chassis = new VehicleChassis(world);
+    this.chassis = new VehicleChassis(world, materials);
     this.userData.nodeBuildScope = 'vehicle';
     this.registry = new AssetRegistry(() => {}, { materials: materials });
   }
@@ -521,7 +521,7 @@ export class VehicleView extends Group {
       record.charred = state.damage === 'exploded';
       for (const m of record.paint) if ('char' in m) (m as unknown as { char: { value: number } }).char.value = record.charred ? 0.88 : 0;
     }
-    this.chassis.poseDamage(car.entity, record, alpha);
+    this.chassis.poseParts(car.entity, record, alpha);
   }
   /** Placeholder obstacle props and pooled obstacle debris. */
   private updateObstacles(): void {

@@ -310,7 +310,13 @@ export class SolidPlacement {
       }
       if (dHypot(projected.x - at.x, projected.z - at.z) <= range && fits(projected)) return projected;
     }
-    const p = findClear(at, { from: 0.25, to: range, step: 0.25, arc: 0.4 }, q => fits({ ...q, y: at.y }));
+    const free = (q: { x: number; z: number }) => fits({ ...q, y: at.y });
+    // A person wedged in a crowd gets out by a small step if there is one.
+    const step =
+      this.controls.committing() && e && !e.infected && ignoreId !== 1
+        ? findClear(at, { from: 0.03, to: 0.21, step: 0.03, arc: 0.03 }, free)
+        : null;
+    const p = step ?? findClear(at, { from: 0.25, to: range, step: 0.25, arc: 0.4 }, free);
     return p ? { ...p, y: at.y } : null;
   }
   auditActor(e: EntitySnapshot): void {
