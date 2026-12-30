@@ -329,8 +329,10 @@ export class Outbreak {
   private runFromHide(e: EntitySnapshot): boolean {
     const c = e.civilian!;
     if (c.ally || c.survivor) return false;
+    // A personal hiding spot buys a short crouch. Then the normal evacuation radius applies.
+    const hiding = e.mind?.intent === 'hide' && (c.state === 'flee' || this.world.tick - c.entered < 60);
     let nearest: EntitySnapshot | undefined,
-      best: number = e.mind?.intent === 'hide' ? 4 : hideFleeM;
+      best: number = hiding ? 4 : hideFleeM;
     for (const a of this.world.systems.infected?.active ?? []) {
       if (!isLiveInfected(a) || a.hidden || a.infected?.hidden) continue;
       const d = dHypot(a.transform.x - e.transform.x, a.transform.z - e.transform.z);
