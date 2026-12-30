@@ -58,7 +58,7 @@ test('whoever gets off where somebody stands walks round him instead of being th
     for (const door of [...new Map(group.filter(e => e.doorLane).map(e => [e.passengerOf, e.doorLane!])).values()])
       for (const side of [-0.45, 0, 0.45]) {
         const at = { x: door.x + door.ox * 1.35 - door.oz * side, z: door.z + door.oz * 1.35 + door.ox * side };
-        const id = war.outbreak().spawnPedestrian(at, { tier: 'passive', schedule: [{ target: at, ticks: 9999, activity: 'look' }] });
+        const id = war.outbreak().spawnPedestrian(at, { schedule: [{ anchor: 'test', target: at, ticks: 9999, activity: 'look' }] });
         world.entities.get(id)!.civilian!.ambient = false;
       }
     const past = new Map<number, { x: number; z: number }>(),

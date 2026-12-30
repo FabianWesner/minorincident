@@ -3,7 +3,7 @@
  * (`Boarding` admits and seats him); he is gone from the picture when his whole body is inside.
  */
 import { dAtan2, dCos, dHypot, dSin } from '../../core/deterministicMath';
-import { vehicleDoors } from '../../data/vehicleDoors';
+import { vehicleDoors, vehicleDoorTicks } from '../../data/vehicleDoors';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 
@@ -23,6 +23,15 @@ export function along(t: { x: number; z: number; yaw: number }, [x, up, z]: read
   const c = dCos(t.yaw),
     s = dSin(t.yaw);
   return { x: t.x + c * x + s * z, z: t.z - s * x + c * z, up };
+}
+/** The plane of a vehicle's door, where the steps begin, half a metre before their foot; its normal points outwards. */
+export function doorPlane(archetype: string, t: { x: number; z: number; yaw: number }): { x: number; z: number; nx: number; nz: number } {
+  const { way } = vehicleDoors[archetype],
+    [ground, foot] = [way[0], way[1]].map(p => along(t, p)),
+    d = dHypot(ground.x - foot.x, ground.z - foot.z),
+    nx = (ground.x - foot.x) / d,
+    nz = (ground.z - foot.z) / d;
+  return { x: foot.x - nx * 0.5, z: foot.z - nz * 0.5, nx, nz };
 }
 /** The way through the door of vehicle `id` from `from`, round its corner if it is in between; null when it has no such door. */
 export function wayIn(world: SimWorld, id: number, from: { x: number; z: number }): Tread[] | null {
@@ -74,8 +83,10 @@ export const lengthOf = (way: readonly Tread[]): number => way.reduce((sum, p, i
 
 /**
  * One tick for everybody on the way: `gone` holds how far each has come. The one nearest to the door goes on, whoever comes
- * behind keeps his distance to him. Returns those who are inside now.
+ * behind keeps his distance to him. The door opens as the first sets off (`gone[doorKey]`: how long it has), and until it is
+ * open nobody goes where its leaves sweep. Returns those who are inside now.
  */
+const doorKey = -1;
 export function climbIn(
   world: SimWorld,
   all: readonly { e: EntitySnapshot; way: readonly Tread[] }[],
@@ -83,9 +94,14 @@ export function climbIn(
 ): number[] {
   const inside: number[] = [];
   let ahead = -Infinity;
+  if (all.length) gone[doorKey] = (gone[doorKey] ?? 0) + 1;
+  else delete gone[doorKey];
   const left = all.map(o => ({ ...o, left: lengthOf(o.way) - (gone[o.e.id] ?? 0) })).sort((a, b) => a.left - b.left || a.e.id - b.e.id);
   for (const o of left) {
-    const step = Math.max(0, Math.min(paceMs / 60, o.left - Math.max(0, ahead + apartM)));
+    // Before the door: the last four places of a way through one are its own (vehicleDoors.ts).
+    const shut = o.way.length > 4 && gone[doorKey] < vehicleDoorTicks ? lengthOf(o.way.slice(-4)) : 0;
+    const until = Math.max(0, ahead + apartM, o.left > shut ? shut : 0);
+    const step = Math.max(0, Math.min(paceMs / 60, o.left - until));
     ahead = o.left - step;
     gone[o.e.id] = (gone[o.e.id] ?? 0) + step;
     place(world, o.e, o.way, gone[o.e.id], step > 0);

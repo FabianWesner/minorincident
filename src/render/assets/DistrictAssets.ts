@@ -33,6 +33,7 @@ import staticBakes from '../../assets/staticBakes.json' with { type: 'json' };
 import { decodeStaticBake } from './staticBakeData';
 import { decompressCivilianBake } from './civilianBakeData';
 import { addHighwayRailJoints } from './highwayRailJoints';
+import { vehicleDoors } from '../../data/vehicleDoors';
 import { embedTrack } from './embeddedTrack';
 import { openFireStationBays } from './fireStationBays';
 import { vehicleDecayFallback } from './vehicleDecay';
@@ -326,7 +327,7 @@ export class DistrictAssets {
           if (assetView(id)?.splitRoof) asset.userData.splitRoof = true;
           if (assetView(id)?.darkRoofDeck) asphaltRoofDeck(asset, this.materials);
           if (assetView(id)?.concreteInteriorFloor) concreteInteriorFloor(asset, this.materials);
-          const leaves = buildingDoors[id]?.leaves,
+          const leaves = buildingDoors[id]?.leaves ?? vehicleDoors[id]?.leaves,
             splitDoors = assetView(id)?.splitDoors;
           if (leaves?.length) asset.userData.splitDoors = leaves.map(l => l.node);
           // Moving parts (gates, the Metro shutter, flaps) stay independent of their static shell.
