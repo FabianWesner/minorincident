@@ -27,6 +27,7 @@ import type { EntityFilter, EntitySnapshot, GameEvent, GameStateSnapshot, InputF
 import { deviceKinds, type DeviceKind, type DeviceOptions } from '../sim/interact/Interactables';
 import { hazardKinds, destructibleKinds, type HazardKind, type DestructibleKind, type HazardOptions } from '../sim/interact/Hazards';
 import { pickupKinds, type PickupKind } from '../sim/interact/Pickups';
+import { PeopleWatch } from './peopleWatch';
 import { replayApi } from '../telemetry/replayDriver';
 
 import { validateSave } from '../sim/progression/Save';
@@ -258,6 +259,8 @@ export interface SSTestApi {
   /** Telemetry replays (`?telemetry=record` keeps the input log in memory; tools/replay/play.ts feeds it back). */
   replay: ReturnType<typeof replayApi>;
   screenshotReady(): Promise<void>;
+  /** Follows everybody of the level being played: see peopleWatch.ts. */
+  watchPeople(pace?: boolean): PeopleWatch;
   /** E25 light field: the E27 transient hook and its counters (null outside lit scenes). */
   lights: {
     addTransient(position: { x: number; z: number }, color: string, intensity: number, radius: number, ttl: number): void;
@@ -830,6 +833,7 @@ export function installTestApi(game: Game, ready: Promise<void>): SSTestApi {
     perf: () => game.perf(),
     screenshotReady: () => game.screenshotReady(),
     replay: replayApi(game),
+    watchPeople: pace => new PeopleWatch(game, pace),
   };
   window.__SS__ = api;
   return api;
