@@ -220,6 +220,29 @@ def thin(skin, b, k, fingers=.45):
     print(f'    skin {n}, of it arms, hands and neck {h} ->', tri(skin))
 
 
+def seat_neckbands(game):
+    """After reduction the underside of a ribbed band can stand clear of its own
+    shirt. Bury only the inward-facing lip, before baking and assigning weights."""
+    pieces = {o.name[2:]: o for o in game}
+    for name, band in pieces.items():
+        if name != 'neck' and not name.endswith('_neck'): continue
+        shirt = pieces.get(name.removesuffix('neck') + 'trunk')
+        if shirt is None: continue
+        surface = BVHTree.FromPolygons(*soup([shirt]))
+        # Scale the search and overlap with the width of the neck opening.
+        points = ship.points(band); width = np.ptp(points[:, 0]); centre = Vector(points.mean(0))
+        moves = []
+        for v in band.data.vertices:
+            p, n, _, _ = surface.find_nearest(v.co, .05 * width)
+            if p is None or v.normal.dot(n) >= 0: continue
+            # The turned-in edge faces the opening. Pulling across it folds the band back on itself.
+            if n.xy.dot((p - centre).xy) < 0: continue
+            gap = (v.co - p).dot(n)
+            if gap > 0: moves.append((v, n * (gap + .012 * width)))
+        for v, delta in moves: v.co -= delta
+        if moves: band.data.update()
+
+
 def stand(worn, J, side):
     """a foot that lost its shoe hangs in the air by the height of the sole: from the knee down everything on that leg, skin, sock and trousers alike, goes down until the foot stands"""
     of = lambda V, n, *bones: sum((np.asarray(V[k + side], float) for k in bones if k + side in V), np.zeros(n))
@@ -246,6 +269,7 @@ def build(parts, recipe, out, quick=False):
     for o in game:
         p = g.piece.get(o.name[2:])
         if p and p.reduce < 1: ship.decimate(o, p.reduce)
+    seat_neckbands(game)
     rest = sum(tri(o) for o in game if o is not skin) + sum(tri(o) for _, o in hair); k = float(np.clip((recipe['tris'][0] - rest) / tri(skin), .30, parts.skin_share)); thin(skin, b, k) if k < 1 else 0; log('body skin reduced to', round(k, 2)); print('   ', ', '.join(f'{o.name[2:]} {tri(o)}' for o in sorted(game, key=lambda o: -tri(o))))
     f = one_pass(parts, True, [H.stain] if H.stain is not None else []); F = f.objects
     for p in ties: o = mesh(p, stuff.make(p.mat, H.mats, 'hair'), True); M.tint(o, np.ones((len(o.data.vertices), 3))) if o.data.color_attributes.get('tint') is None else 0; F[p.name] = [o]
