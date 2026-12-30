@@ -1,9 +1,10 @@
 // A face that lives: where it looks, when it blinks, what it feels. Numbers in, weights of face shapes and small turns out.
 // Seeded, fixed tick, nothing allocated while running.
 import { clamp, ease, follow, mix, wander } from '../core/math';
+import { felt, most, sober, type Mood } from './moods';
+import { shapes, type Shape } from './names';
 
-export const shapes = ['blinkL', 'blinkR', 'lookUp', 'lookDown', 'browUp', 'browDown', 'smile', 'open', 'closed', 'sneer', 'fear', 'press', 'bare', 'frown'] as const;
-export type Shape = (typeof shapes)[number];
+export { shapes, type Shape };
 const S = Object.fromEntries(shapes.map((n, i) => [n, i])) as Record<Shape, number>;
 const N = shapes.length;
 
@@ -130,6 +131,8 @@ export type Feeling = {
   head: ArrayLike<number>; eye: ArrayLike<number>;
   /** Something worth watching in the world, how near and dangerous (0 to 1). */
   watch?: ArrayLike<number>; threat: number;
+  /** What the situation does to it (moods.ts); without it fear comes from `scared` and `threat` alone. */
+  mood?: Mood;
 };
 export class Face {
   /** Weight of each shape, in the order of `shapes`. */
@@ -175,7 +178,7 @@ export class Face {
     if (!name) return void (this.actEnd = Math.min(this.actEnd, this.actT + 0.01));
     const { undead, awake, uneven } = this.p, own = this.rich && undead ? (uneven ? ill[name] : undefined) ?? infected[name] : undefined, child = this.rich && awake ? young[name] : undefined;
     const e: Acted = own ?? child ?? (undead || awake ? undefined : (this.rich ? (name === 'pain' && this.p.soft ? suffered : older[name]) : undefined) ?? grown[name]) ?? expressions[name];
-    this.asIs = !!own; this.childs = !!child;
+    this.asIs = !!own; this.childs = !!child; this.playful = false;
     for (let i = 0; i < N; i++) this.acted[i] = e.shape[shapes[i]] ?? 0;
     this.actHalf = e.half?.lids; this.halved.fill(0); if (e.half) for (const n of shapes) this.halved[S[n]] = e.half.shape[n] ?? 0;
     this.actLids = e.lids; this.actTilt = e.tilt; this.actStrong = clamp(strength, 0, 1.5); this.actT = 0; this.actEnd = seconds; this.playing = name; this.chosen = this.grip > 0.05;
@@ -198,7 +201,8 @@ export class Face {
   /** The acted expression is one of a child's own. */
   private childs = false;
   private actLids = 0; private actTilt: readonly number[] = [0, 0, 0]; private actStrong = 0; private actT = 0; private actEnd = 0; private actK = 0; private actGive = 0;
-  private whim = 2.5;
+  private whim = 2.5; /** What it plays is a whim of its own. */ private playful = false;
+  private readonly lidded = [0, 0];
   /** What the feeling adds to the head: yaw, pitch, roll. */
   readonly tilt = new Float64Array(3);
   private readonly tilting = [0, 0, 0]; private readonly lean = [0, 0, 0];
@@ -300,12 +304,12 @@ export class Face {
     return 0;
   }
   step(f: Feeling) {
-    const { p, want, weight } = this, dt = f.dt, t = (this.time += dt), was = this.phase;
+    const { p, want, weight } = this, { mood } = f, dt = f.dt, t = (this.time += dt), was = this.phase;
     if (f.dead) return this.end(f);
     this.slack = this.dying = 0;
     this.fierce = !!p.uneven && (f.act === 'claw' || f.act === 'bite') && f.t < f.hit + 0.35;
     // What it has been through.
-    const danger = Math.max(f.scared, f.threat * p.timid);
+    const danger = mood ? mood.fear * (1 - 0.9 * mood.resolve) : Math.max(f.scared, f.threat * p.timid);
     this.fright += (danger - this.fright) * follow(danger > this.fright ? 9 : 1.1, dt);
     if (this.wasThreat > 0.5 && danger < 0.25 && this.fright < 0.5) (this.relief = 0), (this.wasThreat = 0), this.blink(2.4);
     this.wasThreat = Math.max(this.wasThreat - dt * 0.05, danger);
@@ -356,12 +360,15 @@ export class Face {
     want[S.browUp] += 0.2 * f.tired; want[S.smile] *= 1 - f.tired;
     // Fear.
     const fr = this.fright;
-    if (fr > 0.02) {
+    if (!mood && fr > 0.02) {
       want[S.fear] += 0.95 * fr; want[S.browUp] += 0.4 * fr; want[S.closed] *= 1 - 0.55 * fr; wide += 0.3 * fr; lean[1] -= 0.1 * fr; lean[2] += 0.05 * fr; want[S.smile] -= 0.75 * fr;
       want[S.open] += fr * (0.1 + 0.05 * Math.sin(t * 47) * fr);
     }
     // Prey in sight: the sorrow of the dead face turns into hunger.
-    if (this.rich && p.undead && f.watch && f.act === '' && !f.fallen) { const h = this.hunger; want[S.browDown] += 0.8 * h; want[S.browUp] *= 1 - h; want[S.bare] += 0.55 * h; want[S.fear] *= 1 - h; if (!p.uneven) wide += 0.3 * h; lean[1] += 0.06 * h; }
+    if (!mood && this.rich && p.undead && f.watch && f.act === '' && !f.fallen) { const h = this.hunger; want[S.browDown] += 0.8 * h; want[S.browUp] *= 1 - h; want[S.bare] += 0.55 * h; want[S.fear] *= 1 - h; if (!p.uneven) wide += 0.3 * h; lean[1] += 0.06 * h; }
+    // The situation, as a whole face.
+    let much = 0;
+    if (mood) { const l = this.lidded; l[0] = squint; l[1] = wide; much = felt(mood, p, want, l, lean, this.breath, t); squint = l[0]; wide = l[1]; }
     // Effort: teeth together until the blow, then the breath comes out with it.
     if (f.act !== '' && f.act !== 'aim') this.strike(f);
     else if (f.act === 'aim') (squint += 0.16), (want[S.browDown] += 0.45), (want[S.closed] += 0.2);
@@ -388,12 +395,14 @@ export class Face {
     if (this.relief < 2.6) { const w = ease(0, 0.35, this.relief) * (1 - ease(1.2, 2.6, this.relief)); want[S.open] += 0.35 * w * (1 - ease(0.5, 1.1, this.relief)); want[S.browUp] += 0.5 * w; want[S.smile] += 0.55 * ease(0.8, 1.3, this.relief) * (1 - ease(1.9, 2.6, this.relief)); }
     if (p.undead) this.undead(f);
     // Small moods of its own, only while it is at ease.
-    const ease0 = f.up && f.act === '' && f.speed < 0.4 && calm > 0.6 && f.threat * p.timid < 0.3;
+    const ease0 = f.up && f.act === '' && f.speed < 0.4 && calm > 0.6 && f.threat * p.timid < 0.3 && !(mood && Math.max(mood.guard, mood.hunger, mood.rage) > 0.1);
     if (this.moods > 0 && !this.playing && ease0 && this.tense < 0.25 && f.ache < 0.2 && (this.whim -= dt) < 0) {
       const own = p.whims;
       this.express(own[Math.floor(this.chance() * own.length)], (0.65 + 0.35 * this.chance()) * this.moods, 1.3 + 1.6 * this.chance());
-      this.whim = 2.2 + 4 * this.chance();
+      this.whim = 2.2 + 4 * this.chance(); this.playful = true;
     }
+    // A whim is over as soon as something is wrong.
+    if (this.playful && this.playing && mood && Math.max(mood.guard, mood.hunger, mood.rage) > 0.1) this.express(), (this.playful = false);
     if (this.playing) {
       this.actT += dt;
       const t = this.actT, on = t < this.actEnd;
@@ -424,6 +433,7 @@ export class Face {
     }
     for (let i = 0; i < 3; i++) this.nod(i, (f.up || f.rising ? lean[i] : 0), 11, dt, this.tilting, this.tilt);
 
+    if (mood) sober(mood, want);
     // Hurt: from the first moment the whole face is in it, whatever it showed before, and nothing of a smile is left; only a face put on after the blow wins against it. It stays while the wound is held, weaker after a while, then the face is tense for a while.
     const sore = f.unharmed ? 0 : ease(0.1, 0.3, hurts) * mix(1, 0.6, ease(1.5, 4, this.wince));
     this.grip += (sore - this.grip) * follow(sore > this.grip ? 60 : 3, dt);
@@ -453,7 +463,7 @@ export class Face {
       squint = squint * (1 - w) + 0.72 * w * (1 - first); wide = wide * (1 - w) + 0.5 * w * first;
       lean[0] *= 1 - w; lean[1] = lean[1] * (1 - w) - (p.undead ? 0.25 : 0.75) * w; lean[2] = lean[2] * (1 - w) + 0.12 * w;
     }
-    const gape = this.cry < 2 || (f.act !== '' && f.act !== 'aim') || (this.playing === 'roar' || this.playing === 'yawn' || this.playing === 'surprised') || f.fallen;
+    const gape = this.cry < 2 || (f.act !== '' && f.act !== 'aim') || (this.playing === 'roar' || this.playing === 'yawn' || this.playing === 'surprised') || f.fallen || (mood?.rage ?? 0) > 0.3;
     if (this.rich && p.undead) {
       // Four shapes for one pair of lips: together never more than one whole, and an open mouth and they exclude each other.
       const lips = want[S.press] + want[S.bare] + want[S.frown], room = gape ? 1 - clamp(1.4 * want[S.open], 0, 1) : 1;
@@ -468,9 +478,9 @@ export class Face {
     }
     // Muscles: quick to tighten, slow to let go; the mouth a little later than the brows.
     for (let i = S.browUp; i < N; i++) {
-      let to = clamp(want[i], i === S.smile ? mix(Math.min(-0.75 + 0.4 * clamp(want[S.fear], 0, 1), p.undead || p.lips === 'own' ? 0 : -(p.lips ? 1 : this.sorrow) * this.grip), -1.35, this.woe) : 0, i === S.fear ? 1.05 : 1.35) * (p.gain[shapes[i]] ?? 1);
+      let to = clamp(want[i], i === S.smile ? mix(Math.min(-0.75 + 0.4 * clamp(want[S.fear], 0, 1), p.undead || p.lips === 'own' ? 0 : -(p.lips ? 1 : this.sorrow) * this.grip), -1.35, this.woe) : 0, i === S.fear ? 1.05 : most(i, 1.35, much)) * mix(p.gain[shapes[i]] ?? 1, 1, much);
       // Brows, sneer and shut lids push the same skin together: all at full strength it folds over itself.
-      if (i === S.browDown) to = Math.min(to, p.undead ? 1 : 1.2, 2 - 0.55 * weight[S.sneer] - 0.35 * clamp(squint, 0, 1));
+      if (i === S.browDown) to = Math.min(to, most(i, p.undead ? 1 : 1.2, much), 2 + 0.9 * much - 0.55 * weight[S.sneer] - 0.35 * clamp(squint, 0, 1));
       // The mouths of the undead stand open by nature: `closed` brings them half together.
       else if (i === S.closed && p.undead) to = Math.min(to * (1 - clamp(1.4 * want[S.open], 0, 1)), 0.75);
       // Wide only when it means something: roar, bite, yawn. Further than its shape goes, the gums come through the lip.
@@ -546,7 +556,7 @@ export class Face {
     } else {
       const soft = f.act === 'throw' ? 0.6 : 1;
       want[S.browDown] += soft * (0.95 * before + 0.7 * after); want[S.sneer] += soft * (0.85 * before + 0.3 * after); want[S.closed] += 0.25 * before; want[S.fear] *= 1 - 0.75 * Math.max(before, after); want[S.browUp] *= 1 - Math.max(before, after); want[S.smile] = -0.35 * before;
-      want[S.open] += soft * 0.55 * out; this.press = soft * (0.3 * before + 0.5 * out + 0.15 * after);
+      want[S.open] += soft * 0.55 * out; this.press = soft * (0.3 * before + 0.5 * out + 0.15 * after) * (f.mood ? 0.35 : 1);
     }
     this.lazy += (Math.max(this.press, -0.3) - this.lazy) * (this.press > this.lazy ? 0.4 : p.undead && this.press < 0 ? 0.35 : 0);
   }

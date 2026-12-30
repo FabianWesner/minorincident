@@ -22,6 +22,7 @@ import type { Stock } from '../../page/stock';
 import { Beside } from './beside';
 import { remembered } from './ground';
 import { guns, Hands } from './guns';
+import { Moods } from './moods';
 import { Moves, type One as Moved } from './moves';
 import { casting, film as kinds, eyes } from './given';
 import { Solids } from './solids';
@@ -179,6 +180,7 @@ export class Film {
   private readonly stocks = new Map<string, Stock>();
   private readonly land: ReturnType<typeof remembered>;
   private readonly moves: Moves<Doll>;
+  private readonly moods: Moods;
   get all() { return this.moves.all; }
   /** The worker, if it has one. */
   beside?: Beside;
@@ -216,6 +218,7 @@ export class Film {
     this.ground.flat = false;
     this.ground.land = this.land = remembered((x, z) => live.street?.(x, z) ?? world.systems.districts?.groundHeight(x, z) ?? 0);
     this.moves = new Moves<Doll>(world, this.ground, (at, height) => (!this.crowd.sees(at, height) ? 0 : this.crowd.inside ? 2 : 1));
+    this.moods = new Moods(world, this.moves.all);
     // There a hit also shows for a moment.
     if (casting?.strict) this.crowd.flashes = new Map();
     // In a level of the game whoever falls comes to rest against its walls and cars.
@@ -390,6 +393,7 @@ export class Film {
     const n = went ? Math.max(Math.min(2, this.owed), this.owed - 2) : 0;
     this.owed -= n;
     const life = this.moves.cost.life;
+    this.moods.step(!!eyes.courier?.sight);
     this.moves.step(n, [eye.x, eye.y, eye.z], scale, this.pictures);
     // What has been cut off a dead one may still roll when he lies still.
     if (n) for (const { d, still } of this.all.values()) if (still >= 60 && !d.gore.rests) for (let k = 0; k < n; k++) d.gore.tick(step, this.ground);
