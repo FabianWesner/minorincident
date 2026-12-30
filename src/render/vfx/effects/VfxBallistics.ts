@@ -117,6 +117,7 @@ export class VfxBallistics {
     this.bulletImpact(muzzle, direction, slope, distance, range, hit, hardHit, dust);
     if (!dust && !casing) return;
     if (casing && /rocket|flamethrower/.test(casing)) return;
+    const close = __QA_HOOKS__ && this.state.targets.streetLevel?.();
     // ally-combat-feel: an ejected brass glint beside the shooter, and a dust puff where a miss (or cover) stops the round.
     this.state.particles.spawn(
       this.state.time,
@@ -127,10 +128,11 @@ export class VfxBallistics {
       -direction.z * 1.2,
       1.4,
       direction.x * 1.2,
-      0.07,
-      0,
+      close ? 0.012 : 0.07,
+      close ? particleShape.spark : 0,
       casing && actions[casing]?.view?.dismember === 'point-blank' ? 0xf05e38 : 0xd8b45a,
       9.81,
+      close ? 0.034 : 1,
     );
   }
   private flashScale(x: number, y: number, z: number, impact = false): number {
@@ -142,7 +144,8 @@ export class VfxBallistics {
   }
   /** Spark burst, flash, muzzle tongue, light and smoke at the barrel. */
   muzzleFlash(muzzle: { x: number; y: number; z: number }, direction: { x: number; y?: number; z: number }, slope: number): void {
-    this.services.gore.burst(muzzle.x, muzzle.y, muzzle.z, 0xffe3a0, 3, 0.045, 0.12, 0, particleShape.spark);
+    const close = __QA_HOOKS__ && this.state.targets.streetLevel?.();
+    this.services.gore.burst(muzzle.x, muzzle.y, muzzle.z, 0xffe3a0, 3, close ? 0.012 : 0.045, 0.12, 0, particleShape.spark);
     const scale = this.flashScale(muzzle.x, muzzle.y, muzzle.z);
     // A warm burst with a white-hot centre a little ahead of the barrel, readable at zoom 1 and 0.5 on low too.
     this.state.particles.spawn(
@@ -255,9 +258,10 @@ export class VfxBallistics {
       // Per surface: metal throws a bright glint and a fan of sparks; stone/asphalt a dust puff with chips; cover gets both.
       // Seven contact slots on high (two on low, dust + spark only), all born at the bullet stop.
       const high = this.state.quality === 'high';
+      const close = __QA_HOOKS__ && this.state.targets.streetLevel?.();
       // Round 3 punch within the same slots: a bigger dust kick and chips, faster longer sparks, a larger impact star and a metal glint pool.
-      if (!metal) this.services.gore.burst(ix, iy, iz, 0xb9ab8e, high ? 2 : 1, 0.5, 0.7, 1.5, particleShape.smoke);
-      if (!metal && high) this.services.gore.burst(ix, iy, iz, 0x4d4640, 2, 0.07, 0.55, 9.81, 0, 0.8, 1.8);
+      if (!metal) this.services.gore.burst(ix, iy, iz, 0xb9ab8e, high ? 2 : 1, close ? 0.2 : 0.5, 0.7, 1.5, particleShape.smoke);
+      if (!metal && high) this.services.gore.burst(ix, iy, iz, 0x4d4640, 2, close ? 0.02 : 0.07, 0.55, 9.81, 0, 0.8, 1.8);
       if (distance < range - 0.3) {
         this.services.gore.burst(
           ix,
@@ -265,7 +269,7 @@ export class VfxBallistics {
           iz,
           0xffdf94,
           metal ? 6 : 2,
-          0.05,
+          close ? 0.014 : 0.05,
           metal ? 0.34 : 0.24,
           5,
           particleShape.spark,
@@ -298,6 +302,7 @@ export class VfxBallistics {
           );
       }
     } else if (hit && !hardHit) {
+      const close = __QA_HOOKS__ && this.state.targets.streetLevel?.();
       // A small backspatter at entry. The resolved contact drives the larger exit fan.
       const mist = this.state.gore === 'Off' ? 0x6f676c : this.state.colorblind ? 0xc7903a : 0x8e1822;
       for (let i = 0; i < (this.state.quality === 'low' ? 1 : 2); i++)
@@ -310,11 +315,11 @@ export class VfxBallistics {
           -direction.x * 0.8 + (this.state.rng.next() - 0.5),
           0.3 + this.state.rng.next() * 0.4,
           -direction.z * 0.8 + (this.state.rng.next() - 0.5),
-          0.028 + this.state.rng.next() * 0.014,
+          (0.028 + this.state.rng.next() * 0.014) * (close ? 0.42 : 1),
           particleShape.drop,
           mist,
           9.81,
-          0.078,
+          close ? 0.032 : 0.078,
         );
     }
   }

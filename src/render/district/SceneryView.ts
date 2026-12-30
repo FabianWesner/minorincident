@@ -23,6 +23,7 @@ export class SceneryView extends ImpactMarks {
       this.epoch = world.entities.restoreEpoch;
       this.lastSound = -Infinity;
     }
+    this.setStreet(!!(__QA_HOOKS__ && fx?.targets?.streetLevel?.()));
     this.followProps();
     const queue = world.systems.combat?.scenery.pending;
     if (!queue?.length) return this.updateCutaway();
@@ -97,6 +98,7 @@ export class SceneryView extends ImpactMarks {
 function burst(fx: VfxState, hit: Contact, ray: SceneryRay): void {
   const { point: p, normal: n, finish } = hit;
   const [light, mid] = finishes[finish];
+  const close = __QA_HOOKS__ && fx.targets.streetLevel?.() && actionTraits(ray.action)?.category === 'ranged' && !ray.blast;
   const count = fx.quality === 'low' ? 5 : 10;
   for (let i = 0; i < count; i++) {
     const spark = finish === 'metal' && i % 3 !== 0;
@@ -113,7 +115,7 @@ function burst(fx: VfxState, hit: Contact, ray: SceneryRay): void {
       (0.72 * n.x + 0.62 * Math.cos(a)) * speed,
       (dust ? 0.45 : 1.55) * speed,
       (0.72 * n.z + 0.62 * Math.sin(a)) * speed,
-      size,
+      close ? size * (dust ? 0.42 : 0.28) : size,
       dust ? particleShape.smoke : spark ? particleShape.spark : finish === 'water' ? particleShape.drop : 0,
       spark ? 0xffcd64 : dust || i % 2 ? light : mid,
       dust ? -0.2 : 10,

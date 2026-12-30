@@ -402,3 +402,21 @@ test('a moving hull keeps external scars without blocking fire from its own hatc
   hull.geometry.dispose();
   hull.material.dispose();
 });
+
+test('existing bullet holes shrink at eye level and return exactly in Game, without reviving removed marks', () => {
+  const view = new SceneryView();
+  const point = new Vector3(), normal = new Vector3(0, 0, 1);
+  for (const id of ['kept', 'removed']) {
+    view.stamp({ point, normal, finish: 'brick', id }, 'weapon.handgun', 0, normal, point);
+  }
+  view.discard('removed');
+  const positions = () => Array.from(view.geometry.getAttribute('position').array.slice(0, 576));
+  const game = positions();
+  expect(Math.max(...game)).toBeGreaterThan(0.1);
+  view.setStreet(true);
+  expect(Math.max(...positions().map(Math.abs))).toBeLessThan(0.023);
+  expect(positions().slice(288).every(x => x === 0)).toBe(true);
+  view.setStreet(false);
+  expect(positions()).toEqual(game);
+  view.dispose();
+});
