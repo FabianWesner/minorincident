@@ -10,10 +10,9 @@ export function borderOverWater(scene: Scene) {
   const border = scene.getObjectByName('slice-perimeter');
   const ground: Mesh[] = [];
   scene.traverse(o => {
-    if (o instanceof Mesh && o.userData.scenery) ground.push(o);
+    if (o instanceof Mesh && (o.userData.scenery || o.name === 'lake')) ground.push(o);
   });
-  // A baked lake is a flat slab in the denim blue.
-  const isWater = (o?: Object3D) => o?.userData.scenery === 'water-surface' || /^pal_denim/.test(o?.name ?? '');
+  const isWater = (o?: Object3D) => o?.userData.scenery === 'water-surface' || o?.name === 'lake';
   if (border && ground.some(isWater)) {
     const boxes = ground.map(o => new Box3().setFromObject(o)),
       ray = new Raycaster(),
