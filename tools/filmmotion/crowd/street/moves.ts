@@ -8,6 +8,7 @@ import type { Figure } from '../../core/figure';
 import { B } from '../../core/skeleton';
 import type { World } from '../../core/world';
 import type { Life } from '../../life/life';
+import type { Mood } from '../../life/moods';
 import { away, need, steps, stride } from '../../need';
 import type { Limb } from '../../page/limbs';
 import { Gunner, gunOf, type Hands, Striker, strikes, type Holder } from './guns';
@@ -25,7 +26,7 @@ export interface Body extends Holder {
 }
 /** The game, as far as it is asked. */
 export type Game = { readonly tick: number; readonly entities: { get(id: number): EntitySnapshot | undefined } };
-export type One<D extends Body = Body> = { d: D; /** The player's. */ hands?: Pick<Hands, 'step' | 'attack'>; who: string; e: EntitySnapshot; x: number; z: number; off: [number, number]; yaw: number; attack: number; state: string; down: boolean; /** The knockdown it is in: when that was first seen, and when the game ends it. */ knock: { from: number; until: number }; from: [number, number]; /** Stands outside the picture: rests until it comes near its edge. */ out: boolean; /** Ticks since a dead one last moved. */ still: number; /** Ticks it takes at once, and how many of them have gone since. */ by: number; phase: number; /** How many ticks its last step took, and whether a step is due that waits. */ span: number; late: boolean; /** Limbs the game has taken off so far. */ cuts: string; /** A dead one that came into reach: still being laid down, not shown yet. */ laid: number; /** The special blow under way, by the tick it began, and when it lands. */ special?: number; lands: number; /** Put somewhere else in this tick: no way in between. */ moved?: boolean; /** Fights with a gun. */ gun?: Gunner; stick?: Striker; /** Has a gun in hand. */ armed: boolean; /** Ticks done before the picture, for a shot. */ ahead: number };
+export type One<D extends Body = Body> = { d: D; /** The player's. */ hands?: Pick<Hands, 'step' | 'attack'>; who: string; e: EntitySnapshot; x: number; z: number; off: [number, number]; yaw: number; attack: number; state: string; down: boolean; /** The knockdown it is in: when that was first seen, and when the game ends it. */ knock: { from: number; until: number }; from: [number, number]; /** Stands outside the picture: rests until it comes near its edge. */ out: boolean; /** Ticks since a dead one last moved. */ still: number; /** Ticks it takes at once, and how many of them have gone since. */ by: number; phase: number; /** How many ticks its last step took, and whether a step is due that waits. */ span: number; late: boolean; /** Limbs the game has taken off so far. */ cuts: string; /** A dead one that came into reach: still being laid down, not shown yet. */ laid: number; /** The special blow under way, by the tick it began, and when it lands. */ special?: number; lands: number; /** Put somewhere else in this tick: no way in between. */ moved?: boolean; /** Fights with a gun. */ gun?: Gunner; stick?: Striker; /** Has a gun in hand. */ armed: boolean; /** Ticks done before the picture, for a shot. */ ahead: number; /** What it feels (moods.ts). */ mood?: Mood };
 const step = 1 / 60, up = Math.PI / 2;
 /** Metres the hip of a living body may be from where the game has it, whatever it does (apart.js checks for half a metre). */
 const apart = 0.36;
@@ -214,6 +215,7 @@ export class Moves<D extends Body = Body> {
     }
     const me = this.all.get(1), state = e.infected?.state ?? e.civilian?.state ?? '';
     if (me && o !== me && (state === 'chase' || state === 'attack')) { const X = me.d.figure.body.X; i.look = [X[9], X[10], X[11]]; } else i.look = undefined;
+    if (o.mood) (i.look = o.mood.watch), (i.scared = o.mood.cower), (d.shown.life.mood = o.mood);
     const s = e.infected?.specialAttack;
     if (f.sheet.heavy && s?.startTick !== o.special) {
       // Broken off before it came to the blow, his arms sink again.
