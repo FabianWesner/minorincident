@@ -100,9 +100,9 @@ export class Crawl {
       // Never half on the edge: all of the hand below it, or on top.
       for (let r = k; thick > 0 && r > k - 0.5 * wide && r > 0; r -= 0.1 * wide)
         if (at(r) > at(k) + 0.03) { k = r + 0.55 * wide <= far ? r + 0.55 * wide : r - 0.1 * wide; break; }
-      // Nor with the fingers on a step and the palm in front of it: on top if the arm gets there, or else far enough back.
-      for (let r = k; thick > 0 && r < k + wide; r += 0.1 * wide)
-        if (at(r) > at(k) + 0.03) { k = r + 0.45 * wide <= far || r - wide < 0.2 * long ? Math.min(far, r + 0.45 * wide) : r - wide; break; }
+      // Nor with the fingers on a step and the palm in front of it: on top if the arm gets there, or else far enough back: clear of where `under` looks, or it flies up over the step and drops in front of it.
+      for (let r = k; thick > 0 && r < k + 1.15 * wide; r += 0.1 * wide)
+        if (at(r) > at(k) + 0.03) { k = r + 0.45 * wide <= far || r - 1.15 * wide < 0.2 * long ? Math.min(far, r + 0.45 * wide) : r - 1.15 * wide; break; }
     } else if (l <= far) return;
     o[0] = root[0] + (dx / l) * k; o[2] = root[2] + (dz / l) * k;
     o[1] = this.world.top(o[0], o[2], base);
