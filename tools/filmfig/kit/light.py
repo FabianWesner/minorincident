@@ -690,6 +690,9 @@ def main():
     for i, o in enumerate(body): o.data.vertices.foreach_set('co', S['P'][off[i]:off[i + 1]].ravel()); o.data.update()
     told = full.j['scenes'][0].get('extras', {}).get('figure', {}).get('areas', {})          # the cuts at their borders want triangles too
     toes = [((T_[n] @ [J[n][0], -J[n][2], J[n][1], 1.])[:3], .13 * scale, .4) for n in ('toeL', 'toeR') if n in J] + [((T_[n] @ [J[n][0], -J[n][2], J[n][1], 1.])[:3], .09 * scale, .35) for n in ('footL', 'footR') if n in J]
+    if scale > 1.3:                                          # the helmet of a giant: cut down like the rest it shrinks by 2 cm, the chin looks out under the brim and the picture misses its dome
+        eye = max(c[2] for c, _ in E.values()); up = S['P'][S['P'][:, 2] > eye + .4 * (S['P'][:, 2].max() - eye)] if S['P'][:, 2].max() > eye + .06 * scale else []
+        if len(up) > 200: at = (up.min(0) + up.max(0)) / 2; toes.append((at, 1.15 * float(np.linalg.norm(up - at, axis=1).max()), .08 if small else .3))
     # Once the coat is separate, the shirt above the belt can be a single layer. Give it a full voxel.
     # the hair hides no cloth: it swings, and a collar left out below long hair is missing in a fall
     def skin(tris): b = [plain(o, 'BODY') for o in body]; b = K.join(b, 'BODY') if len(b) > 1 else b[0]; lod.shell(b, int(tris), .0042 * scale, head[1], 1.6, (.005 if coat else .002) * scale, toes, block=tree(face), even=12); creased(b, S, J); kneed(b, S, J); return b, bordered(b, body, S['C'] + S['Q'], .012 * scale) if told else None
