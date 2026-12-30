@@ -106,6 +106,8 @@ export interface InfectedState extends RouteState {
   special: string;
   hidden: boolean;
   deadAt: number;
+  /** Footprint of a heavy body that is still going down (m): it spreads out on the ground over a few ticks, so whoever stands beside it steps away instead of being thrown. Absent once it lies. */
+  fallingRadius?: number;
   /** PO "Infected recover": tick at which a knocked-down infected gets up again; -1 = alive or dead for good. `downs` counts recovery-clock draws, including hits while down. */
   recoverAt: number;
   downs: number;

@@ -47,7 +47,7 @@ const leaf = (door: OpenDoorway, side: 1 | -1): CoverWall => {
     halfZ: door.nz ? along : across,
   };
 };
-const WALLS: Record<string, CoverWall> = {
+export const WALLS: Record<string, CoverWall> = {
   'door-front': { x: -51.3 + l2.marketShiftX, y: 0.9, z: -42.2, halfX: 0.2, halfY: 0.9, halfZ: 4.6 },
   'door-loading': { x: -55.6 + l2.marketShiftX, y: 0.9, z: -37.6, halfX: 4.3, halfY: 0.9, halfZ: 0.2 },
   'gate-main': { x: l2.checkpoint.gateX, y: 0.9, z: 30.1, halfX: 0.25, halfY: 0.9, halfZ: 5.6 },
