@@ -1091,7 +1091,8 @@ export class Figure {
         const j = this.s.joints, foot = this.skin.place[j.indexOf(a ? 'footR' : 'footL')], shin = this.skin.place[j.indexOf(a ? 'shinR' : 'shinL')];
         const steep = (foot[1] - shin[1]) / this.s.shin, up = ease(0.15, 0.35, steep);
         // On its side it lies with that knee bent; on its face the bend itself holds the foot up, and most of it goes.
-        this.crook[a] = Math.max(Math.min(this.crook[a], mix(keeps, Math.min(keeps, 0.65), up * ease(0.95, 1.1, hangs) * ease(1, 1.4, this.since))), this.crook[a] - 4 * dt * up);
+        const lies = Math.max(keeps, 0.68 * over);
+        this.crook[a] = Math.max(Math.min(this.crook[a], mix(lies, Math.min(lies, 0.65), up * ease(0.95, 1.1, hangs) * ease(1, 1.4, this.since))), this.crook[a] - 4 * dt * up);
       }
       else this.crook[a] = Math.max(0, this.crook[a] - 2 * stands);
       // What a slipping knee has given up stays open, down to a last bend: held at the old one again, the leg would be pumped up from the ground.
