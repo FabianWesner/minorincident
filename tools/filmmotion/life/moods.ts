@@ -13,6 +13,8 @@ export type Mood = {
   cower: number;
   /** Only the infected: after someone; at his throat. */
   hunger: number; rage: number;
+  /** Present only for actors with simulation feelings. */
+  anger?: number; slow?: number; lurk?: number; focus?: number;
   /** The place in the world to look at. */
   watch?: number[];
 };
@@ -27,13 +29,14 @@ export const wholes = {
   /** Eyes torn open, brows up and together, the mouth open with its corners down. */
   fear: { shape: { fear: 1.1, browUp: 2, open: 0.72, frown: 0.6, smile: -0.3 }, lids: -0.4, nod: -0.13 },
   resolve: { shape: { browDown: 2.4, press: 0.7, frown: 0.35, sneer: 0.35 }, lids: 0.08, nod: 0.02 },
+  anger: { shape: { browDown: 2, sneer: 0.94, bare: 0.85, smile: -0.24 }, lids: 0.18, nod: 0.08 },
   hunger: { shape: { browDown: 1.15, bare: 0.9 }, lids: -0.08, nod: 0.08 },
   rage: { shape: { browDown: 1.7, open: 0.85, sneer: 0.75, bare: 0.1 }, lids: -0.2, nod: -0.02 },
 } satisfies Record<string, Whole>;
 type Name = keyof typeof wholes;
 /** A child's mouth wide open under raised brows looks glad: its corners go down and it opens less. */
 const child: Partial<Record<Name, Whole>> = { fear: { shape: { fear: 1.1, browUp: 2, open: 0.42, frown: 0.95 }, lids: -0.4, nod: -0.13 } };
-const living: Name[] = ['guard', 'relief', 'grief', 'fear', 'resolve'], undead: Name[] = ['hunger', 'rage'];
+const living: Name[] = ['guard', 'relief', 'grief', 'fear', 'resolve', 'anger'], undead: Name[] = ['hunger', 'rage'];
 /** How far a shape may go in such a face; the others as ever. */
 const bold: Partial<Record<Shape, number>> = { browUp: 2.1, browDown: 2.4 }, B = shapes.map(n => bold[n] ?? 0);
 const rows = (from: Partial<Record<Name, Whole>>) => Object.fromEntries(Object.entries(from).map(([n, w]) => [n, Float64Array.from(shapes, s => (w.shape as Partial<Record<Shape, number>>)[s] ?? 0)])) as Partial<Record<Name, Float64Array>>;
@@ -44,7 +47,7 @@ export function felt(m: Mood, p: Persona, want: Float64Array, lids: number[], le
   let much = 0;
   for (const n of p.undead ? undead : living) {
     // Resolve drives fear out of a face, rage the hunger; a watchful face is only half a mood.
-    const k = clamp(n === 'fear' ? m.fear * (1 - 0.9 * m.resolve) : n === 'guard' ? 0.8 * m.guard : m[n], 0, 1);
+    const k = clamp(n === 'fear' ? m.fear * (1 - 0.9 * m.resolve) : n === 'guard' ? 0.8 * m.guard : m[n] ?? 0, 0, 1);
     if (k < 0.01) continue;
     const { lids: l, nod } = (p.awake && child[n]) || wholes[n], face = (p.awake && young[n]) || all[n]!, keep = 1 - k;
     for (let i = first; i < want.length; i++) want[i] = want[i] * keep + face[i] * k;

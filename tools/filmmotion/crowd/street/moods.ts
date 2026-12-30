@@ -6,12 +6,13 @@ import { emotionField } from '../../../../src/render/characters/emotion/field';
 import { Emotion } from '../../../../src/render/characters/emotion/model';
 import { frightenedCivilian } from '../../../../src/render/npc/civilian/batch/CivilianRoutine';
 import { ease } from '../../core/math';
+import { interpret } from '../../life/acting';
 import { peace, type Mood } from '../../life/moods';
 import type { One } from './moves';
 
 /** Metres from which an infected is watched, and from which one behind the back turns the head as well. */
 const sight = 11, close = 3.5;
-type Mind = { emotion: Emotion; mood: Mood; at: number; health: number; act: number; foe: number; spot: number[]; /** Where it was, and how fast it goes: a doll that the worker moves does not know. */ x: number; z: number; speed: number };
+type Mind = { shown?: Mood; partner?: number; since?: number; emotion: Emotion; mood: Mood; at: number; health: number; act: number; foe: number; spot: number[]; /** Where it was, and how fast it goes: a doll that the worker moves does not know. */ x: number; z: number; speed: number };
 const chases = /^(chase|alerted|attack|bite)$/;
 export class Moods {
   private readonly minds = new Map<number, Mind>();
@@ -26,6 +27,8 @@ export class Moods {
     this.threats = [];
     for (const e of this.world.entities.iterate()) if (e.faction === 'infected' && !e.hidden && !e.infected?.hidden && !e.pendingAdmission?.hidden && !e.corpse && e.health.current > 0) this.threats.push(e);
     for (const o of this.drawn.values()) o.mood = this.of(o, dt, blind && o.e.id === 1);
+    // Wait until every neighbour has chosen a target, regardless of iteration order.
+    for (const o of this.drawn.values()) if (o.e.civilian && o.mood?.anger !== undefined) this.together(o, this.minds.get(o.e.id)!, o.mood);
     if (tick % 600 === 0) for (const [id, m] of this.minds) if (tick - m.at > 600) this.minds.delete(id);
   }
   private of(o: One, dt: number, blind: boolean): Mood {
@@ -40,7 +43,33 @@ export class Moods {
     mind.x = e.transform.x; mind.z = e.transform.z;
     m.pain = lost > 0.004 ? Math.min(1, 0.65 + 3 * lost) : m.pain * Math.exp(-dt / 0.45);
     if (e.infected) this.ill(o, mind, dt); else this.living(o, mind, dt, blind);
-    return m;
+    if (!e.feelings || e.id === 1 || o.who === 'heroine' || o.d.figure.sheet.unharmed) {
+      mind.since = undefined;
+      return m;
+    }
+    return interpret(e, m, mind.shown ??= peace(), now);
+  }
+  /** On committing to the same threat, check a neighbour once, then keep looking at the target. */
+  private together(o: One, mind: Mind, m: Mood) {
+    const { e } = o, now = this.world.tick, target = e.civilian?.ally?.targetId || mind.foe;
+    if (!target || e.feelings!.resolve < 0.3) { mind.since = undefined; return; }
+    if (!m.watch || o.d.figure.actor.name || mind.speed > 2) return;
+    if (mind.since === undefined) {
+      mind.since = now;
+      mind.partner = undefined;
+      let best = 4;
+      for (const other of this.drawn.values()) {
+        const b = other.e;
+        if (b === e || !b.civilian || !b.feelings || b.feelings.resolve < 0.3 || b.health.current <= 0 || other.d.figure.sheet.unharmed) continue;
+        const foe = b.civilian.ally?.targetId || this.minds.get(b.id)?.foe;
+        if (foe !== target) continue;
+        const d = Math.hypot(b.transform.x - e.transform.x, b.transform.z - e.transform.z);
+        if (d < best) { best = d; mind.partner = b.id; }
+      }
+    }
+    const friend = now - mind.since < 23 && mind.partner && this.world.entities.get(mind.partner);
+    const at = friend && friend.health.current > 0 ? friend : this.world.entities.get(target);
+    if (at) { m.watch = this.headOf(at, mind.spot); m.focus = 1; }
   }
   /** The head of somebody: where it is drawn, or where the game has him. */
   private headOf(e: EntitySnapshot, to: number[]) {

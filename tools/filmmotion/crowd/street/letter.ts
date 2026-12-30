@@ -17,10 +17,10 @@ export class Words {
   news() { const w = this.all.slice(this.sent); this.sent = this.all.length; return w; }
 }
 /** Numbers for one body. */
-export const size = 50;
+export const size = 54;
 const number = (x: number | undefined | null) => (x === undefined || x === null ? NaN : x), flag = (x: unknown) => +!!x;
 /** Of a mood, in this order; then the place it looks at. */
-const feels = ['fear', 'resolve', 'pain', 'grief', 'relief', 'guard', 'cower', 'hunger', 'rage'] as const;
+const feels = ['fear', 'resolve', 'pain', 'grief', 'relief', 'guard', 'cower', 'hunger', 'rage', 'anger', 'slow', 'lurk', 'focus'] as const;
 export function write(e: EntitySnapshot, d: Float64Array, n: number, words: Words, mood?: Mood) {
   const { transform: t, infected: i, civilian: c, survivor, escort, infectionRise, knockbackSlide: s } = e, a = c?.ally, x = i?.specialAttack, r = e.combat?.reaction, end = n + size;
   d[n++] = e.id; d[n++] = flag(e.hidden); d[n++] = t.x; d[n++] = t.z; d[n++] = t.yaw; d[n++] = e.health.current; d[n++] = flag(e.corpse);
@@ -33,7 +33,7 @@ export function write(e: EntitySnapshot, d: Float64Array, n: number, words: Word
   d[n++] = flag(r); d[n++] = flag(r?.heavy); d[n++] = number(r?.started); d[n++] = number(r?.until); d[n++] = number(r?.downS);
   d[n++] = number(s?.x); d[n++] = number(s?.z);
   d[n++] = flag(mood);
-  for (const k of feels) d[n++] = mood?.[k] ?? 0;
+  for (const k of feels) d[n++] = number(mood?.[k]);
   for (let k = 0; k < 3; k++) d[n++] = number(mood?.watch?.[k]);
   return end;
 }
@@ -64,6 +64,7 @@ export function moodOf(d: Float64Array, n: number, into?: Mood): Mood | undefine
   if (!d[at]) return;
   const m = into ?? peace(), look = at + 1 + feels.length;
   feels.forEach((k, i) => (m[k] = d[at + 1 + i]));
+  if (Number.isNaN(m.anger)) m.anger = m.slow = m.lurk = m.focus = undefined;
   m.watch = Number.isNaN(d[look]) ? undefined : [d[look], d[look + 1], d[look + 2]];
   return m;
 }
