@@ -3,6 +3,7 @@
  * stairs, revealed objective point, rolling shutter) and Sam's blinking bus light.
  */
 import type { LevelPresentation } from '../../presentation/levelPresentation';
+import { storyCast } from '../../presentation/storyCast';
 import { l5 as l5Rescue, l5Survivors } from './data';
 import { l5Of } from './access';
 import { dHypot } from '../../core/deterministicMath';
@@ -10,7 +11,7 @@ import { voiceSigns } from './voiceSigns';
 
 export const levelFivePresentation: LevelPresentation = {
   // The hidden residents can turn before the courier reaches their hiding places.
-  openingLooks: () => l5Survivors.map(s => s.model),
+  cast: storyCast([], () => l5Survivors.map(s => s.model)),
   config: {
     effects: { ashOpacity: 0.21 },
     loading: {
