@@ -4,7 +4,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import { storyShot } from '../../sim/missions/story';
 import type { DistrictOcclusion } from '../district/DistrictOcclusion';
 import { feetOffset, playerSteers, type View } from '../View';
-import { clearEye, eyeHeight } from './eyeClearance';
+import { ClearEye, clearEye, eyeHeight } from './eyeClearance';
 import {
   behindFraming,
   eyesFov,
@@ -58,6 +58,7 @@ export class HeroCamera {
   private readonly aim = { x: 0, z: 0 };
   private reach = 0;
   private readonly boom = new Boom();
+  private readonly clear = new ClearEye();
   private readonly reticle = typeof document === 'undefined' ? undefined : new Reticle();
   private readonly lens = { position: this.shown.position, target: this.target, frame: () => this.shown.fov };
   private readonly cycle = (): void => {
@@ -202,7 +203,8 @@ export class HeroCamera {
     this.lookDown += (tilt - this.lookDown) * (1 - Math.exp(-9 * seconds));
     const height = preview ? eyeHeight - 0.07 : eyeHeight;
     const eye = this.wanted.position.copy(this.feet).addScaledVector(up, height);
-    clearEye(this.world, eye);
+    if (preview) this.clear.place(this.world, eye, seconds, this.glide === 0);
+    else clearEye(this.world, eye);
     lookDirection(this.heading, Math.min(pitchLimits.eyes[1], this.pitch + this.lookDown), this.wanted.forward);
     if (preview && carrier === 'foot') {
       // The capsule can stop beside a post or another face with the
@@ -280,6 +282,8 @@ export class HeroCamera {
       this.mode === 'eyes' &&
       (fromEye < eyeSwitch || (view.streetPreview && this.glide === 1));
     this.target.copy(shown.position).add(shown.forward);
+    const right = (this.feet.z - shown.position.z) * shown.forward.x - (this.feet.x - shown.position.x) * shown.forward.z;
+    if (eyes || Math.abs(right) > 0.1) view.talkLeft = eyes || right > 0;
     const phase = this.world.systems.missions?.state.phase;
     view.playLens = this.lens;
     view.eye = eyes ? this : undefined;
