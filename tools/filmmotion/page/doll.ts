@@ -1,7 +1,7 @@
 // A film figure in the page, moved by the motion core: 16 bodies in, bones out.
 import { Group, Matrix4, Mesh, Quaternion, Vector3, type Bone, type BufferGeometry, type Material, type MeshStandardMaterial, type Object3D, SkinnedMesh } from 'three/webgpu';
 import { dress, loadFigure, type Figure as Model } from '../../filmlab/figure';
-import { partition } from '../../filmlab/patterns';
+import { savedCuts } from '../../filmlab/patterns';
 import { foresee, sever, swatch } from '../../filmlab/cut';
 import type { Shared } from '../../filmlab/surfaces';
 import type { Limit } from '../../filmlab/thin';
@@ -148,10 +148,12 @@ export class Doll {
     if (shared.crowd && fewer && !known) shared.crowd.settle(m.meshes as Mesh[], before, after);
     await swatch(m.meshes);
     const few: Mesh[][] = [];
+    let lightDigest: string | undefined;
     if (shared.crowd) for (const file of [lights[who], specks[who]]) if (file) {
       await pause();
       const l = await fetched(file,background ? pause : undefined);
       await pause();
+      if (file === lights[who]) lightDigest = l.digest;
       l.glow = m.glow;
       dress(l, shared, false, true);
       await pause();
@@ -174,7 +176,7 @@ export class Doll {
       holder.visible = false;
       socket.add(holder);
     }
-    const made = Object.assign(stock(m, s, ...few), { carried }), old = sheetOf(who).lost;
+    const made = Object.assign(stock(m, s, ...few), { carried, lightDigest }), old = sheetOf(who).lost;
     if (old.length) { made.cuts.old = old; made.lightCuts.old = old; }
     return made;
   }
@@ -202,9 +204,12 @@ export class Doll {
       await pause();
     }
     const names = Object.keys(limbs) as Limb[];
-    const full = background ? await partition(s.model,true,names) : undefined;
-    const light = s.light ? {...s.model, meshes:s.light} : undefined;
-    const few = background && light ? await partition(light,false,names) : undefined;
+    const key = s.model.digest;
+    const light = s.light ? { ...s.model, meshes: s.light } : undefined;
+    const [full, few] = await Promise.all([
+      savedCuts(s.model, true, names, background, key && key + '/cuts'),
+      light ? savedCuts(light, false, names, background, key && s.lightDigest && key + '/light/' + s.lightDigest) : undefined,
+    ]);
     for (const limb of names) {
       await pause();
       foresee(s.model, limb, shared, s.cuts, true, full?.[limb]);

@@ -3,6 +3,7 @@ import {
   CompressedTexture, DataTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RED_GREEN_RGTC2_Format, RGB_ETC2_Format, RGB_S3TC_DXT1_Format, RGBA_BPTC_Format,
   RepeatWrapping, SRGBColorSpace, UnsignedByteType, type Mesh, type MeshStandardMaterial, type Object3D, type Texture,
 } from 'three/webgpu';
+import { read, remember } from './cache';
 import { encoder, type Kind, type Made, type Order, type Pixels } from './blocks';
 
 const ways = {
@@ -46,8 +47,15 @@ const order = (o: Order) => new Promise<Made>((done, failed) => {
   waiting.push(r => (r.made ? done(r.made) : failed(Error(`picture not packed: ${r.error}`))));
   worker.postMessage(o, [o.image]);
 });
-async function packed(from: Texture, kind: Kind, to: Way, edge?: number): Promise<Texture> {
-  const way = ways[to][kind], { levels, plain, small } = await order({ image: from.image as ImageBitmap, kind, format: way?.[0], edge });
+async function packed(from: Texture, kind: Kind, to: Way, edge?: number, key?: string): Promise<Texture> {
+  const way = ways[to][kind];
+  let result = key ? await read<Made>(key) : undefined;
+  if (result) (from.image as ImageBitmap).close();
+  else {
+    result = await order({ image: from.image as ImageBitmap, kind, format: way?.[0], edge });
+    if (key) void remember(key, result, result.levels.reduce((n, l) => n + l.data.byteLength, 1024) + (result.small?.data.byteLength ?? 0) + (result.plain?.data.byteLength ?? 0));
+  }
+  const { levels, plain, small } = result;
   let t: Texture;
   if (way) t = new CompressedTexture(levels as never, levels[0].width, levels[0].height, way[1], UnsignedByteType);
   else {
@@ -74,21 +82,22 @@ const materials = (root: Object3D) => {
   return all;
 };
 /** The sheet that all hair shares, colour with transparent tips, surface and slopes, `edge` pixels wide: at 1024 and 2048 the heroine's portrait looks the same. Only full figures wear it, so phones never ask. */
-export const packSheet = ([colour, surface, slopes]: Texture[], edge = 1024) => {
+export const packSheet = ([colour, surface, slopes]: Texture[], edge = 1024, hashes: (string | undefined)[] = []) => {
   const to = card() === 'bc' ? 'bc' : 'none';
-  return Promise.all([packed(colour, 'colour', to, edge), packed(surface, 'surface', to, edge), packed(slopes, 'slopes', to, edge)]);
+  const key = (i: number) => hashes[i] && [hashes[i], 'sheet', to, edge, i].join('/');
+  return Promise.all([packed(colour, 'colour', to, edge, key(0)), packed(surface, 'surface', to, edge, key(1)), packed(slopes, 'slopes', to, edge, key(2))]);
 };
 /** Is this a file of `pack.ts`? */
 export const packable = (root: Object3D) => materials(root).size > 0;
 /** Changes the pictures of its materials; returns what they take on the card, in bytes. */
-export async function pack(root: Object3D) {
+export async function pack(root: Object3D, digest?: string) {
   const to = card(), all = materials(root), done = new Map<unknown, Promise<Texture>>();
   // Only a full figure has slopes.
   const way = to === 'bc' && ![...all].some(m => m.normalMap) ? 'small' : to;
   const one = async (t: Texture | null, kind: Kind) => {
     if (!t) return t;
     let made = done.get(t.source);
-    if (!made) done.set(t.source, (made = packed(t, kind, way)));
+    if (!made) done.set(t.source, (made = packed(t, kind, way, undefined, digest && [digest, way, kind, done.size].join('/'))));
     return made;
   };
   await Promise.all([...all].map(async m => {

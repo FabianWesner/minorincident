@@ -1,6 +1,6 @@
 // Any GLB becomes a figure: loaded, stood on the ground facing +Z, posed, and dressed in the film materials by material name.
 import {
-  AnimationMixer, Box3, Color, Group, LoopRepeat, Matrix4, Mesh, Object3D, Quaternion, SkinnedMesh, SRGBColorSpace, TextureLoader, Vector3,
+  AnimationMixer, Box3, Color, FileLoader, Group, LoopRepeat, Matrix4, Mesh, Object3D, Quaternion, SkinnedMesh, SRGBColorSpace, TextureLoader, Vector3,
   RepeatWrapping, Texture, type AnimationClip, type ImageBitmapLoader, type MeshStandardMaterial,
 } from 'three/webgpu';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
@@ -9,11 +9,13 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { balls, holes, lidEdge, prepare, restPositions, type Ball } from './prepare';
 import type { Area } from './crowd';
 import { type Fitted, fittedOf } from '../filmpack/fitted';
+import { identity as contentHash, read, remember } from '../filmpack/cache';
 import { pack, packable, packSheet } from '../filmpack/pictures';
 import { pixar } from './root';
 import { classed, classOf, crowdMaterial, filmMaterial, type Maps, type Shared, type SurfaceClass } from './surfaces';
 
 export type Figure = {
+  digest?: string;
   root: Group;
   /** Turns the figure; the model inside keeps its own axes. */
   stage: Group;
@@ -42,15 +44,30 @@ const sheets = new Map<string, Promise<Texture[]>>();
 function sheet(name: string, { parser }: GLTF, small: boolean) {
   const key = name + (small ? ' packed' : '');
   let s = sheets.get(key);
-  if (!s) { sheets.set(key, (s = Promise.all(['color', 'orm', 'normal'].map(async kind => {
-    const got = await (parser as unknown as { textureLoader: ImageBitmapLoader | TextureLoader }).textureLoader.loadAsync(`${shelf.at}${name}_${kind}.webp`), t = got instanceof Texture ? got : new Texture(got);
-    t.name = `${name}_${kind}`;
-    t.flipY = false;
-    t.wrapS = t.wrapT = RepeatWrapping;
-    if (kind === 'color') t.colorSpace = SRGBColorSpace;
-    t.needsUpdate = true;
-    return t;
-  })).then((all): Texture[] | Promise<Texture[]> => (small ? packSheet(all) : all)))); s.catch(() => sheets.delete(key)); }
+  if (!s) {
+    const hashes: (string | undefined)[] = [];
+    const images = ['color', 'orm', 'normal'].map(async (kind, i) => {
+      const url = `${shelf.at}${name}_${kind}.webp`;
+      const loader = (parser as unknown as { textureLoader: ImageBitmapLoader | TextureLoader }).textureLoader;
+      const image = async () => {
+        if (!small || shelf.at !== '/film/' || typeof createImageBitmap === 'undefined') return loader.loadAsync(url);
+        const data = await new FileLoader().setResponseType('arraybuffer').loadAsync(url) as ArrayBuffer;
+        hashes[i] = await contentHash(data);
+        // Same options as ImageBitmapLoader, including transparent hair tips.
+        return createImageBitmap(new Blob([data], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+      };
+      const got = await image(), t = got instanceof Texture ? got : new Texture(got);
+      t.name = `${name}_${kind}`;
+      t.flipY = false;
+      t.wrapS = t.wrapT = RepeatWrapping;
+      if (kind === 'color') t.colorSpace = SRGBColorSpace;
+      t.needsUpdate = true;
+      return t;
+    });
+    s = Promise.all(images).then<Texture[]>(all => small ? packSheet(all, 1024, hashes) : all);
+    sheets.set(key, s);
+    s.catch(() => sheets.delete(key));
+  }
   return s;
 }
 let decoding = false;
@@ -59,7 +76,17 @@ export async function loadFigure(url: string, albedoUrl?: string, pause?:()=>Pro
     decoding = true;
     MeshoptDecoder.useWorkers(2);
   }
-  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  let hash: Promise<string | undefined> | undefined;
+  if (/^\/(film|light)\//.test(url)) {
+    const parse = loader.parse.bind(loader);
+    loader.parse = (...args) => {
+      if (args[0] instanceof ArrayBuffer) hash = contentHash(args[0]);
+      parse(...args);
+    };
+  }
+  const gltf = await loader.loadAsync(url);
+  const digest = await hash;
   if (pause) await pause();
   const model = gltf.scene,
     stage = new Group(),
@@ -77,7 +104,9 @@ export async function loadFigure(url: string, albedoUrl?: string, pause?:()=>Pro
     fleck ??= new TextureLoader().loadAsync(shelf.at + 'grain.webp').then(t => Object.assign(t, { wrapS: RepeatWrapping, wrapT: RepeatWrapping, flipY: false, anisotropy: 4 }), () => void console.warn('grain.webp is missing on the shelf: cloth looks smoother from very near'));
   }
   // The sheet is read and packed at the same time as its own pictures.
-  const own = small ? pack(model) : undefined;
+  const own = small ? pack(model, digest) : undefined;
+  const restKey = digest && digest + '/rest';
+  const geometry = restKey ? read<Float32Array[]>(restKey) : undefined;
   own?.catch(() => {});
   // A material may name a sheet instead of bringing pictures; its own pictures win.
   for (const m of new Set(meshes.map(m => m.material as MeshStandardMaterial))) {
@@ -99,11 +128,16 @@ export async function loadFigure(url: string, albedoUrl?: string, pause?:()=>Pro
   const box = new Box3(),
     v = new Vector3(),
     identity = new Matrix4();
-  for (const m of meshes) {
+  const prepared = await geometry;
+  for (const [i, m] of meshes.entries()) {
     if (pause) await pause();
-    const rest = restPositions(m, identity);
+    const rest = prepared?.[i] ?? restPositions(m, identity);
     for (let i = 0; i < rest.length; i += 3) box.expandByPoint(v.fromArray(rest, i));
     m.userData.rest = rest;
+  }
+  if (restKey && !prepared) {
+    const data = meshes.map(m => m.userData.rest as Float32Array);
+    void remember(restKey, data, data.reduce((n, a) => n + a.byteLength, 1024));
   }
   const fitted = fittedOf(model);
   if (fitted) { box.max.y = fitted.height; box.min.y = fitted.lowest; }
@@ -120,7 +154,7 @@ export async function loadFigure(url: string, albedoUrl?: string, pause?:()=>Pro
   }
   const triangles = meshes.reduce((n, m) => n + (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3, 0);
   return {
-    root, stage, meshes, model, albedo, fitted,
+    root, stage, meshes, model, albedo, fitted, digest,
     clips: gltf.animations,
     height: box.max.y,
     areas: (model.userData.figure as { areas?: Figure['areas'] } | undefined)?.areas,
