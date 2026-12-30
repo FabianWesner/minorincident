@@ -1,7 +1,7 @@
 {"name": "technician",
- "body": {"base": "man-square", "head": 28.5, "eye": 7.6, "shape": {"shoulders": 0.84, "waist": 0.78, "hips": 0.88, "hands": 0.94, "legs": 1.04}},
- "face": {"base": "bony", "skin": "olive", "eyes": "brown", "teeth": "even", "set": {"age": -0.5, "chin": 0.4, "lips": 0.3}},
- "hair": {"style": "side-part", "tones": "brown-dark", "brows": "thick"},
+ "body": {"base": "man-square", "head": 28.5, "eye": 7, "shape": {"shoulders": 0.84, "waist": 0.78, "hips": 0.88, "hands": 0.94, "legs": 1.04}},
+ "face": {"base": "bony", "skin": "olive", "eyes": "brown", "teeth": "even", "set": {"age": 0.7, "chin": 0.4, "lips": 0.3, "furrows": 0.8, "deep": 0.45}},
+ "hair": {"style": "side-part", "tones": "brown-dark", "brows": "thick", "beard": "full"},
  "outfit": [["jacket", {"cut": "labcoat"}], ["top", {"cut": "shirt", "color": "#4f8f92"}], ["neckwear", {"cut": "badge"}], ["trousers", {"cut": "slacks", "color": "#9a8461"}], ["belt", {"cut": "leather", "color": "#4a3326"}], ["socks", {"cut": "crew", "color": "#d9d5cb"}], ["shoes", {"cut": "sneaker", "color": ["#3f6f9e", "#eceae4", "#8fb3cf"], "mats": {"leather_orange": {"color": "#c9ced1"}, "leather_purple": {"color": "#2f4a66"}}}]],
  "wear": {"dirt": 0.05, "worn": 0.15},
  "motion": {"persona": "bright", "voice": "man-1"}}
