@@ -6,6 +6,7 @@ import type { Figure } from './core/figure';
 
 export function checkAnswers(name: Character, say: (ok: boolean, text: string) => void, frame?: (f: Figure, label: string) => void) {
   const dt = 1 / 60;
+  ankle(name, say);
   for (const [kind, force, until] of [['hit', 0, 0], ['swipe', 0.7, 0], ['shove', 1.6, 0], ['seize', 1, 14], ['bite', 1, 24], ['hammer', 2, 0], ['crowd', 1, 0]] as const) {
     for (const yaw of [0, Math.PI / 2, Math.PI]) {
       const f = make(name), a = new Answers(), x = Math.sin(yaw), z = -Math.cos(yaw);
@@ -41,4 +42,25 @@ export function checkAnswers(name: Character, say: (ok: boolean, text: string) =
         [name, kind, Math.round(yaw * 57.3), 'head, shoulder, step cm', ...[high, over, step].map(v => (100 * v).toFixed(1))].join(' '));
     }
   }
+}
+
+/** A low grab must break the guard's stance, release, and still let
+ * the player walk while the reaction runs. */
+function ankle(name: Character, say: (ok: boolean, text: string) => void) {
+  const f = make(name), a = new Answers(), dt = 1 / 60;
+  if (f.sheet.unharmed || f.sheet.undead) return;
+  f.guard = 1;
+  f.intent.look = [0, 0.6, 1];
+  for (let i = 0; i < 60; i++) f.tick(dt);
+  const height = f.skin.hip[1], grab = { by: 2, from: 0, until: 8, kind: 'ankle', body: B.shin[0],
+    at: f.skin.place[f.s.joints.indexOf('shinL')].slice(), way: [0, 0, -1], force: 0.5 };
+  let dip = 0;
+  for (let t = 0; t < 48; t++) {
+    a.step(f, t, { touches: { of: () => t <= grab.until ? [grab] : [] } });
+    if (t >= 8) { f.intent.vx = 0.8; f.intent.x += dt * f.intent.vx; }
+    f.tick(dt);
+    if (t < 18) dip = Math.max(dip, height - f.skin.hip[1]);
+  }
+  say(f.mode === 'up' && dip > 0.025 && f.skin.hip[0] > 0.2 && !f.pressure && !f.wounds.length,
+    name + ' ankle grab while guarding, hip drop and travel cm ' + [dip, f.skin.hip[0]].map(x => (100 * x).toFixed(1)).join(' '));
 }

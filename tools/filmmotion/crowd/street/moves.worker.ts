@@ -28,7 +28,10 @@ class Double implements Body {
   reset(world: World, x: number, z: number, yaw: number, seed: number) {
     const { skeleton, spec, rich, load, thing } = kinds.get(this.who)!;
     tape.reset(this.id);
-    this.figure = new Figure(skeleton, sheetOf(this.who), world, seed, calm(x, z, yaw));
+    // A borrowed body must start down. Starting upright for even one
+    // physics tick leaves its hands and head falling behind the first grab.
+    const sheet = sheetOf(this.who), crawler = known.get(this.id)?.e.infected?.special === 'grab';
+    this.figure = new Figure(skeleton, crawler ? { ...sheet, prone: true } : sheet, world, seed, calm(x, z, yaw));
     const { carried, sheet: { carries } } = this.figure;
     carried.wear(load);
     if (carries && thing) carried.take(carries, thing);

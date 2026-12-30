@@ -220,7 +220,7 @@ export class Attack {
     this.gap();
     spot(prey, plan, [at.x, at.z], h, this.seed, this.gaps[h], to, ways[h], p[1]);
     // The mouth is on the body itself: in the last ticks the body goes as far as the mouth still has to go.
-    const ends = plan.mouth && this.due < 9 && !this.landed, far = ends ? off[0] * x + off[1] * z + (to[0] - p[0]) * x + (to[2] - p[2]) * z - (d - near) : near - own;
+    const ends = plan.mouth && this.due < 9 && !this.landed, far = ends ? off[0] * x + off[1] * z + (to[0] - p[0]) * x + (to[2] - p[2]) * z - (d - near) : near - own + (plan.mouth ? 0 : 0.13 * s.height);
     const want = clamp(far, plan.mouth ? -0.1 : 0, Math.min(lunge, room(x, z))), k = this.landed ? (low.t > low.hitAt + low.hold ? 0.05 : 0) : ends ? 0.35 : 1 / Math.max(1, Math.min(this.due - 1, 14));
     off[0] += (x * (this.landed ? 0 : want) - off[0]) * k; off[1] += (z * (this.landed ? 0 : want) - off[1]) * k;
     // The body carries its own weight down here and lags behind the plan: the hand is led by what it missed.

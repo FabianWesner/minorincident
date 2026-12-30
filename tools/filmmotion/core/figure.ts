@@ -128,7 +128,9 @@ export class Figure {
     if (sheet.prone) this.prostrate();
   }
   /** Who crawls by nature lies on the front from the first moment. */
+  private crawlingFromBirth = false;
   prostrate() {
+    this.crawlingFromBirth = true;
     this.arms.start(this.intent);
     for (let n = 0; n < 2; n++) this.arms.update(1 / 60, this.intent, this.plan, this.body.alive);
     this.solved.solve(this.plan);
@@ -521,6 +523,7 @@ export class Figure {
     this.from.set(this.plan);
     this.mode = mode;
     this.since = 0;
+    if (mode === 'fall') this.crawlingFromBirth = false;
     if (mode === 'rise' || mode === 'crawl') this.anew = true;
     this.room = 0;
     // What the clothes asked for while it stood is no use later: it would come back all at once.
@@ -723,7 +726,8 @@ export class Figure {
       return;
     }
     if (this.mode === 'crawl') {
-      const w = ease(0, 0.9, this.since);
+      // Only a fallen body has to turn over before it can reach.
+      const w = this.crawlingFromBirth ? 1 : ease(0, 0.9, this.since);
       this.control = Math.max(0.05, w);
       if (this.since > 0.1) [4, 7, 10, 13, 0].forEach((b, k) => (this.arms.roots[k] = Array.from(this.joint.subarray(b * 3, b * 3 + 3))));
       for (const a of [0, 1]) this.arms.high[a] = this.joint[B.hand[a] * 3 + 1];
@@ -1223,11 +1227,15 @@ export class Figure {
     // feet. Carry the weight on the planned step through the unwind.
     if (this.actor.orbit) this.pivotUntil = this.time + 0.36;
     const pivot = this.mode === 'up' ? ease(0, 0.16, this.pivotUntil - this.time) : 0;
-    const sure = Math.max(pivot, this.actor.effort ** 2, this.mode === 'up' ? this.entering : 0);
+    // A crawler pulls itself over the supporting hand. Without this
+    // transfer the wrist is led but the shoulder trails the game.
+    const low = this.mode === 'crawl' && this.low.name
+      ? ease(0.35, 1, this.low.t / this.low.hitAt) * (1 - ease(0.06, 0.28, this.low.t - this.low.hitAt)) : 0;
+    const sure = Math.max(low, pivot, this.actor.effort ** 2, this.mode === 'up' ? this.entering : 0);
     // The arms that swing stay on it from start to end: a body in full swing throws them about.
     const swing = this.actor.striking && this.mode === 'up' ? this.actor.through : 0;
     if (Math.max(sure, swing) > 0.001) for (let i = 0; i < 10; i++) {
-      const o = i * 4, on = i < 4 ? sure : swing || sure * Math.max(this.busy[0], this.busy[1]);
+      const o = i * 4, on = i < 4 ? sure : low || swing || sure * Math.max(this.busy[0], this.busy[1]);
       // Against the chest as it is drawn, not as it is planned.
       if (i > 3 && swing > 0) qmul(keep, shown.subarray(parentOf[i] * 4, parentOf[i] * 4 + 4), qrel(q, this.solved.Q[parentOf[i]], this.solved.Q[i]));
       qslerp(q, shown.subarray(o, o + 4), i > 3 && swing > 0 ? keep : this.solved.Q[i], on);
