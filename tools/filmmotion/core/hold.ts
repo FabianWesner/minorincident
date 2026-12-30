@@ -77,7 +77,7 @@ export class Hold {
     busy[0] = busy[1] = this.on;
     // Side on, the left foot ahead, the weight over it.
     gait.more[3] -= 0.22 * u; gait.more[2] += 0.02 * u - 0.3 * this.back[0]; gait.more[1] -= 0.03 * u;
-    if (u > 0.01) (gait.guard[0] = 0.17 * u), (gait.guard[1] = -0.15 * u), (gait.guard[2] = 1 + 0.2 * u), (gait.minded = true);
+    if (u > 0.01) { gait.guard[0] = 0.17 * u; gait.guard[1] = -0.15 * u; gait.guard[2] = 1 + 0.2 * u; gait.minded = true; }
   }
   private get shouldered() { return ease(0, 1, this.up); }
   /** What the gun's box has to give way along `n` (a unit way across the barrel) so that none of these bodies is inside it. */
@@ -206,7 +206,7 @@ export class Hold {
       p[o + A.reach] = p[o + A.hold] = 1;
       for (let m = 0; m < rounds; m++) {
         qrot(v, p.subarray(o + A.turn, o + A.turn + 4), s.grip[n]);
-        for (let c = 0; c < 3; c++) (p[o + A.hand + c] = grip[c] - v[c]), (axis[c] = p[o + A.hand + c] - sh[c]);
+        for (let c = 0; c < 3; c++) { p[o + A.hand + c] = grip[c] - v[c]; axis[c] = p[o + A.hand + c] - sh[c]; }
         const l = Math.hypot(axis[0], axis[1], axis[2]) || 1;
         qrot(pole, qaxis(q, axis[0] / l, axis[1] / l, axis[2] / l, a), elbow);
         for (let c = 0; c < 3; c++) p[o + A.elbowTo + c] = pole[c];
@@ -230,11 +230,11 @@ export class Hold {
       for (const x of [0, -1, 1]) for (const y of rounds) for (const k of first ? [1, 0.5] : [1, 0.1]) {
         if (!x && !y) continue;
         const a = clamp(a0 + x * d * k, -1, 1), w = n ? 0 : clamp(w0 + y * d * k, -0.3, 1.5), c = go(a, w, 2);
-        if (c < least - 1e-4) (least = c), (best = a), (round = w);
+        if (c < least - 1e-4) { least = c; best = a; round = w; }
       }
     }
-    if (look) (sought[0] = best), (sought[1] = round), (sought[2] = 0), (sought[3] = least); else (best = sought[0]), (round = sought[1]);
-    if (!first) (best = was[0] + clamp(best - was[0], -5 * dt, 5 * dt)), (round = was[1] + clamp(round - was[1], -5 * dt, 5 * dt));
+    if (look) { sought[0] = best; sought[1] = round; sought[2] = 0; sought[3] = least; } else { best = sought[0]; round = sought[1]; }
+    if (!first) { best = was[0] + clamp(best - was[0], -5 * dt, 5 * dt); round = was[1] + clamp(round - was[1], -5 * dt, 5 * dt); }
     this.about[n] = best; this.round[n] = round;
     go(best, round, 3);
     qrot(v, t.Q[B.hand[n]], s.grip[n]);

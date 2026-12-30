@@ -1,5 +1,6 @@
 // Pushed over on top of the stairs and against the wall: does he lie on something? node --import tsx tools/filmqa/probe.mts "$(cat tools/filmqa/hover.js)" BUILD
 // low: lowest point of the drawn figure above what is under it, mm, every 0.22 s; hip: height of the hip joint above it. face: nearest distance of the head joint to a knee or foot, mm.
+const { lab } = window;
 const step = 1 / 60, out = {}, go = n => { for (let k = 0; k < n; k++) lab.me.tick(step); };
 const place = n => { const f = lab.me.figure; return f.skin.place[f.s.joints.indexOf(n)]; };
 for (const who of ['heroine', 'resident', 'zombie', 'alpha']) {

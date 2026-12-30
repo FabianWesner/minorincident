@@ -1,20 +1,17 @@
-import { dAtan2, dHypot } from '../../core/deterministicMath';
+import { dAtan2 } from '../../core/deterministicMath';
 import { ticks } from '../../core/maths';
 import { vehicleDoorId, vehicleDoors } from '../../data/vehicleDoors';
 import { sendOut } from '../npc/walkOut';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
-import { along } from './climbIn';
+import { along, doorPlane } from './climbIn';
 
 /** Somebody gets off a parked vehicle through its door, as the one of this `rank` (the first right away when the door is open). */
 export function getOff(world: SimWorld, vehicle: EntitySnapshot, e: EntitySnapshot, rank: number): void {
   const { way } = vehicleDoors[vehicle.archetype],
-    [inside, high, foot, ground] = [way[way.length - 1], way[way.length - 2], way[1], way[0]].map(p => along(vehicle.transform, p)),
-    d = dHypot(ground.x - inside.x, ground.z - inside.z),
-    nx = (ground.x - inside.x) / d,
-    nz = (ground.z - inside.z) / d;
-  // The plane of the door is where the steps begin, half a metre before their foot.
-  const door = { x: foot.x - nx * 0.5, z: foot.z - nz * 0.5, nx, nz };
+    [inside, high, ground] = [way[way.length - 1], way[way.length - 2], way[0]].map(p => along(vehicle.transform, p)),
+    door = doorPlane(vehicle.archetype, vehicle.transform),
+    { nx, nz } = door;
   world.doors.open(vehicleDoorId(vehicle.id), door);
   Object.assign(e.transform, { x: inside.x, z: inside.z, yaw: -dAtan2(nz, nx) });
   // They leave to both sides, so the next one finds the foot of the step free.

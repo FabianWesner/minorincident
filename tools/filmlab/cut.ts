@@ -36,7 +36,7 @@ function crumbs(at: { getX(i: number): number; getY(i: number): number; getZ(i: 
     const key = (step(at.getX(v)) * 131072 + step(at.getY(v) - 1.3)) * 131072 + step(at.getZ(v)), other = spot.get(key);
     if (other === undefined) spot.set(key, i); else up[root(i)] = root(other);
   });
-  for (let i = 0; i < out.length; i += 3) (up[root(out[i])] = root(out[i + 1])), (up[root(out[i + 1])] = root(out[i + 2]));
+  for (let i = 0; i < out.length; i += 3) { up[root(out[i])] = root(out[i + 1]); up[root(out[i + 1])] = root(out[i + 2]); }
   const size = new Map<number, number>(), torn = new Set<number>();
   for (let i = 0; i < out.length; i += 3) size.set(root(out[i]), (size.get(root(out[i])) ?? 0) + 1);
   share.forEach((x, i) => x && torn.add(root(i)));
@@ -54,14 +54,14 @@ function split(m: SkinnedMesh, f: Float32Array, stiff = false): Made | null | un
   const g = m.geometry, index = g.index!.array, from: number[] = [], to: number[] = [], share: number[] = [], out: number[] = [], count = f.length, seen = new Map<number, number>(), kept = new Int32Array(count).fill(-1);
   const old = (i: number) => {
     let n = kept[i];
-    if (n < 0) (n = kept[i] = from.length), from.push(i), to.push(i), share.push(0);
+    if (n < 0) { n = kept[i] = from.length; from.push(i); to.push(i); share.push(0); }
     return n;
   };
   const between = (a: number, b: number) => {
     if (a > b) [a, b] = [b, a];
     const key = a * count + b;
     let n = seen.get(key);
-    if (n === undefined) seen.set(key, (n = from.length)), from.push(a), to.push(b), share.push(f[a] / (f[a] - f[b]));
+    if (n === undefined) { seen.set(key, (n = from.length)); from.push(a); to.push(b); share.push(f[a] / (f[a] - f[b])); }
     return n;
   };
   let whole = true;
@@ -99,7 +99,7 @@ function fill(g: BufferGeometry, from: Uint32Array, fresh: (readonly [at: number
   const { skinIndex, skinWeight } = g.attributes;
   for (const [name, a] of Object.entries(g.attributes)) if (!/^skin/.test(name)) made.setAttribute(name, name === '_shape' ? new BufferAttribute(Float32Array.from(from, i => a.getX(i)), 1) : mix(a as Any));
   const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), J = flat(skinIndex), W = flat(skinWeight);
-  for (let i = 0; i < n; i++) for (let k = 0, v = from[i] * 4; k < 4; k++) (si[i * 4 + k] = J[v + k]), (sw[i * 4 + k] = W[v + k]);
+  for (let i = 0; i < n; i++) for (let k = 0, v = from[i] * 4; k < 4; k++) { si[i * 4 + k] = J[v + k]; sw[i * 4 + k] = W[v + k]; }
   for (const [i, to, share] of fresh) {
     const sum = new Map<number, number>();
     for (const [v, w] of [[from[i], 1 - share], [to, share]]) for (let k = 0; k < 4; k++) {
@@ -216,7 +216,7 @@ function wound(p: Place, side: 1 | -1, skeleton: SkinnedMesh['skeleton'], old = 
   }));
   // Bone: a broken end that stands out, with its dark middle.
   const chip = (a: number) => 0.05 * Math.sin(a * 3 + seed) + 0.035 * Math.sin(a * 5 + 1), B = R * 0.3;
-  lathe([a => [B * 0.9, 0, bone], a => [B * 0.94, R * 0.4, bone], a => [B * 1.06, R * (0.52 + chip(a)), bone], a => [B * 0.98, R * (0.6 + chip(a)), bone], a => [B * 0.66, R * (0.6 + chip(a)), bone], a => [B * 0.52, R * (0.55 + chip(a) * 0.5), marrow], () => [B * 0.01, R * 0.5, marrow]], 20);
+  lathe([() => [B * 0.9, 0, bone], () => [B * 0.94, R * 0.4, bone], a => [B * 1.06, R * (0.52 + chip(a)), bone], a => [B * 0.98, R * (0.6 + chip(a)), bone], a => [B * 0.66, R * (0.6 + chip(a)), bone], a => [B * 0.52, R * (0.55 + chip(a) * 0.5), marrow], () => [B * 0.01, R * 0.5, marrow]], 20);
   // Drips: thick drops that hang from the lip. The way down is away from the body, on a neck back over the skin.
   const down = side < 0 && limb === 'head' ? -1 : 1;
   for (const [a, long, fat] of old ? [] : side < 0 ? [[0.35, 0.75, 0.085], [1.5, 0.45, 0.07], [2.5, 0.95, 0.095], [3.9, 0.55, 0.075], [5.1, 0.8, 0.085]] : [[0.8, 0.4, 0.075], [2.9, 0.55, 0.085], [4.7, 0.35, 0.07]]) {
@@ -228,7 +228,7 @@ function wound(p: Place, side: 1 | -1, skeleton: SkinnedMesh['skeleton'], old = 
         return at(a + (Math.cos(q) * s) / r0, r0 + Math.sin(q) * s, h, t > 0.7 ? bright : red);
       });
     });
-    for (let k = 1; k < n; k++) for (let i = 0; i < m; i++) (down > 0 ? quad(rows[k - 1][(i + 1) % m], rows[k - 1][i], rows[k][(i + 1) % m], rows[k][i]) : quad(rows[k - 1][i], rows[k - 1][(i + 1) % m], rows[k][i], rows[k][(i + 1) % m]));
+    for (let k = 1; k < n; k++) for (let i = 0; i < m; i++) if (down > 0) quad(rows[k - 1][(i + 1) % m], rows[k - 1][i], rows[k][(i + 1) % m], rows[k][i]); else quad(rows[k - 1][i], rows[k - 1][(i + 1) % m], rows[k][i], rows[k][(i + 1) % m]);
   }
   const g = new BufferGeometry(), n = pos.length / 3, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) four(p.weight, si, sw, i);
@@ -277,7 +277,7 @@ function halves(f: Figure, limb: string, plan?: Plan) {
       let w = 0;
       for (let k = 0; k < 4; k++) if (mine[skinIndex.getComponent(i, k)]) w += skinWeight.getComponent(i, k);
       const at = [x.dot(u), x.dot(v)];
-      if (w > 0.5 && Math.hypot(...at) < long * 1.1) for (const k of [0, 1]) (lo[k] = Math.min(lo[k], at[k])), (hi[k] = Math.max(hi[k], at[k]));
+      if (w > 0.5 && Math.hypot(...at) < long * 1.1) for (const k of [0, 1]) { lo[k] = Math.min(lo[k], at[k]); hi[k] = Math.max(hi[k], at[k]); }
     }
   }
   if (hi[0] > lo[0]) o.addScaledVector(u, (lo[0] + hi[0]) / 2).addScaledVector(v, (lo[1] + hi[1]) / 2);
@@ -298,7 +298,7 @@ function halves(f: Figure, limb: string, plan?: Plan) {
       const p = x.dot(u), q = x.dot(v);
       angle[i] = Math.atan2(q, p);
       out[i] = Math.sqrt(p * p + q * q);
-      if (healed && mine[i] > 0.5 && made(i).skin && Math.abs(along[i]) + out[i] * 0.2 < tone.d) (tone.d = Math.abs(along[i]) + out[i] * 0.2), (tint = i);
+      if (healed && mine[i] > 0.5 && made(i).skin && Math.abs(along[i]) + out[i] * 0.2 < tone.d) { tone.d = Math.abs(along[i]) + out[i] * 0.2; tint = i; }
     }
     if (plan) return { m, along, angle, mine, far, out };
     if (tint >= 0) tone.at = [m, tint];
@@ -373,8 +373,8 @@ export function cut(f: Figure, names: string[], part = false) {
     const h = halves(f, limb), side = part ? 1 : -1, { half, swap } = apply(f, limb, side, h);
     for (const m of [...f.meshes]) {
       const s = swap.find(s => s.m === m);
-      if (s?.g) (m.geometry = s.g.get()), (m.userData.rest = m.geometry.attributes._rest.array);
-      else if (s) (f.meshes = f.meshes.filter(x => x !== m)), m.removeFromParent();
+      if (s?.g) { m.geometry = s.g.get(); m.userData.rest = m.geometry.attributes._rest.array; }
+      else if (s) { f.meshes = f.meshes.filter(x => x !== m); m.removeFromParent(); }
     }
     add(f, h, side, limb);
     return { limb, removed: half.removed, bare: h.place?.bare, widthCm: h.place && +(h.place.size * 200).toFixed(1) };
@@ -390,7 +390,7 @@ function add(f: Figure, h: ReturnType<typeof halves>, side: 1 | -1, limb: string
   f.meshes.push(w);
   return w;
 }
-const bone = new Matrix4(), sum = new Matrix4(), p = new Vector3(), q = new Vector3();
+const bone = new Matrix4(), p = new Vector3(), q = new Vector3();
 /** A skinned mesh as it stands now, as plain corners in the space of `inside`. */
 function baked(m: SkinnedMesh, g: BufferGeometry, inside: Matrix4, crowd?: Shared['crowd']) {
   const { position, normal, tangent, skinIndex, skinWeight } = g.attributes, n = position.count, out = new BufferGeometry(), P = new Float32Array(n * 3), N = new Float32Array(n * 3), T = tangent && new Float32Array(n * 4);
@@ -408,14 +408,14 @@ function baked(m: SkinnedMesh, g: BufferGeometry, inside: Matrix4, crowd?: Share
     }
     p.set(A[i * 3], A[i * 3 + 1], A[i * 3 + 2]); q.set(B[i * 3], B[i * 3 + 1], B[i * 3 + 2]);
     for (const [w, a, b] of morphs) {
-      if (a) (p.x += a.getX(i) * w), (p.y += a.getY(i) * w), (p.z += a.getZ(i) * w);
-      if (b) (q.x += b.getX(i) * w), (q.y += b.getY(i) * w), (q.z += b.getZ(i) * w);
+      if (a) { p.x += a.getX(i) * w; p.y += a.getY(i) * w; p.z += a.getZ(i) * w; }
+      if (b) { q.x += b.getX(i) * w; q.y += b.getY(i) * w; q.z += b.getZ(i) * w; }
     }
     if (shape && shape.getX(i) >= 0) crowd?.bend(shape.getX(i), m.userData.weights as Float32Array, p, q);
     const { x, y, z } = p;
     for (let r = 0; r < 3; r++) P[i * 3 + r] = S[r * 4] * x + S[r * 4 + 1] * y + S[r * 4 + 2] * z + S[r * 4 + 3];
     turn(q.x, q.y, q.z, N, i * 3);
-    if (T) turn(C![i * 4], C![i * 4 + 1], C![i * 4 + 2], T, i * 4), (T[i * 4 + 3] = C![i * 4 + 3]);
+    if (T) { turn(C![i * 4], C![i * 4 + 1], C![i * 4 + 2], T, i * 4); T[i * 4 + 3] = C![i * 4 + 3]; }
   }
   for (const [name, a] of Object.entries(g.attributes)) if (!/^(position|normal|tangent|skin|_shape)/.test(name)) out.setAttribute(name, a);
   out.setAttribute('position', new BufferAttribute(P, 3));
@@ -501,12 +501,12 @@ export function sever(f: Figure, limb: string, shared: Shared, known?: Known, fl
     return made;
   });
   const middle = lo.add(hi).multiplyScalar(0.5);
-  for (const m of solid) m.geometry.translate(-middle.x, -middle.y, -middle.z), (m.frustumCulled = false), piece.add(m);
+  for (const m of solid) { m.geometry.translate(-middle.x, -middle.y, -middle.z); m.frustumCulled = false; piece.add(m); }
   piece.position.copy(middle);
   for (const [k, g] of done.stay) {
     const m = all[k];
-    if (g) (m.geometry = g.get()), (m.userData.rest = m.geometry.attributes._rest.array as Float32Array);
-    else (f.meshes = f.meshes.filter(x => x !== m)), m.removeFromParent();
+    if (g) { m.geometry = g.get(); m.userData.rest = m.geometry.attributes._rest.array as Float32Array; }
+    else { f.meshes = f.meshes.filter(x => x !== m); m.removeFromParent(); }
   }
   if (done.mine) {
     const mine = new SkinnedMesh(done.mine.geometry, done.mine.material);

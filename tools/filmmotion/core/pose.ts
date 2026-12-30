@@ -49,19 +49,19 @@ export function turnPose(p: Pose, yaw: number) {
 }
 /** The same pose elsewhere on the ground. */
 export function shiftPose(p: Pose, x: number, z: number) {
-  for (const o of [P.hip, ...P.arm.map(a => a + A.hand), ...P.leg.map(l => l + L.ankle)]) (p[o] += x), (p[o + 2] += z);
+  for (const o of [P.hip, ...P.arm.map(a => a + A.hand), ...P.leg.map(l => l + L.ankle)]) { p[o] += x; p[o + 2] += z; }
 }
 export function mixPose(o: Pose, a: Pose, b: Pose, t: number) {
   if (t <= 0) return void (o !== a && o.set(a));
   if (t >= 1) return void (o !== b && o.set(b));
   // Mixed into itself, what it told is asked for only afterwards: from a copy, or a hand without a place is drawn to the middle of the world.
-  if (o === a) own.set(a), (a = own); else if (o === b) own.set(b), (b = own);
+  if (o === a) { own.set(a); a = own; } else if (o === b) { own.set(b); b = own; }
   const s = 1 - t;
   for (const q of quats) if (a[q] * b[q] + a[q + 1] * b[q + 1] + a[q + 2] * b[q + 2] + a[q + 3] * b[q + 3] < 0) for (let k = 0; k < 4; k++) flip[q + k] = -1;
   for (let i = 0; i < P.size; i++) o[i] = a[i] * s + b[i] * t * flip[i];
   for (const q of quats) {
     const l = 1 / Math.hypot(o[q], o[q + 1], o[q + 2], o[q + 3]);
-    for (let k = 0; k < 4; k++) (o[q + k] *= l), (flip[q + k] = 1);
+    for (let k = 0; k < 4; k++) { o[q + k] *= l; flip[q + k] = 1; }
   }
   keepTold(o, a, b);
 }
@@ -72,7 +72,7 @@ const q1 = [0, 0, 0, 1], q2 = [0, 0, 0, 1], q3 = [0, 0, 0, 1], x = [0, 0, 0], y 
 /** Bend and spread together stay below half a turn: beyond it the same pose has other numbers, at the far end of what the joint allows. */
 export function rounded(o: number[]) {
   const e = Math.hypot(o[0], o[1]);
-  if (e > 3) (o[0] *= 3 / e), (o[1] *= 3 / e);
+  if (e > 3) { o[0] *= 3 / e; o[1] *= 3 / e; }
   return o;
 }
 export function swingTwist(o: Vec, bx: number, bz: number, turn: number) {
@@ -143,7 +143,7 @@ export class Solved {
     // An arm brought to its limit and measured again lies on it or a hair beyond, as the rounding falls: that is not beyond.
     const last = this.steady && (b === B.arm[0] || b === B.arm[1]) ? this.arms[b === B.arm[0] ? 0 : 1] : undefined, over = Math.abs(cx - bx) + Math.abs(cz - bz) + Math.abs(ct - t);
     if (last && over > 1e-7 && last[3]) this.nearest(Array.from(r), m, last);
-    else if (last) (last[0] = cx), (last[1] = cz), (last[2] = ct), (last[3] = 1);
+    else if (last) { last[0] = cx; last[1] = cz; last[2] = ct; last[3] = 1; }
     if (!over) return;
     if (last) return void qmul(this.Q[b], this.Q[parentOf[b]], swingTwist(q1, last[0], last[1], last[2]));
     qmul(this.Q[b], this.Q[parentOf[b]], swingTwist(q1, cx, cz, ct));
@@ -163,7 +163,7 @@ export class Solved {
     if (was.way && dot4(o, was.from) < 0) for (let k = 0; k < 4; k++) o[k] = -o[k];
     if (was.way && dot4(to, was.to) < 0) for (let k = 0; k < 4; k++) to[k] = -to[k];
     const d = dot4(o, to), sign = (was.way = was.way && Math.abs(d) < 0.5 ? was.way : d < 0 ? -1 : 1), c = clamp(d * sign, -1, 1), a = Math.acos(c), n = Math.sin(a);
-    for (let k = 0; k < 4; k++) (was.from[k] = o[k]), (was.to[k] = to[k]);
+    for (let k = 0; k < 4; k++) { was.from[k] = o[k]; was.to[k] = to[k]; }
     if (n < 1e-4) return void qslerp(o, o, to, t);
     const x = Math.sin((1 - t) * a) / n, y = (Math.sin(t * a) / n) * sign;
     for (let k = 0; k < 4; k++) o[k] = o[k] * x + to[k] * y;
@@ -182,7 +182,7 @@ export class Solved {
           const was = o[k];
           o[k] = clamp(was + d, m[2 * k], m[2 * k + 1]);
           const e = off(o[0], o[1], o[2]);
-          if (e < least - 1e-9 && Math.hypot(o[0], o[1]) <= 3.0001) (least = e), (on = true); else o[k] = was;
+          if (e < least - 1e-9 && Math.hypot(o[0], o[1]) <= 3.0001) { least = e; on = true; } else o[k] = was;
         }
       }
   }
@@ -217,11 +217,11 @@ export class Solved {
     const lower = frame(q2, w);
     along = qrel(q3, q1, lower)[0]; // keeps both turns before the first is mixed
     if (mixIn >= 1) {
-      for (let k = 0; k < 4; k++) (this.Q[b][k] = q1[k]), (this.Q[c][k] = lower[k]);
+      for (let k = 0; k < 4; k++) { this.Q[b][k] = q1[k]; this.Q[c][k] = lower[k]; }
     } else {
       const upper = q1.slice(), low = lower.slice();
-      if (this.steady && back) this.keep(b, Array.from(upper), mixIn), this.keep(c, Array.from(low), mixIn);
-      else qslerp(this.Q[b], this.Q[b], upper, mixIn), qslerp(this.Q[c], this.Q[c], low, mixIn);
+      if (this.steady && back) { this.keep(b, Array.from(upper), mixIn); this.keep(c, Array.from(low), mixIn); }
+      else { qslerp(this.Q[b], this.Q[b], upper, mixIn); qslerp(this.Q[c], this.Q[c], low, mixIn); }
     }
     return Math.max(0, far - r);
   }
@@ -250,7 +250,7 @@ export class Solved {
   bring(i: number, hand: Vec, turn: Vec, elbow: Vec, about: number, w: number, last: Vec) {
     const b = B.arm[i], e = b + 2, { at, Q, s } = this, line = [0, 1, 2].map(c => hand[c] - at[b][c]), l = Math.hypot(line[0], line[1], line[2]) || 1, to = [0, 0, 0], spin = [0, 0, 0, 1], upper = Q[b].slice(), fore = Q[b + 1].slice(), palm = Q[e].slice();
     const go = (a: number) => {
-      for (let k = 0; k < 4; k++) (Q[b][k] = upper[k]), (Q[b + 1][k] = fore[k]);
+      for (let k = 0; k < 4; k++) { Q[b][k] = upper[k]; Q[b + 1][k] = fore[k]; }
       qrot(to, qaxis(spin, line[0] / l, line[1] / l, line[2] / l, a), elbow);
       this.reach(b, hand, s.upper, s.fore, to, true, 1);
       this.human(b); this.put(b + 1);
@@ -262,7 +262,7 @@ export class Solved {
     };
     const turned = (a: Vec, c: Vec) => 2 * Math.acos(Math.min(1, Math.abs(a[0] * c[0] + a[1] * c[1] + a[2] * c[2] + a[3] * c[3])));
     let best = about, least = Infinity;
-    for (const d of [0, -0.1, 0.1, -0.25, 0.25]) { const c = go(about + d) + 0.1 * d * d + 0.5 * turned(Q[b], last) ** 2; if (c < least - 1e-9) (least = c), (best = about + d); }
+    for (const d of [0, -0.1, 0.1, -0.25, 0.25]) { const c = go(about + d) + 0.1 * d * d + 0.5 * turned(Q[b], last) ** 2; if (c < least - 1e-9) { least = c; best = about + d; } }
     best = clamp(best, about - 0.25, about + 0.25);
     go(best);
     if (w < 1) {
@@ -286,12 +286,12 @@ export class Solved {
       where(p);
       for (let c = 0; c < 3; c++) e[c] = goal[c] - p[c];
       const off = Math.hypot(e[0], e[1], e[2]);
-      if (off < least - 1e-5) (least = off), best.forEach((q, k) => { for (let c = 0; c < 4; c++) q[c] = this.Q[a + k][c]; });
+      if (off < least - 1e-5) { least = off; best.forEach((q, k) => { for (let c = 0; c < 4; c++) q[c] = this.Q[a + k][c]; }); }
       if (off < 0.003 || n === tries) break;
       const most = Math.min(1, 0.15 / off);
       // Damped least squares: J J' = sum over the joints of |r|2 1 - r r'.
       const m = [3e-3, 0, 0, 3e-3, 0, 3e-3], rs = [0, 1, 2].map(k => p.map((x, c) => x - this.at[a + k][c]));
-      for (const [x, y, z] of rs) (m[0] += y * y + z * z), (m[1] -= x * y), (m[2] -= x * z), (m[3] += x * x + z * z), (m[4] -= y * z), (m[5] += x * x + y * y);
+      for (const [x, y, z] of rs) { m[0] += y * y + z * z; m[1] -= x * y; m[2] -= x * z; m[3] += x * x + z * z; m[4] -= y * z; m[5] += x * x + y * y; }
       const [A0, B0, C0, D0, E0, F0] = m, i0 = D0 * F0 - E0 * E0, i1 = C0 * E0 - B0 * F0, i2 = B0 * E0 - C0 * D0, det = A0 * i0 + B0 * i1 + C0 * i2;
       f[0] = (i0 * e[0] + i1 * e[1] + i2 * e[2]) * most / det;
       f[1] = (i1 * e[0] + (A0 * F0 - C0 * C0) * e[1] + (B0 * C0 - A0 * E0) * e[2]) * most / det;

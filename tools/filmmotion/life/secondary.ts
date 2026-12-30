@@ -40,8 +40,9 @@ export class Secondary {
   level = 0;
   /** How much the bodies push, 0 to 1: when the level changes they come and go within 0.4 s, or cloth would leap off the legs. */
   private full = 1;
-  private readonly chains: Chain[] = [];
-  private readonly X: Float64Array; private readonly V: Float64Array; private readonly T: Float64Array;
+  readonly chains: Chain[] = [];
+  /** Where each point is, three numbers a point. */
+  readonly X: Float64Array; private readonly V: Float64Array; private readonly T: Float64Array;
   /** Bind place of each point, step from the one before, its length, turn of each joint. */
   private readonly rest: Float64Array; private readonly arm: Float64Array; private readonly long: Float64Array; private readonly F: Float64Array;
   /** Four joints and weights that carry a point. */
@@ -86,12 +87,12 @@ export class Secondary {
       this.chains.push({ tune, parent: c.parent, joints: Int32Array.from(c.joints), first: at, n, ring: (c.follow?.length ?? 0) > 1, over: !!c.over, hits: Int32Array.from(hits.map(h => spec.solids.findIndex(s => s.name === h)).filter(i => i >= 0)), alive: true, was: flat(4), way: flat(3) });
       for (let i = 0; i < n; i++, at++) {
         const p = c.nodes[i], q = c.nodes[Math.max(0, i - 1)];
-        for (let k = 0; k < 3; k++) (this.rest[at * 3 + k] = p[k]), (this.arm[at * 3 + k] = p[k] - q[k]);
+        for (let k = 0; k < 3; k++) { this.rest[at * 3 + k] = p[k]; this.arm[at * 3 + k] = p[k] - q[k]; }
         this.long[at] = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
         const f = c.follow?.[i] ?? [[c.parent, 1]];
-        for (let k = 0; k < 4; k++) (this.who[at * 4 + k] = f[k]?.[0] ?? 0), (this.share[at * 4 + k] = f[k]?.[1] ?? 0);
+        for (let k = 0; k < 4; k++) { this.who[at * 4 + k] = f[k]?.[0] ?? 0; this.share[at * 4 + k] = f[k]?.[1] ?? 0; }
         const bed = c.over?.[i];
-        if (bed) { for (let k = 0; k < 4; k++) (this.bed[at * 4 + k] = bed.by[k]?.[0] ?? 0), (this.bedShare[at * 4 + k] = bed.by[k]?.[1] ?? 0); this.out.set(bed.out, at * 3); if (bed.soft) (this.lift[at] = bed.soft[0]), (this.liftShare[at] = bed.soft[1]); }
+        if (bed) { for (let k = 0; k < 4; k++) { this.bed[at * 4 + k] = bed.by[k]?.[0] ?? 0; this.bedShare[at * 4 + k] = bed.by[k]?.[1] ?? 0; } this.out.set(bed.out, at * 3); if (bed.soft) { this.lift[at] = bed.soft[0]; this.liftShare[at] = bed.soft[1]; } }
         // What touches in the bind pose may go on touching: no part is thrown out of where the artist put it.
         this.solids.forEach((s, k) => {
           const d = [0, 1, 2].map(x => p[x] - s.at[x]), l = [0, 1, 2].map(a => d[0] * s.M[a * 3] + d[1] * s.M[a * 3 + 1] + d[2] * s.M[a * 3 + 2]), r = tune.thick * this.size, y = Math.max(0, Math.abs(l[1]) - s.half);
@@ -201,7 +202,7 @@ export class Secondary {
       const f = first * 3;
       this.carry(o, 0, rest, f, who, share, first * 4);
       const jx = o[0] - X[f], jy = o[1] - X[f + 1], jz = o[2] - X[f + 2], jump = this.fresh || jx * jx + jy * jy + jz * jz > 0.36 * this.size;
-      if (jump && !this.fresh) for (let i = f; i < f + n * 3; i += 3) (X[i] += jx), (X[i + 1] += jy), (X[i + 2] += jz), (T[i] += jx), (T[i + 1] += jy), (T[i + 2] += jz);
+      if (jump && !this.fresh) for (let i = f; i < f + n * 3; i += 3) { X[i] += jx; X[i + 1] += jy; X[i + 2] += jz; T[i] += jx; T[i + 1] += jy; T[i + 2] += jz; }
       const bound = jump ? 0 : tune.bound ?? 0;
       if (bound > 0) this.along(c, base, o, bound);
       if (tune.bound) for (let k = 0; k < 4; k++) c.was[k] = base[k];
@@ -227,7 +228,7 @@ export class Secondary {
         const tx = ax + dx, ty = ay + dy, tz = az + dz;
         let x: number, y: number, z: number, l = whole;
         const ox = X[a], oy = X[a + 1], oz = X[a + 2];
-        if (this.fresh) (x = tx), (y = ty), (z = tz);
+        if (this.fresh) { x = tx; y = ty; z = tz; }
         else {
           const w = 2 * Math.PI * hz, k = w * w, inner = 2 * damping * w, m = 1 / (1 + dt * (inner + tune.air) + dt * dt * k);
           x = ox + dt * (V[a] + dt * (k * (tx - ox) + (inner * (tx - T[a])) / dt + tune.air * gust0 + gx)) * m;
@@ -270,7 +271,8 @@ export class Secondary {
           turned = Math.max(turned, fold - 12 * dt);
         }
         for (let pass = 0; pass < 2; pass++) {
-          let ex = x - ax, ey = y - ay, ez = z - az, e = Math.sqrt(ex * ex + ey * ey + ez * ez) || 1e-9;
+          let ex = x - ax, ey = y - ay, ez = z - az;
+          const e = Math.sqrt(ex * ex + ey * ey + ez * ez) || 1e-9;
           ex /= e; ey /= e; ez /= e;
           // Not further than hair or cloth would bend.
           const straight = (ex * dx + ey * dy + ez * dz) / whole, most = Math.cos(turned);
@@ -329,19 +331,19 @@ export class Secondary {
           const down = Math.max(-l, Math.min(l, floor - ay)), side = Math.sqrt(ex * ex + ez * ez) || 1e-9;
           let flat = Math.sqrt(l * l - down * down), fall = down;
           // Hair that stands on its end: a millimetre less room would push the end aside by centimetres. On the dead it gives way slowly.
-          if (tune.trail && this.limp) { const most = side + (0.002 + 0.05 * (1 - this.rests)) * this.size; if (flat > most) (flat = most), (fall = -Math.sqrt(l * l - flat * flat)); }
+          if (tune.trail && this.limp) { const most = side + (0.002 + 0.05 * (1 - this.rests)) * this.size; if (flat > most) { flat = most; fall = -Math.sqrt(l * l - flat * flat); } }
           const s = flat / side;
           ex *= s; ey = fall; ez *= s;
         }
         X[a] = ax + ex; X[a + 1] = ay + ey; X[a + 2] = az + ez;
-        if (alone) (sx = ox), (sy = oy), (sz = oz);
-        else (sx = X[a]), (sy = X[a + 1]), (sz = X[a + 2]);
+        if (alone) { sx = ox; sy = oy; sz = oz; }
+        else { sx = X[a]; sy = X[a + 1]; sz = X[a + 2]; }
         if (jump) V[a] = V[a + 1] = V[a + 2] = 0;
         else for (let k = 0; k < 3; k++) { const v = (X[a + k] - (k === 0 ? ox : k === 1 ? oy : oz)) / dt; V[a + k] = (v > 14 ? 14 : v < -14 ? -14 : v) * rub; }
         // The turn from the way it would go to the way it goes, on top of the one before.
         const ll = 1 / (l * whole), w = 1 + (dx * ex + dy * ey + dz * ez) * ll;
         let nx = (dy * ez - dz * ey) * ll, ny = (dz * ex - dx * ez) * ll, nz = (dx * ey - dy * ex) * ll, nw = w;
-        if (w < 1e-5) (nx = 1), (ny = 0), (nz = 0), (nw = 0);
+        if (w < 1e-5) { nx = 1; ny = 0; nz = 0; nw = 0; }
         const s = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz + nw * nw);
         nx *= s; ny *= s; nz *= s; nw *= s;
         const wx = nw * px + nx * pw + ny * pz - nz * py, wy = nw * py - nx * pz + ny * pw + nz * px, wz = nw * pz + nx * py - ny * px + nz * pw, ww = nw * pw - nx * px - ny * py - nz * pz;
@@ -377,7 +379,7 @@ export class Secondary {
       turn(o, 0, q, 0, 1, 0);
       for (let c = 0; c < 3; c++) {
         const to = c === 0 ? wx : c === 1 ? wy : wz;
-        if (jump) (x[c] = to), (v[c] = 0);
+        if (jump) { x[c] = to; v[c] = 0; }
         else {
           const g = 9.81 * tune.heavy * (c === 1 ? o[1] - 1 : o[c]);
           v[c] = (v[c] + dt * (k * (to - x[c]) + (inner * (to - t[c])) / dt + g)) * m;
@@ -407,8 +409,8 @@ export class Secondary {
     const { own, kept } = this, { local, world, place } = this.b;
     for (let i = 0, k = 0; i < own.length; i++) {
       const j = own[i], q = world[j], p = place[j], t = j * 4;
-      if (note) for (let a = 0; a < 4; a++) (kept[k + a] = local[t + a]), (kept[k + 4 + a] = q[a]);
-      else for (let a = 0; a < 4; a++) (local[t + a] = kept[k + a]), (q[a] = kept[k + 4 + a]);
+      if (note) for (let a = 0; a < 4; a++) { kept[k + a] = local[t + a]; kept[k + 4 + a] = q[a]; }
+      else for (let a = 0; a < 4; a++) { local[t + a] = kept[k + a]; q[a] = kept[k + 4 + a]; }
       for (let a = 0; a < 3; a++) if (note) kept[k + 8 + a] = p[a]; else p[a] = kept[k + 8 + a];
       k += 11;
     }

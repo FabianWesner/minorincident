@@ -48,7 +48,8 @@ export class ShelterMark {
       pose.x = restBays[this.bay][0];
       pose.z = restBays[this.bay][1];
       pose.y = cot.top + bodyOrigin;
-      pose.yaw = e.transform.yaw;
+      // Whoever lies on his side lies across his heading: this way the head is on the pillow, at +z (cotFrame).
+      pose.yaw = Math.PI;
       return pose;
     }
     if (c.story.clip === 'npc-sit' && activity.seat && items) {

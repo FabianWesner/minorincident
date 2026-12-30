@@ -76,7 +76,7 @@ export class Puppet {
     this.goal = undefined;
     if (f.mode !== 'up') return;
     if (speed > 1.75) f.fall((x / l) * speed * 0.42, (z / l) * speed * 0.42);
-    else if (speed > 0.35) (f.intent.vx += (x / l) * speed * 0.9), (f.intent.vz += (z / l) * speed * 0.9), (this.stunned = 0.35 + 0.25 * speed);
+    else if (speed > 0.35) { f.intent.vx += (x / l) * speed * 0.9; f.intent.vz += (z / l) * speed * 0.9; this.stunned = 0.35 + 0.25 * speed; }
   }
   stunned = 0;
   shot(body: number, world: number[], dir: number[], speed = 0.6) {
@@ -242,7 +242,7 @@ export class Puppet {
     }
     if (this.cover) {
       if (f.mode !== 'up' || g || f.actor.name || Math.hypot(this.stick[0], this.stick[1]) > 0.05 || (this.goal && this.goal !== this.cover.goal)) this.leave();
-      else (this.fright = Math.max(this.fright, 0.7)), (f.gait.hiding = !this.goal && Math.hypot(i.vx, i.vz) < 0.1);
+      else { this.fright = Math.max(this.fright, 0.7); f.gait.hiding = !this.goal && Math.hypot(i.vx, i.vz) < 0.1; }
     }
     this.think(dt);
     this.approach(dt);
@@ -261,7 +261,7 @@ export class Puppet {
         // Pulled: first the limb gives, then the feet follow, then it falls.
         const o = g.body * 3, q = f.body.Q.subarray(g.body * 4, g.body * 4 + 4), a = qrot([0, 0, 0], q, g.at) as number[], X = f.body.X, dx = g.to[0] - X[o] - a[0], dy = g.to[1] - X[o + 1] - a[1], dz = g.to[2] - X[o + 2] - a[2], l = Math.hypot(dx, dz), size = f.s.at[0][1];
         const v = clamp((l - 0.06 * size) * 7, 0, p.run * 0.8);
-        if (l > 1e-4) (vx = (dx / l) * v), (vz = (dz / l) * v);
+        if (l > 1e-4) { vx = (dx / l) * v; vz = (dz / l) * v; }
         this.strain = l > 0.75 * size || dy > 0.42 * size || dy < -0.75 * size ? this.strain + dt : Math.max(0, this.strain - dt);
         if (this.strain > 0.12) f.fall(dx * 0.2, dz * 0.2);
         this.goal = undefined;
@@ -274,7 +274,7 @@ export class Puppet {
         } else if (this.goal) {
           const dx = this.goal.x - i.x, dz = this.goal.z - i.z, l = Math.hypot(dx, dz), v = Math.min((this.goal.run ? p.run : p.walk) * weak, Math.sqrt(2 * p.brake * 0.4 * l), l * 9);
           if (l < 0.03) this.goal = undefined;
-          else (vx = (dx / l) * v), (vz = (dz / l) * v);
+          else { vx = (dx / l) * v; vz = (dz / l) * v; }
         }
         else if (this.wary > 0) {
           // Two small steps back, eyes to the front.
@@ -283,7 +283,7 @@ export class Puppet {
           face = i.yaw;
         }
         // The step into a blow is part of it.
-        if ((this.aiming || f.actor.name) && !(this.step && this.goal === this.step && f.actor.t < f.actor.hitAt)) (vx *= 0.45 * acting + 0.1), (vz *= 0.45 * acting + 0.1);
+        if ((this.aiming || f.actor.name) && !(this.step && this.goal === this.step && f.actor.t < f.actor.hitAt)) { vx *= 0.45 * acting + 0.1; vz *= 0.45 * acting + 0.1; }
       }
       const r = this.foe;
       if (this.cover && !this.goal) face = this.cover.yaw;
@@ -294,7 +294,7 @@ export class Puppet {
       this.walls(dt);
       const to = face ?? (Math.hypot(vx, vz) > 0.15 && !g && !f.actor.name ? Math.atan2(vx, vz) : i.yaw);
       i.yaw = wrap(i.yaw + clamp(wrap(to - i.yaw), -p.turn * dt, p.turn * dt));
-      if (this.aiming) f.actor.target = this.target(6, 0.8), f.hold && (f.hold.target = f.actor.target);
+      if (this.aiming) { f.actor.target = this.target(6, 0.8); if (f.hold) f.hold.target = f.actor.target; }
       if (this.cover) i.look = undefined;
       else if (r && r.mode !== 'rise') i.look = [r.body.X[9], r.body.X[10], r.body.X[11]];
       else i.look = this.watch;
@@ -303,9 +303,9 @@ export class Puppet {
     } else if (f.mode === 'fall') {
       this.aiming = false;
       this.lie = f.resting && !g ? this.lie + dt : f.since > 3 && !g ? this.lie + dt * 0.5 : 0;
-      if (!f.dead && this.lie > 0.35 && f.strength >= 0.1 && (!f.legs || this.room())) f.legs ? f.rise(p.rise * (1 + 0.5 * i.tired)) : f.crawl();
+      if (!f.dead && this.lie > 0.35 && f.strength >= 0.1 && (!f.legs || this.room())) if (f.legs) f.rise(p.rise * (1 + 0.5 * i.tired)); else f.crawl();
       // It has learnt that it can happen again.
-      if (f.sheet.unharmed) (this.fright = 1), (this.wary = 0.9);
+      if (f.sheet.unharmed) { this.fright = 1; this.wary = 0.9; }
     } else if (f.mode === 'crawl') {
       if (g) f.fall(0, 0);
       const s = Math.hypot(this.stick[0], this.stick[1]), r = this.wild ? this.foe : undefined, to = s > 0.05 ? { x: i.x + this.stick[0], z: i.z + this.stick[1] } : r ? { x: r.body.X[0], z: r.body.X[2] } : this.goal;
@@ -331,12 +331,12 @@ export class Puppet {
     let dx = 0, dz = 0;
     for (let k = 0; k < 8; k++) {
       const sx = Math.sin((k * Math.PI) / 4), sz = Math.cos((k * Math.PI) / 4), d = f.world.top(X[0] + sx * r, X[2] + sz * r) - own;
-      if (Math.abs(d) > 0.45 * f.gait.leg) (dx -= sx * Math.sign(d)), (dz -= sz * Math.sign(d));
+      if (Math.abs(d) > 0.45 * f.gait.leg) { dx -= sx * Math.sign(d); dz -= sz * Math.sign(d); }
     }
     const l = Math.hypot(dx, dz);
     if (l < 0.1) return true;
     f.body.wake();
-    for (let b = 0; b < N; b++) (V[b * 3] += (dx / l) * 1.1), (V[b * 3 + 2] += (dz / l) * 1.1), (V[b * 3 + 1] += 0.5);
+    for (let b = 0; b < N; b++) { V[b * 3] += (dx / l) * 1.1; V[b * 3 + 2] += (dz / l) * 1.1; V[b * 3 + 1] += 0.5; }
     this.lie = -0.1;
     return false;
   }
@@ -360,13 +360,13 @@ export class Puppet {
       i.x += pu * c + pv * s; i.z += -pu * s + pv * c;
     }
     const out = Math.hypot(i.x - x0, i.z - z0);
-    if (out > most) (i.x = x0 + ((i.x - x0) * most) / out), (i.z = z0 + ((i.z - z0) * most) / out);
+    if (out > most) { i.x = x0 + ((i.x - x0) * most) / out; i.z = z0 + ((i.z - z0) * most) / out; }
     const o = this.rival?.f;
     if (o && o.mode === 'up') {
       const dx = i.x - o.intent.x, dz = i.z - o.intent.z, l = Math.hypot(dx, dz) || 1, gap = this.near(o);
       // Whoever stands too close gives way, at a walk and not in a leap.
       const back = Math.min((gap - l) * 0.5, 0.9 * dt);
-      if (l < gap) (i.x += (dx / l) * back), (i.z += (dz / l) * back);
+      if (l < gap) { i.x += (dx / l) * back; i.z += (dz / l) * back; }
     }
   }
   /** Until it lands, a blow goes where the rival is now, not where he was. */
@@ -399,7 +399,7 @@ export class Puppet {
     let body = 2, near = 1e9;
     for (let b = 0; b < N; b++) {
       const l = Math.hypot(X[b * 3] - to[0], X[b * 3 + 1] - to[1], X[b * 3 + 2] - to[2]);
-      if (l < near && r.f.body.alive[b]) (near = l), (body = b);
+      if (l < near && r.f.body.alive[b]) { near = l; body = b; }
     }
     void parentOf;
     const y = f.intent.yaw, side = a.name === 'forehand' ? 0.9 : a.name === 'backhand' ? -0.9 : 0, dx = Math.sin(y) + Math.cos(y) * side, dz = Math.cos(y) - Math.sin(y) * side, speed = blow.give * Math.min(1.6, Math.sqrt(f.s.total / r.f.s.total)) * (0.6 + 0.4 * f.strength);

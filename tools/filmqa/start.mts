@@ -63,7 +63,7 @@ try {
       const over = await click(t, title);
       did.push(`${((Date.now() - from) / 1000).toFixed(1)} ${t}${over && ' (' + over + ')'}`);
       if (over) covered.push(t + ' ' + over);
-      if (title === 'Figure') (last = t.toLowerCase()), (lastAt = Date.now());
+      if (title === 'Figure') { last = t.toLowerCase(); lastAt = Date.now(); }
       await page.waitForTimeout(luck() < 0.4 ? 20 : luck() * 500);
     }
     const came = !last || (await page.waitForFunction(w => (window as any).lab?.me?.who === w, last, { timeout: 20000, polling: 50 }).then(() => true, () => false));

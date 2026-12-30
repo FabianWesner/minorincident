@@ -1,7 +1,6 @@
 // The game's crowd draws whom the film has no figure for; the others stand here as film figures.
 import { CrowdView as Live } from '../../../../src/render/CrowdView';
-import { type InstancedMesh, Matrix4, Vector3 } from 'three/webgpu';
-import type { RoutineProps } from '../../../../src/render/npc/RoutineProps';
+import { Matrix4, Vector3 } from 'three/webgpu';
 import { CivilianCrowd } from '../../../../src/render/npc/CivilianCrowd';
 import type { Lighting } from '../../../../src/render/Lighting';
 import type { View } from '../../../../src/render/View';
@@ -30,7 +29,7 @@ CivilianCrowd.prototype.shotMuzzle = function (id, direction) {
 const fill = CivilianCrowd.prototype.update;
 CivilianCrowd.prototype.update = function (...all) {
   fill.apply(this, all);
-  film()?.things((this as unknown as { props: RoutineProps }).props);
+  film()?.things(this.props);
 };
 
 export class CrowdView extends Live {
@@ -60,12 +59,12 @@ export class CrowdView extends Live {
   }
   /** The soft dark spot the game puts under each infected (its townspeople and heroine have theirs from ContactShadows, here as there): under the drawn hips, until the body has come to rest. */
   private spots() {
-    const { shadows, shadowHeight } = this as unknown as { shadows: InstancedMesh; shadowHeight(x: number, z: number): number }, room = shadows.instanceMatrix.count;
+    const { shadows } = this, room = shadows.instanceMatrix.count;
     let n = shadows.count;
     for (const { d: { figure: f }, e, out } of this.film.all.values()) {
       if (out || n >= room || e.faction !== 'infected' || (f.dead && f.body.asleep)) continue;
       const [x, , z] = f.skin.hip;
-      shadows.setMatrixAt(n++, at.makeTranslation(x, shadowHeight.call(this, x, z), z));
+      shadows.setMatrixAt(n++, at.makeTranslation(x, this.shadowHeight(x, z), z));
     }
     if (n === shadows.count) return;
     shadows.count = n;

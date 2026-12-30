@@ -54,7 +54,7 @@ try {
     console.warn(out);
   };
   const size = async () => (await ev('lab.me.skeleton.height')) as number;
-  if (what === 'row') { for (const w of who) await ev(`gaze=null,choose('${w}')`), await shot(w, { at: 'middle', lift: 0.35, d: 7.5, yaw: 0.35, e: 0.1 }).catch(e => console.warn(e)); sheet('row', 4); }
+  if (what === 'row') { for (const w of who) { await ev(`gaze=null,choose('${w}')`); await shot(w, { at: 'middle', lift: 0.35, d: 7.5, yaw: 0.35, e: 0.1 }).catch(e => console.warn(e)); } sheet('row', 4); }
   else for (const w of who) {
     await ev(`choose('${w}')`);
     const h = await size(), big = w === 'alpha' ? 1.5 : w === 'zombie' ? 1.25 : 1;

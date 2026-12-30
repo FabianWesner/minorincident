@@ -23,7 +23,7 @@ import { spawnTruck, kinematic, parkNav, spawnStation, spawnCheckpoint, spawnCor
 import { crewBoarding, takeAxe, board, routeInfo, nearRoute, offRoute, ride } from './rescue/ride';
 import { spawnRoute, emergeAmbush, emerge, retireDistantAmbush } from './rescue/ambush';
 import type { OpenDoorway } from '../../sim/npc/walkOut';
-import { alarmPhase, arrivedPhase, doorsOpenPhase, tripsUpdate, playCue } from './rescue/phases';
+import { alarmPhase, arrivedPhase, doorsOpenPhase, standClear, tripsUpdate, playCue } from './rescue/phases';
 import { clearLurkers, trappedPanic, checkpointGate, relief, mercy } from './rescue/checkpoint';
 
 export const NAV_TRUCK = blockerIds.navTruck;
@@ -517,6 +517,7 @@ export class LevelTwoRescue {
     if (s.pending.length) this.emergePending();
     if (s.phase === 'arrived') arrivedPhase(this, tick, player);
     if (!s.doorsOpenAt) trappedPanic(this, tick);
+    if (s.phase === 'doors') standClear(this, tick);
     if (s.phase === 'doors' && tick - s.atDoorsAt >= ticks(l2.rescue.forceDoorsS)) this.openDoors();
     if (s.trips?.length) tripsUpdate(this, tick);
     if (s.flee?.length)

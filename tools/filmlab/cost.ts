@@ -110,7 +110,7 @@ export function memory(f: Figure) {
   let vertices = 0, morphs = 0;
   for (const m of f.meshes) {
     const g = m.geometry, all = [...Object.values(g.attributes), ...(g.index ? [g.index] : [])];
-    for (const a of all) if (!buffers.has(a)) (buffers.add(a), (vertices += (a as BufferAttribute).array.byteLength));
+    for (const a of all) if (!buffers.has(a)) { buffers.add(a); vertices += (a as BufferAttribute).array.byteLength; }
     // Morphs live in a texture of four floats per vertex and attribute.
     for (const list of Object.values(g.morphAttributes)) for (const a of list!) morphs += a.count * 16;
     const old = (m.userData.original ?? m.material) as MeshStandardMaterial;

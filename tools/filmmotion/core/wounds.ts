@@ -36,7 +36,7 @@ export function clutch(p: Pose, s: Skeleton, i: number, b: number, at: number[],
   // Too far down for the arm: the hand goes as far as it gets.
   // Across the chest, never up to the chin: short arms rather stay low.
   const most = (s.upper + s.fore) * 0.97, k = l > most ? 1 - most / l : 0;
-  for (let c = 0; c < 3; c++) X[c] += d[c] * k, d[c] = (d[c] / l) * (arm ? 0.7 : 0.45) + (front[c] as number) * 0.75;
+  for (let c = 0; c < 3; c++) { X[c] += d[c] * k; d[c] = (d[c] / l) * (arm ? 0.7 : 0.45) + (front[c] as number) * 0.75; }
   for (let c = 0; c < 3; c++) p[o + A.hand + c] = p[o + A.reach] > 0 ? p[o + A.hand + c] * (1 - w) + (X[c] + d[c] * off) * w : X[c] + d[c] * off;
   p[o + A.reach] = Math.max(p[o + A.reach], w);
   const yaw = p[P.yaw];
@@ -92,8 +92,8 @@ export function suffer(p: Pose, s: Skeleton, wounds: Wound[], drawn: ArrayLike<n
     const w = wounds[n], b = w.body, k = w.deep * ease(0.25, 0.9, w.age) * (w.age < 12 ? 1 : 1 - 0.45 * ease(12, 30, w.age)), pulse = 1 + 0.12 * Math.sin(w.age * 5.1 + b);
     if (k < 0.02) continue;
     const side = b >= 4 ? (b >= 7 && b < 10) || b >= 13 ? 1 : -1 : 0;
-    if (b === B.head) (p[P.head + 1] += 0.28 * k * pulse), (p[P.head + 2] += 0.2 * k), (p[P.chest] += 0.12 * k);
-    else if (b < 3) (p[P.belly] += 0.2 * k * pulse), (p[P.chest] += 0.18 * k), (p[P.head + 1] += 0.08 * k), (p[P.hip + 1] -= 0.035 * leg * k);
+    if (b === B.head) { p[P.head + 1] += 0.28 * k * pulse; p[P.head + 2] += 0.2 * k; p[P.chest] += 0.12 * k; }
+    else if (b < 3) { p[P.belly] += 0.2 * k * pulse; p[P.chest] += 0.18 * k; p[P.head + 1] += 0.08 * k; p[P.hip + 1] -= 0.035 * leg * k; }
     else if (b < 10) {
       const o = P.arm[side > 0 ? 1 : 0], own = k * (1 - busy[side > 0 ? 1 : 0]);
       // A thick hand does not get far across the chest: the stump comes towards it.
@@ -103,7 +103,7 @@ export function suffer(p: Pose, s: Skeleton, wounds: Wound[], drawn: ArrayLike<n
       // The shoulder is drawn in, the arm hangs close with its elbow bent and stops swinging.
       p[P.belly + 1] += 0.09 * side * k; p[P.chest + 1] += 0.12 * side * k; p[P.chest] += 0.14 * k; p[P.chest + 2] += 0.16 * side * k; p[P.head + 1] += 0.1 * k * pulse; p[P.head + 2] += 0.1 * side * k;
       p[o + A.swing] += ((w.stump ? 1.32 + 0.6 * reach : 0.12) - p[o + A.swing]) * 0.85 * own; p[o + A.out] += ((w.stump ? 0.16 + 0.3 * reach - thick : 0.04) - p[o + A.out]) * 0.85 * own; p[o + A.elbow] += ((w.stump ? 0.3 : 0.75) - p[o + A.elbow]) * 0.7 * own; p[o + A.shrug] += 0.16 * k;
-    } else (p[P.belly] += 0.15 * k), (p[P.chest] += 0.1 * k), (p[P.belly + 1] -= 0.09 * side * k);
+    } else { p[P.belly] += 0.15 * k; p[P.chest] += 0.1 * k; p[P.belly + 1] -= 0.09 * side * k; }
     // One hand for one wound, the newest first; the head is held only for a while.
     const i = freeHand(b, busy, alive);
     if (i < 0 || taken[i] || b === 12 || b === 15) continue;

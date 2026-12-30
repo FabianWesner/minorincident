@@ -43,7 +43,7 @@ for (const file of arg.filter(a => !a.startsWith('--'))) {
     for (let i = 0; i < m.position.length / 3; i++) { const p = [0, 1, 2].map(k => m.position[i * 3 + k]) as V, key = kind + p.map(v => Math.round(v * 5e4)).join(); let q = weld.get(key); if (q === undefined) { weld.set(key, (q = P.length)); P.push(p); what.push(kind); const w: [number, number][] = []; let s = 0; for (let k = 0; k < 4; k++) s += m.weight[i * 4 + k]; for (let k = 0; k < 4; k++) if (m.weight[i * 4 + k] > 0) w.push([m.joint[i * 4 + k], m.weight[i * 4 + k] / s]); W.push(w); } id.push(q); }
     for (let i = 0; i < m.index.length; i += 3) { const t = [id[m.index[i]], id[m.index[i + 1]], id[m.index[i + 2]]] as [number, number, number]; if (new Set(t).size === 3) T.push(t); }
   }
-  const up = P.map((_, i) => i), root = (i: number): number => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }; for (const [a, b, c] of T) (up[root(a)] = root(b)), (up[root(b)] = root(c));
+  const up = P.map((_, i) => i), root = (i: number): number => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }; for (const [a, b, c] of T) { up[root(a)] = root(b); up[root(b)] = root(c); }
   const height = Math.max(...P.map(p => p[1])), s = skeletonOf(g, sheetOf(who).kg), px = .0015 * height / 1.4, comp = P.map((_, i) => root(i));
   // What is seen of the shoulder from 10 sides, from the height of the game's camera and lower: nobody looks up into a sleeve: number of the triangle for every point of a grid.
   const views: V[] = [], low: V[] = [], ring = (L: V[], n: number, e: number) => { for (let a = 0; a < n; a++) { const w = (a * 2 * Math.PI) / n + e; L.push([Math.sin(w) * Math.cos(e), Math.sin(e), Math.cos(w) * Math.cos(e)]); } }; ring(views, 5, .3); ring(views, 5, .85); low.push(...views); ring(low, 8, 0); ring(low, 8, .5); ring(low, 6, 1.2);
@@ -58,7 +58,7 @@ for (const file of arg.filter(a => !a.startsWith('--'))) {
         const b = ((x - q[0][0]) * (q[2][1] - q[0][1]) - (q[2][0] - q[0][0]) * (y - q[0][1])) / D, c = ((q[1][0] - q[0][0]) * (y - q[0][1]) - (x - q[0][0]) * (q[1][1] - q[0][1])) / D; if (b < 0 || c < 0 || b + c > 1) continue;
         const z = q[0][2] * (1 - b - c) + q[1][2] * b + q[2][2] * c; if (z <= depth[y * N + x]) continue;
         if (cut.length && what[T[k][0]] === 'cloth' && hole([0, 1, 2].map(e => P[T[k][0]][e] * (1 - b - c) + P[T[k][1]][e] * b + P[T[k][2]][e] * c) as V)) { thru[y * N + x] = Math.max(thru[y * N + x], z); continue; }
-        (depth[y * N + x] = z), (seen[y * N + x] = k), (at2[y * N + x] = b), (at3[y * N + x] = c);
+        depth[y * N + x] = z; seen[y * N + x] = k; at2[y * N + x] = b; at3[y * N + x] = c;
       }
     }
   };
@@ -66,8 +66,8 @@ for (const file of arg.filter(a => !a.startsWith('--'))) {
   const holes = bare.map(([S, x, y, z, r]) => ({ at: (g.bind[g.joints.indexOf('arm' + S)] as V).map((v, i) => v + [x, y, z][i] / 100) as V, r: r / 100 }));
   if (bare.length) console.log(`${who}: ${bare.length} tear(s) left out as declared: ${bare.map(b => b.join(' ')).join('; ')} cm`);
   // how far covered skin beside a bare neck may show as its neckline, share of the height: an open shirt collar needs more, declared as "neckline" by its body (kit/bodies.json)
-  const table = (f: string): any => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8')), wears = (n: string): string => { const r = table(`../figures/${n}.json`); return r.body?.base ?? (r.from ? wears(r.from) : ''); };
-  const bodies = table('./bodies.json'), open_ = (b: string): number | undefined => bodies[b] && (bodies[b].neckline ?? open_(bodies[b].from)), deep = recipe.neckline ?? (existsSync(plan) ? open_(wears(who)) : undefined);
+  const table = <T>(f: string): T => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8')) as T, wears = (n: string): string => { const r = table<{ body?: { base?: string }; from?: string }>(`../figures/${n}.json`); return r.body?.base ?? (r.from ? wears(r.from) : ''); };
+  const bodies = table<Record<string, { neckline?: number; from?: string } | undefined>>('./bodies.json'), open_ = (b = ''): number | undefined => bodies[b] && (bodies[b].neckline ?? open_(bodies[b].from)), deep = recipe.neckline ?? (existsSync(plan) ? open_(wears(who)) : undefined);
   const neckline = +(deep ?? .012); if (deep) console.log(`${who}: open collar, neckline ${(neckline * height * 100).toFixed(1)} cm deep as declared`);
   const meant = tears(file, arg); if (meant.told) console.log(`${who}: ${meant.told}`);
   const torn = T.map(t => holes.some(h => t.every(i => Math.hypot(...sub(P[i], h.at)) < h.r)));
@@ -104,7 +104,7 @@ for (const file of arg.filter(a => !a.startsWith('--'))) {
     // the neckline: covered skin that lies close to skin of neck or chest that was bare all along; what lies further out is a gap, even if the collar is torn open up to it
     const rim = (p: V) => { const c = p.map(v => Math.floor(v / neckline / height)); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let e = -1; e < 2; e++) for (const q of free.get([c[0] + a, c[1] + b, c[2] + e].join()) ?? []) if (Math.hypot(...sub(p, q)) < neckline * height) return true; return false; };
     // the bone of the sleeve's lowest edge
-    let low2 = j, down = 0; T.forEach((t, k) => { if (!arm[k] || what[t[0]] !== 'cloth' || Math.sign(mid[k][0]) !== Math.sign(o[0])) return; const l = Math.hypot(...sub(mid[k], o)); if (l > down) (down = l), (low2 = W[t[0]].reduce((a, b) => (b[1] > a[1] ? b : a))[0]); });
+    let low2 = j, down = 0; T.forEach((t, k) => { if (!arm[k] || what[t[0]] !== 'cloth' || Math.sign(mid[k][0]) !== Math.sign(o[0])) return; const l = Math.hypot(...sub(mid[k], o)); if (l > down) { down = l; low2 = W[t[0]].reduce((a, b) => (b[1] > a[1] ? b : a))[0]; } });
     return { S, j, list, open, close, rim, mouth: low2 };
   });
   // from the covered skin nearest to a point 6 cm in from the arm joint towards the neck, 7 cm up, 2 cm forward (on a man of 1.55 m), outwards
@@ -143,7 +143,7 @@ for (const file of arg.filter(a => !a.startsWith('--'))) {
             return !meets(rest(i), qrot([0, 0, 0], back, d) as V, .25 * height, false);
           };
           const line = new Uint8Array(N * N), todo: number[] = [], skin = (i: number) => seen[i] >= 0 && what[T[seen[i]][0]] === 'skin', lining = (i: number) => seen[i] >= 0 && what[T[seen[i]][0]] === 'cloth' && !open.has(seen[i]); // the inside of a sleeve, seen through its mouth
-          for (let i = 0; i < N * N; i++) if (skin(i) && own[seen[i]] && open.has(seen[i])) (line[i] = arm[seen[i]] ? 1 : 2), todo.push(i);
+          for (let i = 0; i < N * N; i++) if (skin(i) && own[seen[i]] && open.has(seen[i])) { line[i] = arm[seen[i]] ? 1 : 2; todo.push(i); }
           // An arm is in front of the neck when it stands well before it, or when its piece of sleeve belongs far away from there: a cuff that touches the throat is only 5 to 14 mm before it (depot-clerk, overhead).
           // A cap's strap or an arm held in front of the neck cuts nothing off: only clothes on the body do. `from` is the skin last left on the way across: nearest first, or a strap is entered at the ear and left at the throat.
           const from = new Int32Array(N * N).fill(-1), over = (q: number, i: number) => { const m = seen[q]; return m >= 0 && what[T[m][0]] === 'cloth' && (worn[m] === 1 || (worn[m] === 2 && (depth[q] - depth[i] > .03 * height || Math.hypot(...sub(rest(q), rest(i))) > .08 * height))); };
@@ -151,8 +151,8 @@ for (const file of arg.filter(a => !a.startsWith('--'))) {
             const i = todo[next], x = i % N, last = from[i] >= 0 ? from[i] : i;
             for (const q of [x ? i - 1 : -1, x < N - 1 ? i + 1 : -1, i - N, i + N]) {
               if (q < 0 || q >= N * N || line[q]) continue;
-              if (skin(q) ? (line[i] === 1 ? Math.hypot(...sub(rest(q), rest(last))) < .07 * height : Math.hypot(...sub(mid[seen[q]], mid[seen[last]])) < .16 * height) : line[i] === 1 && lining(q) && Math.hypot(...sub(rest(q), rest(last))) < .07 * height) (line[q] = skin(q) && arm[seen[q]] && open.has(seen[q]) ? 1 : line[i]), todo.push(q);
-              else if (line[i] === 2 && over(q, last)) (line[q] = 2), (from[q] = last), todo.push(q);
+              if (skin(q) ? (line[i] === 1 ? Math.hypot(...sub(rest(q), rest(last))) < .07 * height : Math.hypot(...sub(mid[seen[q]], mid[seen[last]])) < .16 * height) : line[i] === 1 && lining(q) && Math.hypot(...sub(rest(q), rest(last))) < .07 * height) { line[q] = skin(q) && arm[seen[q]] && open.has(seen[q]) ? 1 : line[i]; todo.push(q); }
+              else if (line[i] === 2 && over(q, last)) { line[q] = 2; from[q] = last; todo.push(q); }
             }
           }
           for (let y = far; y < N - far; y++) for (let x = far; x < N - far; x++) {
@@ -170,12 +170,12 @@ for (const file of arg.filter(a => !a.startsWith('--'))) {
             // a narrow strip of what was hidden, with one and the same cloth on both sides
             const a = other(1, 0), b = other(-1, 0), c = other(0, 1), e = other(0, -1); if (!((a >= 0 && (a === b || (apart && b >= 0))) || (c >= 0 && (c === e || (apart && e >= 0))))) continue;
             if (cut.length && what[T[k][0]] === 'skin') { through[+off]++; if (off) continue; }
-            const h = (here[what[T[k][0]]] ??= [0, k, new Set()]); h[0]++, h[2].add(y * N + x);
+            const h = (here[what[T[k][0]]] ??= [0, k, new Set()]); h[0]++; h[2].add(y * N + x);
             if (cameTo && what[T[k][0]] === 'skin' && !arm[k]) for (const i of T[k]) came.set(P[i].join(), P[i]);
           }
           for (const [kind, [n, k, red]] of Object.entries(here)) if (n > (now[kind]?.[0] ?? 0)) now[kind] = [n, k, seen.slice(), red];
         }
-        for (const [kind, [n, k, pic, red]] of Object.entries(now)) { const e = (worst[S + ' ' + kind] ??= { cm2: 0, when: '', at: [0, 0, 0], many: 0 }), cm2 = n * px * px * 1e4; if (cm2 > .1) e.many++; if (cm2 > e.cm2) (e.cm2 = cm2), (e.when = `${name} ${t.toFixed(1)} s`), (e.at = sub(P[T[k][0]], g.bind[j] as V)), (e.pic = pic), (e.red = red); }
+        for (const [kind, [n, k, pic, red]] of Object.entries(now)) { const e = (worst[S + ' ' + kind] ??= { cm2: 0, when: '', at: [0, 0, 0], many: 0 }), cm2 = n * px * px * 1e4; if (cm2 > .1) e.many++; if (cm2 > e.cm2) { e.cm2 = cm2; e.when = `${name} ${t.toFixed(1)} s`; e.at = sub(P[T[k][0]], g.bind[j] as V); e.pic = pic; e.red = red; } }
       }
     }
   }

@@ -29,13 +29,13 @@ try {
       w.on = () => { while (steps.length && steps[0].t <= t + 1e-6) steps.shift()!.f(w.press, w.go, lab.me, lab.foe, lab); lab.frame(1 / 60); t += 1 / 60; };
     }, { az: opt('az', 60), el: opt('el', 0.12), tall: opt('tall', 0.55), script });
     for (let i = 0; i < n; i++) {
-      await page.evaluate(async k => { for (let i = 0; i < k; i++) (window as any).on(), await new Promise(done => requestAnimationFrame(done)); }, Math.round((i ? every : from) * 60));
+      await page.evaluate(async k => { for (let i = 0; i < k; i++) { (window as any).on(); await new Promise(done => requestAnimationFrame(done)); } }, Math.round((i ? every : from) * 60));
       const file = `${temp}/${i}.png`;
       await page.screenshot({ path: file });
       files.push(file);
     }
     const rows: string[] = [];
-    for (let i = 0; i < n; i += 6) rows.push(`${temp}/row${i}.png`), execFileSync('magick', [...files.slice(i, i + 6), '+append', rows.at(-1)!]);
+    for (let i = 0; i < n; i += 6) { rows.push(`${temp}/row${i}.png`); execFileSync('magick', [...files.slice(i, i + 6), '+append', rows.at(-1)!]); }
     execFileSync('magick', [...rows, '-append', '-resize', '2000x', '-quality', '88', `${dir}/seq-${name}.jpg`]);
     console.warn(name, errors.length ? errors.slice(0, 3) : 'ok');
     await page.close();

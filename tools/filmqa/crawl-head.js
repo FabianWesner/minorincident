@@ -1,5 +1,6 @@
 // Does the head jerk while crawling? node --import tsx tools/filmqa/probe.mts "$(cat tools/filmqa/crawl-head.js)" BUILD
 // Head against the chest over 8 s of crawling after 5 cuts: largest turn in one tick, largest change of that turn from tick to tick (a jerk), largest turn within 0.1 s, range of the face above the level.
+const { lab } = window;
 const out = {}, step = 1 / 60, V = lab.eye.to.constructor, q = n => { const b = lab.me.model.bone(n), r = b.quaternion.clone(); b.getWorldQuaternion(r); return r; };
 for (const who of ['heroine', 'resident']) for (const limbs of [['shinL'], ['shinR'], ['legL', 'legR'], ['legR', 'foreArmL'], ['legL', 'armR']]) {
   await qa.who(who, undefined, { x: -8, z: -8 }); for (let k = 0; k < 30; k++) lab.me.tick(step); lab.frame(0);

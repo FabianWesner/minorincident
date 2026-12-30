@@ -132,7 +132,7 @@ export function character(m: Motion): Sheet {
     if (/^(kg|persona|voice|habits|speed|fight|heavy|undead|single|unharmed)$/.test(k) || typeof v !== typeof like || (k !== 'lost' && Array.isArray(like) && (v as unknown[]).length !== like.length)) throw new Error(`motion: set.${k} cannot be ${JSON.stringify(v)}`);
   }
   if (m.traits) for (const t of Object.values(traits)) s[t] = false;
-  for (const t of m.traits ?? []) known('trait', t, traits), (s[traits[t as Trait]] = true);
+  for (const t of m.traits ?? []) { known('trait', t, traits); s[traits[t as Trait]] = true; }
   s.unharmed ||= base.unharmed;
   for (const n of Object.keys(m.weapons ?? {})) known('weapon', n, weapons);
   if (m.weapons) s.weapons = m.weapons as Arms;

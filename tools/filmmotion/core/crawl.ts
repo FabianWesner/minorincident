@@ -170,7 +170,7 @@ export class Crawl {
         // One that hangs over a high edge finds no ground: it bears nothing and holds nobody back.
         const hangs = !!root && root[1] - h.at[1] - this.palm[a] > 0.98 * arm;
         if (front < 0.5 && !hangs) this.slack = Math.min(this.slack, ease(1, 0.94, full));
-        if (late > need) (need = late), (next = a);
+        if (late > need) { need = late; next = a; }
       }
     }
     // The body hangs on something: the way it is meant to go waits for it.
@@ -226,7 +226,7 @@ export class Crawl {
       if (alive[B.shin[a]] <= 0 || alive[B.foot[a]] <= 0) continue;
       const back = (f.at[0] - i.x) * sn + (f.at[2] - i.z) * cs, wide = ((f.at[0] - i.x) * cs - (f.at[2] - i.z) * sn) * sg;
       // It draws up together with the opposite arm, sooner if it has nothing left to push with.
-      if (!f.swing && speed > 0.05 && (back < -0.93 * leg || (back < -0.55 * leg && this.stretch(f.at, this.roots[2 + a], leg, this.edge[a]) > 0.93) || this.stretch(f.at, this.roots[2 + a], leg, this.edge[a]) > 0.98 || (hands[1 - a].swing && hands[1 - a].u < 0.3 && back < -0.72 * leg)) || (!f.swing && Math.abs(wide - 0.25 * leg) > 0.3 * leg)) (f.swing = true), (f.u = 0), (f.from = f.at.slice());
+      if (!f.swing && speed > 0.05 && (back < -0.93 * leg || (back < -0.55 * leg && this.stretch(f.at, this.roots[2 + a], leg, this.edge[a]) > 0.93) || this.stretch(f.at, this.roots[2 + a], leg, this.edge[a]) > 0.98 || (hands[1 - a].swing && hands[1 - a].u < 0.3 && back < -0.72 * leg)) || (!f.swing && Math.abs(wide - 0.25 * leg) > 0.3 * leg)) { f.swing = true; f.u = 0; f.from = f.at.slice(); }
       if (f.swing) {
         f.u = Math.min(1, f.u + dt / clamp((0.3 * leg) / (speed + 0.25), 0.28, 0.6));
         const x = sg * 0.34 * leg, z = -0.46 * leg, k = ease(0, 1, f.u), last = f.u > 0.6 ? f.to.slice() : undefined, waits = this.comes[a] > 0;

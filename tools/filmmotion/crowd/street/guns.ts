@@ -5,6 +5,7 @@ import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import { eyes } from './given';
 import { unarmed } from './contact';
+import { club } from './neighbours';
 import { wrap } from '../../core/math';
 import { toolOf, tools, type Tool } from '../../core/actions';
 import { held, weapons, type WeaponName } from '../../core/weapons';
@@ -17,7 +18,9 @@ export interface Holder { readonly figure: Figure; hold(name: WeaponName | 'none
 export const guns = Object.keys(weapons) as WeaponName[];
 export function gunOf(e: EntitySnapshot): WeaponName | undefined {
   const a = e.civilian?.ally;
-  if (!a || a.weapon === 'hmg' || !(a.gun || a.role === 'officer')) return;
+  if (!a || !(a.gun || a.role === 'officer')) return;
+  // The crew of a heavy gun has a machine gun in its hands.
+  if (a.weapon === 'hmg') return 'machine-gun';
   return a.weapon ?? (a.role === 'officer' ? 'pistol' : 'rifle');
 }
 /** One fighter with a gun: what it aims at, and until when it fills up. */
@@ -37,7 +40,7 @@ export class Gunner {
   /** Every tick. `aim`: the middle of whom it fires at. Gives the heading to stand in, if the target decides it. */
   step(e: EntitySnapshot, now: number, facing: number, aim?: number[]) {
     const f = this.d.figure, a = e.civilian!.ally!, until = a.reloadUntil ?? 0;
-    if (f.mode !== 'up' || f !== this.of) (this.at = undefined), (this.who = 0), (this.of = f);
+    if (f.mode !== 'up' || f !== this.of) { this.at = undefined; this.who = 0; this.of = f; }
     if (f.mode !== 'up') return void (this.kick = 0);
     if (this.kick && !--this.kick) f.shoot();
     if (until > now && until !== this.filling) f.reload((until - now) / 60);
@@ -58,7 +61,11 @@ export class Gunner {
   }
 }
 
-export const strikes = (e: EntitySnapshot) => e.civilian?.ally?.role === 'firefighter';
+/** What an ally strikes with who has no gun. */
+export const strikes = (e: EntitySnapshot): WeaponName | undefined => {
+  const a = e.civilian?.ally;
+  return a?.role === 'firefighter' ? 'crowbar' : a && !a.gun && a.role !== 'officer' ? club(e) : undefined;
+};
 /** Strikes when the game does: a firefighter with his crowbar, an officer at arm's length with the baton, that he has out for that blow only. */
 export class Striker {
   private last = 0;
@@ -81,11 +88,11 @@ export class Striker {
     if (this.own) this.carry(e, now, busy);
     if (at > now && at !== this.last && aim && (this.own || a.baton)) {
       this.last = at;
-      if (!this.own) this.d.hold('baton'), (this.out = true);
+      if (!this.own) { this.d.hold('baton'); this.out = true; }
       f.act(a.hits % 2 ? 'forehand' : 'overhead', Math.max(0.1, (at - now) / 60), aim, toolOf(f.weapon!));
     }
     // Also after a fall in the middle of the blow.
-    if (!this.own && f.weapon === weapons.baton && !(this.out && f.actor.name)) this.d.hold('pistol'), (this.out = false);
+    if (!this.own && f.weapon === weapons.baton && !(this.out && f.actor.name)) { this.d.hold('pistol'); this.out = false; }
     if (!f.actor.name || !aim || (!this.own && !this.out)) return;
     const [x, , z] = f.skin.hip;
     return Math.atan2(aim[0] - x, aim[2] - z);
@@ -127,7 +134,7 @@ export class Hands {
   /** Every tick. Gives the heading to stand in, if what she aims at decides it. */
   step(e: EntitySnapshot, now: number, contact?: number[]) {
     const f = this.d.figure, run = this.world.systems.combat?.runner;
-    if (f !== this.of) (this.of = f), (this.at = undefined), (this.threw = false);
+    if (f !== this.of) { this.of = f; this.at = undefined; this.threw = false; }
     if (f.mode !== 'up' || !run) return void (this.at = undefined);
     // The game retains the last attack for the combo. Only an ongoing
     // swing takes precedence over what is in the rack now.
@@ -141,7 +148,7 @@ export class Hands {
     }
     const side = run.loadout.state.selectedSide, slot = run.loadout.current(side), def = action(slot.id), has = carried(a?.actionId ?? slot.id), until = slot.reloadUntil;
     // Another one is taken once the last is thrown.
-    if (f.weapon !== (has && held(has, f.sheet.weapons)) || (this.threw && !f.actor.name)) this.d.hold(has ?? 'none'), (this.at = undefined), (this.threw = false);
+    if (f.weapon !== (has && held(has, f.sheet.weapons)) || (this.threw && !f.actor.name)) { this.d.hold(has ?? 'none'); this.at = undefined; this.threw = false; }
     const { x, y, z } = { x: f.intent.x, y: f.skin.hip[1], z: f.intent.z };
     // The rack clip tests the bat once after lifting it. Reuse the film
     // swing so the weapon follows both hands throughout the gesture.

@@ -12,7 +12,7 @@ import { findClear } from '../../../core/findClear';
 import type { LevelThreeCollapse } from '../LevelThreeCollapse';
 import { rushPursuer } from './horde';
 import { mercyFraction } from './mercy';
-import { climbIn, wayInto } from '../../../sim/vehicles/climbIn';
+import { climbIn, doorPlane, wayInto } from '../../../sim/vehicles/climbIn';
 import { l3Dressing } from '../layout';
 
 /** Distinct resting spots inside the arm, clear of the checkpoint's parked van. */
@@ -253,6 +253,8 @@ export function evacuation(controller: LevelThreeCollapse, tick: number): void {
     const e = w.entities.get(id);
     return e && from[id] && !e.hidden && e.health.current > 0 && !e.infection ? [{ e, way: into(from[id]) }] : [];
   });
+  // It stays open: she is the next.
+  if (onWay.length) w.doors.open('l3-evac', doorPlane(bus.assetId, pose));
   for (const id of climbIn(w, onWay, way)) {
     const e = w.entities.get(id)!;
     e.hidden = true;

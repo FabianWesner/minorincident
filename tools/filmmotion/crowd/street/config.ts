@@ -11,7 +11,7 @@ import type { Plugin, UserConfig } from 'vite';
 import live from '../../../../vite.config';
 import { find } from '../../recipes';
 import { ill, people } from './cast';
-import table from '../../../../src/render/characters/film/figureTable.json';
+import table from '../../../../src/render/characters/film/figureTable.json' with { type: 'json' };
 
 const here = resolve('tools/filmmotion/crowd/street'), home = '/Users/wesner/Workspace/mi-pixar/', render = resolve('src/render');
 const built = (w: string) => ['', '.lod1', '.lod2'].every(l => [process.env.FIGURES, `${home}figures`].some(f => f && existsSync(`${f}/${w}/${w}${l}.glb`))), cast = process.env.CAST;

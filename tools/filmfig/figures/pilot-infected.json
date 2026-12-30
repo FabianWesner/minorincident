@@ -1,0 +1,1 @@
+{ "name": "pilot-infected", "from": "pilot", "infected": { "amount": 1, "seed": 17, "sign": "leg right" } }

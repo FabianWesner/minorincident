@@ -31,7 +31,7 @@ export class World {
     let d = 0;
     const g = this.flat ? 0 : this.land(x, z);
     if (y < g) {
-      if (this.flat) (n[0] = 0), (n[1] = 1), (n[2] = 0), (d = -y);
+      if (this.flat) { n[0] = 0; n[1] = 1; n[2] = 0; d = -y; }
       else {
         const e = 0.02, a = (this.land(x + e, z) - this.land(x - e, z)) / (2 * e), b = (this.land(x, z + e) - this.land(x, z - e)) / (2 * e), l = 1 / Math.sqrt(1 + a * a + b * b);
         n[0] = -a * l; n[1] = l; n[2] = -b * l;
@@ -47,7 +47,7 @@ export class World {
         const low = b.hy - v < climb ? b.hy - v : Math.min(a, e, f);
         if (low <= d) continue;
         d = low;
-        if (low === b.hy - v) (n[0] = 0), (n[1] = 1), (n[2] = 0);
+        if (low === b.hy - v) { n[0] = 0; n[1] = 1; n[2] = 0; }
         else if (a <= f) {
           const k = Math.sign(u) || 1;
           n[0] = c * k; n[1] = 0; n[2] = -s * k;

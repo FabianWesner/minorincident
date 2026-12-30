@@ -74,7 +74,13 @@ def parted(V, F, P, open_=None):
 
 
 def trousers(s, D):
-    M, film = s.M, s.film; s.bold = D.get('stitch', 1.); L = s.legs = Legs(M, D, getattr(s, 'T', None)); s.legD = D; mat, th = D['mat'], D['thread']; knee = M.J['shinL'][2]; P, _, _ = plump.grid(L.at, 160 if film else 20, 300 if film else 28, film, joint=(float(L.t(knee)), .11, 1.6) if knee < L.y1 else None); V, F = plump.skin(P); s.pair('leg', *parted(*plump.inside(V, F, max(M.thick, 2.2)), P, s.legs.c + .16 * M.wide if D.get('thigh') else None), mat, rule='leg'); S = s.on['leg'] = W.Surface(V, F)
+    M, film = s.M, s.film; s.bold = D.get('stitch', 1.); L = s.legs = Legs(M, D, getattr(s, 'T', None)); s.legD = D; mat, th = D['mat'], D['thread']; knee = M.J['shinL'][2]; P, _, _ = plump.grid(L.at, 160 if film else 20, 300 if film else 28, film, joint=(float(L.t(knee)), .11, 1.6) if knee < L.y1 else None); V, F = plump.skin(P)
+    # A cropped trouser on thick thighs has the same overlapping inner
+    # walls as shorts. Leave the seat open inside, above the crotch.
+    thigh = knee - M.J['legL'][2]
+    _, inner, outer, _, _ = M.leg(LAND['thigh'])
+    L.cropped = L.y1 < knee + .5 * (M.J['footL'][2] - knee) and outer - inner > .8 * thigh
+    s.pair('leg', *parted(*plump.inside(V, F, max(M.thick, 2.2)), P, L.c + .16 * M.wide if D.get('thigh') or L.cropped else None), mat, rule='leg'); S = s.on['leg'] = W.Surface(V, F)
     s.hides.append(under(s, L)); p = M.b.parts; short = L.y1 < M.J['footL'][2] - .15 * (M.J['footL'][2] - M.J['legL'][2]); s.back.append(np.maximum(3.2, inward(M, L)) * (p['leg'] + p['torso'] > .5) * (p['arm'] < .3) * step((M.P[:, 2] - L.y0 + 16) / 14) * (1 - step((M.P[:, 2] - L.y1 + 22) / 14) if short else 1)); tuck_shoes(s)          # a bare calf below short trousers keeps its full shape
     P, N = L.rim(0.); tall = D['band']; s.add('band', *plump.band(P, N, (0, 0, 1), [(-1, -3), (-2, .6), (-.6, 2.4), (tall * .5, 2.7), (tall - .8, 2.4), (tall, .8), (tall, -2)]), mat, 'leg')
     hem = D.get('cuff')
@@ -215,10 +221,23 @@ def heel(s, P):
 
 def leg(s, P, near=None):
     """one rule for cloth and skin of both legs; at the middle seam both legs pull alike"""
-    M = s.M; r, f = along(s, P); c = s.legs.c + s.legs.back * step((M.J['legL'][1] - P[:, 1]) / (.5 * M.wide) + .5) if hasattr(s, 'legs') else float(M.leg(.78)[0]); b = s.legs.blend if hasattr(s, 'legs') else .21 * M.wide; long = getattr(s, 'legD', {}).get('thigh') and max(.5 * M.wide, s.legs.y1 - s.legs.c); low = step((P[:, 2] - c - b - .04 * M.wide) / (.36 * M.wide - b)); d = .75 * M.wide if long else np.maximum(.75 * M.wide * (1 - step((P[:, 2] - c + .1 * M.wide) / (.5 * M.wide))), 1.); own = np.clip(.5 + .5 * step(np.abs(P[:, 0]) / d), 0, 1); own = np.where(P[:, 0] >= 0, own, 1 - own); V = {}; h = heel(s, P)
-    if len(P) and abs(P[:, 0].mean()) > .1 * M.wide:      # below the crotch a hem that reaches over the middle, as between thighs that touch, still goes with its own leg
-        if long: t = np.clip((P[:, 2] - c) / (long + s.legs.c - c), 0, 1); low = .5 * t + .5 * step(t); own = low + (1 - low) * own if P[:, 0].mean() > 0 else (1 - low) * own          # short legs part evenly from the crotch to the hem: any shorter way pulls the cloth on the middle line like rubber
-        else: own = np.maximum(own, low) if P[:, 0].mean() > 0 else np.minimum(own, 1 - low)
+    M = s.M; r, f = along(s, P); c = s.legs.c + s.legs.back * step((M.J['legL'][1] - P[:, 1]) / (.5 * M.wide) + .5) if hasattr(s, 'legs') else float(M.leg(.78)[0]); b = s.legs.blend if hasattr(s, 'legs') else .21 * M.wide; long = getattr(s, 'legD', {}).get('thigh') and max(.5 * M.wide, s.legs.y1 - s.legs.c)
+    if near is not None and not long and getattr(getattr(s, 'legs', None), 'cropped', False) and len(P) and abs(P[:, 0].mean()) > .1 * M.wide:
+        long = .7 * (M.J['shinL'][2] - M.J['legL'][2])
+    low = step((P[:, 2] - c - b - .04 * M.wide) / (.36 * M.wide - b)); d = .75 * M.wide if long else np.maximum(.75 * M.wide * (1 - step((P[:, 2] - c + .1 * M.wide) / (.5 * M.wide))), 1.); own = np.clip(.5 + .5 * step(np.abs(P[:, 0]) / d), 0, 1); own = np.where(P[:, 0] >= 0, own, 1 - own); V = {}; h = heel(s, P)
+    # The skin comes as both legs together. On thick thighs under shorts
+    # the inner skin would otherwise keep half the opposite leg's weight
+    # even below the hem. Spreading the legs for the light mesh then pulls
+    # it through the seat. Part at the same rate as the two cloth panels.
+    panel = len(P) and abs(P[:, 0].mean()) > .1 * M.wide
+    if panel or (near is None and long and s.legs.cropped):
+        # A hem crossing the middle still belongs to its own panel.
+        left = P[:, 0].mean() > 0 if panel else P[:, 0] >= 0
+        if long:
+            t = np.clip((P[:, 2] - c) / (long + s.legs.c - c), 0, 1)
+            low = .5 * t + .5 * step(t)
+            own = np.where(left, low + (1 - low) * own, (1 - low) * own)
+        else: own = np.maximum(own, low) if left else np.minimum(own, 1 - low)
     r = np.minimum(r * (1 + .35 * np.exp(-(P[:, 0] / (.40 * M.wide)) ** 2) * (1 - step((P[:, 2] - c - .02 * M.wide) / (.45 * M.wide))) * step((M.J['legL'][1] - P[:, 1]) / (.3 * M.wide) + .5)), 1)      # behind, the middle follows the thighs a little earlier, so the cloth spans from one half of the seat to the other
     if near is not None and getattr(s, 'legD', {}).get('thigh'): f = 0 * f          # trouser legs that end above the knee go with the thigh alone
     for k, w in (('L', own), ('R', 1 - own)): V['leg' + k] = r * w * (1 - f); V['shin' + k] = r * w * f * (1 - h); V['foot' + k] = r * w * f * h

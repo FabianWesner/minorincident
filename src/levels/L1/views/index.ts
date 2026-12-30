@@ -1,4 +1,4 @@
-import { horizon } from '../../../render/game/Horizon';
+import { streetStage } from '../../../render/game/streetViews';
 import { morningSky } from './morning';
 import { viewProbes } from '../../../presentation/ViewQa';
 import { ease } from '../../../render/characters/motion/pose';
@@ -44,30 +44,13 @@ class DeliveryView implements LevelView {
   private readonly focus = new Vector3();
   private readonly offset = new Vector3();
   private readonly parcel?: ParcelShots;
-  private sky?: ReturnType<typeof horizon>;
   private sharp = false;
   constructor(private readonly host: LevelViewHost) {
-    if (__QA_HOOKS__ && viewProbes.figures) {
-      this.parcel = new ParcelShots(host);
-      host.view.streetPreview = true;
-    }
-  }
-  async prewarm() {
-    if (!this.parcel) return;
-    // The street cameras can reveal the whole cast on a turn. Finish the
-    // normal model queue before the loading draw, away from moving shots.
-    const people = this.host.npcs(), crowd = this.host.crowd();
-    people?.startStreaming();
-    crowd?.startStreaming();
-    await Promise.all([people?.ready(), crowd?.ready()]);
+    if (__QA_HOOKS__ && viewProbes.figures) this.parcel = new ParcelShots(host);
   }
   lighting(): void {
     const light = this.host.lighting();
     if (!light) return;
-    if (this.host.view.streetLevel) {
-      light.fogNear.value = 25;
-      light.fogFar.value = 73;
-    }
     const { values, nodes } = light.look;
     light.rimColor.value.set(palette.windowGlow);
     light.heroRim.value = Math.max(light.heroRim.value, 0.43);
@@ -221,11 +204,6 @@ class DeliveryView implements LevelView {
     }
   }
   update(): void {
-    if (this.host.view.streetLevel && !this.sky) {
-      this.sky = horizon(morningSky);
-      this.host.scene.add(this.sky.mesh);
-    }
-    this.sky?.update(this.host.view);
     if (parcelAccepted(this.host.world.systems.missions)) this.host.presentMarker({ hideMarker: true });
   }
   story(): void {
@@ -273,8 +251,6 @@ class DeliveryView implements LevelView {
   }
   dispose(): void {
     this.parcel?.stop();
-    this.sky?.dispose();
-    if (this.parcel) this.host.view.streetPreview = false;
     this.partnerPoses.clear();
     const npcs = this.host.npcs();
     if (npcs) {
@@ -316,6 +292,7 @@ export const levelOneViews: LevelViews = {
     };
     const front = new Frontages(host, alarmAt);
     return [
+      ...(__QA_HOOKS__ && viewProbes.figures ? [streetStage(host, morningSky)] : []),
       new DeliveryView(host),
       new LabAccidentView(host, front.dispensary),
       new Street(host, undefined, 'summer', frontGardens(host.districts()!.world.districts[0].layout.placements)),

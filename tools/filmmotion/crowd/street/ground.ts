@@ -8,7 +8,7 @@ export function remembered(ask: (x: number, z: number) => number) {
   const place = (i: number, j: number) => (i & (side - 1)) * side + (j & (side - 1));
   const at = (i: number, j: number) => {
     const n = place(i, j), key = i * 1e6 + j;
-    if (own[n] !== key) (own[n] = key), (high[n] = ask(i / fine, j / fine)), (cell[n] = NaN);
+    if (own[n] !== key) { own[n] = key; high[n] = ask(i / fine, j / fine); cell[n] = NaN; }
     return high[n];
   };
   const land = (x: number, z: number) => {
@@ -61,7 +61,7 @@ export class Land {
   add(tiles: Tile[]) {
     for (const t of tiles) this.tiles.set(key(t.i, t.j), t.high);
     // What was guessed is not remembered.
-    if (this.bad && tiles.length) (this.known = this.fresh()), (this.bad = false);
+    if (this.bad && tiles.length) { this.known = this.fresh(); this.bad = false; }
   }
   at = (x: number, z: number) => this.known(x, z);
 }

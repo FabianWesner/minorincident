@@ -72,7 +72,7 @@ try {
       (window.chaosLow ??= []).push(Math.min(now, next));
       return bad && { fault: bad, did: did.join(', '), pixels: [now, next], next: next < 60 };
     })(${list[done] ?? seed * 100000 + done})`) as { next: boolean; [k: string]: unknown } | undefined;
-    if (fault) { faults.push({ visit: list[done] ?? seed * 100000 + done, ...fault }); if (fault.next) await page!.close(), await open(); }
+    if (fault) { faults.push({ visit: list[done] ?? seed * 100000 + done, ...fault }); if (fault.next) { await page!.close(); await open(); } }
   }
   console.log(`fewest pixels of a figure in a picture: ${await page!.evaluate('Math.min(...(window.chaosLow ?? [0]))')}`);
 } catch (e) { errors.push('STOPPED ' + String(e).slice(0, 400)); } finally { await b.close(); server.close(); }

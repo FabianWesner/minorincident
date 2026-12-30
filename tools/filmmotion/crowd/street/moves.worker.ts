@@ -29,7 +29,10 @@ class Double implements Body {
   reset(world: World, x: number, z: number, yaw: number, seed: number) {
     const { skeleton, spec, rich, load, thing } = kinds.get(this.who)!;
     tape.reset(this.id);
-    this.figure = new Figure(skeleton, sheetOf(this.who), world, seed, calm(x, z, yaw));
+    // A borrowed body must start down. Starting upright for even one
+    // physics tick leaves its hands and head falling behind the first grab.
+    const sheet = sheetOf(this.who), crawler = known.get(this.id)?.e.infected?.special === 'grab';
+    this.figure = new Figure(skeleton, crawler ? { ...sheet, prone: true } : sheet, world, seed, calm(x, z, yaw));
     const { carried, sheet: { carries } } = this.figure;
     carried.wear(load);
     if (carries && thing) carried.take(carries, thing);
@@ -92,7 +95,7 @@ globalThis.onmessage = ({ data: m }: MessageEvent<Letter | { kind: Kind }>) => {
   for (const id of m.shots) moves.all.get(id)?.gun?.shot();
   for (let n = 0; n < bodies.length; n += size) {
     const id = bodies[n], k = known.get(id);
-    if (k) read(bodies, n, words, k.e), (k.at = picture), (k.mood = moodOf(bodies, n, k.mood)), (k.rest = restOf(bodies, n, k.rest));
+    if (k) { read(bodies, n, words, k.e); k.at = picture; k.mood = moodOf(bodies, n, k.mood); k.rest = restOf(bodies, n, k.rest); }
     else known.set(id, { e: read(bodies, n, words), at: picture, mood: moodOf(bodies, n), rest: restOf(bodies, n) });
   }
   (her.figure.body.X as Float64Array).set(m.her.subarray(0, 48));
@@ -110,7 +113,7 @@ globalThis.onmessage = ({ data: m }: MessageEvent<Letter | { kind: Kind }>) => {
     else if (id === 1) moves.all.set(1, Moves.one(known.get(1)!.e, who, her));
     else moves.enter(known.get(id)!.e, who, new Double(id, who));
   }
-  moves.entry = m.entry;
+  moves.entry = m.entry; moves.sweepSteps = m.sweepSteps;
   for (const hit of m.impacts) moves.impact(hit);
   if (m.all) moves.lay(1e9);
   moves.lay(m.patience);

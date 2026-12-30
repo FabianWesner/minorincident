@@ -34,7 +34,7 @@ export function load(file: string) {
     for (let i = 0; i < m.index.length; i += 3) { const t = [0, 1, 2].map(k => id[m.index[i + k]]) as [number, number, number]; if (new Set(t).size === 3) T.push(t); }
   }
   if (!T.length) throw new Error(`${who}: no clothes found, nothing to check`);
-  const up = P.map((_, i) => i), root = (i: number): number => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }; for (const [a, b, c] of T) (up[root(a)] = root(b)), (up[root(b)] = root(c));
+  const up = P.map((_, i) => i), root = (i: number): number => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }; for (const [a, b, c] of T) { up[root(a)] = root(b); up[root(b)] = root(c); }
   const raw = readFileSync(file), told = JSON.parse(raw.subarray(20, 20 + raw.readUInt32LE(12)).toString()).scenes[0].extras?.life, spec = (typeof told === 'string' ? JSON.parse(told) : told) as Spec | undefined;
   return { who, spec, g, s, P, W, T, root, size: Math.max(...P.map(p => p[1])) / 1.4 };
 }

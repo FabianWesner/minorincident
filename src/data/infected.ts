@@ -314,6 +314,11 @@ export function infectedDef(id: string): InfectedDef {
 export function infectedTraits(archetype: string | undefined): InfectedDef | undefined {
   return archetype === undefined ? undefined : infectedById.get(archetype);
 }
+const ordinaryZombies = new Set(humanInfected.filter(def => !def.alpha).map(def => def.id));
+/** A human infected below the Alphas: it hunts in the pack and picks its strikes from the common repertoire. */
+export function ordinaryZombie(e: { readonly archetype: string }): boolean {
+  return ordinaryZombies.has(e.archetype);
+}
 export function validateInfected(defs: readonly InfectedDef[] = infectedDefinitions): void {
   const ids = new Set<string>();
   for (const def of defs) {

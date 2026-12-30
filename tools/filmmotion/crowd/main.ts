@@ -24,7 +24,7 @@ declare const MOTION: Record<string, Entry['motion']>;
 declare const LIGHT: string[];
 declare const MOMENT: { kind: 'still' | 'moving' | 'fighting' | 'falling' | 'corpse' | 'animal'; x: number; z: number; role?: string; state?: string }[];
 const q = new URLSearchParams(location.search), without = new Set((q.get('without') ?? '').split(',')), zoom = Number(q.get('zoom') ?? 1.5), step = 1 / 60;
-for (const [who, motion] of Object.entries(MOTION)) enlist(who, { file: '', motion }), (files[who] = `/models/${who}.glb`), LIGHT.includes(who) && !without.has('light') && ((lights[who] = `/light/${who}.glb`), without.has('speck') || (specks[who] = `/light/${who}.lod2.glb`));
+for (const [who, motion] of Object.entries(MOTION)) { enlist(who, { file: '', motion }); files[who] = `/models/${who}.glb`; if (LIGHT.includes(who) && !without.has('light')) { lights[who] = `/light/${who}.glb`; if (!without.has('speck')) specks[who] = `/light/${who}.lod2.glb`; } }
 shelf.at = '/models/';
 DefaultLoadingManager.setURLModifier(url => url.replace(/^\/assets\//, '/'));
 /** Whom a body of the level becomes: people by turns, the ill by turns, the heavy ones Alpha. */
@@ -35,7 +35,7 @@ function split(g: BufferGeometry, goal: number) {
   const from = g.index!.array, n = from.length / 3, every = n / Math.min(n, (goal - n) / 3), index: number[] = [], pairs = new Map<string, number>(), rows: [number, number][] = [], count = g.attributes.position.count;
   const mid = (a: number, b: number) => {
     const key = a < b ? `${a} ${b}` : `${b} ${a}`;
-    if (!pairs.has(key)) pairs.set(key, count + rows.length), rows.push([a, b]);
+    if (!pairs.has(key)) { pairs.set(key, count + rows.length); rows.push([a, b]); }
     return pairs.get(key)!;
   };
   for (let t = 0, next = 0; t < n; t++) {
@@ -117,7 +117,6 @@ async function start() {
     o.d.puppet.rival = r.d.puppet;
     o.d.puppet.wild = true;
   });
-  let time = 0;
   const live = (o: One) => {
     const { puppet: p, figure: f } = o.d;
     if (o.kind === 'moving' && (o.at -= step) < 0) {
@@ -126,13 +125,12 @@ async function start() {
       o.at = 3;
       p.goal = { x: o.home[0] + Math.sin(a) * turn * 9, z: o.home[1] + Math.cos(a) * turn * 9, run: o.n % 2 > 0 };
     }
-    if (o.kind === 'falling' && (o.at -= step) < 0) (o.at = 4 + (o.n % 4) * 0.5), p.shove(Math.sin(o.n), Math.cos(o.n), 3.2);
+    if (o.kind === 'falling' && (o.at -= step) < 0) { o.at = 4 + (o.n % 4) * 0.5; p.shove(Math.sin(o.n), Math.cos(o.n), 3.2); }
     if (o.kind === 'corpse' && !f.dead) f.die(Math.sin(o.n) * 0.7, Math.cos(o.n) * 0.7);
   };
   const { camera } = stage, by = !without.has('need') && !without.has('body');
   const cost = { motion: 0, life: 0, show: 0, draw: 0 };
   const tick = () => {
-    time += step;
     const a = performance.now();
     const tall = innerHeight / (2 * Math.tan((camera.fov * Math.PI) / 360));
     for (const o of all) {
@@ -178,12 +176,12 @@ async function start() {
       torn.push(d); all.push({ d, kind: 'still', home: [0, 0], at: 0, n: 0 });
     }
     const { whole, near, speck } = crowd;
-    for (const [a, b, c] of [[1, 1, 1], [1, 1e9, 1], [1e9, 1e9, 1], [1e9, 1e9, 1e9]]) (crowd.whole = a), (crowd.near = b), (crowd.speck = c), draw(1), await device.queue.onSubmittedWorkDone();
+    for (const [a, b, c] of [[1, 1, 1], [1, 1e9, 1], [1e9, 1e9, 1], [1e9, 1e9, 1e9]]) { crowd.whole = a; crowd.near = b; crowd.speck = c; draw(1); await device.queue.onSubmittedWorkDone(); }
     crowd.whole = whole; crowd.near = near; crowd.speck = speck;
-    for (const d of torn) all.pop(), d.dispose();
+    for (const d of torn) { all.pop(); d.dispose(); }
     ahead = Math.round(performance.now() - a);
   }
-  for (let i = 0; i < 30; i++) tick(), draw(1), await device.queue.onSubmittedWorkDone();
+  for (let i = 0; i < 30; i++) { tick(); draw(1); await device.queue.onSubmittedWorkDone(); }
   const mid = (a: number[], f = 0.5) => +([...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * f))] ?? 0).toFixed(2);
   /** Runs as the game does, in real time with 60 ticks a second and pictures as fast as they come; milliseconds a picture. */
   const run = async (seconds: number) => {
@@ -196,7 +194,7 @@ async function start() {
       cost.motion = cost.life = cost.show = cost.draw = 0;
       rest = Math.min(rest + gap / 1000, 5 * step);
       let ticks = 0;
-      for (; rest >= step; rest -= step) tick(), ticks++;
+      for (; rest >= step; rest -= step) { tick(); ticks++; }
       draw(rest / step);
       rows.push({ gap, ...cost, ticks });
     }

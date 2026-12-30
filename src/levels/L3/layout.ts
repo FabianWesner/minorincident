@@ -245,7 +245,7 @@ export const l3Dressing: readonly L3Dressing[] = [
   ...(
     [
       [154.0, -4.6],
-      [154.0, 4.6],
+      [160.5, 4.6],
       [162.0, -1.0],
     ] as const
   ).map(([x, z]) => d('army', 'army', 'prop.jersey-barrier', x, z, { yaw: 0 })),

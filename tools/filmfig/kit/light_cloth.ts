@@ -36,7 +36,7 @@ function draw(b: Body, Q: Float64Array, from: number, eye: V, mid: V, tall: numb
     const ax = X[a * 3], ay = X[a * 3 + 1], bx = X[e * 3], by = X[e * 3 + 1], cx = X[c * 3], cy = X[c * 3 + 1], D = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (Math.abs(D) < 1e-9) return;
     for (let y = Math.max(0, Math.ceil(Math.min(ay, by, cy))); y <= Math.min(px - 1, Math.max(ay, by, cy)); y++) for (let x = Math.max(0, Math.ceil(Math.min(ax, bx, cx))); x <= Math.min(px - 1, Math.max(ax, bx, cx)); x++) {
       const v = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / D, w = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / D; if (v < 0 || w < 0 || v + w > 1) continue;
-      const z = X[a * 3 + 2] * (1 - v - w) + X[e * 3 + 2] * v + X[c * 3 + 2] * w, i = y * px + x; if (z > Z[i]) (Z[i] = z), (out[i] = b.kind[t]);
+      const z = X[a * 3 + 2] * (1 - v - w) + X[e * 3 + 2] * v + X[c * 3 + 2] * w, i = y * px + x; if (z > Z[i]) { Z[i] = z; out[i] = b.kind[t]; }
     }
   });
   return out;
@@ -49,7 +49,7 @@ function through(full: Uint8Array, light: Uint8Array): [number, number] {
     const i = y * px + x; if (light[i] !== 1 || full[i] !== 2) continue; let skin = false;
     for (let a = -near; a <= near && !skin; a++) for (let b = -near; b <= near; b++) if (full[i + a * px + b] === 1) { skin = true; break; } if (!skin) on[i] = 1;
   }
-  for (let i = 0; i < on.length; i++) if (on[i]) { const go = [i]; on[i] = 0; let n = 0; while (go.length) { const k = go.pop()!; n++; for (const e of [k - 1, k + 1, k - px, k + px]) if (on[e]) (on[e] = 0), go.push(e); } if (n > best) (best = n), (at = i); }
+  for (let i = 0; i < on.length; i++) if (on[i]) { const go = [i]; on[i] = 0; let n = 0; while (go.length) { const k = go.pop()!; n++; for (const e of [k - 1, k + 1, k - px, k + px]) if (on[e]) { on[e] = 0; go.push(e); } } if (n > best) { best = n; at = i; } }
   return [best, at];
 }
 
@@ -64,7 +64,7 @@ let bad = 0; const picture = process.argv.find(a => a.startsWith('--picture='))?
 for (const file of process.argv.slice(2).filter(a => !a.startsWith('--'))) {
   let fig; try { fig = load(file); } catch (e) { if (/no clothes found/.test(String(e))) { console.log(`${file}: wears nothing, nothing to compare`); continue; } throw e; }
   const lods = (['lod1', 'lod2'] as const).filter(k => existsSync(file.replace(/\.glb$/, `.${k}.glb`))); if (!lods.length) { console.log(`BAD  ${fig.who}: no light body beside it`); bad++; continue; }
-  const raw = readFileSync(file), old = !JSON.parse(raw.subarray(20, 20 + raw.readUInt32LE(12)).toString()).scenes[0].extras?.figure?.areas, all = [body(file, fig.g.joints, false), ...lods.map(k => body(file.replace(/\.glb$/, `.${k}.glb`), fig.g.joints, old))], from: number[] = []; let n = 0; for (const b of all) from.push(n), (n += b.P.length);
+  const raw = readFileSync(file), old = !JSON.parse(raw.subarray(20, 20 + raw.readUInt32LE(12)).toString()).scenes[0].extras?.figure?.areas, all = [body(file, fig.g.joints, false), ...lods.map(k => body(file.replace(/\.glb$/, `.${k}.glb`), fig.g.joints, old))], from: number[] = []; let n = 0; for (const b of all) { from.push(n); n += b.P.length; }
   const P = all.flatMap(b => b.P), W = all.flatMap(b => b.W), worst = lods.map(() => [0, '', []] as [number, string, Uint8Array[]]);
   play({ ...fig, P, W }, scenes, 40, (when, at) => {
     const Q = new Float64Array(n * 3), lo: V = [9, 9, 9], hi: V = [-9, -9, -9]; for (let i = 0; i < n; i++) { const p = at(i); for (let k = 0; k < 3; k++) { Q[i * 3 + k] = p[k]; lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); } }

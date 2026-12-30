@@ -29,7 +29,7 @@ export class Block {
   }
   private push(r: Vec, p: Vec) {
     const l = this.twist(r, p);
-    for (let k = 0; k < 3; k++) (this.speed[k] += p[k]), (this.spin[k] += l[k]);
+    for (let k = 0; k < 3; k++) { this.speed[k] += p[k]; this.spin[k] += l[k]; }
   }
   /** What a push of 1 along `n` at `r` changes there. */
   private gives(r: Vec, n: Vec) {
@@ -59,9 +59,9 @@ export class Block {
       }
       // The heavy side goes down.
       const lean = cross([0, 0, 0], qrot([0, 0, 0], turn, this.up), [0, 1, 0]);
-      for (let k = 0; k < 3; k++) (spin[k] += lean[k] * 9 * h), (at[k] += speed[k] * h);
+      for (let k = 0; k < 3; k++) { spin[k] += lean[k] * 9 * h; at[k] += speed[k] * h; }
       const w = Math.hypot(...spin);
-      if (w > 1e-6) qmul(turn, qaxis(q, spin[0] / w, spin[1] / w, spin[2] / w, w * h), turn), qnorm(turn);
+      if (w > 1e-6) { qmul(turn, qaxis(q, spin[0] / w, spin[1] / w, spin[2] / w, w * h), turn); qnorm(turn); }
       let touch = 0;
       under = 0;
       for (const p of this.points) {
@@ -94,12 +94,12 @@ export const isLoad = (mesh: string) => /^bag(_|$)/.test(mesh);
 
 const things = (cloud: ArrayLike<number>, take: (i: number) => boolean): Thing => {
   const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity], points = new Map<number, number[]>();
-  for (let i = 0; i < cloud.length; i += 3) if (take(i)) for (let k = 0; k < 3; k++) (low[k] = Math.min(low[k], cloud[i + k])), (high[k] = Math.max(high[k], cloud[i + k]));
+  for (let i = 0; i < cloud.length; i += 3) if (take(i)) for (let k = 0; k < 3; k++) { low[k] = Math.min(low[k], cloud[i + k]); high[k] = Math.max(high[k], cloud[i + k]); }
   const mid = low.map((n, k) => (n + high[k]) / 2);
   // The furthest points in 26 directions.
   for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
     let best = 0, far = -Infinity;
-    for (let i = 0; i < cloud.length; i += 3) { const r = (cloud[i] - mid[0]) * x + (cloud[i + 1] - mid[1]) * y + (cloud[i + 2] - mid[2]) * z; if (r > far + 1e-6) (far = r), (best = i); }
+    for (let i = 0; i < cloud.length; i += 3) { const r = (cloud[i] - mid[0]) * x + (cloud[i + 1] - mid[1]) * y + (cloud[i + 2] - mid[2]) * z; if (r > far + 1e-6) { far = r; best = i; } }
     if (x || y || z) points.set(best, mid.map((n, k) => cloud[best + k] - n));
   }
   return { at: [0, 0, 0], turn: [0, 0, 0, 1], mid, half: low.map((n, k) => (high[k] - n) / 2), points: [...points.values()] };
@@ -230,7 +230,7 @@ export class Carried {
     const gap = 0.01 - ahead + sn * (sh[0] + elbow[0] + fist[0] - H[0]) + cs * (sh[2] + elbow[2] + fist[2] - H[2]);
     const lack = (0.03 - gap) * (1 - Math.max(this.open, this.aside)) / (s.radius[B.head] + s.offset[B.head][1]);
     this.bent = clamp(this.bent + clamp(lack, -0.2, 0.4) * this.up * follow(lack > 0 ? 30 : 6, dt), 0, 0.6);
-    for (let k = 0; k < 3; k++) (p[o + A.hand + k] = sh[k] + elbow[k] + fist[k]), (p[o + A.elbowTo + k] = elbow[k]);
+    for (let k = 0; k < 3; k++) { p[o + A.hand + k] = sh[k] + elbow[k] + fist[k]; p[o + A.elbowTo + k] = elbow[k]; }
     for (let k = 0; k < 4; k++) p[o + A.turn + k] = q[k];
     p[o + A.reach] = mix(p[o + A.reach], 1, up); p[o + A.hold] = mix(p[o + A.hold], 1, up); p[P.curl] = 0.85;
     // The free arm hangs beside the plate and does not swing into it.
@@ -254,7 +254,7 @@ export class Carried {
       out[1] = f.world.top(out[0], out[2], gait.support + 0.5 * s.thigh);
       return out;
     };
-    if (!foot.set) (foot.set = true), beside(left.x, left.z, foot.at), (foot.u = 0);
+    if (!foot.set) { foot.set = true; beside(left.x, left.z, foot.at); foot.u = 0; }
     if (left.swing) {
       if (!foot.u) foot.from = foot.at.slice();
       beside(left.to[0], left.to[2], foot.to);
@@ -268,7 +268,7 @@ export class Carried {
     // The hand rides with the shoulder and as high as the stick holds it.
     const sh = this.shoulder(p, 1), reach = 0.72 * (s.upper + s.fore), x = mix(sh[0] - cs * 0.25 * s.upper + sn * reach, foot.at[0], 0.3), z = mix(sh[2] + sn * 0.25 * s.upper + cs * reach, foot.at[2], 0.3), flat = Math.hypot(x - foot.at[0], z - foot.at[2]), h = Math.sqrt(Math.max(0.3, 1 - (flat / long) ** 2)) * long;
     const turn = qmul([0, 0, 0, 1], qaxis([0, 0, 0, 1], 0, 1, 0, i.yaw), qaxis(q, 1, 0, 0, -0.35)), g = qrot(c, turn, s.grip[1]), hand = [x, foot.at[1] + h, z].map((n, k) => (this.want[k] = n) + this.give[k]), elbow = [-cs * 0.35 - sn, -0.25, sn * 0.35 - cs];
-    for (let k = 0; k < 3; k++) (p[o + A.hand + k] = hand[k] - g[k]), (p[o + A.elbowTo + k] = elbow[k]);
+    for (let k = 0; k < 3; k++) { p[o + A.hand + k] = hand[k] - g[k]; p[o + A.elbowTo + k] = elbow[k]; }
     for (let k = 0; k < 4; k++) p[o + A.turn + k] = turn[k];
     p[o + A.reach] = mix(p[o + A.reach], 1, w); p[o + A.hold] = mix(p[o + A.hold], 1, w); p[P.curl + 1] = 0.8;
     f.busy[1] = Math.max(f.busy[1], w);
@@ -355,7 +355,7 @@ export class Carried {
       let best = Infinity;
       for (let n = 0; n < 24; n++) {
         const roll = (n * Math.PI) / 12, out = set(roll), m = this.middle(t), deep = under(), from = unit([m[0] - X[6], m[1] - X[7], m[2] - X[8]]), cost = 8 * deep + 0.5 * (1 - out[0] * from[0] - out[1] * from[1] - out[2] * from[2]) + 0.6 * Math.abs(wrap(roll - (this.flat ?? now)));
-        if (cost < best) (best = cost), (want = roll);
+        if (cost < best) { best = cost; want = roll; }
       }
       // The ground turns it quicker than he does.
       this.flat = want; set(now); rate = under() > 0.02 ? 30 : 9;

@@ -91,7 +91,7 @@ export class Aside {
     // So far away, holding or aiming something, that it cannot have come near the cloth since, at four metres a second.
     if ((this.free[a] -= dt) > 0) return this.deep[a];
     const { s, push } = this, h = B.hand[a], skin = this.skin[a];
-    if (Math.abs(curl - this.curl[a]) > 0.03) closed(s.palms[a], (this.curl[a] = curl), skin), (this.span[a] = Math.sqrt(skin.reduce((m, _, i) => (i % 3 ? m : Math.max(m, skin[i] ** 2 + skin[i + 1] ** 2 + skin[i + 2] ** 2)), 0)) + 1e-6);
+    if (Math.abs(curl - this.curl[a]) > 0.03) { closed(s.palms[a], (this.curl[a] = curl), skin); this.span[a] = Math.sqrt(skin.reduce((m, _, i) => (i % 3 ? m : Math.max(m, skin[i] ** 2 + skin[i + 1] ** 2 + skin[i + 2] ** 2)), 0)) + 1e-6; }
     const o = h * 4, qx = turn[o], qy = turn[o + 1], qz = turn[o + 2], qw = turn[o + 3], hand = place[this.at[h]], last = this.last[a], span = this.span[a];
     let most = -1, sure = -1;
     // First the point that was deepest last time: hardly another can come near it, so the search over all is short. It finds the same as without.
@@ -115,7 +115,7 @@ export class Aside {
         if (!near || !next) continue;
         const d = near + (next - near) * f - l;
         if (first) sure = Math.max(sure, d - 1e-9);
-        else if (d > most) (most = d), (sure = Math.max(sure, d - 1e-9)), (last[0] = n), (last[1] = i), qrot(push, turn4(turn, b), [sx / (l || 1), 0, sz / (l || 1)]);
+        else if (d > most) { most = d; sure = Math.max(sure, d - 1e-9); last[0] = n; last[1] = i; qrot(push, turn4(turn, b), [sx / (l || 1), 0, sz / (l || 1)]); }
       }
     }
     this.free[a] = Math.min(0.07, (-most - 0.06) / 4);
@@ -132,7 +132,7 @@ export class Aside {
       const row = Math.floor((v[1] - low) / high);
       if (row < 0 || row >= most.length) continue;
       const l = Math.hypot(v[0], v[2]) || 1, d = far[row * round + (Math.floor((Math.atan2(v[0], v[2]) / Math.PI / 2 + 1) * round) % round)] + thick - l;
-      if (d > this.deep[a]) (this.deep[a] = d), qrot(push, turn4(turn, b), [v[0] / l, 0, v[2] / l]);
+      if (d > this.deep[a]) { this.deep[a] = d; qrot(push, turn4(turn, b), [v[0] / l, 0, v[2] / l]); }
     }
   }
   /** Gives way in the plan `p`; `share` of it for an arm that has something else to do, `yaw` where the body faces, `go` how much it is under way: then the hand passes in front of the widest part, or beside it when the arms swing `freely`. In a `run` only the cloth itself counts. */
@@ -151,7 +151,7 @@ export class Aside {
     // A hanging hand may already have crossed the cloth by the time it starts to move away.
     if (!freely && !go && !this.pace[a]) this.pace[a] = 30 * dt * ease(0.06, 0.12, way[1]) * ease(0, 0.004, this.deep[a]);
     this.pace[a] = d > 0 ? Math.min(run > 0 ? 10 : 4, this.pace[a] + (run > 0 ? 600 : 40) * dt) : Math.max(0, this.pace[a] - 50 * dt);
-    if (this.news[a] > 0) this.news[a]--, (this.pace[a] = 12);
+    if (this.news[a] > 0) { this.news[a]--; this.pace[a] = 12; }
     // Swinging freely in a walk it gives way to the side only: pushed ahead, both hands would grope in front of the body.
     way[1] *= 1 - beside * follow(6, dt);
     // Setting off for a walk as well: room for the first pass, from the second on it knows what it needs.

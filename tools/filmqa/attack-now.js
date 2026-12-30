@@ -1,4 +1,5 @@
 // For probe.mts: an attack starts at the press. Clicks the real button without the tools' own waiting and counts ticks until the figure acts; a second press right after the first must not be lost either.
+const { lab } = window;
 const step = 1 / 60, rows = [];
 for (const who of ['heroine', 'resident', 'zombie', 'alpha']) for (const name of ['Forehand', 'Shove', 'Throw', 'Claw', 'Bite', 'Slam', 'Roar']) {
   await qa.who(who); for (let k = 0; k < 40; k++) lab.me.tick(step);

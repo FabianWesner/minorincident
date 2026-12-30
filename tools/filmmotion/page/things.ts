@@ -33,7 +33,7 @@ function unworn(g: BufferGeometry, bind: Matrix4, edge: number) {
   if (made) return made;
   made = new BufferGeometry();
   const { position: p } = g.attributes, joint = new Uint16Array(p.count * 4), weight = new Float32Array(p.count * 4), v = new Vector3();
-  for (let i = 0; i < p.count; i++) (joint[i * 4] = +(v.fromBufferAttribute(p, i).applyMatrix4(bind).z > edge)), (weight[i * 4] = 1);
+  for (let i = 0; i < p.count; i++) { joint[i * 4] = +(v.fromBufferAttribute(p, i).applyMatrix4(bind).z > edge); weight[i * 4] = 1; }
   for (const [name, a] of Object.entries(g.attributes)) made.setAttribute(name, a);
   made.setAttribute('skinIndex', new BufferAttribute(joint, 4)); made.setAttribute('skinWeight', new BufferAttribute(weight, 4));
   made.setIndex(g.index);
@@ -59,7 +59,7 @@ export class Things {
     for (const m of this.plain.values()) m.removeFromParent();
     this.plain.clear();
     const box = (this.model.meshes as Mesh[]).filter(m => isLoad(m.name)), cloud: number[] = [], kind = f.sheet.carries;
-    for (const m of box) (m.visible = true), cloud.push(...(m.userData.rest as Float32Array));
+    for (const m of box) { m.visible = true; cloud.push(...(m.userData.rest as Float32Array)); }
     f.carried.wear(cloud);
     if (kind && made) f.carried.take(kind, made.cloud);
     const way = (thing?: Thing): Way | undefined => thing && { thing, was: [0, 0, 0, 0, 0, 0, 1], now: [0, 0, 0, 0, 0, 0, 1] };
@@ -70,7 +70,7 @@ export class Things {
     if (this.load?.thing.lost) this.since += 1 / 60;
     for (const w of [this.load, this.hand]) if (w) {
       const { now, was, thing } = w;
-      for (let k = 0; k < 7; k++) (was[k] = now[k]), (now[k] = k < 3 ? thing.at[k] : thing.turn[k - 3]);
+      for (let k = 0; k < 7; k++) { was[k] = now[k]; now[k] = k < 3 ? thing.at[k] : thing.turn[k - 3]; }
     }
   }
   private matrix({ was, now }: Way, t: number) {
@@ -88,7 +88,7 @@ export class Things {
   shapeOf(m: Mesh) {
     if (!this.off(m)) return m;
     let to = this.unworn.get(m);
-    if (!to) this.unworn.set(m, (to = new Mesh(this.bare(m as SkinnedMesh), m.material))), (to.name = m.name), (to.renderOrder = m.renderOrder);
+    if (!to) { this.unworn.set(m, (to = new Mesh(this.bare(m as SkinnedMesh), m.material))); to.name = m.name; to.renderOrder = m.renderOrder; }
     return to;
   }
   private bare(m: SkinnedMesh) { const { mid, half } = this.load!.thing; return unworn(m.geometry, m.bindMatrix, mid[2] + half[2]); }
@@ -111,7 +111,7 @@ export class Things {
   show(t: number) {
     const set = (from: Mesh, way: Way, also: Matrix4) => {
       let m = this.plain.get(from);
-      if (!m) this.plain.set(from, (m = new Mesh(from.geometry, from.material))), (m.userData = { ...from.userData }), (m.castShadow = m.receiveShadow = true), (m.frustumCulled = m.matrixAutoUpdate = false), this.root.add(m);
+      if (!m) { this.plain.set(from, (m = new Mesh(from.geometry, from.material))); m.userData = { ...from.userData }; m.castShadow = m.receiveShadow = true; m.frustumCulled = m.matrixAutoUpdate = false; this.root.add(m); }
       m.matrix.copy(this.matrix(way, t)).multiply(also);
     };
     if (this.load?.thing.lost) for (const m of this.model.meshes as SkinnedMesh[]) if (isLoad(m.name)) {
@@ -121,7 +121,7 @@ export class Things {
         to.userData = { ...m.userData }; to.castShadow = to.receiveShadow = true; to.frustumCulled = false;
         // Its joints hang below it, so they go along with whatever the figure stands in.
         const joints = [new Bone(), new Bone()];
-        for (const b of joints) (b.matrixAutoUpdate = false), to.add(b);
+        for (const b of joints) { b.matrixAutoUpdate = false; to.add(b); }
         to.bind(new Skeleton(joints, [new Matrix4(), new Matrix4()]), m.bindMatrix.clone());
         this.root.add(to);
       }

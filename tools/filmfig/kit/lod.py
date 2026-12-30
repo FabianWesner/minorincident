@@ -2,6 +2,7 @@
 Collapsing the game mesh itself does not work: hundreds of small pieces cannot give up their last triangles."""
 import bpy, bmesh, numpy as np
 from mathutils.kdtree import KDTree
+from mathutils.bvhtree import BVHTree
 from . import bake as K
 
 
@@ -73,10 +74,23 @@ def shell(o, tris, voxel, head_z, importance=2.5, thicken=0., fine=(), close=Non
     for v, z in zip(o.data.vertices, P[:, 2]): g.add([v.index], 1. if z < head_z else 1 / importance, 'REPLACE')
     for c, r, w in fine:
         for i in np.flatnonzero(np.linalg.norm(P - c, axis=1) < r): g.add([int(i)], w, 'REPLACE')
+    # A collapse on a nearly flat patch can send its corner far beyond the
+    # patch. Keep the uncut surface for all passes, before UVs and weights.
+    surface = BVHTree.FromObject(o, bpy.context.evaluated_depsgraph_get())
     for _ in range(3):
         n = sum(len(p.vertices) - 2 for p in o.data.polygons)
         if n <= tris * 1.03: break
         _mod(o, 'DECIMATE', ratio=max(tris / n, .001), vertex_group='less', vertex_group_factor=.6, use_collapse_triangulate=True)
+        # Allow local faceting (six voxels, about 2% of height) and inward
+        # shortcuts. For an outward spike, return to its neighbours' patch.
+        for v in o.data.vertices:
+            p, normal, _, distance = surface.find_nearest(v.co)
+            if distance > 6 * voxel and (v.co - p).dot(normal) > 0:
+                ring = [o.data.vertices[i].co for e in o.data.edges if v.index in e.vertices for i in e.vertices if i != v.index]
+                if ring:
+                    v.co = surface.find_nearest(sum(ring[1:], ring[0].copy()) / len(ring))[0]
+                    print('LOD outward spike', v.index, round(distance, 4), 'm')
+                    o.data.update()
     o.vertex_groups.clear()
 
 
