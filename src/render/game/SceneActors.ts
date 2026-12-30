@@ -34,6 +34,7 @@ import {
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { QualityTier } from '../../core/Quality';
 import type { LevelViewConfig } from '../../presentation/levelPresentation';
+import { stepShare } from '../characters/film/figureViews';
 import { viewProbes } from '../../presentation/ViewQa';
 import type { View } from '../View';
 import type { Renderer } from '../Renderer';
@@ -458,7 +459,7 @@ export class SceneActors {
       const { world, view, hideCourier, courier } = this.host;
       figures.presentCourier(this.character, hideCourier || view.hideBody,
         courier.presentedStage, this.bicycle, {
-          world, alpha, streetEyes: view.streetLevel && !!view.eye, camera: this.host.camera, gun: this.mountedGunView ?? undefined, vehicles: this.vehicles, car: this.filmCar, coach: coach?.courierSeat() ?? undefined, mark: this.filmMark,
+          world, alpha, streetEyes: view.streetLevel && !!view.eye, steps: view.streetLevel ? stepShare(view) : 0, camera: this.host.camera, gun: this.mountedGunView ?? undefined, vehicles: this.vehicles, car: this.filmCar, coach: coach?.courierSeat() ?? undefined, mark: this.filmMark,
         });
     }
     this.crowd?.update(this.host.view, alpha);

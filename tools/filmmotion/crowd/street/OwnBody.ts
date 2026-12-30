@@ -1,5 +1,5 @@
 // Her own body as she sees it: the whole figure as it stands, runs and strikes, hung under the lens by its neck.
-import type { PerspectiveCamera } from 'three/webgpu';
+import type { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import type { Figure } from '../../core/figure';
 import { clamp, cross, mix, qaxis, qbasis, qmul, qrot, qslerp, unit, wrap, type Vec } from '../../core/math';
 import { Solved } from '../../core/pose';
@@ -53,9 +53,9 @@ export class OwnBody {
     return [lens[0] - neck[0] - ahead * Math.cos(heading), Math.min(y, lens[1] - above - neck[1]), lens[2] - neck[2] - ahead * Math.sin(heading)];
   }
   /** The same for a pose that somebody else solves, and that keeps its heading. */
-  under(f: Figure, camera: PerspectiveCamera, heading: number, y: number) {
+  under(f: Figure, eye: Vector3, heading: number, y: number) {
     const { place, hip } = f.skin;
-    return this.hang(place[this.neck].map((x, k) => x - hip[k]), y, camera.position.toArray(), heading);
+    return this.hang(place[this.neck].map((x, k) => x - hip[k]), y, eye.toArray(), heading);
   }
 
   /** Knocked down she does not see herself lie below her own eyes. */
@@ -65,8 +65,8 @@ export class OwnBody {
     return this.skin;
   }
 
-  /** `fists`: how far she has her hands up, 0 to 1. */
-  draw(f: Figure, tick: number, alpha: number, camera: PerspectiveCamera, heading: number, pitch: number, fists: number) {
+  /** `eye`: where the lens is without the sway of her steps. `fists`: how far she has her hands up, 0 to 1. */
+  draw(f: Figure, tick: number, alpha: number, camera: PerspectiveCamera, eye: Vector3, heading: number, pitch: number, fists: number) {
     const { solve, s, skin, turns, hands } = this, { weapon } = f;
     this.keep(f, tick);
     const { was, now } = this, time = tick + alpha, dt = clamp((time - this.time) / 60, 0, 0.1);
@@ -79,7 +79,7 @@ export class OwnBody {
       qmul(q, spin, Array.from(q));
     }
     skin.write(turns, [0, 0, 0], f.solved.collar, [0, 0], [0, 0]);
-    const hip = this.hang(skin.place[this.neck], mix(was.hip[1], now.hip[1], alpha), camera.position.toArray(), heading);
+    const hip = this.hang(skin.place[this.neck], mix(was.hip[1], now.hip[1], alpha), eye.toArray(), heading);
     const frame = qaxis([], 0, 1, 0, Math.PI / 2 - heading), local = (x: number, y: number, z: number) => qrot([], frame, [x, y, z]);
     // An elbow that a swing brings up before the eye: the whole body gives way below it.
     let low = 0;
@@ -96,7 +96,7 @@ export class OwnBody {
 
     const wrists = hands.map(place), shoulders = B.arm.map(b => place(s.joints.indexOf(b === B.arm[0] ? 'armL' : 'armR')));
     const palms = B.hand.map(b => Array.from(turns.subarray(b * 4, b * 4 + 4)));
-    if (w) this.guard(two ? weapon : undefined, f, camera, hip, local, pitch, wrists, palms, w);
+    if (w) this.guard(two ? weapon : undefined, f, eye, hip, local, pitch, wrists, palms, w);
     this.clear(f, camera, wrists, shoulders, spin, place, local, w, dt);
     for (const i of [0, 1]) {
       const arm = B.arm[i], from = place(hands[i]);
@@ -120,8 +120,8 @@ export class OwnBody {
   }
 
   /** Both hands low in the picture: closed for the fists, on the handle for a long stick. */
-  private guard(stick: Figure['weapon'], f: Figure, camera: PerspectiveCamera, hip: number[], local: Local, pitch: number, wrists: number[][], palms: number[][], w: number) {
-    const axis = unit(local(-0.49, 0.81, 0.32)), drop = Math.sin(pitch - 0.25) * 0.32, eye = camera.position;
+  private guard(stick: Figure['weapon'], f: Figure, eye: Vector3, hip: number[], local: Local, pitch: number, wrists: number[][], palms: number[][], w: number) {
+    const axis = unit(local(-0.49, 0.81, 0.32)), drop = Math.sin(pitch - 0.25) * 0.32;
     for (const i of [0, 1]) {
       const sign = i ? -1 : 1, turn = [0, 0, 0, 1];
       const grip = stick ? local(-0.103, 0.396 - drop, 0.39) : local(sign * 0.15, 0.31 - drop, 0.38);
