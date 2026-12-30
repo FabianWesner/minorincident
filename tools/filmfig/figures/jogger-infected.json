@@ -1,1 +1,1 @@
-{ "name": "jogger-infected", "from": "jogger", "infected": { "amount": 1, "seed": 4, "sign": "leg left" } }
+{ "name": "jogger-infected", "from": "jogger", "change": { "top": { "cut": "tee", "torn": 0.4 } }, "infected": { "amount": 1, "seed": 4, "sign": "leg left" } }
