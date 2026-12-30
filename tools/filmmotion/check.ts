@@ -1,6 +1,6 @@
 // What an independent tester found once must not come back: every blow connects, stairs are climbed, the dead lie flat.
 //   node --import tsx tools/filmmotion/check.ts [fights,places,rolls,wrists,stairs,feet,wounds,weapons,corpses,rest,arms,heads,ball,face,idle,cloth,stops,melee,answers,blowrolls] [figure,figure]
-// Every figure twice: `zombie` with every point of its mesh, `zombie/3` with every third as on the page.
+// Every figure twice: `zombie` with every point of its mesh, as in the game, `zombie/3` with every third: a motion must not hang on a few points.
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { survivor } from '../../src/data/survivor';

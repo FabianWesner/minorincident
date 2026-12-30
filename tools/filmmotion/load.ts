@@ -7,7 +7,7 @@ import type { Skeleton } from './core/skeleton';
 import { World } from './core/world';
 import { readGlb, skeletonOf, type Glb } from './measure';
 
-/** Every third point, as page/doll.ts takes them. The motion must be good with either: a fall is sensitive to a millimetre. */
+/** Every third point, for the check only: the page takes all (page/joints.ts). The motion must be good with either: a fall is sensitive to a millimetre. */
 const third = (g: Glb): Glb => ({ ...g, meshes: g.meshes.map(m => {
   const some = <A extends ArrayLike<number>>(a: A, n: number) => Array.from(a).filter((_, i) => Math.floor(i / n) % 3 === 0) as never;
   return { ...m, position: some(m.position, 3), joint: some(m.joint, 4), weight: some(m.weight, 4) };
