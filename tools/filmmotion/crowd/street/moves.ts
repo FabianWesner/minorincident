@@ -345,7 +345,7 @@ export class Moves<D extends Body = Body> {
         i.vx *= k; i.vz *= k;
       }
       if (e.civilian?.ally) (o.signs ??= new Signs()).step(d, e, now, strikes(e) ? 'crowbar' : undefined);
-      let to = o.hands?.step(e, now, this.contact(f, e, now)) ?? o.stick?.step(e, now, this.aim(e, e.civilian!.ally!.strikeTarget));
+      let to = o.hands?.step(e, now, this.contact(f, e, now)) ?? o.stick?.step(e, now, this.aim(e, e.civilian!.ally!.strikeTarget), o.rest?.thing !== undefined || !!o.rest?.grips || !!o.rest?.rise);
       if (o.stick?.busy) o.gun?.rest(); else to ??= o.gun?.step(e, now, turned + up, this.aim(e));
       to ??= aimed;
       if (o.hands && eyes.courier?.sight && !e.riding && !e.survivor?.attack) to = up - eyes.courier.sight.heading;

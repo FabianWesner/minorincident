@@ -12,7 +12,7 @@ import type { One } from './moves';
 /** The parts of the game's scenes, by the crowd's clip. */
 const parts: Record<string, Doing | undefined> = {
   'npc-gesture': 'talk', 'npc-glance': 'glance', 'npc-look-around': 'glance', 'npc-plead': 'plead', 'npc-bang': 'bang', 'npc-press': 'press', 'npc-hug': 'hug', 'npc-give': 'give', 'npc-sign': 'sign', 'npc-wave': 'wave',
-  'npc-sit': 'stand', 'npc-sit-down': 'stand', 'npc-stand-up': 'stand', idle: 'stand', 'npc-carry': 'stand', 'death-side': 'lie',
+  'npc-sit': 'stand', 'npc-sit-down': 'stand', 'npc-stand-up': 'stand', idle: 'stand', 'npc-carry': 'stand', 'npc-walk': 'stand', 'death-side': 'lie',
 };
 /** Whether the film figure has a move for this part. */
 export const played = (e: EntitySnapshot) => { const clip = e.civilian?.story?.clip; return clip === undefined || parts[clip] !== undefined; };
@@ -23,6 +23,8 @@ const sunk = 0.12;
 /** The bed's top under the middle of the crowd's body that lies. */
 const lain = 0.7;
 const mixed = (a: number, b: number) => { const x = Math.sin((a % 9973) * 91.7 + (b % 9973) * 47.3) * 24634.6345; return x - Math.floor(x); };
+/** On the step of a car, getting in or out, for the half second until its door hides him. */
+export const boards = (e: EntitySnapshot) => !e.hidden && /^npc-(sit-down|stand-up)$/.test(e.civilian?.story?.clip ?? '');
 export class Rests {
   private readonly own = new Map<number, Rest>();
   private readonly spots = new Map<number, number[]>();
@@ -48,7 +50,7 @@ export class Rests {
   }
   private of(o: One, circles: Map<string, EntitySnapshot[]>, props?: RoutineProps): Rest | undefined {
     const { e } = o, c = e.civilian, a = c?.ally, now = this.world.tick;
-    if (!c || e.infected || e.id === 1 || e.hidden || e.corpse || e.health.current <= 0 || e.passengerOf !== undefined || !(c.state === 'calm' || c.state === 'alarmed')) return;
+    if (!c || e.infected || e.id === 1 || e.hidden || e.corpse || e.health.current <= 0 || (e.passengerOf !== undefined && !boards(e)) || !(c.state === 'calm' || c.state === 'alarmed')) return;
     if (a && (a.targetId || (a.strikeAt ?? 0) > now)) return;
     const step = c.schedule?.[c.scheduleStep ?? 0], pose = props?.stagedPoses.get(e.id), moves = props?.stagedMotions.get(e.id), clip = props?.idleClips.get(e.id) ?? c.story?.clip, part = clip === undefined ? undefined : parts[clip];
     const speaks = speakingNpc(this.world, e.id) || bubbleSpeaker(this.world, e.id), alarmed = c.state === 'alarmed';
@@ -87,6 +89,8 @@ export class Rests {
       r.place = [x, z, yaw];
     } else if (pose) r.place = [pose.x, pose.z, pose.yaw];
     else if (moves) r.place = [moves.x, moves.z, moves.yaw];
+    r.rise = boards(e) ? Math.max(0, e.transform.y - 0.7 - this.land(e.transform.x, e.transform.z)) : undefined;
+    if (r.rise !== undefined) r.place = [e.transform.x, e.transform.z, e.transform.yaw];
     this.face(o, does);
     r.grips = pose?.bracedWrists ? [...pose.bracedWrists.L, ...pose.bracedWrists.R] : undefined;
     if (pose?.waveAt !== undefined && now - pose.waveAt >= 0 && now - pose.waveAt < 44) r.does = 'wave';

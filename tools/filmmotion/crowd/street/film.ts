@@ -31,8 +31,9 @@ import { Beside } from './beside';
 import { remembered } from './ground';
 import { guns, Hands } from './guns';
 import { Moods } from './moods';
-import { Rests } from './rest';
+import { boards, Rests } from './rest';
 import { Held } from './things';
+import type { RoutineProps } from '../../../../src/render/npc/RoutineProps';
 import { Moves, type One as Moved } from './moves';
 import { casting, film as kinds, eyes } from './given';
 import { Solids } from './solids';
@@ -338,9 +339,14 @@ export class Film {
     if (places) (this.near = new Near(this.crowd, places, renderer)).add(this.stocks);
     this.ready = true;
   }
+  /** What people hold, after the game's crowd has laid out what its own hold: once a picture, with the figures as they are drawn in it. */
+  things(props: RoutineProps) {
+    for (const [id, o] of this.all) if (!o.laid && o.rest?.thing !== undefined) this.held.lay(o.d, o.rest, id, props, o.e, this.world.tick);
+    this.held.end(props);
+  }
   private seen(e: EntitySnapshot) {
     if (e.id === 1 && (eyes.courier?.passenger || eyes.courier?.mark)) return true;
-    return !(e.id === 1 && eyes.through) && !e.hidden && !e.infected?.hidden && !e.pendingAdmission?.hidden && !(e.civilian?.state === 'infected' && !e.infected) && e.passengerOf === undefined;
+    return !(e.id === 1 && eyes.through) && !e.hidden && !e.infected?.hidden && !e.pendingAdmission?.hidden && !(e.civilian?.state === 'infected' && !e.infected) && (e.passengerOf === undefined || boards(e));
   }
   private enter(e: EntitySnapshot, who: string) {
     const d = new Doll(this.lit.get(who)!, this.stocks.get(who)!, who, this.ground);
@@ -485,7 +491,6 @@ export class Film {
     crowd.begin(camera, view.viewportHeight);
     if (first) this.rehearse(mid); else if (this.pictures === 4 && this.extras.length) for (const d of this.extras.splice(0)) d.dispose();
     for (const d of this.extras) d.crowd(1, crowd);
-    const routine = casting?.props?.(world);
     for (const [id, o] of this.all) if (!o.laid) {
       const t = o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha;
       // A late crowd pose can still cross the lens after the boom tested
@@ -501,14 +506,12 @@ export class Film {
         o.d.concerned = !!view.filmShot?.concerned;
       }
       o.d.crowd(t, crowd, id === 1, id === 1 ? eyes.courier?.contacts(o.d, t) : undefined);
-      if (o.rest?.thing !== undefined && routine) this.held.lay(o.d, o.rest, id, routine);
       const pale = !o.e.infected && o.mood?.anger !== undefined ? o.mood.cower : 0;
       if (o.d.row >= 0 && (pale || o.d.pale)) crowd.wear(o.d.row, o.d.colours, (o.d.pale = pale));
       // Without a head before her own eyes, but with one in her shadow.
       if (id === 1 && view.eye) for (const m of o.d.model.meshes)
         if (m.visible && sleeves(m, o.d.skeleton)?.geometry.index?.count !== m.geometry.index?.count) crowd.add(m, o.d.row, 0, 0, 0, 'shade', o.d.row);
     }
-    this.held.end(routine);
     if (!first) for (const { d } of this.all.values()) if (crowd.prepare(d)) break;
     crowd.end();
     crowd.whole = whole; crowd.near = middle; crowd.speck = speck;

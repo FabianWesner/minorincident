@@ -18,8 +18,7 @@ export async function installFilmFigures(): Promise<void> {
     return;
   }
   const [{ give, eyes }, { signed }, rest] = await Promise.all([import('../../tools/filmmotion/crowd/street/given'), import('../../tools/filmmotion/crowd/street/signs'), import('../../tools/filmmotion/crowd/street/rest')]);
-  signs = signed;
-  played = rest.played;
+  learn(signed, rest.played);
   const routines = new WeakMap<SimWorld, RoutineProps>();
   let staged: RoutineProps | undefined;
   give(await served.json(), { table: figureTable, strict: true, facing: e => staged?.stagedPoses.get(e.id)?.yaw, props: world => routines.get(world), original: (e, world) => staysOriginal(e, world, world && routines.get(world)) });
@@ -64,27 +63,27 @@ export function staysOriginal(e: EntitySnapshot, world?: SimWorld, props?: Routi
 
 /** What only the crowd's body can do, by now. */
 function needsOriginal(e: EntitySnapshot, props?: RoutineProps): boolean {
-  if (e.passengerOf !== undefined) return true;
+  // Riders are the crowd's; on the step of the car, getting in or out, the film figure climbs itself (rest.ts, boards).
+  if (e.passengerOf !== undefined && !(acts(e) && /^npc-(sit-down|stand-up)$/.test(e.civilian!.story!.clip))) return true;
   const c = e.civilian;
   if (!c || e.infected) return false;
   const step = c.schedule?.[c.scheduleStep ?? 0];
   if ((c.story && c.story.clip !== 'npc-cower' && !plays(e) && !acts(e)) || c.ally?.weapon === 'hmg') return true;
   // The film figure holds the weapon a fighter fights with, no other.
   const fights = c.ally?.gun && c.ally.weapon;
-  if ([e.appearance?.handProp, props?.preferred.get(e.id), c.story?.prop].some(p => arms(p) && p !== fights)) return true;
-  if (c.state !== 'calm' && c.state !== 'alarmed') return false;
-  if (arms(step?.prop) && step?.prop !== fights) return true;
-  // The crew chats at its post until it is called away, which begins with a climb that only the crowd has.
-  return c.ally?.role === 'firefighter' && step?.activity === 'chat' && Math.hypot(step.target.x - e.transform.x, step.target.z - e.transform.z) < 1;
+  if ([e.appearance?.handProp, props?.preferred.get(e.id), plays(e) ? undefined : c.story?.prop].some(p => arms(p) && p !== fights)) return true;
+  return (c.state === 'calm' || c.state === 'alarmed') && arms(step?.prop) && step?.prop !== fights;
 }
 /** A weapon, not something of everyday life. */
 const arms = (prop?: string | null) => !!prop && /rifle|pistol|shotgun|pipe|bat|crowbar/.test(prop);
 
 /** An ally's blows, shots, flinches and signs: the film figure has its own (tools/filmmotion/crowd/street/guns.ts, signs.ts), or he changed body with every one. */
 const plays = (e: EntitySnapshot): boolean => !!e.civilian?.ally && (/^(shoot|swing|hurt)$/.test(e.civilian.story?.clip ?? '') || !!signs?.(e));
+/** What the film figure can do comes with its own code, which only the film loads. */
+export const learn = (signed: typeof signs, parts: typeof played) => void ((signs = signed), (played = parts));
 let signs: ((e: EntitySnapshot) => unknown) | undefined;
 /** Whether the film figure has a move for this part of a scene (tools/filmmotion/crowd/street/rest.ts). */
 let played: ((e: EntitySnapshot) => boolean) | undefined;
 
 /** People's parts in a scene. */
-const acts = (e: EntitySnapshot): boolean => e.civilian?.ally?.role !== 'firefighter' && !!played?.(e);
+const acts = (e: EntitySnapshot): boolean => !!e.civilian?.story && !!played?.(e);

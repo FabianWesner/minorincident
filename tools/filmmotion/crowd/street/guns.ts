@@ -63,11 +63,20 @@ export const strikes = (e: EntitySnapshot) => e.civilian?.ally?.role === 'firefi
 export class Striker {
   private last = 0;
   private out = false;
-  constructor(private readonly d: Holder, private readonly own?: WeaponName) { if (own) d.hold(own); }
-  /** Every tick. `aim`: the middle of whom it strikes. Gives the heading to stand in while it does. */
-  step(e: EntitySnapshot, now: number, aim?: number[]) {
+  constructor(private readonly d: Holder, private readonly own?: WeaponName) {}
+  private drawn = false;
+  /** His own tool he takes out when he first needs it, and puts away while his hands have something else. */
+  private carry(e: EntitySnapshot, now: number, busy: boolean) {
+    const f = this.d.figure, a = e.civilian!.ally!;
+    this.drawn ||= !!f.actor.name || !!a.targetId || (a.strikeAt ?? 0) > now || e.civilian!.state !== 'calm';
+    const want = this.drawn && !busy, has = f.weapon === weapons[this.own!];
+    if (want !== has) this.d.hold(want ? this.own! : 'none');
+  }
+  /** Every tick. `aim`: the middle of whom it strikes; `busy`: the hands hold something of everyday life. Gives the heading to stand in while it does. */
+  step(e: EntitySnapshot, now: number, aim?: number[], busy = false) {
     const f = this.d.figure, a = e.civilian!.ally!, at = a.strikeAt ?? 0;
     if (f.mode !== 'up') return void (this.out = false);
+    if (this.own) this.carry(e, now, busy);
     if (at > now && at !== this.last && aim && (this.own || a.baton)) {
       this.last = at;
       if (!this.own) this.d.hold('baton'), (this.out = true);

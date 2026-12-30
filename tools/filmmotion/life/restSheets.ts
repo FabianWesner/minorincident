@@ -50,6 +50,27 @@ if (what === 'things') {
     sheet(`${folder}/things-${name}.jpg`, temp, rows);
   }
 } else
+/** Up the step at the back of a car and away. */
+if (what === 'climb') {
+  const all = names.split(','), rows: Row[] = [];
+  for (const name of all) for (const side of [0.9, 2.6]) {
+    register(name);
+    const temp = `${folder}/tmp-${name}`, line: Row = [];
+    mkdirSync(temp, { recursive: true });
+    const portrait = new Portrait(find(name).file, temp), o = new Scene(name), { me } = o, c = me.civilian!;
+    for (let k = 0; k < 100; k++) {
+      // As sim/vehicles/Boarding.ts does it: 24 ticks from the run to the door, 0.65 m up.
+      const t = Math.max(0, Math.min(1, (k - 60) / 24)), w = t * t * (3 - 2 * t);
+      if (k < 60) me.transform.z += 3 / 60;
+      else (me.transform.z = 3 + 0.7 * w), (me.transform.y = 0.7 + 0.65 * w), (c.story = { clip: 'npc-sit-down', start: 60 } as never), (me.passengerOf = 9);
+      if (t === 1 && k > 86) break;
+      o.tick({});
+      if (k >= 58 && (k - 58) % 4 === 0) line.push({ img: portrait.draw(poseOf(o.body.figure, o.body.shown.life), { azimuth: side, elevation: side > 2 ? 0.7 : 0.1, tall: 2.6, center: [0, 1.05, 3.4], w: 200, h: 270 }), w: 200, h: 270, label: `${k} ${o.moves.all.get(40)!.rest?.rise?.toFixed(2) ?? ''}` });
+    }
+    rows.push(line);
+  }
+  sheet(`${folder}/climb-${all.join('-')}.jpg`, `${folder}/tmp-${all[0]}`, rows);
+} else
 /** Two who chat, or one who sits down and gets up again, in the game's own terms: through moods.ts, rest.ts, settle.ts and moves.ts. */
 if (what === 'chat' || what === 'sit' || what === 'lie') {
   const all = names.split(',');

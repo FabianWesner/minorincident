@@ -5,6 +5,7 @@ import type { RoutineProps } from '../../../../src/render/npc/RoutineProps';
 import { cupHand, sipTilt, things } from '../../core/repose';
 import type { Rest } from '../../core/repose';
 import { B, bodies } from '../../core/skeleton';
+import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import type { Doll } from '../../page/doll';
 
 type Body = Pick<Doll, 'skeleton' | 'figure' | 'visible' | 'joint'>;
@@ -25,8 +26,13 @@ export class Held {
     d.joint(d.skeleton.joints.indexOf('hip'), other, turn);
     return z.set(0, 0, 1).applyQuaternion(turn.multiply(own.fromArray(d.skeleton.toStand[d.skeleton.joints.indexOf('hip')]).conjugate())).setY(0).normalize();
   }
+  /** The water, as soon as the can is over. */
+  private water(e: EntitySnapshot, tick: number, props: RoutineProps) {
+    const c = e.civilian, to = c?.schedule?.[c.scheduleStep ?? 0]?.facing;
+    if (to) props.pour(e.id, to, e.transform, tick / 60, m);
+  }
   /** For one figure, after it was laid out for this picture. */
-  lay(d: Body, rest: Rest | undefined, seed: number, props: RoutineProps) {
+  lay(d: Body, rest: Rest | undefined, seed: number, props: RoutineProps, e?: EntitySnapshot, tick = 0) {
     if (rest?.thing === undefined || !d.visible || d.figure.mode !== 'up') return;
     const thing = things[rest.thing], { s, carried } = d.figure, i = thing === 'coffee' ? cupHand(seed) : 1, side = i ? 1 : -1;
     if (thing === 'cane' && carried.stick) return;
@@ -67,6 +73,7 @@ export class Held {
       m.setPosition(at.sub(y));
     }
     props.place(thing, m);
+    if (e && thing === 'watering-can' && rest.lift! > 0.9) this.water(e, tick, props);
     this.count++;
   }
   /** After everybody. */

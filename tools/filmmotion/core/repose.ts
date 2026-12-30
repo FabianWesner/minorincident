@@ -24,6 +24,8 @@ export type Rest = {
   thing?: number; lift?: number;
   /** Places in the world for the left and the right wrist: both hands on something that moves by itself. */
   grips?: number[];
+  /** Metres it has climbed already on the step of a car, on its way in or out. */
+  rise?: number;
   nature: Nature;
 };
 /** What people carry about with them. */
@@ -198,7 +200,7 @@ export class Repose {
     else if (does === 'plead') {
       // Both open hands towards whoever could help, shaken in short bursts; the trunk goes after them.
       const beat = ease(-0.35, 0.25, Math.sin(t * 1.9 + this.odd)), k = 0.5 + 0.5 * Math.sin(t * 16), far = 0.5 + 0.5 * beat;
-      for (const i of [0, 1]) this.put(i, -0.06 + 0.07 * far, -0.5 + 0.12 * far + (0.2 * k - 0.08) * beat, 0.44 + 0.24 * far, [0.1, 0.35 + 0.5 * k * beat, 1], [-0.35, 1, 0.1], 0.12), (this.goals[i].quick = true), (this.goals[i].shrug = 0.25 * beat);
+      for (const i of [0, 1]) this.put(i, -0.06 + 0.07 * far, -0.5 + 0.12 * far + (0.3 * k - 0.12) * beat, 0.44 + 0.24 * far, [0.1, 0.35 + 0.5 * k * beat, 1], [-0.35, 1, 0.1], 0.12), (this.goals[i].quick = true), (this.goals[i].shrug = 0.25 * beat);
       w[3] += 0.1 + 0.24 * far; w[0] += -0.2 * far + 0.08 * k * beat; w[2] += 0.16 * Math.sin(t * 1.3 + this.odd); w[4] += 0.08 * Math.sin(t * 0.95);
     } else if (does === 'glance') {
       const k = Math.sin(t * 0.8 + this.odd);
@@ -311,10 +313,13 @@ export class Repose {
       if (holds) this.carry(r, !on);
       else if (r.grips) this.grasp(r.grips);
     } else { this.wish.fill(0); for (const g of this.goals) (g.w = 0), (g.shrug = 0); }
+    // On a car's step both hands hold its frame.
+    if (quiet && r?.rise && r.rise > 0.03) for (const a of [0, 1]) this.put(a, 0.12, 0.05 + 0.1 * a, 0.72, [0, 0.7, 1], [-0.5, 0, 1], 0.7), (this.goals[a].quick = true);
     // Hands that have a place do nothing else.
     gait.seated = this.sits > 0.5;
     gait.quietly = this.goals.some(g => g.w > 0) || this.go > 0;
     this.sit(p, dt, on ? r.seat : undefined, i);
+    if (quiet && (r?.rise || this.rise)) this.climb(p, dt, r?.rise ?? 0, i);
     // Syllables, with a breath between two groups of them.
     const says = on && (r.does === 'talk' || r.does === 'plead') ? Math.max(0, Math.sin(r.said * 21 + this.odd) * 0.6 + Math.sin(r.said * 13.7) * 0.5) * ease(-0.75, -0.45, Math.sin(r.said * 2.3 + this.odd)) : 0;
     this.voice += (says - this.voice) * follow(24, dt);
@@ -322,7 +327,7 @@ export class Repose {
     for (let k = 0; k < 6; k++) small[k] += (wish[k] - small[k]) * follow(this.brisk ? 22 : k < 3 ? 9 : 5, dt);
     p[P.head + 1] += small[0]; p[P.head] += small[1]; p[P.head + 2] += small[2];
     p[P.pitch] += 0.4 * small[3] * (1 - this.sits); p[P.belly] += 0.5 * small[3]; p[P.chest] += 0.5 * small[3]; p[P.chest + 1] += small[4]; p[P.belly + 2] += 0.4 * small[5]; p[P.chest + 2] += 0.6 * small[5];
-    if (!on && !holds && arms[0].w < 1e-3 && arms[1].w < 1e-3) { arms[0].w = arms[1].w = 0; this.fresh = false; return; }
+    if (!on && !holds && !r?.rise && arms[0].w < 1e-3 && arms[1].w < 1e-3) { arms[0].w = arms[1].w = 0; this.fresh = false; return; }
     solve.solve(p, true);
     const chest = solve.Q[B.chest], root = solve.at[B.chest];
     for (const a of [0, 1]) {
@@ -399,6 +404,20 @@ export class Repose {
       for (const b of [B.hip, B.belly, B.chest]) most = Math.max(most, deep(this.drawn, b, v));
       if (most < -room) return;
       at[2] += out * (most + room);
+    }
+  }
+  private rise = 0;
+  /** Up the step of a car: one foot goes onto it, the hands take hold ahead, the other foot follows with the hips. */
+  private climb(p: Pose, dt: number, to: number, i: Intent) {
+    this.rise = this.fresh ? to : this.rise + (to - this.rise) * follow(30, dt);
+    if (this.rise < 0.004) return void (this.rise = 0);
+    const { rise, s } = this, k = ease(0, 0.3, rise), sn = Math.sin(i.yaw), cs = Math.cos(i.yaw), hip = P.hip, ground = p[hip + 1];
+    p[hip + 1] += rise - 0.1 * s.thigh * Math.sin(Math.PI * ease(0, 0.65, rise)); p[P.pitch] += 0.35 * k * (1 - ease(0.35, 0.65, rise));
+    for (const a of [0, 1]) {
+      const o = P.leg[a], sg = a ? -1 : 1, first = a === this.odd % 2, up = first ? ease(0.02, 0.22, rise) : ease(0.3, 0.62, rise), low = ground - s.thigh - s.shin - s.hipDrop, far = first ? 0.35 * s.thigh * (1 - ease(0.3, 0.65, rise)) : -0.3 * s.thigh * (1 - up), x = sg * s.hipSide;
+      const at = [p[hip] + sn * far + cs * x, Math.max(p[o + L.ankle + 1], low + s.ankle * 0.5) + up * Math.max(rise, 0.34) * (first ? 1 : rise / Math.max(rise, 0.34)), p[hip + 2] + cs * far - sn * x];
+      for (let n = 0; n < 3; n++) p[o + L.ankle + n] = mix(p[o + L.ankle + n], at[n], k);
+      p[o + L.air] = Math.max(p[o + L.air], k);
     }
   }
   /** The hips go down to the seat over the feet that stand before it, the trunk bowing first, and the same way up again. */
