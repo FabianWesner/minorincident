@@ -305,6 +305,8 @@ export class Crowd {
   private scale = 1;
   /** Heights in the picture from which on a figure is drawn whole; a little less is needed to stay so. */
   whole = 300;
+  /** Giants, from 2.2 m on, are drawn whole from this part of that height on: three times as broad as others, they show their corners much earlier. */
+  giants = 0.55;
   /** Below which the smallest body is enough. Giants are few, and one sees more of their folds. */
   speck = 260;
   /** And from which on with threads, pores and strands. */
@@ -322,7 +324,8 @@ export class Crowd {
     this.ball.radius = height * 0.8;
     this.inside = this.view.intersectsSphere(this.ball);
     const tall = (this.tall = (height * this.scale) / this.eye.distanceTo(this.ball.center));
-    if (tall < this.whole * (before > 1 ? 0.95 : 1) || !this.inside) return (tall < this.speck * (before < 1 ? 1 : 0.95) && height < 2.2) || !this.inside ? 0.5 : 1;
+    const whole = this.whole * (height < 2.2 ? 1 : this.giants);
+    if (tall < whole * (before > 1 ? 0.95 : 1) || !this.inside) return (tall < this.speck * (before < 1 ? 1 : 0.95) && height < 2.2) || !this.inside ? 0.5 : 1;
     return tall < this.near * (before > 2 ? 0.95 : 1) ? 2 : 3;
   }
   /** A new picture: nobody is in it yet. */
