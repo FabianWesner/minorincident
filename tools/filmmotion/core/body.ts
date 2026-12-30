@@ -99,6 +99,8 @@ export class Body {
   readonly spread = [0, 0];
   /** Dead feet that stand on their toes and hold the shin up, 0 to 1: they slip. */
   readonly props = [0, 0];
+  /** How far the head and arms of a living body slip on the ground, as the arms of a dead one do. */
+  eases = 0;
   /** How flat the cloth was when the points of skin were last laid out. */
   private pressed = -1;
   private lying = 0;
@@ -538,7 +540,7 @@ export class Body {
       // High over the ground: nothing of it can touch. Where the ground is not flat, a step of a third of a metre is allowed for.
       if (!near && X[o + 1] > this.reach[b] + (this.world.flat ? 0 : this.world.land(X[o], X[o + 2]) + 0.35)) continue;
       // A dead hand slips away: nobody lies propped up on his arm.
-      const P = this.pointsOf[b], w4 = b * 4, grip = b < 4 ? 1 : 1 - 0.95 * (b < 10 ? this.limp : Math.max(this.slips[b < 13 ? 0 : 1], this.props[b < 13 ? 0 : 1]));
+      const P = this.pointsOf[b], w4 = b * 4, grip = b === 3 ? 1 - 0.95 * this.eases : b < 4 ? 1 : 1 - 0.95 * (b < 10 ? Math.max(this.limp, this.eases) : Math.max(this.slips[b < 13 ? 0 : 1], this.props[b < 13 ? 0 : 1]));
       // Of the many points only those that can get to the ground before the body has moved on by `slack`; noted anew whenever it has or its skin has changed.
       let from = -1, all = near || sunk[b] > 0 || this.moved(b) > slack;
       const list = this.close[b], fresh = all && !near;
