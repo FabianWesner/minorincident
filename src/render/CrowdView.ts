@@ -118,6 +118,9 @@ export class CrowdView extends CrowdState {
       this.k9Vest.init(this.shading);
     }
     await this.planBatches(definitions);
+    // With only infected roles, overlap the remaining animal tiers with the film load.
+    if (this.staged && crowd.infectedOnlyCast && definitions.some(def => this.replacedAsset(def.asset)))
+      this.startStreaming();
     if (crowd.loadingBatches.length) {
       // An opening shot cannot wait for first-visibility streaming.
       await Promise.all(crowd.loadingBatches.map(([id, lod]) => this.requestBatch(this.definitions.get(this.modelAliases.get(id)!)!, lod)));
