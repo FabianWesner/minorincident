@@ -34,6 +34,8 @@ export type Action = {
   held?: boolean; curl?: number;
   /** How hard the contact shakes the body, and how far the face stays on the target while the trunk turns (0 to 1). */
   jolt?: number; stare?: number;
+  /** How far the shoulders go up with hands that are raised over them, radians. */
+  shrug?: number;
   /** The left hand is the one that strikes. */
   left?: boolean;
   /** Seconds that hands and mouth stay on what they have hit, and go with it. */
@@ -113,13 +115,13 @@ const own = {
       { at: 2 },
     ],
   },
-  /** Both fists up over the head, twice, and up on the toes. */
+  /** Both open hands high over the head on long arms, twice, and up on the toes; the cheerful ones leave the ground with the first (`hops`). */
   cheer: {
-    grip: 'fist', tip: 'none', after: 0.6, fore: [0.06, -0.04], wide: 1.25, curl: 1, stare: 0.4, keys: [
-      { at: 0.5, hip: [0, -0.1, 0], back: [0.16, 0, 0], ...both({ az: 0.5, rad: 0.45, h: -0.1, dir: [0.2, 1.3], pole: [1.7, -0.9] }) },
-      { at: 1, hip: [0, 0.03, 0], back: [-0.2, 0, 0], ...both({ az: 1.2, rad: 0.62, h: 1.1, dir: [0.2, 1.5], pole: [1.9, 0.1] }) },
-      { at: 1.35, hip: [0, -0.05, 0], back: [-0.04, 0, 0], ...both({ az: 1.15, rad: 0.66, h: 0.8, dir: [0.2, 1.4], pole: [1.9, -0.3] }) },
-      { at: 1.7, hip: [0, 0.03, 0], back: [-0.2, 0, 0], ...both({ az: 1.2, rad: 0.62, h: 1.1, dir: [0.2, 1.5], pole: [1.9, 0.1] }) },
+    grip: 'palm', tip: 'none', after: 0.9, fore: [0.06, -0.04], wide: 1.25, curl: 0.1, stare: 0.4, shrug: 0.6, keys: [
+      { at: 0.45, hip: [0, -0.13, 0], back: [0.18, 0, 0], ...both({ az: 0.75, rad: 0.6, h: -0.25, dir: [0.2, 1.1], pole: [1.7, -0.9] }) },
+      { at: 1, hip: [0, 0.03, 0], back: [-0.12, 0, 0], ...both({ az: 1.45, rad: 0.5, h: 1.15, dir: [0.2, 1.45], pole: [1.9, 0] }) },
+      { at: 1.3, hip: [0, -0.06, 0], back: [-0.02, 0, 0], ...both({ az: 1.45, rad: 0.55, h: 0.95, dir: [0.2, 1.4], pole: [1.9, 0] }) },
+      { at: 1.6, hip: [0, 0.03, 0], back: [-0.12, 0, 0], ...both({ az: 1.45, rad: 0.5, h: 1.15, dir: [0.2, 1.45], pole: [1.9, 0] }) },
       { at: 2 },
     ],
   },
@@ -414,7 +416,7 @@ export class Actor {
     this.plant.length = 0;
     this.opponent = false; this.what = a; this.name = name; this.t = 0; this.hitAt = hit; this.target = target; this.free = false;
     this.fix.fill(0); this.shift.fill(0); this.lean = 0; this.gain = 0.8; this.missed.fill(0); this.tried = false;
-    this.known = -1; this.swung = []; this.up = undefined;
+    this.hops = false; this.known = -1; this.swung = []; this.up = undefined;
     this.palms = this.outside = this.fits = this.due = this.bitten = this.stands = undefined; this.hold = 0; this.drags = this.early = 1;
     if (!was) { this.swivel.fill(0); this.gripped[0] = this.gripped[1] = false; }
     this.fetch = a.grip === 'stick' && (!was || from[ARM[1] + 3] < 0.5);
@@ -617,12 +619,16 @@ export class Actor {
   contactIn = 0;
   /** A full turn driven by the game. The target moves with the sweep. */
   orbit = false;
+  /** Leaves the ground a hand's breadth high as the action gets to its height. */
+  hops = false;
+  private leapt = 0;
   /** Before the feet and the hip are planned. */
   step(dt: number, i: Intent, gait: Gait, base: Pose): void {
     // The kick of a shot runs from the hand through the shoulders into the trunk, each a little later and softer, and swings back by itself.
     const kick = this.kick;
     kick[0] += (kick[1] * 1.3 - kick[0]) * follow(50, dt); kick[2] += (kick[0] - kick[2]) * follow(24, dt); kick[3] += (kick[2] - kick[3]) * follow(14, dt); kick[1] *= Math.exp(-dt * 8);
     gait.minded = !!this.name;
+    gait.leap = this.leapt = 0;
     this.speed[0] = i.vx; this.speed[1] = i.vz;
     if (!this.name) {
       gait.more.fill(0); gait.guard[0] = gait.guard[1] = 0; gait.guard[2] = 1;
@@ -658,6 +664,7 @@ export class Actor {
     for (let c = 0; c < 6; c++) gait.more[c] = k[c];
     this.toFront(i.yaw, this.shift, this.bell(), gait);
     this.cap(gait.more as never);
+    if (this.hops) { const u = clamp((this.t - this.hitAt + 0.08) / 0.3, 0, 1); gait.leap = this.leapt = 0.68 * u * (1 - u); }
     if (a.grip === 'gun') { gait.more[2] -= 0.03 * kick[3] * this.kickBack; gait.more[1] -= 0.012 * kick[3] * this.kickBack; }
     const shake = this.jolt();
     gait.more[1] -= 0.014 * shake; gait.more[4] += this.lean * 0.4 * this.bell() + 0.012 * shake;
@@ -1132,7 +1139,7 @@ export class Actor {
   private centre(i: Intent, k: Float64Array, o: number[]) {
     const { s, leg } = this, sn = Math.sin(i.yaw), cs = Math.cos(i.yaw), back = s.at[4][1] - s.at[0][1], lean = k[TURN + 1] + k[BACK] * 0.6 + this.lean * 0.75 * (k === this.now ? this.bell() : 1), fore = k[HIP + 2] * leg + Math.sin(lean) * back, side = k[HIP] * leg;
     const b = k === this.now ? this.bell() : 1, m = this.shift;
-    o[0] = i.x + cs * side + sn * fore + m[0] * b; o[1] = m[1] * b + this.ground + s.at[0][1] + k[HIP + 1] * leg + Math.cos(lean) * back; o[2] = i.z - sn * side + cs * fore + m[2] * b;
+    o[0] = i.x + cs * side + sn * fore + m[0] * b; o[1] = m[1] * b + this.ground + s.at[0][1] + (k[HIP + 1] + (k === this.now ? this.leapt : 0)) * leg + Math.cos(lean) * back; o[2] = i.z - sn * side + cs * fore + m[2] * b;
     return o;
   }
   private readonly swivel = [0, 0];
@@ -1229,6 +1236,7 @@ export class Actor {
       p[P.front] = i.yaw;
     }
     this.trunk(p, k, bell);
+    if (a.shrug) for (const n of [0, 1]) p[P.arm[n] + A.shrug] += a.shrug * k[ARM[n] + 3] * ease(0.2, 0.9, k[ARM[n] + 2]);
     const c = this.centre(i, k, e).slice(), up = this.kick[0];
     const clasp = this.clasp();
     const place = (o: number, out: number[]) => {

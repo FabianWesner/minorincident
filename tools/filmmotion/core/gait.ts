@@ -116,6 +116,8 @@ export class Gait {
   private nextShift = 2;
   private gaze = [0, 0];
   /** In a blow or aiming: nobody looks around then. */
+  /** Both feet off the ground, share of the leg: a jump that belongs to an action. */
+  leap = 0;
   minded = false;
   private nod = [0, 0];
   private glance = [0, 0];
@@ -726,7 +728,7 @@ export class Gait {
       const o = P.leg[lost];
       p[o + L.free] = 1; p[o + L.lift] = 0.3 + 1.6 * this.hop + 0.15 * go; p[o + L.out] = 0.08; p[o + L.twist] = 0; p[o + L.knee] = 0.7 + 1.5 * Math.max(0, this.hop); p[o + L.foot] = 0.5; p[o + L.air] = 0;
     }
-    this.habit.feet(p, i.yaw, leg, s);
+    this.habit.feet(p, i.yaw, leg, s, this.leap);
   }
   /** A push the feet can answer without a step: the hip gives way and comes back. */
   shove(vx: number, vz: number) {

@@ -29,6 +29,8 @@ type Whole = { shape: Partial<Record<Shape, number>>; lids: number; nod: number 
 export const wholes = {
   /** Keeps watch: no smile, the brows a little down. */
   guard: { shape: { browDown: 0.55, press: 0.25, frown: 0.4, smile: -0.2 }, lids: -0.04, nod: 0 },
+  /** Cheers: laughs with the mouth open, brows up, nothing of the fright left. */
+  joy: { shape: { smile: 1.2, open: 0.55, browUp: 0.9 }, lids: 0.12, nod: -0.1 },
   relief: { shape: { browUp: 1.5, fear: 0.5, open: 0.6, smile: -0.1 }, lids: 0.3, nod: -0.12 },
   grief: { shape: { fear: 1, browUp: 0.7, frown: 1, open: 0.08 }, lids: 0.2, nod: 0.02 },
   /** Eyes torn open, brows up and together, the mouth open with its corners down. */
@@ -41,18 +43,19 @@ export const wholes = {
 type Name = keyof typeof wholes;
 /** A child's mouth wide open under raised brows looks glad: its corners go down and it opens less. */
 const child: Partial<Record<Name, Whole>> = { fear: { shape: { fear: 1.1, browUp: 2, open: 0.42, frown: 0.95 }, lids: -0.4, nod: -0.13 } };
-const living: Name[] = ['guard', 'relief', 'grief', 'fear', 'resolve', 'anger'], undead: Name[] = ['hunger', 'rage'];
+const living: Name[] = ['guard', 'relief', 'grief', 'fear', 'resolve', 'anger', 'joy'], undead: Name[] = ['hunger', 'rage'];
 /** How far a shape may go in such a face; the others as ever. */
 const bold: Partial<Record<Shape, number>> = { browUp: 2.1, browDown: 2.4 }, B = shapes.map(n => bold[n] ?? 0);
 const rows = (from: Partial<Record<Name, Whole>>) => Object.fromEntries(Object.entries(from).map(([n, w]) => [n, Float64Array.from(shapes, s => (w.shape as Partial<Record<Shape, number>>)[s] ?? 0)])) as Partial<Record<Name, Float64Array>>;
 const all = rows(wholes), young = rows(child), first = shapes.indexOf('browUp'), press = shapes.indexOf('press'), open = shapes.indexOf('open'), smile = shapes.indexOf('smile');
 
+const cheers = (m: Mood) => (m.gesture ?? 0) > 1.5;
 /** Lays the moods over what a face wants; `lids`: how far they squeeze, how far they are torn open. Gives how much of it is a mood, 0 to 1. */
 export function felt(m: Mood, p: Persona, want: Float64Array, lids: number[], lean: number[], breath: number, time: number) {
   let much = 0;
   for (const n of p.undead ? undead : living) {
     // Resolve drives fear out of a face, rage the hunger; a watchful face is only half a mood.
-    const k = clamp(n === 'fear' ? m.fear * (1 - 0.9 * m.resolve) : n === 'guard' ? 0.8 * m.guard : m[n] ?? 0, 0, 1);
+    const k = clamp(n === 'fear' ? m.fear * (1 - 0.9 * m.resolve) : n === 'guard' ? 0.8 * m.guard : n === 'joy' ? +cheers(m) : m[n] ?? 0, 0, 1);
     if (k < 0.01) continue;
     const { lids: l, nod } = (p.awake && child[n]) || wholes[n], face = (p.awake && young[n]) || all[n]!, keep = 1 - k;
     for (let i = first; i < want.length; i++) want[i] = want[i] * keep + face[i] * k;
@@ -67,7 +70,7 @@ export function felt(m: Mood, p: Persona, want: Float64Array, lids: number[], le
 }
 /** The last word before the muscles: nobody smiles in danger, and pressed lips do not stand open. */
 export function sober(m: Mood, want: Float64Array) {
-  if (want[smile] > 0) want[smile] *= 1 - m.guard;
+  if (want[smile] > 0 && !cheers(m)) want[smile] *= 1 - m.guard;
   want[press] *= 1 - clamp(1.6 * want[open], 0, 1);
 }
 /** The most a shape may do, `usual` without a mood. */
