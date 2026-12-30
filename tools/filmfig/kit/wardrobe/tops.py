@@ -30,7 +30,7 @@ def collar(s, D):
         V[:half] += N_ * up.reshape(-1, 1); V[half:] += N_ * up.reshape(-1, 1)
     elif any(hasattr(o, 'edge') for o in getattr(s, 'tops', None) or []): V = over_vest(s, np.asarray(V, float), len(P))
     s.add('collar', V, F, D['mat'], 'collar', sub=1 if s.film else 0); s.on['collar'] = W.Surface(V, F)
-    if 'leaf' not in D: s.add('facing', *stand(s, np.asarray(V, float).reshape(-1, len(P), 3)), D['mat'], 'collar' if any(hasattr(o_, 'edge') for o_ in getattr(s, 'tops', None) or []) else 'facing')          # under a vest its lower edge ends at the collar and stays with it
+    if 'leaf' not in D: s.add('facing', *stand(s, np.asarray(V, float).reshape(-1, len(P), 3), D.get('deep')), D['mat'], 'collar' if any(hasattr(o_, 'edge') for o_ in getattr(s, 'tops', None) or []) else 'facing')          # under a vest its lower edge ends at the collar and stays with it
     if D.get('thread') and s.film: K = s.on['collar']; H = [K.near(p + n * 6) for p, n in zip(V.reshape(-1, 3)[14 * 65:15 * 65] * .3 + P * 0 + V[13 * 65:14 * 65] * .7, N)]; s.seam(np.array([h[0] for h in H]), np.array([h[1] for h in H]), 'collar', D['thread'], rule='collar')
 
 
@@ -44,11 +44,12 @@ def over_vest(s, V, n, air=3., most=16.):
     L = N * up.reshape(-1, 1); return V + np.vstack([L, L])
 
 
-def stand(s, C):
+def stand(s, C, deep=None):
     """strip from inside the edge of the shirt up to the highest line of its collar (C = rows of the collar's points): whoever looks up under the leaf sees cloth, not the neck.
-    Edge and collar are paired by the way along them from front to front: the edge swings out to the shoulders, so the nearest point would jump there"""
+    Edge and collar are paired by the way along them from front to front: the edge swings out to the shoulders, so the nearest point would jump there.
+    deep = its lower edge lies that far below the shirt, measured where it lies: on a round back the shirt bends away from its own edge and the strip came out through it"""
     m = 72 if s.film else 32; q = np.linspace(0, 1, m); way = lambda A: (lambda l: l / l[-1])(np.r_[0, np.cumsum(np.linalg.norm(np.diff(A, axis=0), axis=1))]); run = lambda A: np.stack([np.interp(q, way(A), A[:, k]) for k in range(3)], 1)
-    P = run(C[C[:, :, 2].argmin(0), np.arange(C.shape[1])]); ring, out = plump.ring(s.T.at, 0., n=240); low = plump.ring(s.T.at, .06, n=240)[0]; o = np.roll(np.arange(240), -int(np.argmax(ring[:, 1] - np.abs(ring[:, 0])))); o = np.r_[o, o[0]]; o = o if ring[o[60], 0] * P[m // 4, 0] > 0 else o[::-1]
+    P = run(C[C[:, :, 2].argmin(0), np.arange(C.shape[1])]); ring, out = plump.ring(s.T.at, 0., n=240); low, lie = plump.ring(s.T.at, .06, n=240); low = low if deep is None else low - (deep - 3) * lie / np.linalg.norm(lie, axis=1, keepdims=True); o = np.roll(np.arange(240), -int(np.argmax(ring[:, 1] - np.abs(ring[:, 0])))); o = np.r_[o, o[0]]; o = o if ring[o[60], 0] * P[m // 4, 0] > 0 else o[::-1]
     E, U, L = (run(A[o]) for A in (ring, out, low)); U = U / np.linalg.norm(U, axis=1, keepdims=True); c = P.mean(0); N = (P - c) * [1, 1, 0]; N = N / np.linalg.norm(N, axis=1, keepdims=True); T = P - .8 * N + [0, 0, 1.5]; body = W.Surface(s.M.P, s.M.b.faces)
     if any(hasattr(o_, 'edge') for o_ in getattr(s, 'tops', None) or []): w = S.step((np.arctan2(np.abs(E[:, 0]), E[:, 1] - c[1]) - .65) / .45)[:, None]; E = E + (T - E) * .6 * w; L = L + (E - L) * .8 * w          # under a vest it ends below the collar at the sides and behind, or it comes out when the shoulders slump
     R = [L - 3 * U, E - 1.5 * U, .67 * E + .33 * T, .33 * E + .67 * T, T]
