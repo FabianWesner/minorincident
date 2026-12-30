@@ -11,8 +11,8 @@ export const eyeHeight = courierEyeHeight;
 export const eyeRadius = 0.3;
 type EyeWorld = { solids: { clear(at: { x: number; y: number; z: number }, radius: number, ignoreId?: number, bodies?: boolean): boolean } };
 
-/** Keeps the lens clear of walls while she moves. Looked up afresh every frame the nearest clear point flips between two of the
- * ring beside a fence, 12 cm to and fro; here it keeps its place as long as that is clear and changes it softly. */
+/** Keeps the lens clear of walls while she moves. Looked up afresh every frame the nearest clear point can change between two
+ * of the ring beside a fence; here it keeps its place as long as that is clear and changes it softly. */
 export class ClearEye {
   private readonly aside = new Vector3();
   private readonly shown = new Vector3();
