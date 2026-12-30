@@ -23,7 +23,7 @@ test.each(['model.glb', 'model.lod1.glb', 'model.lod2.glb'])('the folding door o
   source.updateMatrixWorld(true);
   const leaf = (n: string) => batch.children.find(c => c.userData.door === n)!;
   const wide = (o: Object3D) => new Box3().setFromObject(o);
-  const world = { tick: 0, doors: { opened: new Map([[`vehicle-7`, {}]]) }, entities: { iterate: () => [] } } as unknown as SimWorld,
+  const world = { tick: 0, doors: { opened: new Map([[`vehicle-7`, {}]]) }, entities: { iterate: () => [], get: () => undefined } } as unknown as SimWorld,
     leaves = new VehicleLeaves(batch, id);
   leaves.pose(world, 7, 0, new Map());
   batch.updateMatrixWorld(true);
