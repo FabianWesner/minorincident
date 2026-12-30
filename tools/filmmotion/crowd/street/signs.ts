@@ -16,9 +16,9 @@ export class Signs {
   private of?: Figure;
   /** Where both hands are on the bar. */
   private readonly at = [0, 0, 0];
-  /** Every tick. `own`: what he carries, laid down while the bar is in his hands. */
-  step(d: Holder, e: EntitySnapshot, now: number, own?: WeaponName) {
-    const f = d.figure, i = f.intent, a = e.civilian?.ally, fights = !a || a.targetId || (a.strikeAt ?? 0) > now;
+  /** Every tick. `own`: what he carries, laid down while the bar is in his hands. `foe`: how far off is whom he watches: until that one is close he goes on calling people in. */
+  step(d: Holder, e: EntitySnapshot, now: number, own?: WeaponName, foe = 0) {
+    const f = d.figure, i = f.intent, a = e.civilian?.ally, calls = signed(e) === 'beckon' && foe > 3.5, fights = !a || (a.targetId && !calls) || (a.strikeAt ?? 0) > now;
     const sign = f.mode === 'up' && !fights && Math.hypot(i.vx, i.vz) < 0.5 ? signed(e) : undefined;
     if (f !== this.of) { this.of = f; this.doing = undefined; if (own) d.hold(own); }
     if (this.doing && sign !== this.doing) {
