@@ -62,6 +62,8 @@ export type Foot = {
   long: number;
   /** In the air, and the leg does not reach the ground yet. */
   far: boolean;
+  /** For how long it has waited at the end of its flight for the leg to get there, s. */
+  held: number;
   /** How far the drawn foot is behind this one, share of the hip height. */
   wait: number;
   /** Pitch a tick ago. */
@@ -69,7 +71,7 @@ export type Foot = {
   /** Lowest the ankle may be in the air. */
   floor: number;
 };
-const newFoot = (): Foot => ({ swing: false, x: 0, y: 0, z: 0, yaw: 0, slope: [0, 0, 0, 1], pitch: 0, ankle: [0, 0, 0], turn: [0, 0, 0, 1], toe: 0, u: 0, time: 0.3, from: [0, 0, 0], fromYaw: 0, fromPitch: 0, to: [0, 0, 0], toYaw: 0, high: 0, was: [0, 0, 0, 0, 0, 0], rest: [0, 0, 0], anew: false, aside: 0, stray: [0, 0], twist: 0, way: 0, may: 0.3, fit: 0, hold: 0, pace: 0.1, front: 1, land: 0, late: false, long: 9, far: false, wait: 0, had: 0, floor: -1e9 });
+const newFoot = (): Foot => ({ swing: false, x: 0, y: 0, z: 0, yaw: 0, slope: [0, 0, 0, 1], pitch: 0, ankle: [0, 0, 0], turn: [0, 0, 0, 1], toe: 0, u: 0, time: 0.3, from: [0, 0, 0], fromYaw: 0, fromPitch: 0, to: [0, 0, 0], toYaw: 0, high: 0, was: [0, 0, 0, 0, 0, 0], rest: [0, 0, 0], anew: false, aside: 0, stray: [0, 0], twist: 0, way: 0, may: 0.3, fit: 0, hold: 0, pace: 0.1, front: 1, land: 0, late: false, long: 9, far: false, held: 0, wait: 0, had: 0, floor: -1e9 });
 const v = [0, 0, 0], q = [0, 0, 0, 1], up = [0, 1, 0];
 export class Gait {
   /** Personal things while waiting. */
@@ -377,7 +379,7 @@ export class Gait {
     for (let k = 0; k < 3; k++) f.was[k] = f.was[k + 3] = f.ankle[k];
     f.swing = true;
     f.u = 0; f.way = 0; f.fit = f.hold = 0; f.late = false;
-    f.aside = 0; f.from[0] = f.ankle[0]; f.from[1] = f.ankle[1]; f.from[2] = f.ankle[2];
+    f.aside = 0; f.held = 0; f.from[0] = f.ankle[0]; f.from[1] = f.ankle[1]; f.from[2] = f.ankle[2];
     f.fromYaw = f.yaw; f.fromPitch = f.pitch;
     f.stray[0] = this.random() * 2 - 1; f.stray[1] = this.random() * 2 - 1;
   }
@@ -442,7 +444,8 @@ export class Gait {
     const air = steps ? 0.025 * this.leg * Math.max(0, Math.min(1, u * 5, (1 - u) * 5)) : 0;
     let low = 0, least = -1e9;
     for (const [z, y] of [[-s.rear, s.rear * sn - s.ankle * cs], [0, -s.ankle * cs], [s.ball * 0.5, -s.ball * 0.5 * sn - s.ankle * cs], [s.ball, -s.ball * sn - s.ankle * cs], [s.tip, -s.ball * sn - s.ankle * cs - (s.tip - s.ball) * tipDown]]) {
-      const x = f.ankle[0] + Math.sin(yaw) * z * cs, zz = f.ankle[2] + Math.cos(yaw) * z * cs;
+      // The sole is below the ankle: with the heel up it lies further back.
+      const on = z * cs - s.ankle * sn, x = f.ankle[0] + Math.sin(yaw) * on, zz = f.ankle[2] + Math.cos(yaw) * on;
       least = Math.max(least, this.top(x, zz) - y + air);
       low = Math.max(low, least - f.ankle[1]);
       if (steps && wl > 0.05) for (const d of [0.03, 0.07, 0.12, 0.18, 0.26]) for (const w of [-d, d]) low = Math.max(low, this.top(x + (wx / wl) * w, zz + (wz / wl) * w) - d * steep - f.ankle[1] - y + air);
@@ -588,6 +591,12 @@ export class Gait {
     const hunch = c.hunch + 0.2 * this.winded + 0.14 * tired + 0.1 * i.scared + 0.06 * run;
     p[P.belly] = hunch * 0.35 + leanRun * 0.25 + this.lean[0] * 0.55 + 0.02 * twice * run + swayF * 0.9; p[P.belly + 1] = -roll * 0.95 + side * 0.3 - swayR * 0.4; p[P.belly + 2] = chestTurn * 0.45;
     p[P.chest] = hunch * 0.65 + leanRun * 0.1 + this.lean[0] * 0.5 - 0.034 * breath - 0.03 * twice * go + swayF * 0.9; p[P.chest + 1] = -roll * 0.75 + side * 0.2 - swayR * 0.4 - uneven * 0.1 * over - limpRoll; p[P.chest + 2] = chestTurn * 0.55;
+    // However fast it runs and however bent it is by nature, it does not run with its trunk lying in the air.
+    const bow = p[P.pitch] + p[P.belly] + p[P.chest];
+    if (bow > 0.6) {
+      const k = mix(1, (0.6 + 0.2 * Math.tanh((bow - 0.6) / 0.2)) / bow, run);
+      for (const at of [P.pitch, P.belly, P.chest]) p[at] *= k;
+    }
 
     // Head: looks.
     let gy2 = 0, gn = 0;
@@ -772,7 +781,7 @@ export class Gait {
         const beatU = dt / ((1 - stand) * this.cycle), fast = stairs ? 1 : Math.max(0.13, beatU), own = Math.min(1, f.u + Math.min(fast, beatU * (feet[1 - a].late ? 2 : 1)));
         if (f.swing && this.gone === undefined && (f.far || f.wait > 0.015) && own > 0.9) {
           // Still falling: it lands when the leg gets there. Who hops falls with the beat, or the one foot would stay in the air for good.
-          f.u = Math.max(Math.min(f.u, 0.96), 0.9); f.pace = 0.02;
+          f.u = Math.max(Math.min(f.u, 0.96), 0.9); f.pace = 0.02; f.held += dt;
         } else if (f.swing && at < stand && own >= 0.98) {
           f.u = 1;
           this.plant(f);
@@ -781,7 +790,7 @@ export class Gait {
           const u0 = f.u;
           if (!f.far || own <= 0.9 || this.gone !== undefined) f.u = at < stand ? own : Math.min(1, clamp((at - stand) / (1 - stand), feet[1 - a].late ? own : f.u, own + 0.05), u0 + fast);
           f.pace = Math.max(0.02, f.u - u0);
-          const left = (1 - f.u) * (1 - stand) * this.cycle, ahead = stand * this.cycle * speed * mix(0.5, 0.37, run) * (1 - 0.3 * bad);
+          const left = Math.max(0, (1 - f.u) * (1 - stand) * this.cycle - Math.max(0, f.held - 0.05)), ahead = stand * this.cycle * speed * mix(0.5, 0.37, run) * (1 - 0.3 * bad);
           const w = Math.max(s.hipSide * mix(c.track, c.track * 0.55, run), mix(0.8, 0.65, run) * s.inner) * (1 + 0.8 * i.stagger + 0.6 * i.drunk * (0.5 + wander(this.t, a))) * (a ? -1 : 1) * (this.gone === undefined ? 1 : 0.35);
           // The landing place is settled in the last fifth, so the foot comes down quietly.
           const k = stairs ? (f.u < 0.6 ? 1 : 0) : 1 - ease(0.75, 1, f.u), mess = leg * (0.2 * i.stagger + 0.1 * i.drunk), tx = f.stray[0] * mess + i.x + i.vx * left + dx * ahead + Math.cos(yaw) * w - Math.sin(yaw) * s.mid, tz = f.stray[1] * mess + i.z + i.vz * left + dz * ahead - Math.sin(yaw) * w - Math.cos(yaw) * s.mid;
@@ -794,8 +803,8 @@ export class Gait {
           if (far > most) { f.to[0] = px + (lx * most) / far; f.to[2] = pz + (lz * most) / far; }
           // A foot that is nearly down goes with its place: that may wander, but not leap, whether the body stops short or runs away from it. One that stays put on its step is fine.
           if (f.u > 0.6) {
-            const jx = f.to[0] - wasX - i.vx * dt, jz = f.to[2] - wasZ - i.vz * dt, j = Math.hypot(jx, jz), leap = 6 * leg * dt;
-            if (j > leap && Math.hypot(f.to[0] - wasX, f.to[2] - wasZ) > leap) { f.to[0] = wasX + i.vx * dt + (jx * leap) / j; f.to[2] = wasZ + i.vz * dt + (jz * leap) / j; }
+            const jx = f.to[0] - wasX - i.vx * dt, jz = f.to[2] - wasZ - i.vz * dt, j = Math.hypot(jx, jz), leap = 6 * leg * dt, most = leap + Math.hypot(i.vx, i.vz) * dt * ease(0.04, 0.08, f.held);
+            if (j > most && Math.hypot(f.to[0] - wasX, f.to[2] - wasZ) > leap) { f.to[0] = wasX + i.vx * dt + (jx * most) / j; f.to[2] = wasZ + i.vz * dt + (jz * most) / j; }
           }
           this.fly(f, (this.gone === undefined ? clear : clear + 0.1 * leg) * (1 - 0.75 * dragged) * (1 - 0.35 * i.tired) * (1 - 0.4 * bad), back ? 0.1 : mix(0.1, 0.95 * clamp(n / 1.5, 0, 1), run) * c.push, mix(strike, 0.2, dragged));
         } else {
