@@ -16,18 +16,35 @@ const known = new WeakMap<object, Cloud>();
 
 /** One weighted vertex per small cell, shared by copies of a costume. */
 export function prepare(d: Dressing) {
+  const previous = known.get(d.figure.s);
+  if (previous) return previous;
+  const result = samples(d, false).next();
+  if (result.done) return result.value;
+}
+
+export async function prepareLater(d: Dressing, pause: () => Promise<void>) {
+  const work = samples(d, true);
+  for (;;) {
+    const next = work.next();
+    if (next.done) return;
+    await pause();
+  }
+}
+
+function* samples(d: Dressing, split: boolean) {
   const key = d.figure.s;
   const old = known.get(key);
   if (old) return old;
   const m = clothOf(d);
   if (!m) return;
   const { joints, bind } = d.figure.s;
-  function sample(step: number, re?: RegExp) {
+  function* sample(step: number, re?: RegExp) {
     const seen = new Set<number>(),
       out: number[] = [];
     const use = joints.map(name => !re || re.test(name));
     for (const { rest, bone, weight } of m!)
       for (let i = 0, k = 0; i < rest.length; i += 3, k += 4) {
+        if (split && k % 16384 === 0) yield;
         const j = bone[k];
         if (!use[j]) continue;
         const x = rest[i],
@@ -52,10 +69,10 @@ export function prepare(d: Dressing) {
     return new Float32Array(out);
   }
   const points = {
-    body: sample(0.03),
-    head: sample(0.024, /^(head|neck|jaw)/),
-    L: sample(0.014, /^(hand|thumb|index|middle|little|weaponSocket).*L$/),
-    R: sample(0.014, /^(hand|thumb|index|middle|little|weaponSocket).*R$/),
+    body: yield* sample(0.03),
+    head: yield* sample(0.024, /^(head|neck|jaw)/),
+    L: yield* sample(0.014, /^(hand|thumb|index|middle|little|weaponSocket).*L$/),
+    R: yield* sample(0.014, /^(hand|thumb|index|middle|little|weaponSocket).*R$/),
   };
   const local = () => new Float64Array(4 * joints.length);
   const cloud = {

@@ -1,0 +1,812 @@
+{
+  "L1": {
+    "inf.bathrobe-neighbor": {
+      "trigger": 0
+    },
+    "inf.bbq-dad": {
+      "trigger": 0
+    },
+    "inf.cashier": {
+      "trigger": 0
+    },
+    "inf.common-worker": {
+      "trigger": 0
+    },
+    "inf.delivery-driver": {
+      "trigger": 0
+    },
+    "inf.suburban-mom": {
+      "trigger": 0
+    },
+    "npc.civilian-adult-f": {
+      "healthy": 2,
+      "infected": 4302,
+      "corpse": 5348
+    },
+    "npc.civilian-adult-m": {
+      "healthy": 2,
+      "infected": 4155,
+      "corpse": 5324
+    },
+    "npc.civilian-elderly": {
+      "healthy": 2,
+      "infected": 4323,
+      "corpse": 5347
+    },
+    "npc.civilian-man-a": {
+      "healthy": 2,
+      "infected": 4173,
+      "corpse": 6924,
+      "trigger": 0
+    },
+    "npc.civilian-man-b": {
+      "healthy": 2,
+      "infected": 4311,
+      "corpse": 6539
+    },
+    "npc.civilian-woman-a": {
+      "healthy": 2,
+      "infected": 4305,
+      "corpse": 5345
+    },
+    "npc.civilian-woman-b": {
+      "healthy": 2,
+      "infected": 4155,
+      "corpse": 5367,
+      "trigger": 0
+    },
+    "npc.depot-clerk": {
+      "healthy": 934,
+      "trigger": 0
+    },
+    "npc.firefighter-alive": {
+      "healthy": 5311,
+      "infected": 6972,
+      "corpse": 7185,
+      "trigger": 0
+    },
+    "npc.lab-guard": {
+      "infected": 4155,
+      "trigger": 0
+    },
+    "npc.lab-tech-a": {
+      "healthy": 2,
+      "infected": 4155,
+      "trigger": 0
+    },
+    "npc.lab-tech-b": {
+      "infected": 4155,
+      "trigger": 0
+    }
+  },
+  "L2": {
+    "npc.civilian-adult-f": {
+      "healthy": 2,
+      "infected": 4358,
+      "corpse": 6858
+    },
+    "npc.civilian-adult-m": {
+      "healthy": 2,
+      "infected": 4045,
+      "corpse": 4211
+    },
+    "npc.civilian-elderly": {
+      "healthy": 2,
+      "infected": 4039,
+      "corpse": 4419,
+      "trigger": 0
+    },
+    "npc.civilian-kid": {
+      "healthy": 2,
+      "trigger": 0
+    },
+    "npc.civilian-man-a": {
+      "healthy": 2,
+      "infected": 4078,
+      "corpse": 4566,
+      "trigger": 0
+    },
+    "npc.civilian-man-b": {
+      "healthy": 2,
+      "infected": 4066,
+      "corpse": 4477,
+      "trigger": 0
+    },
+    "npc.civilian-woman-a": {
+      "healthy": 2,
+      "infected": 4093,
+      "corpse": 4263,
+      "trigger": 0
+    },
+    "npc.civilian-woman-b": {
+      "healthy": 2,
+      "infected": 4126,
+      "corpse": 4414,
+      "trigger": 0
+    },
+    "npc.firefighter-alive": {
+      "healthy": 2,
+      "infected": 4662,
+      "corpse": 7054,
+      "trigger": 0
+    },
+    "npc.mrs-alvarez": {
+      "healthy": 2,
+      "corpse": 8853,
+      "infected": 8334,
+      "trigger": 0
+    },
+    "npc.police-officer": {
+      "healthy": 2,
+      "trigger": 0
+    }
+  },
+  "L3": {
+    "inf.alpha-worker": {
+      "infected": 7680
+    },
+    "npc.civilian-adult-f": {
+      "healthy": 2,
+      "infected": 721,
+      "corpse": 755
+    },
+    "npc.civilian-adult-m": {
+      "healthy": 2,
+      "infected": 577,
+      "corpse": 614
+    },
+    "npc.civilian-elderly": {
+      "healthy": 2,
+      "infected": 798,
+      "corpse": 1047,
+      "trigger": 0
+    },
+    "npc.civilian-man-a": {
+      "healthy": 2,
+      "infected": 617,
+      "corpse": 658,
+      "trigger": 0
+    },
+    "npc.civilian-man-b": {
+      "healthy": 2,
+      "infected": 617,
+      "corpse": 669,
+      "trigger": 0
+    },
+    "npc.civilian-woman-a": {
+      "healthy": 2,
+      "infected": 577,
+      "corpse": 614,
+      "trigger": 0
+    },
+    "npc.civilian-woman-b": {
+      "healthy": 2,
+      "infected": 577,
+      "corpse": 632,
+      "trigger": 0
+    },
+    "npc.national-guard": {
+      "healthy": 2,
+      "trigger": 0
+    },
+    "npc.police-officer": {
+      "healthy": 2,
+      "infected": 568,
+      "corpse": 698,
+      "trigger": 0
+    }
+  },
+  "L4": {
+    "inf.alpha": {
+      "infected": 2330,
+      "corpse": 2808
+    },
+    "inf.alpha-fire": {
+      "infected": 10272
+    },
+    "inf.alpha-worker": {
+      "infected": 7400,
+      "corpse": 9161
+    },
+    "inf.armored-football": {
+      "infected": 1970,
+      "corpse": 2284
+    },
+    "inf.brute": {
+      "infected": 1970,
+      "corpse": 2062
+    },
+    "inf.butcher": {
+      "infected": 1970,
+      "corpse": 2513
+    },
+    "inf.common-worker": {
+      "infected": 1970,
+      "corpse": 2085,
+      "trigger": 0
+    },
+    "inf.crawler": {
+      "infected": 1970,
+      "corpse": 2029
+    },
+    "inf.firefighter": {
+      "infected": 1970,
+      "corpse": 2223
+    },
+    "inf.hazmat": {
+      "infected": 1970,
+      "corpse": 2146
+    },
+    "inf.riot-cop": {
+      "infected": 1970,
+      "corpse": 2265
+    },
+    "npc.civilian-adult-f": {
+      "healthy": 2,
+      "corpse": 2595,
+      "infected": 2401
+    },
+    "npc.civilian-adult-m": {
+      "healthy": 2,
+      "infected": 2734,
+      "corpse": 2787
+    },
+    "npc.civilian-elderly": {
+      "healthy": 2,
+      "infected": 1970,
+      "corpse": 2084
+    },
+    "npc.civilian-man-a": {
+      "healthy": 2,
+      "infected": 1970,
+      "corpse": 2347
+    },
+    "npc.civilian-man-b": {
+      "healthy": 2,
+      "infected": 1970,
+      "corpse": 1979
+    },
+    "npc.civilian-woman-a": {
+      "healthy": 2,
+      "infected": 1970,
+      "corpse": 2079
+    },
+    "npc.civilian-woman-b": {
+      "healthy": 2,
+      "infected": 1970,
+      "corpse": 2011
+    },
+    "npc.firefighter-alive": {
+      "infected": 1970,
+      "corpse": 2470,
+      "trigger": 0
+    },
+    "npc.national-guard": {
+      "healthy": 2,
+      "infected": 1970,
+      "corpse": 1978,
+      "trigger": 0
+    }
+  },
+  "L5": {
+    "inf.alpha": {
+      "infected": 2
+    },
+    "inf.alpha-suit": {
+      "infected": 2,
+      "corpse": 11055
+    },
+    "inf.butcher": {
+      "infected": 2,
+      "corpse": 8278
+    },
+    "npc.civilian-adult-f": {
+      "healthy": 2,
+      "infected": 2,
+      "corpse": 720
+    },
+    "npc.civilian-adult-m": {
+      "healthy": 2,
+      "infected": 2,
+      "corpse": 5049
+    },
+    "npc.civilian-elderly": {
+      "healthy": 2,
+      "infected": 2,
+      "corpse": 2139,
+      "trigger": 0
+    },
+    "npc.civilian-man-a": {
+      "healthy": 2,
+      "infected": 2,
+      "corpse": 3032,
+      "trigger": 0
+    },
+    "npc.civilian-man-b": {
+      "healthy": 2,
+      "infected": 2,
+      "corpse": 2806,
+      "trigger": 0
+    },
+    "npc.civilian-man-b.aftermath": {
+      "healthy": 2,
+      "trigger": 0
+    },
+    "npc.civilian-woman-a": {
+      "healthy": 2,
+      "infected": 2,
+      "corpse": 2972,
+      "trigger": 0
+    },
+    "npc.civilian-woman-b": {
+      "healthy": 2,
+      "infected": 2,
+      "corpse": 1985,
+      "trigger": 0
+    },
+    "npc.civilian-woman-b.aftermath": {
+      "healthy": 2,
+      "trigger": 0
+    },
+    "npc.dale.aftermath": {
+      "healthy": 7098
+    },
+    "npc.marcus.aftermath": {
+      "healthy": 11834,
+      "trigger": 0
+    },
+    "npc.mia.aftermath": {
+      "healthy": 1377
+    },
+    "npc.mr-okafor.aftermath": {
+      "healthy": 2106
+    },
+    "npc.national-guard": {
+      "healthy": 2,
+      "trigger": 0
+    },
+    "npc.rosa.aftermath": {
+      "healthy": 11834,
+      "infected": 12733
+    },
+    "npc.sam.aftermath": {
+      "healthy": 4921,
+      "infected": 6291,
+      "corpse": 6820
+    }
+  },
+  "L6": {
+    "inf.alpha-hoodie": {
+      "infected": 6605,
+      "corpse": 6771
+    },
+    "inf.alpha-suit": {
+      "infected": 8452,
+      "corpse": 8656
+    },
+    "inf.armored-football": {
+      "infected": 1828,
+      "corpse": 2318
+    },
+    "inf.riot-cop": {
+      "infected": 3269,
+      "corpse": 3373
+    },
+    "npc.civilian-adult-f": {
+      "infected": 1828,
+      "corpse": 2228
+    },
+    "npc.civilian-adult-m": {
+      "infected": 2395,
+      "corpse": 3285
+    },
+    "npc.civilian-elderly": {
+      "infected": 1993,
+      "corpse": 3405,
+      "trigger": 0
+    },
+    "npc.civilian-man-a": {
+      "infected": 5863,
+      "corpse": 6128
+    },
+    "npc.civilian-man-a.aftermath": {
+      "infected": 1828,
+      "corpse": 2208,
+      "trigger": 0
+    },
+    "npc.civilian-man-b": {
+      "infected": 1828,
+      "corpse": 2485
+    },
+    "npc.civilian-man-b.aftermath": {
+      "healthy": 2,
+      "infected": 2383,
+      "corpse": 3376,
+      "trigger": 0
+    },
+    "npc.civilian-woman-a": {
+      "infected": 1993,
+      "corpse": 2223,
+      "trigger": 0
+    },
+    "npc.civilian-woman-b": {
+      "infected": 3359,
+      "corpse": 3485
+    },
+    "npc.civilian-woman-b.aftermath": {
+      "healthy": 2,
+      "infected": 3336,
+      "corpse": 3676,
+      "trigger": 0
+    },
+    "npc.dale.aftermath": {
+      "healthy": 2,
+      "infected": 2088,
+      "corpse": 2404
+    },
+    "npc.marcus.aftermath": {
+      "healthy": 2,
+      "trigger": 0
+    },
+    "npc.mia.aftermath": {
+      "healthy": 2
+    },
+    "npc.mr-okafor.aftermath": {
+      "healthy": 2,
+      "infected": 2281,
+      "corpse": 2288
+    },
+    "npc.rosa.aftermath": {
+      "healthy": 2,
+      "infected": 2923,
+      "corpse": 3077
+    },
+    "npc.sam.aftermath": {
+      "healthy": 2
+    },
+    "npc.shelter-survivor.bandaged": {
+      "healthy": 2,
+      "infected": 3059,
+      "corpse": 3954,
+      "trigger": 0
+    },
+    "npc.shelter-survivor.lying": {
+      "healthy": 2,
+      "infected": 2714,
+      "corpse": 2816,
+      "trigger": 0
+    },
+    "npc.shelter-survivor.sitting": {
+      "healthy": 2,
+      "infected": 2248,
+      "corpse": 2682,
+      "trigger": 0
+    }
+  },
+  "L7": {
+    "inf.alpha": {
+      "infected": 2,
+      "corpse": 287,
+      "trigger": 0
+    },
+    "inf.alpha-hoodie": {
+      "infected": 682,
+      "corpse": 1074
+    },
+    "inf.alpha-worker": {
+      "infected": 1482,
+      "corpse": 1871
+    },
+    "npc.civilian-adult-f": {
+      "infected": 2,
+      "corpse": 10
+    },
+    "npc.civilian-adult-m": {
+      "infected": 2,
+      "corpse": 17
+    },
+    "npc.civilian-elderly": {
+      "infected": 2,
+      "corpse": 10
+    },
+    "npc.civilian-man-a": {
+      "infected": 2,
+      "corpse": 17
+    },
+    "npc.civilian-man-b": {
+      "infected": 2,
+      "corpse": 17
+    },
+    "npc.civilian-man-b.aftermath": {
+      "healthy": 2,
+      "trigger": 0
+    },
+    "npc.civilian-woman-a": {
+      "infected": 2,
+      "corpse": 17
+    },
+    "npc.civilian-woman-b": {
+      "infected": 2,
+      "corpse": 10
+    },
+    "npc.civilian-woman-b.aftermath": {
+      "healthy": 2,
+      "infected": 2274,
+      "trigger": 0
+    },
+    "npc.national-guard": {
+      "healthy": 2,
+      "corpse": 411,
+      "infected": 366,
+      "trigger": 0
+    }
+  },
+  "L8": {
+    "inf.mega-alpha": {
+      "trigger": 0
+    },
+    "npc.civilian-adult-f": {
+      "healthy": 2,
+      "infected": 1201,
+      "corpse": 1779
+    },
+    "npc.civilian-adult-m": {
+      "healthy": 2,
+      "infected": 1201,
+      "corpse": 1201
+    },
+    "npc.civilian-elderly": {
+      "healthy": 2,
+      "infected": 1201,
+      "corpse": 1677
+    },
+    "npc.civilian-kid": {
+      "healthy": 2
+    },
+    "npc.civilian-man-a": {
+      "healthy": 2,
+      "corpse": 1201,
+      "infected": 1201,
+      "trigger": 0
+    },
+    "npc.civilian-man-b": {
+      "healthy": 2,
+      "infected": 1201,
+      "corpse": 1660,
+      "trigger": 0
+    },
+    "npc.civilian-woman-a": {
+      "healthy": 2,
+      "infected": 1201,
+      "corpse": 1814,
+      "trigger": 0
+    },
+    "npc.civilian-woman-b": {
+      "healthy": 2,
+      "infected": 1201,
+      "corpse": 1692,
+      "trigger": 0
+    },
+    "npc.national-guard": {
+      "healthy": 2,
+      "infected": 6687,
+      "corpse": 6733,
+      "trigger": 0
+    }
+  },
+  "L9": {
+    "inf.alpha-suit": {
+      "infected": 2211,
+      "corpse": 2805
+    },
+    "inf.alpha-worker": {
+      "infected": 2971
+    },
+    "inf.armored-football": {
+      "infected": 770,
+      "corpse": 1869
+    },
+    "inf.bloated": {
+      "infected": 120
+    },
+    "inf.brute": {
+      "infected": 310,
+      "corpse": 1589
+    },
+    "inf.crawler": {
+      "infected": 3954,
+      "corpse": 4427
+    },
+    "inf.firefighter": {
+      "infected": 120
+    },
+    "inf.jogger": {
+      "infected": 120,
+      "corpse": 545
+    },
+    "inf.mega-alpha": {
+      "infected": 2413,
+      "trigger": 0
+    },
+    "inf.screamer": {
+      "infected": 120,
+      "corpse": 1514
+    },
+    "npc.civilian-adult-f": {
+      "infected": 10,
+      "corpse": 833
+    },
+    "npc.civilian-adult-m": {
+      "infected": 10,
+      "corpse": 492
+    },
+    "npc.civilian-elderly": {
+      "infected": 10,
+      "corpse": 560
+    },
+    "npc.civilian-man-a": {
+      "infected": 10,
+      "corpse": 495
+    },
+    "npc.civilian-man-b": {
+      "infected": 10,
+      "corpse": 492
+    },
+    "npc.civilian-woman-a": {
+      "infected": 120,
+      "corpse": 3180
+    },
+    "npc.civilian-woman-b": {
+      "infected": 10,
+      "corpse": 568
+    },
+    "npc.dale.aftermath": {
+      "healthy": 6807
+    },
+    "npc.mia.aftermath": {
+      "healthy": 6942
+    },
+    "npc.mr-okafor.aftermath": {
+      "healthy": 6897
+    },
+    "npc.national-guard": {
+      "healthy": 6009,
+      "trigger": 0
+    },
+    "npc.rosa.aftermath": {
+      "healthy": 6852
+    },
+    "npc.sam.aftermath": {
+      "healthy": 7221
+    }
+  },
+  "L10": {
+    "inf.alpha": {
+      "trigger": 0
+    },
+    "inf.alpha-fire": {
+      "infected": 13820
+    },
+    "inf.alpha-hoodie": {
+      "infected": 4850,
+      "corpse": 5119
+    },
+    "inf.alpha-worker": {
+      "infected": 6220
+    },
+    "inf.armored-football": {
+      "infected": 3180,
+      "corpse": 3855
+    },
+    "inf.bathrobe-neighbor": {
+      "infected": 1260,
+      "corpse": 1778
+    },
+    "inf.bbq-dad": {
+      "infected": 860,
+      "corpse": 1250
+    },
+    "inf.bloated": {
+      "infected": 4850,
+      "corpse": 5614
+    },
+    "inf.cashier": {
+      "infected": 1260,
+      "corpse": 1706
+    },
+    "inf.common-worker": {
+      "infected": 5790,
+      "corpse": 5951
+    },
+    "inf.crawler": {
+      "infected": 140,
+      "corpse": 14615
+    },
+    "inf.delivery-driver": {
+      "infected": 1260,
+      "corpse": 1754
+    },
+    "inf.firefighter": {
+      "infected": 3180,
+      "corpse": 3529
+    },
+    "inf.hazmat": {
+      "infected": 7580,
+      "corpse": 7975
+    },
+    "inf.jogger": {
+      "infected": 2490,
+      "corpse": 3008
+    },
+    "inf.mega-alpha": {
+      "trigger": 0
+    },
+    "inf.mega-alpha-ashen": {
+      "infected": 2281,
+      "trigger": 0
+    },
+    "inf.mega-alpha-ember": {
+      "infected": 22381,
+      "corpse": 23725,
+      "trigger": 0
+    },
+    "inf.nurse": {
+      "infected": 8980,
+      "corpse": 11723
+    },
+    "inf.riot-cop": {
+      "infected": 6220,
+      "corpse": 6824
+    },
+    "inf.screamer": {
+      "infected": 3180,
+      "corpse": 4376
+    },
+    "inf.suburban-mom": {
+      "infected": 1980,
+      "corpse": 2953
+    },
+    "npc.civilian-adult-f": {
+      "healthy": 23892
+    },
+    "npc.civilian-adult-m": {
+      "healthy": 23762
+    },
+    "npc.civilian-man-a": {
+      "healthy": 23788,
+      "trigger": 0
+    },
+    "npc.civilian-man-b": {
+      "healthy": 23762
+    },
+    "npc.civilian-woman-a": {
+      "healthy": 23762
+    },
+    "npc.civilian-woman-b": {
+      "healthy": 23762
+    },
+    "npc.helicopter-pilot": {
+      "healthy": 6989,
+      "trigger": 0
+    },
+    "npc.lab-guard": {
+      "healthy": 6989,
+      "trigger": 0
+    },
+    "npc.lab-tech-a": {
+      "trigger": 0
+    },
+    "npc.lab-tech-b": {
+      "healthy": 6989,
+      "trigger": 0
+    },
+    "npc.national-guard": {
+      "healthy": 6989,
+      "trigger": 0
+    },
+    "npc.paramedic": {
+      "healthy": 23762,
+      "trigger": 0
+    }
+  }
+}
