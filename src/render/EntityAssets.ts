@@ -1,3 +1,5 @@
+import { vehicleDoors } from '../data/vehicleDoors';
+import { type LeafState, VehicleLeaves } from './vehicleLeaf';
 import { residentBody } from './crowdModels';
 import { coachSeat } from '../data/vehicles';
 import { presentationOf } from '../presentation/levelPresentation';
@@ -70,6 +72,7 @@ interface ActorRecord {
   pose?: Pose;
   mainRotor?: Object3D;
   tailRotor?: Object3D;
+  leaves?: VehicleLeaves;
   wheels: { node: Object3D; radius: number; spin: number; steer: number; front: boolean }[];
 }
 /** Widen the authored 4.3 m crossing for the lanes. Translate the outer
@@ -114,6 +117,7 @@ export class EntityAssets extends Group {
   private readonly epoch = (): number => this.world.entities.restoreEpoch;
   /** Active record per entity id; `vehicleVariants` is kept in step by `drop`. */
   private readonly records = new EntityCache<ActorRecord>(this.epoch, (record, id) => this.drop(id, record));
+  private readonly doors = new Map<number, LeafState>();
   private readonly vehicleVariants = new Map<number, Map<AssetQuality, ActorRecord>>();
   private readonly futureVehicles: ActorRecord[] = [];
   private readonly preparedVehicleCopies = new Map<string, Map<PaletteMaterial, PaletteMaterial>>();
@@ -189,7 +193,7 @@ export class EntityAssets extends Group {
           const wheelNames = assetView(asset)?.hingedWheels
             ? ['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR'].filter(name => source.getObjectByName(name))
             : [];
-          source.userData.splitDoors = wheelNames;
+          source.userData.splitDoors = [...wheelNames, ...(vehicleDoors[asset]?.leaves ?? []).map(l => l.node)];
           const radii = new Map(
             wheelNames.map(name => [name, new Box3().setFromObject(source.getObjectByName(name)!).getSize(new Vector3()).y / 2]),
           );
@@ -388,6 +392,7 @@ export class EntityAssets extends Group {
               bounds: new Box3().setFromObject(model),
               pose: previous?.pose,
               wheels,
+              leaves: vehicleDoors[id]?.leaves && new VehicleLeaves(model, id),
               mainRotor: model.getObjectByName('mainRotor'),
               tailRotor: model.getObjectByName('tailRotor'),
             };
@@ -664,6 +669,7 @@ export class EntityAssets extends Group {
         wheel.node.rotation.z = wheel.spin - distance / wheel.radius;
         wheel.node.rotation.y = wheel.steer + (wheel.front ? pose.steer : 0);
       }
+      rec.leaves?.pose(this.world, id, a, this.doors);
       if (rec.mainRotor) rec.mainRotor.rotation.y = this.world.tick * 0.62;
       if (rec.tailRotor) rec.tailRotor.rotation.z = this.world.tick * 0.83;
       model.rotation.z = entity.health.current > 0 ? 0 : Math.PI / 2;

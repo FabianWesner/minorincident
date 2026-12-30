@@ -49,6 +49,8 @@ export const l2 = {
   rescue: {
     emergence: { exclusionM: 25, routeEdgeExclusionM: 18 },
     forceDoorsS: 4,
+    /** The shout "Stand clear" (LevelTwoRescue SHOUTS): from then on nobody stands where the leaves swing. */
+    standClearS: 3.1,
     trapped: 30,
     releaseOverS: 11,
     /** The two doorways: the door plane's centre, outward normal and half the clear width; the leaves stand 1.2 m out when open. */
