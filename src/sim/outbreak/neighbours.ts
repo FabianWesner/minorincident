@@ -12,6 +12,7 @@ import { ordinaryZombie } from '../../data/infected';
 import { characterOf } from '../character/character';
 import type { Mind } from '../character/decisions';
 import { npcStep } from '../locomotion/walk';
+import { dropPath } from '../steering/route';
 import type { CivilianProp } from '../npc/types';
 import type { SimWorld } from '../root/SimWorld';
 import { storyProtected } from '../targeting/storyProtection';
@@ -28,7 +29,9 @@ export const neighbourly = {
   crowdM: 4.5,
   /** The courier fights: within this range of her people are bolder by `backing`. */
   backedM: 14,
-  backing: 0.15,
+  backing: 0.2,
+  /** The courier, and everybody armed, this near the foe counts as one more on their side. */
+  sideM: 8,
   /** A look at each other before they go; none when the foe is on them. */
   lookTicks: 42,
   lookM: 3.2,
@@ -59,6 +62,22 @@ export function meleeProp(prop: string | null | undefined): prop is CivilianProp
   return prop != null && meleeWeapons.has(prop);
 }
 
+/** Crouched in a hiding place of their own choice: they still see what happens, and may come out for somebody. */
+export function sheltering(e: EntitySnapshot) {
+  const c = e.civilian!;
+  return !!c.panic?.haven?.cower && (c.state === 'calm' || c.state === 'flee' || c.state === 'alarmed');
+}
+/** Out of the hiding place, for a deed. */
+export function comeOut(w: SimWorld, e: EntitySnapshot) {
+  const c = e.civilian!,
+    panic = c.panic!;
+  delete panic.haven;
+  delete panic.doorAt;
+  Object.assign(panic, { target: null, repickAt: w.tick });
+  Object.assign(c, { state: 'flee', entered: w.tick, story: null, goal: -1 });
+  dropPath(c, 'path');
+}
+
 export function available(w: SimWorld, e: EntitySnapshot) {
   const c = e.civilian;
   return (
@@ -69,8 +88,9 @@ export function available(w: SimWorld, e: EntitySnapshot) {
     !c.enclosureAnimal &&
     !c.survivor &&
     !c.ally &&
-    !c.panic.haven &&
+    (!c.panic.haven || sheltering(e)) &&
     !c.walkOut &&
+    !c.ordered &&
     e.contactExempt === undefined &&
     !e.escort &&
     !e.hidden &&
@@ -79,10 +99,10 @@ export function available(w: SimWorld, e: EntitySnapshot) {
     !c.vehicleYield &&
     !c.startled &&
     !c.schedule?.[c.scheduleStep ?? 0]?.seat &&
-    (!c.story || (c.story.clip === 'swing' && c.story.start === e.mind?.swingAt)) &&
+    (!c.story || (sheltering(e) && c.story.clip === 'npc-cower') || (c.story.clip === 'swing' && c.story.start === e.mind?.swingAt)) &&
     e.health.current > 0 &&
     w.tick >= c.knockedUntil &&
-    (c.state === 'alarmed' || c.state === 'flee') &&
+    (c.state === 'alarmed' || c.state === 'flee' || sheltering(e)) &&
     !storyProtected(w, e)
   );
 }

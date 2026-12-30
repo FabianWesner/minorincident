@@ -9,7 +9,7 @@ import { choose, feel, responseScores } from '../character/decisions';
 import type { SimWorld } from '../root/SimWorld';
 import { keyed } from '../world/AgentKeys';
 import type { EntitySnapshot } from '../world/types';
-import { available, deed, follows, neighbourly, neighbourStep, willing } from './neighbours';
+import { available, comeOut, deed, follows, neighbourly, neighbourStep, willing } from './neighbours';
 
 const ids: number[] = [],
   foes: EntitySnapshot[] = [],
@@ -45,6 +45,7 @@ function decide(w: SimWorld, e: EntitySnapshot) {
     her = w.entities.get(1)!;
   let runner: EntitySnapshot | undefined, frozen: EntitySnapshot | undefined;
   let crowd = 0,
+    armed = 0,
     nearest = 8;
   foes.length = friends.length = 0;
   w.spatial.query({ ...p, r: neighbourly.seeM }, ids, false);
@@ -57,7 +58,8 @@ function decide(w: SimWorld, e: EntitySnapshot) {
       foes.push(o);
       if (d < 8) crowd++;
       nearest = Math.min(nearest, d);
-    } else if (o.civilian && d < neighbourly.partnerM && available(w, o) && w.systems.combat!.query.visible(p, o.transform, id)) {
+    } else if (o.civilian?.ally && o.health.current > 0 && d < neighbourly.sideM) armed++;
+    else if (o.civilian && d < neighbourly.partnerM && available(w, o) && w.systems.combat!.query.visible(p, o.transform, id)) {
       if (d < 5 && characterOf(o).company > 0.5) runner ??= o;
       if (d < neighbourly.fetchM && o.mind?.intent === 'freeze' && (!o.mind.partner || o.mind.partner === e.id)) frozen ??= o;
       if (follows(w, o)) friends.push(o);
@@ -69,11 +71,11 @@ function decide(w: SimWorld, e: EntitySnapshot) {
   const called = caller && foes.find(o => o.id === caller.mind!.target);
   const target = called && !rescue ? called : chosen;
   const partner = caller ?? friends.find(o => target && dist(o.transform, target.transform) < neighbourly.seeM);
-  const beside = !!target && !!her.survivor?.attack && tick < her.survivor.attack.endsAt && dist(her.transform, target.transform) < 4;
+  const beside = armed + Number(!!target && her.health.current > 0 && dist(her.transform, target.transform) < neighbourly.sideM);
   const { c: traits, f } = feel(
     e,
     tick,
-    Math.min(2, friends.length + Number(beside)),
+    Math.min(2, friends.length + beside),
     Math.min(1.6, 0.5 + crowd * 0.22 + Number(nearest < 4) * 0.45),
     false,
   );
@@ -82,14 +84,14 @@ function decide(w: SimWorld, e: EntitySnapshot) {
   const rested = tick - (old?.doneAt ?? -neighbourly.restTicks) >= neighbourly.restTicks;
   let odds = 0;
   for (const o of foes) if (target && (dist(o.transform, target.transform) < neighbourly.crowdM || dist(o.transform, p) < neighbourly.crowdM)) odds++;
-  const pair = rested && !!partner && !!target && (called ? follows(w, e) : willing(w, e)) && friends.length + 1 + Number(beside) > odds * 1.6 && odds <= 2;
+  const pair = rested && !!partner && !!target && (called ? follows(w, e) : willing(w, e)) && friends.length + 1 + beside > odds * 1.6 && odds <= 3;
   const backed = dist(her.transform, p) < neighbourly.backedM && her.health.current > 0;
   const reach = target ? dist(target.transform, p) : Infinity;
   // Alone: for a neighbour who is held, or, the boldest only, at the back of one who is after the courier.
   const help =
     rested &&
     e.health.current > e.health.max * 0.4 &&
-    odds <= 2 &&
+    odds <= 2 + Number(beside > 0) &&
     (rescue
       ? traits.courage > (backed ? 0.52 : 0.62) && reach < neighbourly.helpM
       : !pair && traits.courage > 0.56 && odds === 1 && backed && reach < neighbourly.helpM && target?.infected!.human?.targetId === 1);
@@ -103,11 +105,16 @@ function decide(w: SimWorld, e: EntitySnapshot) {
     return;
   }
   const scores = responseScores(traits, f, opening, help, pair, fetch);
+  // Who has found cover stays there, unless for a deed.
+  const hidden = !!c.panic!.haven;
+  if (hidden && !help && !pair && !fetch) return;
   if (nearest < 4 || !opening) scores.hide = -1;
   if (tick - (old?.frozeAt ?? -neighbourly.restTicks) < neighbourly.restTicks) scores.freeze = -1;
   // It is easier to go along than to begin.
   if (invited) scores['attack together'] += neighbourly.calledOn;
   const intent = choose(keyed(e), scores);
+  if (hidden && !deed(intent)) return;
+  if (hidden) comeOut(w, e);
   const buddy = intent === 'attack together' ? partner : intent === 'fetch' ? frozen : intent === 'flee' && traits.company > 0.5 ? runner : undefined;
   const m = (e.mind = { ...old, intent, since: old?.intent === intent ? old.since : tick, target: target?.id ?? 0, partner: buddy?.id });
   if (intent === 'fetch') frozen!.mind!.partner = e.id;

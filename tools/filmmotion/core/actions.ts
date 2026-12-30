@@ -712,7 +712,7 @@ export class Actor {
     const far = Math.hypot(to[0] - i.x, to[2] - i.z) / this.s.at[3][1];
     // Whoever is short for the distance throws the whole body into it.
     this.lunge = clamp(1 + 4 * (far - 0.47), 1, 1.5);
-    const low = [-0.35, -0.16 * leg, -0.3 * leg, -0.16 * leg], high = [1.2, 0.16 * leg, 0.05 * leg, 0.16 * leg * this.lunge];
+    const low = [-0.35, -0.16 * leg, -0.42 * leg, -0.16 * leg], high = [1.2, 0.16 * leg, 0.05 * leg, 0.16 * leg * this.lunge];
     for (let n = 0; n < 3; n++) {
       const at = this.mouth(i, base, c, [0, 0, 0]), e = at.map((h, k) => to[k] - h);
       for (let j = 0; j < 4; j++) {

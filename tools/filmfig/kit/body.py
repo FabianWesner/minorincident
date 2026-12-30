@@ -155,7 +155,7 @@ def sunk(T, by):
     return {**T, 'head': [*T['head'][:3], T['head'][3] - by, T['head'][4] - by], 'torso': [[f(r[0]), *r[1:]] for r in T['torso']], 'torso_z': [[a, f(z)] for a, z in T['torso_z']], 'joints': {n: [*p[:2], f(p[2])] if n in ('neck', 'head') else p for n, p in J.items()}}
 
 
-SHAPE = ('shoulders', 'waist', 'hips', 'hands', 'legs', 'arms')
+SHAPE = ('shoulders', 'waist', 'hips', 'hands', 'legs', 'arms', 'along')
 
 
 def longer(T, k):
@@ -170,12 +170,20 @@ def reach(T, k):
     a, e, w, t = (np.array(p, float) for p in T['arm']['dst']); E = a + (e - a) * k; W_ = E + (w - e) * k; return {**T, 'arm': {**T['arm'], 'dst': [[round(float(v), 4) for v in p] for p in (a, E, W_, W_ + t - w)]}}
 
 
+def handed(T, dx):
+    """hands that lie in a table of their own go along when the arm moves out with the shoulder, or the forearm gets a kink"""
+    go = lambda p: [p[0] + dx, *p[1:]]; H, F = T['hands'], T.get('form'); out = {'hands': {**H, 'wrist': go(H['wrist']), 'fingers': {f: [[go(p) for p in J], R] for f, (J, R) in H['fingers'].items()}}, **{k: [go(r) for r in T[k]] for k in ('soften', 'swell') if k in T}}
+    if F: out['form'] = {**F, 'palm': [[go(p), go(q), *r] for p, q, *r in F['palm']], 'fingers': {f: {**q, 'joints': [go(p) for p in q['joints']]} for f, q in F['fingers'].items()}}
+    return {**T, **out}
+
+
 def shaped(T, S):
     """the same body with another figure: shares of today's width, 1 = as it is. The arms move in or out with the shoulders, the legs' outside goes with the hips; heights stay, unless `legs` makes the legs longer (1.12 = about 5 % taller); `arms` makes the arms longer"""
     if set(S) - set(SHAPE): raise SystemExit(f'body: shape knows {", ".join(SHAPE)}, not {", ".join(set(S) - set(SHAPE))}')
     T = longer(T, S['legs']) if S.get('legs') else T; T = reach(T, S['arms']) if S.get('arms') else T; J, arm = T['joints'], T['arm']; zs, zw, zh = arm['dst'][0][2], J['spine'][2] - .02 * T['head'][4], J['hip'][2]; long = zs - zh; bell = lambda z, m, lo, hi: float(np.exp(-((z - m) / (long * (lo if z < m else hi))) ** 2))
     s, w, h = (S.get(k, 1.) - 1 for k in SHAPE[:3]); side = lambda z: 1 + s * bell(z, zs, .35, .14) + w * bell(z, zw, .30, .30) + h * bell(z, zh, .45, .22); deep = lambda z: 1 + .5 * w * bell(z, zw, .30, .30) + .5 * h * bell(z, zh, .45, .22)
     dx = arm['dst'][0][0] * s; move = lambda p, by: [p[0] + by, *p[1:]]
+    if S.get('along') and T.get('hands'): T = handed(T, dx)
     return {**T, 'torso': [[z, a * side(z), b * side(z), f * deep(z), r * deep(z)] for z, a, b, f, r in T['torso']], 'leg': [[z, a, b * (1 + h * bell(z, zh, .45, .22)), f, r * (1 + .5 * h * bell(z, zh, .45, .22))] for z, a, b, f, r in T['leg']],
             'arm': {**arm, 'dst': [move(p, dx) for p in arm['dst']], 'hand': arm.get('hand', 1.) * S.get('hands', 1.)}, 'joints': {n: move(p, p[0] * s) if n == 'clavicleL' else p for n, p in J.items()}}
 

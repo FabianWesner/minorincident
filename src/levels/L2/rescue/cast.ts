@@ -171,6 +171,8 @@ export function spawnTrapped(controller: LevelTwoRescue, count: number): number[
     );
     const e = controller.world.entities.get(id)!;
     e.civilian!.pauseUntil = Number.MAX_SAFE_INTEGER;
+    // Everybody from the market runs as the rescue sends him.
+    e.civilian!.ordered = true;
     ids.push(id);
     // Every prepared identity has an authored panic pose behind the glass.
     if (glass) {

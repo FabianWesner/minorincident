@@ -1,4 +1,4 @@
-import { feetPlanted, maxBodyStepM, maxContactStepM } from '../body/motion';
+import { feetPlanted, maxBodyStepM, maxContactStepM, maxPersonMs } from '../body/motion';
 import { companionPasses } from '../world/actorContact';
 import { goldenAngle } from '../../core/agent';
 import { keyed } from '../world/AgentKeys';
@@ -74,6 +74,13 @@ type Body = {
   neighbours: number;
   /** Separation displacement already applied to this body this tick (capped like every contact step). */
   shifted: number;
+  /** A person on foot: his own step and every push of this tick together stay within a run. */
+  person: boolean;
+  /** Where he stood when this phase began, and the step his own legs made this tick. */
+  startX: number;
+  startZ: number;
+  ownX: number;
+  ownZ: number;
 };
 /** Combat/presentation spacing is wider than the physical footprint for companions and pets.
  * Resolve body circles against the same static geometry as steering, after physics.
@@ -235,6 +242,11 @@ function collectBodies(s: SeparationState, yieldCourier: boolean, drivenHull: Dr
         passiveCompanion: false,
         neighbours: 0,
         shifted: 0,
+        person: false,
+        startX: 0,
+        startZ: 0,
+        ownX: 0,
+        ownZ: 0,
       };
       records.set(e, body);
     } else body.radius = r;
@@ -243,6 +255,12 @@ function collectBodies(s: SeparationState, yieldCourier: boolean, drivenHull: Dr
     body.point = e.transform;
     body.x = e.transform.x;
     body.z = e.transform.z;
+    body.person = !e.infected && !!(e.civilian || e.escort);
+    body.startX = body.x;
+    body.startZ = body.z;
+    const walked = e.locomotion?.updatedAt === world.tick ? e.locomotion : undefined;
+    body.ownX = (walked?.vx ?? 0) * FIXED_DT;
+    body.ownZ = (walked?.vz ?? 0) * FIXED_DT;
     body.physical = actorRadius(e);
     body.extra = Math.max(0, r - 0.35);
     body.contact = infectedContactDistance(r);
@@ -425,7 +443,7 @@ function visitNeighbour(s: SeparationState, id: number): void {
     // Soft contact may leave the courier inside a confined column for a
     // few ticks. Ease its members aside instead of snapping a full overlap.
     const used = courierShifts.get(e.id) ?? 0;
-    shift = Math.min(shift, Math.max(0, 6 * FIXED_DT - used));
+    shift = Math.min(shift, Math.max(0, maxPersonMs * FIXED_DT - used));
     courierShifts.set(e.id, used + shift);
   }
   if (space && distance < space.radiusM) shift = overlap;
@@ -458,6 +476,27 @@ function visitNeighbour(s: SeparationState, id: number): void {
   body.z = p.z;
 }
 
+/** Nobody is pushed along faster than he can run, whoever pushes and however deep the overlap is: the rest of the way
+ * follows over the next ticks. The push starts where his own legs brought him, so it never undoes his own step. */
+function keepPace(s: SeparationState, body: Body): void {
+  const { startX, startZ, ownX, ownZ, point: p } = body,
+    dx = p.x - startX,
+    dz = p.z - startZ,
+    pushed = dx * dx + dz * dz;
+  if (!pushed) return;
+  const own = ownX * ownX + ownZ * ownZ,
+    most = Math.max((maxPersonMs * FIXED_DT) ** 2, own);
+  if ((ownX + dx) ** 2 + (ownZ + dz) ** 2 <= most) return;
+  // The share of the push at which step and push together are as long as the longest step.
+  const along = ownX * dx + ownZ * dz,
+    share = Math.max(0, Math.sqrt(along * along + pushed * (most - own)) - along) / pushed;
+  p.x = startX;
+  p.z = startZ;
+  s.nav.move(p, dx * share, dz * share, body.physical, true);
+  body.x = p.x;
+  body.z = p.z;
+}
+
 /** Three passes for ordinary groups, friendly queues and Pursuit trains; a body in a dense crowd (more than six separated
  * neighbours in its first-pass query) uses one (two at a driven hull). */
 function separationPasses(s: SeparationState): void {
@@ -484,6 +523,7 @@ function separationPasses(s: SeparationState): void {
       );
       // Consume the same unsorted bucket order directly; nav.move does not mutate the spatial index.
       world.spatial.query(query, neighbors, false, visit, contacts);
+      if (body.person) keepPace(s, body);
       if (p.x !== query.x || p.z !== query.z) {
         world.spatial.set(e.id, p.x, p.z);
         world.solids.wrote(e, 'cleanup.separation');

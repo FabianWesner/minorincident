@@ -689,11 +689,13 @@ export class Figure {
         const bow = plan[P.pitch] + plan[P.belly] + plan[P.chest], k = bow > 0.6 ? (0.6 + 0.35 * Math.tanh((bow - 0.6) / 0.35)) / bow : 1;
         for (const at of [P.pitch, P.belly, P.chest]) plan[at] *= k;
       }
+      // Just got up, arms are still coming down on their own: on top of that a hand is led aside at half the pace.
+      const early = this.since === this.time ? 1 : 0.5 + 0.5 * ease(0.1, 0.4, this.since);
       // A hanging hand keeps off the own clothes; one that is put somewhere, strikes or holds a gun with the other has its own way.
       for (const a of [0, 1]) if (this.body.alive[B.hand[a]]) {
-        if (this.since > 0.1 || (this.since === this.time && this.time > 1.5 * dt)) { this.aside.look(a, this.shown, this.skin.place, this.fingers[a], dt); this.aside.sleeve(a, this.shown, this.skin.place); }
-        this.aside.write(plan, a, (1 - clamp(plan[P.arm[a] + A.reach], 0, 1)) * (actor.name ? 0 : 1), this.intent.yaw, clamp(Math.hypot(this.intent.vx, this.intent.vz) / 0.5, 0, 1), gait.run, !this.sheet.undead, dt);
-        this.hem.write(plan, a, (1 - clamp(plan[P.arm[a] + A.reach], 0, 1)) * (actor.name ? 0 : 1), !!gait.habit.name && !gait.run && this.since > 0.1 && Math.hypot(this.intent.vx, this.intent.vz) < 0.05, this.intent.yaw, this.shown, this.skin.place, this.fingers[a], dt);
+        if (this.since > dt || (this.since === this.time && this.time > 1.5 * dt)) { this.aside.look(a, this.shown, this.skin.place, this.fingers[a], dt); this.aside.sleeve(a, this.shown, this.skin.place); }
+        this.aside.write(plan, a, (1 - clamp(plan[P.arm[a] + A.reach], 0, 1)) * (actor.name ? 0 : 1), this.intent.yaw, clamp(Math.hypot(this.intent.vx, this.intent.vz) / 0.5, 0, 1), gait.run, !this.sheet.undead, dt * early);
+        this.hem.write(plan, a, Math.min(this.aside.way[a][0] - 0.49, this.aside.way[a][1] - 0.44) > 0 ? this.aside.deep[a] : -1, (1 - clamp(plan[P.arm[a] + A.reach], 0, 1)) * (actor.name ? 0 : 1), !!gait.habit.name && !gait.run && this.since > 0.1 && Math.hypot(this.intent.vx, this.intent.vz) < 0.05, this.intent.yaw, this.shown, this.skin.place, this.fingers[a], dt);
       }
       this.repose?.write(plan, dt, this.intent, gait, this.busy, solved, !actor.name && !this.hold && !this.wounds.length);
       this.body.laid = this.repose?.laid;
@@ -1219,6 +1221,9 @@ export class Figure {
       if (this.dead && this.heavy) {
         const l = Math.hypot(up[0], up[2]) || 1, by = (20 * dt * ease(0.03, 0.09, this.gap(B.chest) / this.s.height) * (1 - ease(0.05, 0.12, this.gap(0) / this.s.height)) * ease(0.15, 0.4, up[1]) * ease(0.7, 1, this.since) * (1 - ease(1, 2, Math.hypot(b.V[B.chest * 3], b.V[B.chest * 3 + 2])))) / l;
         for (const i of [B.chest, B.head]) { b.V[i * 3] += up[0] * by; b.V[i * 3 + 2] += up[2] * by; }
+        // On its side the arm below holds the chest up: it rolls off that arm, to its back or its front, whichever it leans to.
+        const front = qrot([0, 0, 0], chest, [0, 0, 1]), r = ((front[1] < 0 ? 1 : -1) * by * l * ease(0.3, 0.6, Math.abs(left[1]))) / (Math.hypot(front[0], front[2]) || 1);
+        for (const i of [B.chest, B.head, B.arm[left[1] > 0 ? 0 : 1]]) { b.V[i * 3] += front[0] * r; b.V[i * 3 + 2] += front[2] * r; }
       }
     } else this.tips = 0;
     if (this.mode === 'fall' && !this.dead && !b.asleep && this.fallTo[0] < -0.5) this.staysOnBack(dt);
@@ -1232,6 +1237,8 @@ export class Figure {
       if (was > 0 && was < 9 && feet < 0.14) { this.tipped = 10; V[B.chest * 3 + 1] += 0.55 * quick; V[B.head * 3 + 1] += 0.68 * quick; }
       if (was >= 10 && was < 10.25 && this.tipped >= 10.25) for (const n of [...B.shin, ...B.foot]) V[n * 3 + 1] += 0.65 * quick;
       const slack = this.tipped > 0 && this.tipped < 9 ? 1 : 0;
+      // The bigger the belly the further it goes over: legs that high pull it back all the harder.
+      if (slack) for (const n of [0, ...B.leg, ...B.shin, ...B.foot]) V[n * 3 + 1] -= 26 * dt * ease(0.36, 0.5, feet) * Math.sqrt(tall);
       if (slack) for (let i = 10; i < N; i++) { b.torque[i] *= 0.05; b.muscle[i] *= 0.4; b.damp[i] *= 0.2; }
     } else this.tipped = 0;
     // Landed on its back, hand, elbow and head slip on the ground: over an arm that holds on, or between head and feet, the chest would come up again. Without a leg it needs the arms to turn over.
@@ -1604,6 +1611,10 @@ export class Figure {
         if (j === e) { if (far > most) { body.human(e, shown); const a = body.bend(e, shown); for (let c = 0; c < 3; c++) this.wrist[i][c] = a[c]; } continue; }
         const roll = 2 * Math.atan2(turn[1] * (turn[3] < 0 ? -1 : 1), Math.abs(turn[3])), over = roll - clamp(roll, -0.48, 0.48);
         if (over) { held = true; qmul(o, o, qaxis(q, 0, 1, 0, -over)); }
+        // Each of the two within its bound, the elbow between them may still snap: a crawling arm that comes to its end stretches no faster than an elbow can.
+        if (j === b || this.mode !== 'crawl') continue;
+        const had = qrel([0, 0, 0, 1], prior.subarray(b * 4 - 16, b * 4 - 12), p), has = qrel([0, 0, 0, 1], shown.subarray(b * 4, b * 4 + 4), o), folds = 2 * Math.acos(Math.min(1, Math.abs([0, 1, 2, 3].reduce((n, c) => n + had[c] * has[c], 0))));
+        if (folds > 0.6) { held = true; qmul(o, shown.subarray(b * 4, b * 4 + 4), qslerp([0, 0, 0, 1], had, has, 0.6 / folds)); }
       }
       // The next step is measured against what is drawn, not against what came before the wrist.
       if (held || this.mode === 'crawl') for (const j of [b, b + 1, e]) was.set(shown.subarray(j * 4, j * 4 + 4), j * 8);
@@ -1819,6 +1830,8 @@ export class Figure {
   private lift = 0;
   private nape = 0;
   private readonly nod = [0, 0];
+  /** How far a living head was turned out of the ground a tick ago, about which level line: it goes on from there, or it would tip over whenever its lowest point goes from one cheek to the other. */
+  private readonly tilted = [0, 0];
   /** How far the lowest skin point of b is above the ground (below it: negative); `v` is the way there. */
   gap(b: number, P = this.shell[b]) {
     const Q = this.shown, o = b * 4, J = this.joint, jx = J[b * 3], jy = J[b * 3 + 1], jz = J[b * 3 + 2], qx = Q[o], qy = Q[o + 1], qz = Q[o + 2], qw = Q[o + 3];
@@ -1875,6 +1888,12 @@ export class Figure {
         if (this.lock > 0) qslerp(o, keep, o, 1 - this.lock);
       }
       if (free <= 0) continue;
+      const tilts = b === B.head && this.mode === 'crawl' && !this.dead, tilted = this.tilted;
+      if (tilts) {
+        tilted[0] *= 0.9; tilted[1] *= 0.9;
+        const by = Math.hypot(tilted[0], tilted[1]);
+        if (by > 1e-4) { qmul(shown.subarray(12, 16), qaxis(q, tilted[0] / by, 0, tilted[1] / by, by), shown.subarray(12, 16)); this.place(b); }
+      } else if (b === B.head) tilted[0] = tilted[1] = 0;
       for (let n = 0; n < (b >= 4 && (b - 4) % 3 === 0 && !this.body.alive[b + 1] ? 6 : 2); n++) {
         if (n && b === B.head) this.place(b);
         const d = this.deep(b) - out;
@@ -1891,6 +1910,7 @@ export class Figure {
         // About the level line across the limb, so that its far end rises.
         const x = l > 1e-4 ? -v[2] / l : 1, z = l > 1e-4 ? v[0] / l : 0;
         qaxis(q, x, 0, z, a);
+        if (tilts) { tilted[0] += x * a; tilted[1] += z * a; }
         // A thigh turns alone, the shin stays as it lies; so does an upper arm of the dead.
         const thigh = b === B.leg[0] || b === B.leg[1] || (this.dead && (b === B.arm[0] || b === B.arm[1])), end = b < 4 || thigh ? b : b + 2 - ((b - 4) % 3);
         for (let c = b; c <= end; c++) qmul(shown.subarray(c * 4, c * 4 + 4), q, shown.subarray(c * 4, c * 4 + 4));

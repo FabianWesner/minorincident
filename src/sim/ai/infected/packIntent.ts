@@ -14,7 +14,7 @@ const ids: number[] = [];
 /** How long each plan is kept, in ticks: long enough to be read. */
 export const spells = { wait: 36, 'fall back': 30, call: 78, circle: prowl.ticks, rush: 24, flank: 24 } as const;
 /** The beat before the attack falls inside the picture of the usual camera: further out it comes on (m). */
-export const beat = { nearM: 3.4, farM: 6.8, callM: 14 } as const;
+export const beat = { nearM: 3.4, farM: 6.8, callM: 16, againTicks: 420 } as const;
 export function freeHunter(e: EntitySnapshot, tick: number) {
   const b = e.infected!;
   return ordinaryZombie(e) && !b.specialAttack && !b.hidden && tick >= (b.spearheadUntil ?? 0) && tick >= (b.human?.focusUntil ?? 0);
@@ -77,7 +77,8 @@ export function packIntent(world: SimWorld, e: EntitySnapshot, player: EntitySna
   const near = distance < beat.nearM || (old?.intent === 'circle' && (distance > prowl.toM || !front));
   if (old?.target === 1 && tick - old.since < (near ? 24 : spells[old.intent as keyof typeof spells])) return old.intent;
   const inside = distance > beat.nearM && distance < beat.farM;
-  const opening = inside && old?.calledAt === undefined;
+  // Once when it first gets there; later only when there is somebody new to call.
+  const opening = inside && (old?.calledAt === undefined || (audience && tick - old.calledAt > beat.againTicks));
   const pause = tick - (old?.pauseAt ?? -300) > 240 && (danger || loss ? distance > 1.8 && distance < beat.farM : inside);
   const scores = huntScores(c, f, !!mate, opening, danger, loss, pause);
   // Only spend a rear approach when another body holds her front.
@@ -91,7 +92,7 @@ export function packIntent(world: SimWorld, e: EntitySnapshot, player: EntitySna
   const m = e.mind;
   if (intent === 'wait' || intent === 'fall back') m.pauseAt = tick;
   if (intent === 'circle') m.prowlAt = tick;
-  if (inside) m.calledAt ??= tick;
+  if (opening) m.calledAt = tick;
   if (intent === 'call' && m.since === tick) {
     for (const id of ids) {
       const o = world.entities.get(id),
@@ -122,7 +123,7 @@ function listens(world: SimWorld, o: EntitySnapshot, p: EntitySnapshot['transfor
     !o.hidden &&
     o.health.current > 0 &&
     freeHunter(o, world.tick) &&
-    characterOf(o).company >= 0.58 &&
+    characterOf(o).company >= 0.45 &&
     Math.abs(o.transform.y - p.y) <= 1.5 &&
     world.systems.combat!.query.visible(o.transform, p)
   );

@@ -1,0 +1,79 @@
+Movement check of the 46 figures finished on the second Mac, 30 December 2026, code of 15a23dfc, 16 groups, near and /3.
+Every BAD line of check.ts; 23 figures have none. A figure that gets up '0 of 6 from the back' may still get up every time, over the front: read both lines.
+
+[arms] BAD  bloated arms: elbow in one step crawling 50 deg (crawls without a shin, crawl, 4.37 s)
+[arms] BAD  football/3 arms: elbow in one step crawling 50 deg (crawls without a shin, crawl, 4.05 s)
+[arms] BAD  okafor-infected/3 arms: elbow in one step crawling 56 deg (crawls without a shin, crawl, 4.10 s)
+[arms] BAD  paramedic arms: elbow folded getting up 152 deg (shoved to the back at 3, rise, 1.57 s)
+[arms] BAD  paramedic/3 arms: elbow folded dead 176 deg (dies to the back, fall, 1.43 s)
+[corpses] BAD  barbecue-infected dead, right, seed 8: shinR 22 cm (at most 22) (tall 1.11)
+[corpses] BAD  bloated dead, left: one knee bent in 12 of 12, each differs from the most similar by 13 deg in some joint
+[corpses] BAD  bloated falls over its belly, seed 1: feet up to 51% of its height, 0.57 s in the air
+[corpses] BAD  bloated falls over its belly, seed 3: feet up to 53% of its height, 0.62 s in the air
+[corpses] BAD  bloated falls over its belly, seed 7: feet up to 52% of its height, 0.58 s in the air
+[corpses] BAD  bloated/3 falls over its belly, seed 1: feet up to 50% of its height, 0.57 s in the air
+[corpses] BAD  bloated/3 falls over its belly, seed 3: feet up to 52% of its height, 0.60 s in the air
+[corpses] BAD  bloated/3 falls over its belly, seed 7: feet up to 51% of its height, 0.57 s in the air
+[corpses] BAD  butcher dead, right, seed 4: neck 35 cm above a lying shoulder (tall 2.02)
+[corpses] BAD  butcher dead: 1 of 48 forearms point up, 25 deg (back, seed 1, L)
+[corpses] BAD  butcher/3 dead: 1 of 48 forearms point up, 29 deg (back, seed 1, L)
+[corpses] BAD  football dead, left, seed 11: shinL 50 cm (at most 43) (tall 2.02)
+[corpses] BAD  football/3 dead, left, seed 11: shinL 53 cm (at most 43) (tall 2.02)
+[corpses] BAD  football/3 dead: 2 of 48 forearms point up, 26 deg (back, seed 1, L)
+[corpses] BAD  marcus-infected/3 dead, right, seed 8: a foot in the air for 2.3 s (tall 1.16)
+[corpses] BAD  mia/3 dead: a hand up in the air until 0.07 s after the trunk lies (seed 2, 90 deg), too late in 0 of 48; 1 hands inside a leg
+[corpses] BAD  mother-infected/3 dead, left: one knee bent in 8 of 12, each differs from the most similar by 31 deg in some joint
+[corpses] BAD  okafor dead: a hand up in the air until 0.78 s after the trunk lies (seed 2, 270 deg), too late in 1 of 48; 0 hands inside a leg
+[corpses] BAD  paramedic/3 dead, left: one knee bent in 8 of 12, each differs from the most similar by 34 deg in some joint
+[corpses] BAD  rosa-infected dead, left, seed 9: footR 24 cm (at most 24) (tall 1.09)
+[corpses] BAD  rosa dead, left: one knee bent in 8 of 12, each differs from the most similar by 49 deg in some joint
+[feet] BAD  barbecue-infected has got up (16 of 16): nothing goes further than 3.0 cm in a tick (handR, shoved to 180 deg at 1.8, 0.23 s after it)
+[feet] BAD  bloated thrown on its back: once down the chest rises again by 16 deg at most (shoved at 3, seed 3, 1.65 s, from -39 deg)
+[feet] BAD  butcher/3 has got up (16 of 16): nothing goes further than 5.6 cm in a tick (handL, shoved to 135 deg at 3, 0.22 s after it)
+[feet] BAD  butcher/3 gets up from the front after rolling over (4 of 6): chest from 20 to 60 deg in 0.98 s at least, 5.3 deg in one step at most, an arm 18, a hand on the ground for 87% of it and 195 mm in it, up after 3.73 to 3.73 s (sheet 3)
+[feet] BAD  football gets up from the back (0 of 6): chest from 20 to 60 deg in 9.00 s at least, 0.0 deg in one step at most, an arm 0, a hand on the ground for 900% of it and 0 mm in it, up after 9.00 to 0.00 s (sheet 3)
+[feet] BAD  football/3 gets up from the back (0 of 6): chest from 20 to 60 deg in 9.00 s at least, 0.0 deg in one step at most, an arm 0, a hand on the ground for 900% of it and 0 mm in it, up after 9.00 to 0.00 s (sheet 3)
+[feet] BAD  mrs-alvarez-infected runs through the street, 10 pictures a second: both feet behind the hip in 15% of them, 4% at 60
+[feet] BAD  mrs-alvarez-infected/3 runs through the street, 10 pictures a second: both feet behind the hip in 15% of them, 4% at 60
+[feet] BAD  skater-infected thrown on its back: once down the chest rises again by 16 deg at most (shoved at 3, seed 3, 1.20 s, from -13 deg)
+[feet] BAD  skater-infected/3 thrown on its back: once down the chest rises again by 18 deg at most (shoved at 3, seed 3, 1.08 s, from -11 deg)
+[rest] BAD  bloated dead: 2 s after landing 2 of 120 hands hang in the air, 11.9 cm (handL, right, seed 5, 2.87 s)
+[rest] BAD  bloated/3 dead: 2 s after landing 4 of 120 hands hang in the air, 9.6 cm (handL, right, seed 5, 2.88 s)
+[rest] BAD  dale-infected dead: 2 s after landing 2 of 120 hands hang in the air, 9.4 cm (handR, right, seed 1, 2.62 s)
+[rest] BAD  firefighter/3 dead: no tick stands out from its neighbours by more than 1.05 deg (foreArmL, back, seed 3, 1.58 s) or 0.31 % (handL, left, seed 5, 2.42 s)
+[rest] BAD  okafor-infected dead: no tick stands out from its neighbours by more than 1.28 deg (handL, right, seed 5, 2.08 s) or 0.44 % (handL, left, seed 6, 3.67 s)
+[rest] BAD  okafor-infected/3 dead: from 0.4 s after landing no part turns more than 6.9 deg (armR, left, seed 6, 1.00 s) or moves more than 1.82 % of the height (handR, left, seed 6, 1.00 s) in a tick
+[rest] BAD  pilot-infected/3 dead: from 0.4 s after landing no part turns more than 3.0 deg (handL, back, seed 6, 1.70 s) or moves more than 0.88 % of the height (footL, left, seed 5, 1.17 s) in a tick
+[rest] BAD  pilot-infected/3 dead: no tick stands out from its neighbours by more than 1.26 deg (armL, back, seed 6, 1.57 s) or 0.42 % (handL, back, seed 6, 1.05 s)
+[rest] BAD  sprinter-infected/3 dead: no tick stands out from its neighbours by more than 1.13 deg (foreArmR, right, seed 5, 1.27 s) or 0.27 % (foreArmR, right, seed 5, 1.27 s)
+[rest] BAD  student-infected dead: 2 s after landing 2 of 120 hands hang in the air, 6.8 cm (handL, left, seed 1, 2.85 s)
+[rolls] BAD  bloated/3 rolls: upper arm 28 deg in one step (crawls, crawl, 4.52 s), forearm 28 deg in one step (crawls, crawl, 4.00 s), thigh 31 deg in one step (crawls, crawl, 4.63 s), shin 31 deg in one step (crawls, crawl, 4.63 s), bone in the forearm 6 deg in one step (shoved to the left at 2.4, rise, 2.72 s); a wrist at most 80 deg (shoved to the front at 3, rise, 2.42 s)
+[places] BAD  marcus/3 shoved to 0 1: 1.7 % of the height away from the same at the middle of the world (200 m off, heading 180 deg, 0.95 s, toeL)
+[cloth] BAD  barbecue-infected hand in own cloth: standing 2.7 cm deep at most (7.8 s), over 1 cm for 0.25 s, arms 19 deg out; walking 0.0 cm deep at most (0.0 s), over 1 cm for 0.00 s, arms 17 deg out; running 0.0 cm deep at most (0.0 s), over 1 cm for 0.00 s, arms 25 deg out
+[cloth] BAD  barbecue-infected/3 hand in own cloth: standing 2.7 cm deep at most (7.8 s), over 1 cm for 0.25 s, arms 19 deg out; walking 0.0 cm deep at most (0.0 s), over 1 cm for 0.00 s, arms 17 deg out; running 0.0 cm deep at most (0.0 s), over 1 cm for 0.00 s, arms 25 deg out
+[cloth] BAD  butcher hand in own cloth: standing 7.8 cm deep at most (7.8 s), over 1 cm for 0.75 s, arms 18 deg out; walking 0.0 cm deep at most (0.0 s), over 1 cm for 0.00 s, arms 15 deg out; running 0.0 cm deep at most (0.0 s), over 1 cm for 0.00 s, arms 25 deg out
+[cloth] BAD  butcher/3 hand in own cloth: standing 8.2 cm deep at most (7.8 s), over 1 cm for 0.75 s, arms 18 deg out; walking 0.0 cm deep at most (0.0 s), over 1 cm for 0.00 s, arms 15 deg out; running 0.0 cm deep at most (0.0 s), over 1 cm for 0.00 s, arms 25 deg out
+[wounds] BAD  bloated left forearm lost: stump 14 cm outside the trunk, the other palm 38 cm from it
+[wounds] BAD  bloated right forearm lost: stump 13 cm outside the trunk, the other palm 34 cm from it
+[wounds] BAD  bloated/3 left forearm lost: stump 15 cm outside the trunk, the other palm 37 cm from it
+[wounds] BAD  bloated/3 right forearm lost: stump 14 cm outside the trunk, the other palm 33 cm from it
+[wounds] BAD  bloated pulls itself straight: no hand down for 0.00 s, a hand 0.4 cm deep (5.4 s), a forearm in the ground for 0.00 s, slides 5.2 cm (handL 5.3 s), 16 pushes of 32% of a leg
+[wounds] BAD  bloated crawls without a shin: face -26 deg up, chest -25, comes up at 1.35 heights/s, hip 0.2% over where it stays, 7.2% of air under it turning over
+[wounds] BAD  bloated crawls without a leg: face -28 deg up, chest -24, comes up at 1.06 heights/s, hip 0.2% over where it stays, 6.8% of air under it turning over
+[wounds] BAD  bloated/3 crawls without a shin: face -13 deg up, chest -39, comes up at 1.25 heights/s, hip 0.7% over where it stays, 5.6% of air under it turning over
+[wounds] BAD  bloated/3 crawls without a leg: face -28 deg up, chest -28, comes up at 1.08 heights/s, hip 0.3% over where it stays, 6.5% of air under it turning over
+[wounds] BAD  bloated without a shin crawls down from 64 cm: 3.0 m past the edge, stands still for 0.5 s
+[wounds] BAD  bloated without legs crawls down from 64 cm: 5.5 m past the edge, stands still for 0.5 s
+[wounds] BAD  bloated/3 without a shin crawls down from 64 cm: 2.6 m past the edge, stands still for 0.6 s
+[wounds] BAD  bloated/3 without legs crawls down from 64 cm: 5.5 m past the edge, stands still for 0.6 s
+[wounds] BAD  football crawls without a shin: face 13 deg up, chest 28, comes up at 1.67 heights/s, hip 0.4% over where it stays, 2.6% of air under it turning over
+[wounds] BAD  mrs-alvarez/3 crawls without a leg: face 13 deg up, chest 28, comes up at 0.64 heights/s, hip 0.5% over where it stays, 4.7% of air under it turning over
+[wounds] BAD  paramedic-infected pulls itself onto a platform: no hand down for 0.07 s, a hand 0.3 cm deep (12.7 s), a forearm in the ground for 0.00 s, slides 0.1 cm (handR 11.5 s), 14 pushes of 40% of a leg
+[wounds] BAD  paramedic-infected/3 pulls itself onto a platform: no hand down for 0.00 s, a hand 0.3 cm deep (5.4 s), a forearm in the ground for 0.00 s, slides 4.6 cm (handL 5.4 s), 14 pushes of 42% of a leg
+[wounds] BAD  paramedic/3 pulls itself onto a platform: no hand down for 0.07 s, a hand 0.4 cm deep (10.7 s), a forearm in the ground for 0.00 s, slides 0.0 cm (handL 12.3 s), 14 pushes of 42% of a leg
+[wounds] BAD  rosa/3 pulls itself onto a platform: no hand down for 0.02 s, a hand 0.4 cm deep (5.3 s), a forearm in the ground for 0.00 s, slides 10.2 cm (handL 5.4 s), 14 pushes of 41% of a leg
+[fights] BAD  football bites zombie: 7.8 cm off
+[fights] BAD  football/3 bites zombie: 7.8 cm off
+[weapons] BAD  okafor-infected/3 overhead at the zombie, back past it at 11 cm (1.40 s): -2 cm from its own head at 0.72 s
+[weapons] BAD  policeman-infected overhead at the zombie, back past it at -10 cm (1.33 s): 11 cm from its own head at 0.70 s
+[weapons] BAD  policeman-infected/3 overhead at the zombie, back past it at -10 cm (1.33 s): 8 cm from its own head at 0.68 s

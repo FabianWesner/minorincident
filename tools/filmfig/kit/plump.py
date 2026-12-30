@@ -113,7 +113,7 @@ def ring(at, t, off=0., n=64, a0=0.): """points and outward normals round a tube
 
 def band(P, N, axis, prof, ribs=0, depth=1.2, seg=None, fine=8):
     """ribbed cuff or waistband on a ring of points: prof = [(along the axis, out)...]; ribs = number of ribs (film model only)"""
-    n = len(P); axis = np.asarray(axis, float); axis = np.tile(axis, (n, 1)) if axis.ndim == 1 else axis; axis = axis / np.linalg.norm(axis, axis=1, keepdims=True); m = ribs * fine if not W.LOW and ribs else W.few(n, .42, 14) if W.LOW else n; q = np.linspace(0, n, m, endpoint=False); w = lambda A: np.stack([np.interp(q, np.arange(n + 1), np.r_[A[:, k], A[:1, k]]) for k in range(3)], 1); P, N, X = w(P), w(N), w(axis)
+    n = len(P); axis = np.asarray(axis, float); axis = np.tile(axis, (n, 1)) if axis.ndim == 1 else axis; axis = axis / np.linalg.norm(axis, axis=1, keepdims=True); m = ribs * fine if not W.LOW and ribs else (seg or W.few(n, .42, 14)) if W.LOW else n; q = np.linspace(0, n, m, endpoint=False); w = lambda A: np.stack([np.interp(q, np.arange(n + 1), np.r_[A[:, k], A[:1, k]]) for k in range(3)], 1); P, N, X = w(P), w(N), w(axis)
     prof = np.array(prof, float); k = np.linspace(0, 1, 4 * len(prof)) if not W.LOW else None
     if k is not None: prof = catmull(prof, k)
     rib = np.cos(q / n * TAU * ribs) if not W.LOW and ribs else np.zeros(m); rib = np.sign(rib) * np.abs(rib) ** .7; top = prof[:, 1].max(); rows = [P + X * z + N * (o + depth * rib * np.clip(o / max(top, 1e-6), 0, 1) ** 1.3)[:, None] for z, o in prof]; return skin(np.stack(rows))

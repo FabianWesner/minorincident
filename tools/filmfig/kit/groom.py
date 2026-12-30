@@ -310,15 +310,17 @@ def build(H, D, level=0, near=None):
     st = Style(D); ms = st.masses(); ms += [{**m, 'tail': i + 1} for i, g in enumerate(D.get('tails', [])) for m in tail(H, g, st.rng, st.base)]; ms += [{**st.base, 'wave': (0, 1), **g, 'p': np.asarray(g['p'], float), 'hand': .5} for g in D.get('last', [])]; rng = np.random.default_rng(D.get('seed', 1) + 7); M = Mesh()
     for m in ms:
         if m.get('round'):                                 # points as (degrees, out, up) in head radii from the middle of the skull: ends lie at one height whatever the face under them
+            if D.get('full'): t = np.linspace(0, 1, len(m['p'])) ** .6; k, up = D['full']; m['p'] = m['p'] * np.c_[t * 0 + 1, 1 + (k - 1) * t, t * 0 + 1] + np.c_[t * 0, t * 0, up * np.sin(np.pi * np.clip(t + .25, 0, 1))]     # a fuller mane: the ends stand further out, the middle rises
             a = np.radians(m['p'][:, 0]); W = np.c_[np.sin(a) * m['p'][:, 1], -np.cos(a) * m['p'][:, 1], m['p'][:, 2]] * H.hr; l = np.linalg.norm(W, axis=1); X = np.array([flat(w / n) for w, n in zip(W, l)]); m['p'] = np.c_[X, (l - H.r(X[:, 0], X[:, 1])) / H.hr]
         if m.get('down'):                                  # hair that falls on below the head: after the points of the map come points as in `round`
             q = np.asarray(m['down'], float); a = np.radians(q[:, 0]); W = np.c_[np.sin(a) * q[:, 1], -np.cos(a) * q[:, 1], q[:, 2]] * H.hr; l = np.linalg.norm(W, axis=1); X = np.array([flat(w / n) for w, n in zip(W, l)]); m['p'] = np.vstack([m['p'], np.c_[X, (l - H.r(X[:, 0], X[:, 1])) / H.hr]])
     for i, m in enumerate(ms):
         m['id'] = i
         if 'p' in m and D.get('height') and not m.get('round'): m['p'] = m['p'] * [1, 1, D['height']]     # the whole style flatter or higher
-    lod = {1: dict(rings=6, sides=2, budget=1500), 2: dict(rings=3, sides=2, budget=200)}.get(level); lod = lod and {**lod, **D.get('lods', {}).get(level, {})}; fit = lod and max(lod['budget'] // ((lod['rings'] - 1) * lod['sides'] * 2), 4)
+    lod = {1: dict(rings=6, sides=2, budget=1500), 2: dict(rings=3, sides=2, budget=200)}.get(level); lod = lod and {**lod, **(D.get('lods', {}).get(level) or D.get('lods', {}).get(str(level), {}))}; fit = lod and max(lod['budget'] // ((lod['rings'] - 1) * lod['sides'] * 2), 4)
     if level == 2 and len(ms) > fit and not near: ms = [ms[i] for i in np.linspace(0, len(ms) - 1, fit).round().astype(int)]
-    wide = lod and np.clip(1 if near else len(st.masses()) / max(len(ms), 1), 1, 1.5)
+    if lod and 'locks' in lod and not near and len(ms) > lod['locks']: ms = [ms[i] for i in np.linspace(0, len(ms) - 1, lod['locks']).round().astype(int)]
+    wide = lod and np.clip(1 if near else len(st.masses()) / max(len(ms), 1), 1, lod.get('most', 1.5))
     cap(H, D, M, *((D.get('cap_rim', 72 if D.get('onskin') else 36), 6) if level == 0 else (12, 3))) if level < 2 or near is None else None; A = []
     if near and level == 2: shell(H, D, M, near, 12, 6); ms = [{**m, 'w': m['w'] * 1.7} for m in ms if 'tail' in m][::2]; lod['rings'] = 5
     if near and level == 2 and not ms: under(H, D, M, level); return M, ms, A

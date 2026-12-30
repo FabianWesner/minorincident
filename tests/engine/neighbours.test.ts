@@ -148,3 +148,21 @@ test('a call is long enough to be seen and turns the one who hears it', async ()
   expect(from).toBeDefined();
   expect(b.infected!.human!.mode).toBe('chase');
 });
+
+test('the brave leave their hiding place for a neighbour who is held; people under orders never do', async () => {
+  for (const ordered of [false, true]) {
+    const w = await arena(),
+      a = adult(w, 9, 0),
+      victim = adult(w, 5, 0.9),
+      z = zombie(w, 5);
+    Object.assign(z.infected!, { state: 'bite' });
+    z.infected!.human!.biteTargetId = victim.id;
+    Object.assign(victim.civilian!, { state: 'grabbed', attacker: z.id });
+    a.civilian!.state = 'calm';
+    a.civilian!.panic!.haven = { route: [], leg: 0, x: 9, z: 0, cower: { x: 5, z: 0 } };
+    if (ordered) a.civilian!.ordered = true;
+    play(w, [a], 60, () => {});
+    expect(a.mind?.intent === 'help').toBe(!ordered);
+    expect(!!a.civilian!.panic!.haven).toBe(ordered);
+  }
+});

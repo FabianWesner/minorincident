@@ -1,5 +1,5 @@
 import { vulnerable } from '../targeting/vulnerable';
-import { meleeProp } from './neighbours';
+import { meleeProp, sheltering } from './neighbours';
 import { hideAway, residentStep } from './residentIntent';
 import { CivilianSteps } from './CivilianSteps';
 import { ThreatScan } from './ThreatScan';
@@ -289,7 +289,7 @@ export class Outbreak {
       if (c.schedule && (c.state === 'calm' || c.state === 'alarmed')) followSeat(this.world, e);
       if (onBeat(keyed(e), tick, 6) || this.heard.length) this.perceive(e);
       if (c.state === 'calm' && this.gunfire.length && onBeat(keyed(e), tick, 6, 3)) this.hearGunfire(e);
-      const acting = (c.state === 'alarmed' || c.state === 'flee') && civilians?.step?.(world, e, 'intent') !== 'skip' && residentStep(world, e);
+      const acting = (c.state === 'alarmed' || c.state === 'flee' || sheltering(e)) && residentStep(world, e);
       if (e.mind?.intent === 'hide' && e.mind.since === tick && !c.panic.haven) hideAway(this.world, e);
       if (!acting && c.state === 'calm') this.routine(e);
       else if (!acting && c.state === 'alarmed') {
