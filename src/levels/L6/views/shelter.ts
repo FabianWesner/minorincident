@@ -2,7 +2,8 @@ import { canvasCloth } from './camp';
 import { sitHipHeight } from '../../../sim/district/seats';
 import { InstancedMesh, Matrix4 } from 'three/webgpu';
 import { palette } from '../../../data/palette';
-import type { EntitySnapshot, Transform } from '../../../sim/world/types';
+import type { StagedPose } from '../../../render/npc/RoutineProps';
+import type { EntitySnapshot } from '../../../sim/world/types';
 import { Sculpt } from '../../../render/props/Sculpt';
 import type { LevelViewHost } from '../../../render/levelView';
 
@@ -28,10 +29,10 @@ type Activity = NonNullable<NonNullable<EntitySnapshot['civilian']>['schedule']>
 export class ShelterMark {
   private activity?: Activity;
   private benchIndex = -1;
-  private readonly pose: Transform = { x: 0, y: 0, z: 0, yaw: 0 };
+  private readonly pose: StagedPose = { x: 0, y: 0, z: 0, yaw: 0 };
   bay = -1;
 
-  resolve(e: EntitySnapshot, world: World): Transform | undefined {
+  resolve(e: EntitySnapshot, world: World): StagedPose | undefined {
     const c = e.civilian;
     if (!c || c.state !== 'calm' || !c.story) return;
     const activity = c.schedule?.[c.scheduleStep ?? 0];
@@ -44,11 +45,14 @@ export class ShelterMark {
       this.benchIndex = -1;
     }
     const pose = this.pose;
+    pose.feet = undefined;
     if (c.story.clip === 'death-side' && this.bay >= 0) {
       pose.x = restBays[this.bay][0];
       pose.z = restBays[this.bay][1];
       pose.y = cot.top + bodyOrigin;
       pose.yaw = e.transform.yaw;
+      // The pillow is at +z (cotFrame).
+      pose.feet = Math.PI / 2;
       return pose;
     }
     if (c.story.clip === 'npc-sit' && activity.seat && items) {
@@ -111,7 +115,7 @@ const foldedScale = 0.05;
 
 export class ShelterBeds {
   private readonly marks = new Map<number, ShelterMark>();
-  private readonly poses = new Map<number, Transform>();
+  private readonly poses = new Map<number, StagedPose>();
   private readonly matrix = new Matrix4();
   private occupancy = -1;
   readonly mesh;

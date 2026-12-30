@@ -58,7 +58,8 @@ export class Rests {
     if (a && (a.targetId || (a.strikeAt ?? 0) > now)) return;
     const step = c.schedule?.[c.scheduleStep ?? 0], pose = props?.stagedPoses.get(e.id), moves = props?.stagedMotions.get(e.id), clip = props?.idleClips.get(e.id) ?? c.story?.clip, part = clip === undefined ? undefined : parts[clip];
     const speaks = speakingNpc(this.world, e.id) || bubbleSpeaker(this.world, e.id), alarmed = c.state === 'alarmed';
-    let does: Doing = part ?? (alarmed ? 'glance' : 'stand'), turn = c.story?.start ?? c.activityStarted ?? 0, since = turn, to: EntitySnapshot | undefined;
+    // Who cowers in the game's words holds himself or looks about; to crouch is his fear's doing (moods.ts).
+    let does: Doing = part ?? (clip === 'npc-cower' && mixed(e.id, 11) < 0.35 ? 'hug' : alarmed || clip === 'npc-cower' ? 'glance' : 'stand'), turn = c.story?.start ?? c.activityStarted ?? 0, since = turn, to: EntitySnapshot | undefined;
     if (speaks && !alarmed) {
       // A line of the story, to her: a new sentence every few seconds.
       const long = 190 + 70 * mixed(e.id, 3);
@@ -88,7 +89,7 @@ export class Rests {
     const lies = does === 'lie' && pose;
     const sits = lies ? true : pose ? /sit/.test(clip ?? '') || (seat && step.activity === 'sit') : seat && !off && !!c.activityUntil && step.activity === 'sit' && !alarmed;
     if (sits) {
-      const yaw = pose?.yaw ?? (step!.facing ? Math.atan2(seat!.z - step!.facing.z, step!.facing.x - seat!.x) : e.transform.yaw), up = lies ? pillow : 0;
+      const yaw = (lies ? pose?.feet : undefined) ?? pose?.yaw ?? (step!.facing ? Math.atan2(seat!.z - step!.facing.z, step!.facing.x - seat!.x) : e.transform.yaw), up = lies ? pillow : 0;
       const x = (pose?.x ?? seat!.x) - up * Math.cos(yaw), z = (pose?.z ?? seat!.z) + up * Math.sin(yaw);
       r.seat = [x, (pose ? pose.y : this.land(e.transform.x, e.transform.z) + (step!.seatLift ?? 0) + sitHipHeight) - (lies ? lain : sunk), z];
       r.place = [x, z, yaw];
