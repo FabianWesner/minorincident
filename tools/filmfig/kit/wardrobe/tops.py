@@ -222,7 +222,10 @@ def show_only(q, o):
     """of a trunk below a garment with sleeves or a whole vest stays what its openings can show: the rest would only come through at the shoulders"""
     g = o.M.wide; neck = float(o.T.H.row(np.array([o.T.y0]))[0, 0]) + (.2 if len(q.F) > 4000 else .32) * g * (.5 if hasattr(o, 'edge') else 1); deep = 11 if hasattr(o, 'edge') else 22          # at the top only beside the neck: a slumped shoulder else shows the shirt
     P = q.V; t = np.clip(o.T.t(P[:, 2]), 0, 1); a = np.abs(np.arctan2(P[:, 0], P[:, 1] - o.T.H.row(np.clip(P[:, 2], o.T.y0, o.T.y1))[..., 2])); on = (a < (S.gap(o.D)(t) + o.D.get('show', .40 if len(q.F) > 4000 else .75) if o.T.open else 0)) | (P[:, 2] < o.T.y0 + deep) & (np.abs(P[:, 0]) < neck)
-    if hasattr(o, 'edge'): g = o.M.wide; far = 1.6 * (o.D.get('inner', 4.5) - 4.5) + (.14 * g if len(q.F) < 4000 and 'inner' in o.D else 0); on |= (o.neck(P, .30 * g + far) > 0) | (np.abs(P[:, 0]) > o.edge(P[:, 2]) - .22 * g - far) & (P[:, 2] < o.edge.low + o.edge.way + .30 * g) & (P[:, 2] > o.edge.low - .15 * g) | (P[:, 2] > np.min(o.T.y1) - .25 * g)      # also round its armholes and at its hem
+    if hasattr(o, 'edge'):
+        g = o.M.wide; far = 1.6 * (o.D.get('inner', 4.5) - 4.5) + (.14 * g if len(q.F) < 4000 and 'inner' in o.D else 0); rim = .22 * g + far          # rim of the shirt that stays beside the armhole
+        if 'rim' in o.D: k = S.step((P[:, 2] - o.edge.low - .6 * o.edge.way) / (.4 * o.edge.way)); rim = o.D['rim'] * g * (1 - k) + rim * k          # narrower at the upper half of the armhole: a shoulder that slumps pushed it out in front. Its lower half keeps its rim, or a gap opens there
+        on |= (o.neck(P, .30 * g + far) > 0) | (np.abs(P[:, 0]) > o.edge(P[:, 2]) - rim) & (P[:, 2] < o.edge.low + o.edge.way + .30 * g) & (P[:, 2] > o.edge.low - .15 * g) | (P[:, 2] > np.min(o.T.y1) - .25 * g)      # also round its armholes and at its hem
     keep = [i for i, f in enumerate(q.F) if on[list(f)].all()]; uv = getattr(q.F, 'uv', None); G = W.Faces([tuple(q.F[i]) for i in keep])
     if uv is not None: c = np.cumsum([0] + [len(f) for f in q.F]); G.uv = np.vstack([uv[c[i]:c[i + 1]] for i in keep]) if keep else uv[:0]
     G.keep = getattr(q.F, 'keep', False); use = sorted({v for f in G for v in f}); ix = {v: i for i, v in enumerate(use)}

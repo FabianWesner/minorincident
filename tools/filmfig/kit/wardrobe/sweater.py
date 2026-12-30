@@ -607,7 +607,7 @@ def trunk(s, P, near): V, on = cap(s, P, drape(s.M, P, field(s, near)(P))); retu
 def strapped(s, P, V, near):
     """what a shirt has below the strap of a vest (its own shoulder, the lining, the inner end of the sleeve) goes with the strap: it lies right under it. Only above the arm joint: held at the armpit a sleeve is pulled out like rubber"""
     for o in getattr(s, 'outer', ()):
-        if hasattr(o, 'edge'): k = step((o.edge(P[:, 2]) - np.abs(P[:, 0])) / (.12 * s.M.wide)) * (1 - step((P[:, 2] - s.M.J['armL'][2]) / (.25 * s.M.wide))); T = trunk(o, P, near); V = {j: V.get(j, 0) * (1 - k) + T.get(j, 0) * k for j in set(V) | set(T)}
+        if hasattr(o, 'edge'): k = step((o.edge(P[:, 2]) - np.abs(P[:, 0])) / (.12 * s.M.wide)) * (1 - step((P[:, 2] - s.M.J['armL'][2]) / (o.D.get('hold', .25) * s.M.wide))); T = trunk(o, P, near); V = {j: V.get(j, 0) * (1 - k) + T.get(j, 0) * k for j in set(V) | set(T)}
     return V
 
 
