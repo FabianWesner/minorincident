@@ -790,7 +790,7 @@ export class Gait {
           const u0 = f.u;
           if (!f.far || own <= 0.9 || this.gone !== undefined) f.u = at < stand ? own : Math.min(1, clamp((at - stand) / (1 - stand), feet[1 - a].late ? own : f.u, own + 0.05), u0 + fast);
           f.pace = Math.max(0.02, f.u - u0);
-          const left = Math.max(0, (1 - f.u) * (1 - stand) * this.cycle - f.held), ahead = stand * this.cycle * speed * mix(0.5, 0.37, run) * (1 - 0.3 * bad);
+          const left = Math.max(0, (1 - f.u) * (1 - stand) * this.cycle - Math.max(0, f.held - 0.05)), ahead = stand * this.cycle * speed * mix(0.5, 0.37, run) * (1 - 0.3 * bad);
           const w = Math.max(s.hipSide * mix(c.track, c.track * 0.55, run), mix(0.8, 0.65, run) * s.inner) * (1 + 0.8 * i.stagger + 0.6 * i.drunk * (0.5 + wander(this.t, a))) * (a ? -1 : 1) * (this.gone === undefined ? 1 : 0.35);
           // The landing place is settled in the last fifth, so the foot comes down quietly.
           const k = stairs ? (f.u < 0.6 ? 1 : 0) : 1 - ease(0.75, 1, f.u), mess = leg * (0.2 * i.stagger + 0.1 * i.drunk), tx = f.stray[0] * mess + i.x + i.vx * left + dx * ahead + Math.cos(yaw) * w - Math.sin(yaw) * s.mid, tz = f.stray[1] * mess + i.z + i.vz * left + dz * ahead - Math.sin(yaw) * w - Math.cos(yaw) * s.mid;
@@ -803,7 +803,7 @@ export class Gait {
           if (far > most) { f.to[0] = px + (lx * most) / far; f.to[2] = pz + (lz * most) / far; }
           // A foot that is nearly down goes with its place: that may wander, but not leap, whether the body stops short or runs away from it. One that stays put on its step is fine.
           if (f.u > 0.6) {
-            const jx = f.to[0] - wasX - i.vx * dt, jz = f.to[2] - wasZ - i.vz * dt, j = Math.hypot(jx, jz), leap = 6 * leg * dt, most = leap + Math.hypot(i.vx, i.vz) * dt;
+            const jx = f.to[0] - wasX - i.vx * dt, jz = f.to[2] - wasZ - i.vz * dt, j = Math.hypot(jx, jz), leap = 6 * leg * dt, most = leap + Math.hypot(i.vx, i.vz) * dt * ease(0.04, 0.08, f.held);
             if (j > most && Math.hypot(f.to[0] - wasX, f.to[2] - wasZ) > leap) { f.to[0] = wasX + i.vx * dt + (jx * most) / j; f.to[2] = wasZ + i.vz * dt + (jz * most) / j; }
           }
           this.fly(f, (this.gone === undefined ? clear : clear + 0.1 * leg) * (1 - 0.75 * dragged) * (1 - 0.35 * i.tired) * (1 - 0.4 * bad), back ? 0.1 : mix(0.1, 0.95 * clamp(n / 1.5, 0, 1), run) * c.push, mix(strike, 0.2, dragged));
