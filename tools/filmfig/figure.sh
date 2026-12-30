@@ -60,8 +60,8 @@ alone 0; sh "$B/kit/light.sh" "$O/$N.glb" || exit 1; t 'light version'
 export FIGURES=$D          # the checks find a figure by its name, and this one lies aside: a first build has none in its place yet, a later one would be read as the build before
 for C in shoulder layers under stretch; do (cd "$M"; nice -n 10 node --import tsx tools/filmfig/kit/$C.ts "$O/$N.glb"; echo $? > "$O/$C.exit") > "$O/$C.txt" 2>&1 & W="$W $!"; done; wait $W
 for C in shoulder layers under stretch; do cut -c1-200 "$O/$C.txt"; [ "$(cat "$O/$C.exit")" = 0 ] || STOP="$STOP $C"; done; t cloth
-# skin through the clothes of the light bodies: a stop
-[ ! -e "$M/tools/filmfig/kit/light_cloth.ts" ] || (cd "$M"; nice -n 10 node --import tsx tools/filmfig/kit/light_cloth.ts "$O/$N.glb" --picture="$O/light") > "$O/light_cloth.txt" 2>&1 || { tail -4 "$O/light_cloth.txt" | cut -c1-200; STOP="$STOP light_cloth"; }
+# skin through the clothes of the light bodies: a stop, after four tries with another thickness of the cloth
+[ ! -e "$M/tools/filmfig/kit/light_cloth.ts" ] || sh "$B/kit/light_cloth.sh" "$(cd "$B" && pwd)" "$M" "$O/$N.glb" --picture="$O/light" || { tail -4 "$O/light_cloth.txt" | cut -c1-200; STOP="$STOP light_cloth"; }
 # skin through the trousers at a bent knee: a stop (12-29). Skin out of a torn or short leg is told ('look')
 [ ! -e "$M/tools/filmfig/kit/knee.ts" ] || (cd "$M"; nice -n 10 node --import tsx tools/filmfig/kit/knee.ts "$O/$N.glb") > "$O/knee.txt" 2>&1 || STOP="$STOP knee"; [ ! -e "$O/knee.txt" ] || tail -2 "$O/knee.txt" | cut -c1-200
 # soles more than 5 mm off the ground or in it: a stop
