@@ -1206,7 +1206,7 @@ export class Figure {
       // Leaning back on thick arms a dead trunk would stay up on them: it goes down the way it leans.
       if (this.dead && this.heavy) {
         const l = Math.hypot(up[0], up[2]) || 1, by = (20 * dt * ease(0.03, 0.09, this.gap(B.chest) / this.s.height) * (1 - ease(0.05, 0.12, this.gap(0) / this.s.height)) * ease(0.15, 0.4, up[1]) * ease(0.7, 1, this.since) * (1 - ease(1, 2, Math.hypot(b.V[B.chest * 3], b.V[B.chest * 3 + 2])))) / l;
-        for (const i of [B.chest, B.head]) (b.V[i * 3] += up[0] * by), (b.V[i * 3 + 2] += up[2] * by);
+        for (const i of [B.chest, B.head]) { b.V[i * 3] += up[0] * by; b.V[i * 3 + 2] += up[2] * by; }
       }
     } else this.tips = 0;
     if (this.mode === 'fall' && !this.dead && !b.asleep && this.fallTo[0] < -0.5) this.staysOnBack(dt);
