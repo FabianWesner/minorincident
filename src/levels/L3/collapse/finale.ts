@@ -255,6 +255,9 @@ export function evacuation(controller: LevelThreeCollapse, tick: number): void {
   });
   // It stays open: she is the next.
   if (onWay.length) w.doors.open('l3-evac', doorPlane(bus.assetId, pose));
+  // From the first step on he is the bus's: its hull and the others at the door no longer push him about.
+  const coach = [...w.entities.iterate()].find(e => e.archetype === bus.assetId && dist(e.transform, pose) < 1);
+  for (const { e } of onWay) e.passengerOf ??= coach?.id;
   for (const id of climbIn(w, onWay, way)) {
     const e = w.entities.get(id)!;
     e.hidden = true;
