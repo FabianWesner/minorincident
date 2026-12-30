@@ -1,5 +1,6 @@
 // The game's bodies as numbers, for the worker: only what the moves ask for (moves.ts).
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
+import { neutral, responses } from '../../core/bearing';
 import { peace, type Mood } from '../../life/moods';
 
 /** Words of the game, the same numbers on both sides; new ones travel with the picture that first has them. */
@@ -17,7 +18,7 @@ export class Words {
   news() { const w = this.all.slice(this.sent); this.sent = this.all.length; return w; }
 }
 /** Numbers for one body. */
-export const size = 54;
+export const size = 54 + responses.length;
 const number = (x: number | undefined | null) => (x === undefined || x === null ? NaN : x), flag = (x: unknown) => +!!x;
 /** Of a mood, in this order; then the place it looks at. */
 const feels = ['fear', 'resolve', 'pain', 'grief', 'relief', 'guard', 'cower', 'hunger', 'rage', 'anger', 'slow', 'lurk', 'focus'] as const;
@@ -35,6 +36,7 @@ export function write(e: EntitySnapshot, d: Float64Array, n: number, words: Word
   d[n++] = flag(mood);
   for (const k of feels) d[n++] = number(mood?.[k]);
   for (let k = 0; k < 3; k++) d[n++] = number(mood?.watch?.[k]);
+  for (const key of responses) d[n++] = number(mood?.bearing?.[key]);
   return end;
 }
 const maybe = (x: number) => (Number.isNaN(x) ? undefined : x);
@@ -60,11 +62,16 @@ export function read(d: Float64Array, n: number, words: string[], into?: EntityS
 }
 /** The mood that travelled with the body at `n`. */
 export function moodOf(d: Float64Array, n: number, into?: Mood): Mood | undefined {
-  const at = n + size - feels.length - 4;
+  const at = n + size - responses.length - feels.length - 4;
   if (!d[at]) return;
   const m = into ?? peace(), look = at + 1 + feels.length;
   feels.forEach((k, i) => (m[k] = d[at + 1 + i]));
   if (Number.isNaN(m.anger)) m.anger = m.slow = m.lurk = m.focus = undefined;
   m.watch = Number.isNaN(d[look]) ? undefined : [d[look], d[look + 1], d[look + 2]];
+  if (Number.isNaN(d[look + 3])) m.bearing = undefined;
+  else {
+    const b = m.bearing ??= neutral();
+    for (let k = 0; k < responses.length; k++) b[responses[k]] = d[look + 3 + k];
+  }
   return m;
 }

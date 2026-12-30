@@ -1,6 +1,7 @@
 // The street owns the history of the situation. Only the copy handed to the actor is personal.
 import { characterOf, feelingsOf } from '../../../src/sim/character/character';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
+import { neutral, responses } from '../core/bearing';
 import { clamp, ease } from '../core/math';
 import type { Mood } from './moods';
 
@@ -15,11 +16,14 @@ export function interpret(e: EntitySnapshot, scene: Mood, out: Mood, tick: numbe
   m.focus = 0;
   if (e.infected) {
     const hunt = Math.max(scene.hunger, f.resolve, f.anger);
-    m.lurk = quick * (1 - hot) * (1 - 0.55 * brave) * (0.35 + 0.65 * hunt);
+    bearing(e, m, c, f);
+    m.lurk = m.bearing!.study;
     m.focus = +(m.lurk > 0.25 || hunt > 0.45);
     m.hunger = unit(hunt * (0.4 + show * 0.6) * (1 - 0.55 * m.slow));
     m.anger = unit(show * (hot * hunt + f.anger * 0.68) * (1 - 0.55 * f.fear));
     m.rage = Math.max(m.anger, scene.rage * (0.35 + hot * 0.65));
+    m.cower = m.bearing!.shrink * 0.8;
+    m.slow = m.bearing!.still;
     return m;
   }
 
@@ -36,6 +40,7 @@ export function interpret(e: EntitySnapshot, scene: Mood, out: Mood, tick: numbe
   // A hot temper checks the impulse to shrink away even with fear still in the eyes.
   m.cower = m.fear * (1 - m.resolve) * (0.92 - 0.36 * hot);
   m.focus = +(brave > 0.65 || m.resolve > 0.25 || m.anger > 0.25);
+  bearing(e, m, c, f);
   // A brief glance to either side between looks at the danger.
   const beat = (tick + Math.floor(c.wits * 154 + c.company * 91)) % 154;
   if (m.watch && m.cower > 0.38 && beat < 21) {
@@ -44,4 +49,20 @@ export function interpret(e: EntitySnapshot, scene: Mood, out: Mood, tick: numbe
     m.focus = 1;
   }
   return m;
+}
+
+/** Emphasise the leading impulse, with a continuous transition where two are close. */
+function bearing(e: EntitySnapshot, m: Mood, c: ReturnType<typeof characterOf>, f: ReturnType<typeof feelingsOf>) {
+  const { courage, temper, wits, expression, company } = c, ill = !!e.infected;
+  const b = m.bearing ??= neutral();
+  b.advance = (ill ? temper + 0.22 * courage : courage + 0.15 * temper) + 0.22 * (ill ? f.anger : f.resolve);
+  b.study = wits + (ill ? 0.25 : 0.14) * (1 - temper);
+  b.shrink = 1 - courage + 0.15 * expression + 0.25 * f.fear;
+  b.still = 1 - wits + 0.15 * (1 - (ill ? temper : expression));
+  b.react = ill ? company + 0.1 : temper + 0.24 * f.anger;
+  const peak = Math.max(b.advance, b.study, b.shrink, b.still, b.react);
+  let sum = 0;
+  for (const key of responses) sum += b[key] = Math.max(0, 1 + (b[key] - peak) * 2.8) ** 2;
+  const intensity = (0.84 + 0.16 * expression) * (ill ? 1 : Math.max(m.watch ? m.guard : 0.35 * m.guard, m.fear, m.resolve, f.fear, f.anger, f.resolve));
+  for (const key of responses) b[key] *= intensity / sum;
 }

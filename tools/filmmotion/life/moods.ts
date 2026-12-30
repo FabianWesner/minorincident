@@ -14,6 +14,7 @@ export type Mood = {
   /** Only the infected: after someone; at his throat. */
   hunger: number; rage: number;
   /** Present only for actors with simulation feelings. */
+  bearing?: import('../core/bearing').Bearing;
   anger?: number; slow?: number; lurk?: number; focus?: number;
   /** The place in the world to look at. */
   watch?: number[];

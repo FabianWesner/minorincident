@@ -43,8 +43,31 @@ export class Moods {
     if (e.infected) this.ill(o, mind, dt); else this.living(o, mind, dt, blind);
     if (!e.feelings || e.id === 1 || o.who === 'heroine' || o.d.figure.sheet.unharmed) return m;
     const shown = interpret(e, m, mind.shown ??= peace(), now);
+    if (e.infected && shown.bearing!.react > 0.35 && !o.d.figure.actor.name) this.follow(e, shown, mind.spot);
     if (!o.d.figure.actor.name) this.together(e, shown, mind.spot);
     return shown;
+  }
+  /** Check the neighbour, then track its heading without steering the simulation. */
+  private follow(e: EntitySnapshot & { mind?: { partner?: number } }, m: Mood, spot: number[]) {
+    let mate = e.mind?.partner ? this.world.entities.get(e.mind.partner) : undefined;
+    const t = e.transform;
+    if (!mate) {
+      let best = 4;
+      for (const other of this.threats) {
+        if (other === e) continue;
+        const d = Math.hypot(t.x - other.transform.x, t.z - other.transform.z);
+        if (d < best) { best = d; mate = other; }
+      }
+    }
+    if (!mate?.infected || mate.hidden || mate.health.current <= 0 || Math.hypot(t.x - mate.transform.x, t.z - mate.transform.z) > 6) return;
+    this.headOf(mate, spot);
+    if ((this.world.tick + e.id) % 120 > 43) {
+      const yaw = mate.transform.yaw + Math.PI / 2;
+      spot[0] = t.x + 3 * Math.sin(yaw);
+      spot[2] = t.z + 3 * Math.cos(yaw);
+    }
+    m.watch = spot;
+    m.focus = 1;
   }
   /** MINDS supplies the pair and the decision clock. Older snapshots have neither. */
   private together(e: EntitySnapshot & { mind?: { intent: string; partner?: number; target: number; since: number; strikeAt?: number } }, m: Mood, spot: number[]) {

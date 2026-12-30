@@ -640,7 +640,7 @@ export class Figure {
       actor.ground = (gait.feet[0].y + gait.feet[1].y) / 2;
       actor.step(dt, this.intent, gait, live);
       this.hold?.step(dt, !actor.name && this.armed(), this.intent, gait, this.busy);
-      gait.update(dt, this.intent, live);
+      gait.update(dt, this.intent, live, !!actor.name || !!this.hold);
       // Something small in the hand is carried a little ahead of the thigh and away from it.
       const small = this.weapon && !this.hold && !gait.carry;
       if (small || this.ready > 1e-3) {

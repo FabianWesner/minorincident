@@ -48,29 +48,11 @@ export class Posture {
     if (up) {
       const run = Math.min(1, Math.sqrt(i.vx * i.vx + i.vz * i.vz) / 3.2);
       // The gait stoops by itself when tired.
-      this.add(acted, much); this.add('scared', scared * own * (1 - 0.6 * pain)); this.add('tired', tired * own * (undead ? 0.15 : 0.45) * (1 - 0.6 * run)); this.add('hurt', pain * own * (undead ? 0.4 : 0.85));
-      if (mood?.anger !== undefined) {
-        const free = own * (1 - pain), dull = (mood.slow ?? 0) * free, hot = mood.anger * free;
-        this.add('tired', 0.7 * dull);
-        if (undead) {
-          const low = (mood.lurk ?? 0) * free;
-          want[0] += 0.36 * hot + 0.28 * low;
-          want[3] -= 0.09 * low;
-          want[2] += -0.105 * low + 0.14 * dull * Math.sin(2.8 * f.time);
-          want[6] += 0.85 * hot;
-          want[7] += 0.72 * hot;
-          want[4] += 0.14 * hot - 0.13 * low;
-          want[5] += 0.36 * low;
-        } else {
-          const stand = mood.resolve * free;
-          this.add('determined', stand);
-          this.add('angry', hot);
-          want[0] -= 0.11 * stand;
-          want[3] -= 0.12 * stand;
-          want[6] += 0.16 * hot;
-          want[4] += 0.06 * scared * Math.sin(f.time * 17);
-          want[8] = Math.min(1, want[8]);
-        }
+      this.add(acted, much); this.add('scared', (mood?.bearing ? 0 : scared) * own * (1 - 0.6 * pain)); this.add('tired', tired * own * (undead ? 0.15 : 0.45) * (1 - 0.6 * run)); this.add('hurt', pain * own * (undead ? 0.4 : 0.85));
+      if (mood?.bearing && !f.actor.name && !f.hold) {
+        const b = mood.bearing;
+        want[4] += (0.24 + 0.06 * Math.sin(f.time * 17)) * b.shrink;
+        if (!undead) want[8] = Math.min(1, want[8] + b.advance + b.react);
       }
       for (let k = 0; k < n; k++) want[k] *= act * (k >= 5 && k < 8 ? (undead ? 0.5 : 1) * (1 - 0.75 * run) * (1 - Math.min(1, 1.5 * stagger)) : (k < 2 || k === 3) && want[k] > 0 ? bow : 1);
     }
