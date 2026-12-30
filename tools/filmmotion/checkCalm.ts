@@ -91,15 +91,15 @@ export function checkCalm(names: string[], say: Say) {
   // Whoever lies on a cot lies on it with the own seat, back and head, by the points of the clothes themselves.
   const temp = mkdtempSync(join(tmpdir(), 'calm-'));
   for (const name of names) {
-    const o = new Scene(name), f = o.body.figure, top = 0.96;
+    const o = new Scene(name), top = 0.96;
     o.me.civilian!.story = { clip: 'death-side', start: 0 } as never;
     (o.props.stagedPoses as Map<number, object>).set(40, { x: 0, y: top + 0.7, z: 0, yaw: -up });
     for (let k = 0; k < 400; k++) o.tick({});
-    const all = new Portrait(find(name).file, temp).points(poseOf(f, o.body.shown.life));
-    const over = (...js: string[]) => { const ys = js.flatMap(j => all.get(f.s.joints.indexOf(j)) ?? []).map(p => p[1] - top).sort((a, b) => a - b); return ys[Math.floor(ys.length * 0.02)]; };
-    const seat = over('hip', 'torso'), blades = over('chest'), head = over('head'), heels = over('footL', 'footR');
+    const f = o.body.figure, picture = new Portrait(find(name).file, temp), pose = poseOf(f, o.body.shown.life), bare = picture.points(pose), hairy = picture.points(pose, true);
+    const over = (of: typeof bare, ...js: string[]) => { const ys = js.flatMap(j => of.get(f.s.joints.indexOf(j)) ?? []).map(p => p[1] - top).sort((a, b) => a - b); return ys[Math.floor(ys.length * 0.02)]; };
+    const seat = over(bare, 'hip', 'torso'), blades = over(bare, 'chest'), head = over(bare, 'head'), hair = Math.min(head, over(hairy, 'head')), heels = over(bare, 'footL', 'footR');
     // A skirt lies through the cloth, and the cot is soft.
-    say(seat < 0.03 && seat > -0.07 && Math.abs(blades) < 0.03 && head > 0.01 && head < 0.11 && heels > -0.06 && heels < 0.02, `${name} lies: seat ${cm(seat)}, shoulders ${cm(blades)}, head ${cm(head)} (pillow 8), heels ${cm(heels)} cm over the cot`);
+    say(seat < 0.03 && seat > -0.07 && Math.abs(blades) < 0.03 && head > 0.01 && hair < 0.1 && heels > -0.06 && heels < 0.02, `${name} lies: seat ${cm(seat)}, shoulders ${cm(blades)}, head ${cm(head)}, with its hair ${cm(hair)} (pillow 8), heels ${cm(heels)} cm over the cot`);
   }
   rmSync(temp, { recursive: true });
   // What somebody holds is in the grip and not in the body, standing, drinking, pouring and walking.

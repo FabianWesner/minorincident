@@ -637,10 +637,6 @@ export const levelViewSeams = {
     dispatch: 'level', levels: ['L2'],
     reason: 'L2 supplies the engine-wash crew pose with authored wrist targets for the shared two-handed nozzle grip.',
   },
-  'src/render/npc/RoutineProps.ts:StagedPose.feet': {
-    dispatch: 'level', levels: ['L6'],
-    reason: 'L6 supplies which way its shelter cots point, for whoever lies on one.',
-  },
   'src/render/npc/RoutineProps.ts:TalkGesture.clip': {
     dispatch: 'level', levels: ['L10'],
     reason: 'L10 supplies its authored TalkGesture.clip through this shared contract.',

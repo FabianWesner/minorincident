@@ -74,10 +74,10 @@ export class Portrait {
     this.parts.push({ name: 'thing', x: Float64Array.from(x), uv: new Float64Array(n * 2), joint: new Float64Array(n * 4).fill(joint), weight: Float64Array.from({ length: n * 4 }, (_, i) => +!(i % 4)), at: Float64Array.from(at), d: new Map(), tint });
     return joint;
   }
-  /** The clothes and skin as they lie in this pose: x y z of every point, by the joint that moves it most. */
-  points(pose: Pose) {
+  /** The clothes and skin as they lie in this pose: x y z of every point, by the joint that moves it most; with the hair, or without. */
+  points(pose: Pose, hair = false) {
     const all = new Map<number, number[][]>(), v = [0, 0, 0];
-    for (const { name, x, joint, weight } of this.parts) if (!name.startsWith('hair')) for (let i = 0; i < x.length / 3; i++) {
+    for (const { name, x, joint, weight } of this.parts) if (hair || !name.startsWith('hair')) for (let i = 0; i < x.length / 3; i++) {
       const p = [0, 0, 0];
       let most = 0, by = 0;
       for (let k = 0; k < 4; k++) {

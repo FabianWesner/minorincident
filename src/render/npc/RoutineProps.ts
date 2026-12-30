@@ -51,8 +51,7 @@ export interface StagedActorMotion {
   readonly radius: number;
 }
 
-/** `feet`: the heading from the pillow to the foot of the bed. The crowd's sleeper lies on his side, across his own heading. */
-export type StagedPose = Transform & { waveAt?: number; feet?: number; bracedWrists?: { L: Vector3; R: Vector3; weight?: number } };
+export type StagedPose = Transform & { waveAt?: number; bracedWrists?: { L: Vector3; R: Vector3; weight?: number } };
 
 const caneHandle = new Vector3(0.035, -0.045, 0.025);
 /** Small shared rigid accessories follow the same baked hand matrix as the GPU civilian. */

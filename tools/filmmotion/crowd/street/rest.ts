@@ -89,7 +89,7 @@ export class Rests {
     const lies = does === 'lie' && pose;
     const sits = lies ? true : pose ? /sit/.test(clip ?? '') || (seat && step.activity === 'sit') : seat && !off && !!c.activityUntil && step.activity === 'sit' && !alarmed;
     if (sits) {
-      const yaw = (lies ? pose?.feet : undefined) ?? pose?.yaw ?? (step!.facing ? Math.atan2(seat!.z - step!.facing.z, step!.facing.x - seat!.x) : e.transform.yaw), up = lies ? pillow : 0;
+      const yaw = (lies ? pose!.yaw - Math.PI / 2 : pose?.yaw) ?? (step!.facing ? Math.atan2(seat!.z - step!.facing.z, step!.facing.x - seat!.x) : e.transform.yaw), up = lies ? pillow : 0;
       const x = (pose?.x ?? seat!.x) - up * Math.cos(yaw), z = (pose?.z ?? seat!.z) + up * Math.sin(yaw);
       r.seat = [x, (pose ? pose.y : this.land(e.transform.x, e.transform.z) + (step!.seatLift ?? 0) + sitHipHeight) - (lies ? lain : sunk), z];
       r.place = [x, z, yaw];
