@@ -42,12 +42,25 @@ export function castOf(looks: Iterable<string>, table: FigureTable, there: Recor
   return [...cast].filter(who => there[who]);
 }
 
+const restores = new WeakSet<SimWorld>();
+export function restoring(world: SimWorld, active: boolean) {
+  if (active) restores.add(world);
+  else restores.delete(world);
+}
+
+export function restoredCast(world: SimWorld, cast: string[]) {
+  const started = Object.values(world.systems.missions?.state.steps ?? {}).some(step => step.status === 'completed');
+  if (restores.has(world) || started) return new Map(cast.map(file => [file, 0]));
+}
+
 /** A restored scene can create people before the first background load completes. */
 export function reserveOpening(world: SimWorld, due: Map<string, number>, table: FigureTable) {
   for (const look of presentationOf(world).openingLooks?.(world) ?? []) {
     const entry = table[look];
     if (!entry) continue;
-    due.set(entry.file, 0);
-    if (entry.also) for (const pair of entry.also) due.set(pair.file, 0);
+    for (const pair of [entry, ...(entry.also ?? [])]) {
+      due.set(pair.file, 0);
+      if (pair.turned) due.set(pair.turned, 0);
+    }
   }
 }

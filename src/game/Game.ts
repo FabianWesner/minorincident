@@ -428,6 +428,7 @@ export class Game {
         const preparing = nextId && nextPackage && nextPackage.shell?.heavyLoad && !opts?.source ? this.prepareNext(nextId) : undefined;
         if (!speculative) this.audio.prefetchLevelBanks();
         if (heavy) await transitionPaint();
+        viewProbes.figures?.restoring?.(this.world, !!(opts?.resume || opts?.checkpoint || (liveResume && this.campaign?.levelResume)));
         await this.view.load();
         await warming;
         this.renderedDistricts = this.world.systems.districts;
@@ -551,8 +552,8 @@ export class Game {
     if (!speculative && !(opts?.checkpoint && this.levelStart?.id === id)) this.noteLevelStart(id, opts, !!performanceScenario);
     if (opts?.checkpoint && this.world.systems.missions?.def.id === id) {
       this.world.systems.missions.loadCheckpoint(opts.checkpoint);
-      // Restoring can reveal different actors/LODs. A GPU fence does not
-      // wait for their queued asset loads; settle them behind the card.
+      if (viewProbes.figures?.finishCast) await viewProbes.figures.finishCast();
+      // A GPU fence does not wait for queued actor loads. Settle them behind the card.
       await this.view.ready();
       this.view.renderer.nextNodeFrame();
       this.view.update(1);

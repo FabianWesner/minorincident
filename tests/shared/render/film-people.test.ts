@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest';
+import { levelFivePresentation } from '../../../src/levels/L5/presentation';
 import { levelEightPresentation } from '../../../src/levels/L8/presentation';
 import { levelNinePresentation } from '../../../src/levels/L9/presentation';
 import { levelTenPresentation } from '../../../src/levels/L10/presentation';
@@ -6,7 +7,7 @@ import { L10Services } from '../../../src/levels/L10/services';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 import { figureTable } from '../../../src/render/characters/film/figureTable';
-import { castOf, identityOf, looksOf, reserveOpening } from '../../../tools/filmmotion/crowd/street/appear';
+import { castOf, identityOf, looksOf, reserveOpening, restoredCast, restoring } from '../../../tools/filmmotion/crowd/street/appear';
 import * as given from '../../../tools/filmmotion/crowd/street/given';
 import { filmed, worn } from '../../../tools/filmmotion/crowd/street/who';
 
@@ -122,4 +123,21 @@ it('rotates adult residents with their own infected twins and never assigns them
     given.give(film, casting);
     vi.unstubAllGlobals();
   }
+});
+
+it('reserves the hidden residents and their turned bodies before the search', () => {
+  const { world } = scene(levelFivePresentation);
+  const due = new Map<string, number>();
+  reserveOpening(world, due, figureTable);
+  expect(due.get('okafor')).toBe(0);
+  expect(due.get('okafor-infected')).toBe(0);
+});
+
+it('loads every expected file for a save applied after view creation, even before a mission step completes', () => {
+  const { world } = scene();
+  const cast = ['heroine', 'builder-infected', 'neighbour-woman-infected'];
+  restoring(world, true);
+  expect(restoredCast(world, cast)).toEqual(new Map(cast.map(file => [file, 0])));
+  restoring(world, false);
+  expect(restoredCast(world, cast)).toBeUndefined();
 });
