@@ -1,4 +1,5 @@
 {
+  "person.hale": {"file": "hale", "turned": "hale-infected", "stage": "trial"},
   "person.nadia": {"file": "nadia", "turned": "nadia-infected", "stage": "trial"},
   "person.reyes": {"file": "reyes", "turned": "reyes-infected", "stage": "trial"},
   "person.bravo-two": {"file": "bravo-two", "turned": null, "stage": "trial"},

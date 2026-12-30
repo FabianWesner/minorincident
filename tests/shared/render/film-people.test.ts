@@ -26,14 +26,14 @@ const actor = (id: number) => ({ id, civilian: { adult: true, model: 'npc.civili
 it('declares both bodies before the named actors spawn and keeps their clothes and IDs through a turn', () => {
   const { world } = scene();
   const { film, casting } = given;
-  const files = ['nadia', 'nadia-infected', 'reyes', 'reyes-infected', 'neighbour-man', 'neighbour-man-infected'];
+  const files = ['hale', 'hale-infected', 'nadia', 'nadia-infected', 'reyes', 'reyes-infected', 'neighbour-man', 'neighbour-man-infected'];
   const stock = stockOf(files);
   const cast = castOf(looksOf(world, [], figureTable), figureTable, stock);
   expect(cast.sort()).toEqual(files.sort());
   vi.stubGlobal('film', { live: { world }, chosen: new Set(cast) });
   try {
     given.give(stock, { strict: true, table: figureTable });
-    for (const [id, file] of [[3, 'nadia'], [4, 'reyes']] as const) {
+    for (const [id, file] of [[3, 'nadia'], [4, 'reyes'], [5, 'hale']] as const) {
       const e = actor(id);
       expect(filmed(e)).toBe(file);
       expect(worn(file, false, id, {}, '', e)).toBeUndefined();
@@ -41,7 +41,10 @@ it('declares both bodies before the named actors spawn and keeps their clothes a
       Object.assign(e, { infected: {} });
       expect(filmed(e)).toBe(file + '-infected');
     }
-    expect(identityOf(world, actor(5))).toBeUndefined();
+    expect(identityOf(world, actor(5))).toBe('person.hale');
+    expect(identityOf(world, actor(6))).toBeUndefined();
+    delete stock['hale-infected'];
+    expect(filmed(actor(5))).toBe('neighbour-man');
     delete stock['nadia-infected'];
     expect(filmed(actor(3))).toBe('neighbour-man');
     expect(filmed({ ...actor(3), escort: { child: true } } as EntitySnapshot)).toBeUndefined();

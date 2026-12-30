@@ -1,0 +1,5 @@
+{ "name": "hale-infected", "from": "hale", "grown": 1, "change": { "top": { "torn": 0 } },
+  "face": { "set": { "age": 1, "furrows": 1, "deep": 0.9 } },
+  "hair": { "beard": "moustache" },
+  "wear": { "mud_gap": [0.25, 0.35, 0.575, 0.65] },
+  "infected": { "amount": 1, "seed": 17, "sign": "none" } }
