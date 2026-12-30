@@ -12,8 +12,28 @@ from .sweater import step, follow, on_trunk, tucked, height, TAU, FAR, IN
 
 
 def neckband(s, D):
-    P, N = plump.ring(s.T.at, 0., n=120); down = plump.ring(s.T.at, .05, n=120)[0] - P if D.get('along') else (0, 0, 1)          # a wide band lies on the slope of the shirt
-    s.add('neck', *plump.band(P, N, down, D.get('profile') or [(5, -1), (4.6, .9), (0, 1.5), (-4.6, .8), (-6, -.6), (-4.5, -2.2), (3, -2.4)], S.ribs(P, D['pitch']) if 'pitch' in D else 0, .4), D['mat'], 'collar')
+    # Wait until the shirt has been fitted under the other layers.
+    s.band_spec = D
+
+
+def fit_band(g, shirt, D):
+    """Measure down each column of the fitted shirt. A radial offset is almost
+    tangent to the shoulder, so turn the rib profile with the cloth instead."""
+    rows, cols, _ = g.trunk_grid
+    grid = shirt.V[:rows * cols].reshape(g.trunk_grid)
+    P = grid[0]
+    profile = D.get('profile') or [(5, -1), (4.6, .9), (0, 1.5), (-4.6, .8), (-6, -.6), (-4.5, -2.2), (3, -2.4)]
+    width = max(z for z, _ in profile)
+    length = np.linalg.norm(np.diff(grid, axis=0), axis=2).cumsum(0)
+    i = np.minimum((length < width).sum(0), rows - 2)
+    j = np.arange(cols)
+    edge = grid[i + 1, j]
+    delta = edge - grid[i, j]
+    down = edge - P - delta * ((length[i, j] - width) / np.maximum(np.linalg.norm(delta, axis=1), 1e-6))[:, None]
+    N = np.cross(down, np.roll(P, -1, 0) - np.roll(P, 1, 0))
+    N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-6)
+    ribs = S.ribs(P, D['pitch']) if 'pitch' in D else 0
+    g.add('neck', *plump.band(P, N, down, profile, ribs, .4, seg=cols), D['mat'], 'collar')
 
 
 def collar(s, D):
@@ -276,12 +296,12 @@ def settle_layers(s, g, n):
                 if hasattr(o, 'edge'): sink(q, o); below(q, o, 1.) if q.rule == 'skin' else None          # the lining goes down with the sleeve over it
             if q.rule == 'skin' and hasattr(q, 'ids'): B = np.zeros(len(s.M.P)); B[q.ids] = np.linalg.norm(q.V - q.lay, axis=1); s.back.append(np.minimum(B, .12 * s.M.wide))          # and the skin steps back with its lining
             if tuck: q.V = belted(s, q.V, fill)
-        if q.rule == 'collar' and q.name.split('_')[-1] == 'neck':          # a neckband lies inside the edge of a cardigan, it does not cross it
-            for o in outer:
-                if o.D.get('sleeve') and o.T.open and 'show' not in o.D: t = np.clip(o.T.t(q.V[:, 2]), 0, 1); c = np.abs(np.arctan2(q.V[:, 0], q.V[:, 1] - o.T.H.row(np.clip(q.V[:, 2], o.T.y0, o.T.y1))[..., 2])); q.V = q.V + (S.tucked(o.T, q.V, 1.5 * o.D.get('inner', 4.5) + .03 * o.M.wide, True) - q.V) * step((c - S.gap(o.D)(t) + .25) / .25)[:, None]; within(q, o, 1.5 * o.D.get('inner', 4.5))
         if q.rule == 'sleeve':                           # the root of the sleeve comes out from under a vest, steeply: two surfaces that part at a flat angle cross in steps in the game model
             for o in outer:
                 if hasattr(o, 'edge'): x = np.abs(q.V[:, 0]) - o.edge(q.V[:, 2]); q.V = q.V + (S.tucked(o.T, q.V, 1.15 * o.D.get('inner', 4.5)) - q.V) * ((1 - S.step((x + .02 * s.M.wide) / (.17 * s.M.wide)) ** .5) * (1 - S.step((q.V[:, 2] - o.edge.low) / o.edge.way)))[:, None]; below(q, o)
+    if 'neckband' in g.details:
+        fit_band(g, next(q for q in mine if q.name == g.tag + 'trunk'), g.band_spec)
+        mine = s.pieces[n:]
     for o in outer:
         if not o.D.get('sleeve') and (not hasattr(o, 'edge') or getattr(o, 'rag', 0)): continue       # through a torn vest one sees the shirt
         for q in mine:

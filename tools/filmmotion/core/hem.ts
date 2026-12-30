@@ -42,11 +42,13 @@ export class Hem {
     }
     return deep;
   }
-  /** Gives way in the plan `p`; `share` of it for an arm that has something else to do, nothing unless it `sags`; `yaw` where the body faces. */
-  write(p: Pose, a: number, share: number, sags: boolean, yaw: number, turn: ArrayLike<number>, place: number[][], curl: number, dt: number) {
+  /** `left`: how deep `Aside` still sees the hand when it has no more way to give: then the arm hangs further ahead, as it does from a bent back.
+   * Gives way in the plan `p`; `share` of it for an arm that has something else to do, nothing unless it `sags`; `yaw` where the body faces. */
+  write(p: Pose, a: number, left: number, share: number, sags: boolean, yaw: number, turn: ArrayLike<number>, place: number[][], curl: number, dt: number) {
     const way = this.way[a], { push } = this;
     if (!sags && way[0] + way[1] < 1e-4) return;
-    const arm = this.s.upper + this.s.fore, d = sags && share > 0.02 ? this.look(a, turn, place, curl) + 0.02 * arm : -1;
+    const arm = this.s.upper + this.s.fore, hem = sags && share > 0.02 ? this.look(a, turn, place, curl) : -1, d = sags && share > 0.02 ? Math.max(hem, left) + 0.02 * arm : -1;
+    if (left > hem) { push[0] = Math.sin(yaw); push[1] = 0; push[2] = Math.cos(yaw); }
     this.pace[a] = d > 0 ? Math.min(4, this.pace[a] + 40 * dt) : Math.max(0, this.pace[a] - 50 * dt);
     if (d > 0) {
       const sn = Math.sin(yaw), cs = Math.cos(yaw), out = (push[0] * cs - push[2] * sn) * (a ? -1 : 1), on = push[0] * sn + push[2] * cs, k = Math.min((2 * d) / arm, this.pace[a] * dt);
