@@ -28,6 +28,9 @@ export class WallShake {
       const jx = x - step.x,
         jz = z - step.z;
       if (jx * jerk.x + jz * jerk.z < -4 * least * least) this.share = 1;
+      // A single push out of a wall, faster across her way than she can run.
+      const pace = travel.length();
+      if (pace > 0.3 && Math.abs(x * travel.z - z * travel.x) / pace > 0.02 + 5 * seconds) this.share = 1;
       jerk.set(jx, 0, jz);
       step.set(x, 0, z);
       travel.lerp(off.set(x / seconds, 0, z / seconds), 1 - Math.exp(-6 * seconds));
