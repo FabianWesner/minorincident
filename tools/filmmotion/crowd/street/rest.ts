@@ -24,6 +24,8 @@ const sunk = 0.12;
 const lain = 0.7;
 const mixed = (a: number, b: number) => { const x = Math.sin((a % 9973) * 91.7 + (b % 9973) * 47.3) * 24634.6345; return x - Math.floor(x); };
 /** On the step of a car, getting in or out, for the half second until its door hides him. */
+/** So much further up than the middle of a cot are the hips of whoever lies on it: the head is on the pillow, the feet are on the cot. */
+const pillow = 0.22;
 export const boards = (e: EntitySnapshot) => !e.hidden && /^npc-(sit-down|stand-up)$/.test(e.civilian?.story?.clip ?? '');
 export class Rests {
   private readonly own = new Map<number, Rest>();
@@ -86,7 +88,8 @@ export class Rests {
     const lies = does === 'lie' && pose;
     const sits = lies ? true : pose ? /sit/.test(clip ?? '') || (seat && step.activity === 'sit') : seat && !off && !!c.activityUntil && step.activity === 'sit' && !alarmed;
     if (sits) {
-      const x = pose?.x ?? seat!.x, z = pose?.z ?? seat!.z, yaw = pose?.yaw ?? (step!.facing ? Math.atan2(seat!.z - step!.facing.z, step!.facing.x - seat!.x) : e.transform.yaw);
+      const yaw = pose?.yaw ?? (step!.facing ? Math.atan2(seat!.z - step!.facing.z, step!.facing.x - seat!.x) : e.transform.yaw), up = lies ? pillow : 0;
+      const x = (pose?.x ?? seat!.x) - up * Math.cos(yaw), z = (pose?.z ?? seat!.z) + up * Math.sin(yaw);
       r.seat = [x, (pose ? pose.y : this.land(e.transform.x, e.transform.z) + (step!.seatLift ?? 0) + sitHipHeight) - (lies ? lain : sunk), z];
       r.place = [x, z, yaw];
     } else if (pose) r.place = [pose.x, pose.z, pose.yaw];

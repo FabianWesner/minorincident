@@ -17,7 +17,9 @@ export interface Holder { readonly figure: Figure; hold(name: WeaponName | 'none
 export const guns = Object.keys(weapons) as WeaponName[];
 export function gunOf(e: EntitySnapshot): WeaponName | undefined {
   const a = e.civilian?.ally;
-  if (!a || a.weapon === 'hmg' || !(a.gun || a.role === 'officer')) return;
+  if (!a || !(a.gun || a.role === 'officer')) return;
+  // The crew of a heavy gun has a machine gun in its hands.
+  if (a.weapon === 'hmg') return 'machine-gun';
   return a.weapon ?? (a.role === 'officer' ? 'pistol' : 'rifle');
 }
 /** One fighter with a gun: what it aims at, and until when it fills up. */

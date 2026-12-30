@@ -68,9 +68,9 @@ function needsOriginal(e: EntitySnapshot, props?: RoutineProps): boolean {
   const c = e.civilian;
   if (!c || e.infected) return false;
   const step = c.schedule?.[c.scheduleStep ?? 0];
-  if ((c.story && c.story.clip !== 'npc-cower' && !plays(e) && !acts(e)) || c.ally?.weapon === 'hmg') return true;
+  if (c.story && c.story.clip !== 'npc-cower' && !plays(e) && !acts(e)) return true;
   // The film figure holds the weapon a fighter fights with, no other.
-  const fights = c.ally?.gun && c.ally.weapon;
+  const fights = c.ally?.gun && (c.ally.weapon === 'hmg' ? 'rifle' : c.ally.weapon);
   if ([e.appearance?.handProp, props?.preferred.get(e.id), plays(e) ? undefined : c.story?.prop].some(p => arms(p) && p !== fights)) return true;
   return (c.state === 'calm' || c.state === 'alarmed') && arms(step?.prop) && step?.prop !== fights;
 }
