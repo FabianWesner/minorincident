@@ -355,7 +355,10 @@ export class Gait {
       over = Math.max(over, g - mix(f.from[1] - s.ankle, goal, k));
     }
     f.high = Math.max(f.high, over);
-    f.ankle[0] = mix(f.from[0], lx, e); f.ankle[2] = mix(f.from[2], lz, e);
+    // Back down a step the toes have to be off the upper one before the foot can come down: where they fit in front of it by a hair, it is over its place earlier.
+    const back = (fx - f.from[0]) * Math.sin(f.toYaw) + (fz - f.from[2]) * Math.cos(f.toYaw) < -0.05 && this.top(lx + Math.sin(f.toYaw) * (s.tip + 0.03), lz + Math.cos(f.toYaw) * (s.tip + 0.03)) > goal + 0.05;
+    const goes = back ? mix(e, 1, ease(0.4, 0.75, u)) : e;
+    f.ankle[0] = mix(f.from[0], lx, goes); f.ankle[2] = mix(f.from[2], lz, goes);
     f.ankle[1] = mix(f.from[1], ly, ease(over > 0.03 ? -0.1 : 0, over > 0.03 ? 0.55 : 1, u)) + (clear + f.high * 0.45) * bump;
     qeuler(f.turn, yaw, f.pitch, 0);
     f.toe = clamp(f.pitch, 0, 1.1) * (1 - ease(0, 0.4, u));
@@ -735,6 +738,8 @@ export class Gait {
         if (was) (f.time = mix(0.16, 0.24, 1 - run) + 0.06 * (1 - f.u)), (f.fromPitch = Math.min(f.fromPitch, 0.6));
         f.pace = dt / f.time;
         f.u = Math.min(1, f.u + f.pace);
+        // Still falling down a step: it lands when the leg gets there.
+        if ((f.far || f.wait > 0.015) && f.u > 0.9 && this.gone === undefined) (f.u = Math.max(Math.min(f.u - f.pace, 0.96), 0.9)), (f.pace = 0.02);
         const k = 1 - ease(0.7, 1, f.u);
         this.home(a, i, v);
         const hx = v[0], hz = v[2];
