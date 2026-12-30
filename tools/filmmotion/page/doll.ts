@@ -142,7 +142,7 @@ export class Doll {
     const after = shared.crowd?.filled ?? 0;
     // Before the cuts are worked out, so that what is left has few triangles as well.
     if (shared.crowd && fewer && !known) for (const x of m.meshes) await shared.crowd.shorten(x as Mesh, fewer[(x.material as { name: string }).name] ?? fewer.film_figure);
-    if (shared.crowd && fewer) shared.crowd.settle(m.meshes as Mesh[], before, after);
+    if (shared.crowd && fewer && !known) shared.crowd.settle(m.meshes as Mesh[], before, after);
     await swatch(m.meshes);
     const few: Mesh[][] = [];
     if (shared.crowd) for (const file of [lights[who], specks[who]]) if (file) {
