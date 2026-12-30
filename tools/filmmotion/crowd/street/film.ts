@@ -23,6 +23,7 @@ import { hands } from '../../page/things';
 import { isLoad } from '../../core/carried';
 import { planRise } from '../../core/down';
 import { World } from '../../core/world';
+import { life, richFace } from '../../life/show';
 import { armoury, Doll, files, lights, readAhead, specks } from '../../page/doll';
 import { sleeves } from '../../page/sleeves';
 import type { Stock } from '../../page/stock';
@@ -44,6 +45,7 @@ import { FollowThrough } from './followThrough';
 import { Touches } from './touches';
 import { markOf, measures, running } from '../../../filmpack/fitted';
 import { filmed, worn } from './who';
+import { Riders } from './riders';
 import { nearby } from '../../../filmlab/thin';
 import { Near } from '../../../filmpack/near';
 
@@ -252,6 +254,7 @@ export class Film {
     this.ground.land = this.land = remembered((x, z) => live.street?.(x, z) ?? world.systems.districts?.groundHeight(x, z) ?? 0);
     this.moves = new Moves<Doll>(world, this.ground, (at, height) => (!this.crowd.sees(at, height) ? 0 : this.crowd.inside ? 2 : 1));
     this.moods = new Moods(world, this.moves.all);
+    this.riders = new Riders(world, (e, who) => this.dressed(e, who));
     this.rests = new Rests(world, this.moves.all, this.land, () => casting?.props?.(world));
     // There a hit also shows for a moment.
     if (casting?.strict) this.crowd.flashes = new Map();
@@ -335,9 +338,8 @@ export class Film {
       if (who === 'heroine' || kinds[who].ill) prepare({ figure: { s: stock.skeleton }, model: stock.model });
       if (this.beside && who === 'heroine') this.beside.skin = { rind: stock.skeleton.rind, height: stock.skeleton.height };
       if (this.beside && who !== 'heroine') {
-        const d = new Doll(lit, stock, who, this.ground);
-        learnt.push(this.beside.learn({ who, motion: kinds[who].motion, skeleton: stock.skeleton, spec: d.shown.spec, rich: d.shown.life.face.rich, load: (stock.model.meshes as Mesh[]).filter(m => isLoad(m.name)).flatMap(m => [...(m.userData.rest as Float32Array)]), thing: stock.carried?.cloud }));
-        d.dispose();
+        // The worker needs the rig and shape list, both already on the stock.
+        learnt.push(this.beside.learn({ who, motion: kinds[who].motion, skeleton: stock.skeleton, spec: life(stock.model), rich: richFace(stock.model), load: (stock.model.meshes as Mesh[]).filter(m => isLoad(m.name)).flatMap(m => [...(m.userData.rest as Float32Array)]), thing: stock.carried?.cloud }));
       }
       step(4);
     }
@@ -355,9 +357,15 @@ export class Film {
     if (e.id === 1 && (eyes.courier?.passenger || eyes.courier?.mark)) return true;
     return !(e.id === 1 && eyes.through) && !e.hidden && !e.infected?.hidden && !e.pendingAdmission?.hidden && !(e.civilian?.state === 'infected' && !e.infected) && (e.passengerOf === undefined || boards(e) || onVehicleStep(e));
   }
-  private enter(e: EntitySnapshot, who: string) {
+  private dressed(e: EntitySnapshot, who: string) {
     const d = new Doll(this.lit.get(who)!, this.stocks.get(who)!, who, this.ground);
     d.colours = worn(who, kinds[who].ill, e.id, d.model.areas, e.civilian?.ally?.role);
+    return d;
+  }
+  /** Those who sit in vehicles. */
+  readonly riders: Riders;
+  private enter(e: EntitySnapshot, who: string) {
+    const d = this.dressed(e, who);
     this.root.add(d.gore.root);
     this.beside?.come(e.id, who);
     if (!this.beside || e.id === 1) return void this.moves.enter(e, who, d, e.id === 1 ? new Hands(d, this.world) : undefined);
@@ -425,13 +433,14 @@ export class Film {
   private rehearse({ x, z }: { x: number; z: number }) {
     if (this.extras.length) return;
     const extra = (who: string) => {
-      const d = new Doll(this.lit.get(who)!, this.stocks.get(who)!, who, this.ground);
-      d.reset(this.ground, x, z);
+      const d = new Doll(this.lit.get(who)!, this.stocks.get(who)!, who, this.ground, x, z);
       this.extras.push(d);
       return d;
     };
     // A member of the cast can be outside the camera throughout loading.
     for (const [who, stock] of this.stocks) if (stock.light) extra(who);
+    // Weapons use identical geometry and materials on every body. Draw the full set once.
+    this.extras.find(d => !d.figure.sheet.unharmed)?.arm();
     // Warm the three contact paths alongside the other first-use work.
     // Only the extra is posed, with no event or impulse on either body.
     const hero = this.all.get(1)?.d, attacker = this.extras.find(d => kinds[d.who].ill);
@@ -449,7 +458,6 @@ export class Film {
       const d = extra(who);
       d.cut(limb); d.cut('head');
       d.gore.dry();
-      d.arm();
       d.keep();
       this.root.add(d.gore.root);
     }
@@ -556,6 +564,8 @@ export class Film {
       if (id === 1 && view.eye) for (const m of o.d.model.meshes)
         if (m.visible && sleeves(m, o.d.skeleton)?.geometry.index?.count !== m.geometry.index?.count) crowd.add(m, o.d.row, 0, 0, 0, 'shade', o.d.row);
     }
+    this.riders.step(alpha, mid, near, who => this.stocks.has(who));
+    for (const { d } of this.riders.all.values()) d.crowd(1, crowd, false, d.figure.skin);
     if (!first) for (const { d } of this.all.values()) if (crowd.prepare(d)) break;
     crowd.end();
     crowd.whole = whole; crowd.near = middle; crowd.speck = speck;
@@ -636,6 +646,7 @@ export class Film {
     this.stopShots(); this.stopHers(); this.stopHits(); this.touches.dispose();
     for (const id of [...this.all.keys()]) this.leave(id);
     for (const d of this.extras.splice(0)) d.dispose();
+    this.riders.dispose();
     this.beside?.dispose();
     this.root.removeFromParent();
     // The next level brings its own light, so nothing that was dressed for this one may live on.

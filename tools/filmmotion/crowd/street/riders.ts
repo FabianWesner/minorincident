@@ -1,0 +1,73 @@
+// Who sits in a car, a coach or a carrier: the same film figure that walked up to it, solved on the seat of this picture.
+// The game keeps its own seated copy and decides who sits where; only its body is not drawn while ours is.
+import type { Object3D } from 'three';
+import { VehicleOccupant } from '../../../../src/render/characters/VehicleOccupant';
+import type { SimWorld } from '../../../../src/sim/root/SimWorld';
+import type { EntitySnapshot } from '../../../../src/sim/world/types';
+import { coachSeat } from '../../../../src/data/vehicles';
+import { shaded } from '../../../filmlab/crowd';
+import type { Doll } from '../../page/doll';
+import { rides, RidePose, type Cab } from './rides';
+import { filmed } from './who';
+
+/** The seat each copy was last put on. A coach poses its passengers once, a car in every picture. */
+const seats = new Map<VehicleOccupant, { seat: Object3D; driver: boolean }>();
+const put = VehicleOccupant.prototype.pose, end = VehicleOccupant.prototype.dispose;
+VehicleOccupant.prototype.pose = function (seat, wheel, ...rest) {
+  put.call(this, seat, wheel, ...rest);
+  // Without an actor behind it (the full buses of the checkpoint) it stays the game's; hers is drawn by CharacterView.
+  if (this.actorId > 1) seats.set(this, { seat, driver: !!wheel });
+};
+VehicleOccupant.prototype.dispose = function () { seats.delete(this); end.call(this); };
+
+const drawn = (o: Object3D | null) => { let top = o; for (; o; o = o.parent) { if (!o.visible) return false; top = o; } return !!(top as { isScene?: boolean } | null)?.isScene; };
+/** What a roof leaves of the light. */
+const roof = 0.55;
+type Rider = { d: Doll; who: string; pose: RidePose };
+export class Riders {
+  readonly all = new Map<number, Rider>();
+  private last = 0;
+  constructor(private readonly world: SimWorld, private readonly make: (e: EntitySnapshot, who: string) => Doll) {}
+  private kind(e: EntitySnapshot): Cab['kind'] {
+    for (const [id, car] of this.world.systems.vehicles?.cars ?? []) {
+      const v = car.entity.vehicle!;
+      if ((e.passengerOf === id || v.driver === e.id || v.passengers?.some(p => p.id === e.id)) && car.physics.def.id in rides) return car.physics.def.id as Cab['kind'];
+    }
+    return 'coach';
+  }
+  /** Those near enough, as the next picture shows them. */
+  step(alpha: number, mid: { x: number; z: number }, reach: number, ready: (who: string) => boolean) {
+    const now = (this.world.tick + alpha) / 60, dt = Math.min(0.05, now - this.last), sits = new Set<number>();
+    this.last = now;
+    for (const [copy, { seat, driver }] of seats) {
+      const e = this.world.entities.get(copy.actorId), who = e && e.health.current > 0 && drawn(copy) ? filmed(e) : undefined;
+      const { elements: m } = seat.matrixWorld, near = !!who && ready(who) && Math.hypot(m[12] - mid.x, m[14] - mid.z) < reach;
+      copy.model.visible = !near;
+      if (!near) continue;
+      sits.add(e!.id);
+      let r = this.all.get(e!.id);
+      const fresh = r?.who !== who;
+      if (fresh) { r?.d.dispose(); const d = this.make(e!, who!); if (d.model.areas) d.colours = shaded(d.colours, d.model.areas, roof); this.all.set(e!.id, (r = { d, who: who!, pose: new RidePose(d.skeleton) })); }
+      // Between two draws of the same moment nothing moves.
+      if (!fresh && dt <= 0) continue;
+      const kind = this.kind(e!), { d, pose } = r!, { skin, body } = d.figure;
+      const fit = kind === 'coach' ? coachSeat.fit : rides[kind].fit, at = pose.cab({ seat, driver, kind, weight: 1 }, fit);
+      skin.local.set(at.local);
+      // Hair, clothes and glances go by where the joints are.
+      at.world.forEach((q, j) => { for (let k = 0; k < 4; k++) skin.world[j][k] = q[k]; });
+      at.place.forEach((p, j) => { for (let k = 0; k < 3; k++) skin.place[j][k] = p[k]; });
+      for (let k = 0; k < 3; k++) skin.hip[k] = body.X[k] = at.hip[k];
+      d.contactScale = fit;
+      if (fresh) d.empty();
+      // Hair and skirts rest where the seat carries them: the wind of the drive stays outside.
+      d.shown.life.parts.reset();
+      d.keep(dt > 0 ? dt : 1 / 60);
+    }
+    for (const [id, r] of this.all) if (!sits.has(id)) { r.d.dispose(); this.all.delete(id); }
+  }
+  dispose() {
+    for (const { d } of this.all.values()) d.dispose();
+    this.all.clear();
+    for (const copy of seats.keys()) copy.model.visible = true;
+  }
+}

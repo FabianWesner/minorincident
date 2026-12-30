@@ -9,7 +9,8 @@ import type { Spec } from './secondary';
 
 export const alive = (who: Character) => `/file/Users/wesner/Workspace/mi-pixar/life/${who}.glb`;
 /** A figure without life/rig.ts still has a face, breath and fingers; only its hair and cloth stay stiff. */
-const life = (m: Model): Spec => (m.model.userData.life ? JSON.parse(m.model.userData.life as string) : { figure: '', joints: 0, chains: [], blobs: [], solids: [], links: [] }) as Spec;
+export const life = (m: Model): Spec => (m.model.userData.life ? JSON.parse(m.model.userData.life as string) : { figure: '', joints: 0, chains: [], blobs: [], solids: [], links: [] }) as Spec;
+export const richFace = (model: Model) => (model.meshes as Mesh[]).some(m => m.morphTargetDictionary?.bare !== undefined);
 /** The face for a crowd: `shapes`, then these. */
 const more = ['wide', 'blinkMidL', 'blinkMidR'];
 export const faceOrder = [...shapes, ...more];
@@ -34,7 +35,7 @@ export class Shown {
     this.now = new Float64Array(this.n + shapes.length); this.was = this.now.slice();
     this.rest = Array.from(this.life.parts.moved, j => ((bones[j].userData.home ??= bones[j].position.toArray()) as number[]));
     for (const m of model.meshes as Mesh[]) if (m.morphTargetInfluences) this.faces.push({ w: m.morphTargetInfluences, at: shapes.map(n => m.morphTargetDictionary?.[n] ?? -1), mid: ['blinkMidL', 'blinkMidR'].map(n => m.morphTargetDictionary?.[n] ?? -1), wide: m.morphTargetDictionary?.wide ?? -1 });
-    this.life.face.rich = (model.meshes as Mesh[]).some(m => m.morphTargetDictionary?.bare !== undefined);
+    this.life.face.rich = richFace(model);
     for (const m of model.meshes as Mesh[]) {
       const data = (m.material as { userData?: { pupilSize?: { value: number }; pupilRest?: number } }).userData, size = data?.pupilSize;
       // The material outlives this figure and still holds the size of its last expression: the size at rest is read only once.

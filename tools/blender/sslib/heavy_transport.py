@@ -180,13 +180,13 @@ def relief_stepwell_and_door(s):
     ]
     m = len(profile)
     vs = [(x0, y, z) for y, z in profile] + [(x1, y, z) for y, z in profile]
-    fs = [(i, i + m, i + 1 + m, i + 1) for i in range(m - 1)]
+    fs = [(i + 1, i + 1 + m, i + m, i) for i in range(m - 1)]
     # Rear and front jamb walls closing the stepwell up to z_top using shared profile corners.
     t0, t1 = len(vs), len(vs) + 1
     vs.extend([(x0, y_out, z_top), (x1, y_out, z_top)])
     for i in range(1, m - 1):
-        fs.append((t0, i, i + 1))
-        fs.append((t1, m + i + 1, m + i))
+        fs.append((t0, i + 1, i))
+        fs.append((t1, m + i, m + i + 1))
     s.mesh('stepwell', vs, fs, BLACK)
 
     # Bi-fold door: outer/front leaf doorR (hinge at front edge) + child leaf doorR2 (pivot at fold).

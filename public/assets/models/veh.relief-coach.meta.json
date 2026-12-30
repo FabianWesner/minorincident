@@ -11,7 +11,7 @@
     3.0964999198913574,
     2.9619998931884766
   ],
-  "hash": "1937434244323bdabdbc238b18d71fca892277cdfc673950343f8c27684fd510",
+  "hash": "363c0c1a3e38adeb58c05398e455ae066dfaff5ce49796733149896cec68574f",
   "runtime": {
     "id": "veh.relief-coach",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 4,
     "drawCalls": 10,
     "animatedDrawCalls": 6,
-    "fileKB": 159.38671875,
+    "fileKB": 159.375,
     "dimensions": [
       9.453500270843506,
       3.0965557602964444,
       2.9620986749092157
     ],
-    "hash": "591d7fd5ccd0b55d174fea3a719d6107dd92dabec7459013449e2e3149b5db7c"
+    "hash": "f372eabe62a5f638f1aeb6faa84826401a44679fb00a6715564181d48a2049d1"
   },
   "nodes": [
     {

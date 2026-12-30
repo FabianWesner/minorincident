@@ -60,7 +60,11 @@ export function lighten(light: Model, whole: Model) {
   for (const m of light.meshes as SkinnedMesh[]) {
     const { skinIndex: a } = m.geometry.attributes, to = m.skeleton.bones.map(b => names.indexOf(b.name));
     if (to.includes(-1)) throw Error(`light version: unknown joint ${m.skeleton.bones[to.indexOf(-1)].name}`);
-    m.geometry.setAttribute('skinIndex', new BufferAttribute(Uint16Array.from({ length: a.count * 4 }, (_, i) => to[a.getComponent(i >> 2, i & 3)]), 4));
+    if (to.some((v, i) => v !== i)) {
+      const joints = new Uint16Array(a.count * 4);
+      for (let i = 0; i < joints.length; i++) joints[i] = to[a.getComponent(i >> 2, i & 3)];
+      m.geometry.setAttribute('skinIndex', new BufferAttribute(joints, 4));
+    }
     m.bind(skeleton, m.bindMatrix.clone());
   }
   return light.meshes;

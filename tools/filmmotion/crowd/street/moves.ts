@@ -316,6 +316,10 @@ export class Moves<D extends Body = Body> {
     });
     return at;
   }
+  private away(e: EntitySnapshot, id?: number) {
+    const t = id ? this.world.entities.get(id)?.transform : undefined;
+    return t ? Math.hypot(t.x - e.transform.x, t.z - e.transform.z) : 0;
+  }
   /** One tick of a figure: where the game has it, what it does there. */
   private act(o: One<D>, ticks: number) {
     const entry = this.sweepSteps?.find(s => s.id === o.e.id && s.start >= (this.entry?.start ?? -1) && this.world.tick < s.tick + 12) ?? this.entry;
@@ -366,7 +370,7 @@ export class Moves<D extends Body = Body> {
         const fast = Math.hypot(i.vx, i.vz), k = Math.min(1, 3.2 / (fast || 1));
         i.vx *= k; i.vz *= k;
       }
-      if (e.civilian?.ally) (o.signs ??= new Signs()).step(d, e, now, strikes(e));
+      if (e.civilian?.ally) (o.signs ??= new Signs()).step(d, e, now, strikes(e), this.away(e, e.civilian.ally.targetId));
       let to = o.hands?.step(e, now, this.contact(f, e, now)) ?? o.stick?.step(e, now, this.aim(e, e.civilian!.ally!.strikeTarget), o.rest?.thing !== undefined || !!o.rest?.grips || !!o.rest?.rise);
       if (e.civilian && !e.civilian.ally && !o.gun && !o.stick && (o.neighbour || e.mind?.strikeAt || club(e))) to ??= (o.neighbour ??= new Neighbour()).step(d, e, now, e.mind?.strikeTarget ? this.aim(e, e.mind.strikeTarget) : undefined);
       if (o.stick?.busy) o.gun?.rest(); else to ??= o.gun?.step(e, now, turned + up, this.aim(e));
@@ -395,6 +399,7 @@ export class Moves<D extends Body = Body> {
     if (o.mood?.anger !== undefined && i.scared < 0.48 && o.mood.cower >= 0.48 && f.mode === 'up' && !f.actor.name && !f.hold)
       f.gait.catchStep(-0.45 * Math.sin(i.yaw), -0.45 * Math.cos(i.yaw));
     i.bearing = o.mood?.bearing;
+    if (e.civilian && e.id !== 1) f.gait.hiding = !!o.mood?.hides && Math.hypot(i.vx, i.vz) < 0.15 && !f.actor.name && !f.hold;
     i.slow = o.mood?.slow;
     i.tension = o.mood?.anger === undefined ? 0 : e.infected ? o.mood.anger : Math.max(o.mood.anger, o.mood.resolve);
     if (o.mood) { i.look = o.mood.watch; i.scared = o.mood.cower; d.shown.life.mood = o.mood; }

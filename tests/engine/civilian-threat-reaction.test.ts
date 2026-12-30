@@ -64,7 +64,14 @@ test('a held sitter perceives an infected in any facing, stands, flees from it, 
   expect(farthest).toBeLessThan(threatReaction.leashM + 0.5);
   // Threat gone: calm after calmS, walk back, sit again with the saved pose and seat activity.
   infected.health.current = 0;
-  run(w, sitter, ticks(threatReaction.calmS) + 600);
+  let longest = 0;
+  for (let i = 0; i < ticks(threatReaction.calmS) + 600; i++) {
+    const { x, z } = sitter.transform;
+    run(w, sitter, 1);
+    longest = Math.max(longest, Math.hypot(sitter.transform.x - x, sitter.transform.z - z));
+  }
+  // He walks all the way to his spot: the last of it is no jump.
+  expect(longest * 60).toBeLessThan(threatReaction.runMs + 0.1);
   expect(c.startled).toBeUndefined();
   expect(c.state).toBe('calm');
   expect(c.story?.clip).toBe('npc-sit');

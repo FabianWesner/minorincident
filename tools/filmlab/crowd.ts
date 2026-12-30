@@ -48,7 +48,10 @@ type Numbers = { array: ArrayLike<number>; count: number; itemSize: number; norm
 /** The numbers of an attribute in a row, without a call for each. */
 export const flat = (a: unknown): ArrayLike<number> => {
   const { array, count, itemSize: s, normalized, isBufferAttribute } = a as Numbers;
-  return isBufferAttribute && !normalized ? array : Float32Array.from({ length: count * s }, (_, i) => (a as Numbers).getComponent(Math.floor(i / s), i % s));
+  if (isBufferAttribute && !normalized) return array;
+  const values = new Float32Array(count * s);
+  for (let i = 0, at = 0; i < count; i++) for (let k = 0; k < s; k++) values[at++] = (a as Numbers).getComponent(i, k);
+  return values;
 };
 /** The same corners with far fewer triangles, for shadows and dark corners: whatever lies in one box of `box` metres on the same bone becomes one. */
 function coarse(g: BufferGeometry, box: number) {
@@ -124,6 +127,17 @@ export function turned(to: Partial<Record<Area, string>>, was: Partial<Record<Ar
     if (!i || !to[name] || !was[name]) return;
     a.set(to[name]!); b.set(was[name]!);
     out.set([a.r - b.r, a.g - b.g, a.b - b.b, 1 / (0.2126 * b.r + 0.7152 * b.g + 0.0722 * b.b + dim)], i * 4);
+  });
+  return out;
+}
+/** The same clothes, skin and hair in the shade, `share` of their light left: under a roof, whose shadow the light of the figures does not know. */
+export function shaded(colours: Float32Array | undefined, was: Partial<Record<Area, string>>, share: number) {
+  const out = colours ? colours.slice() : new Float32Array(areas.length * 4), b = new Color();
+  areas.forEach((name, i) => {
+    if (!i || !was[name]) return;
+    b.set(was[name]!);
+    [b.r, b.g, b.b].forEach((x, k) => (out[i * 4 + k] = share * (x + out[i * 4 + k]) - x));
+    out[i * 4 + 3] ||= 1 / (0.2126 * b.r + 0.7152 * b.g + 0.0722 * b.b + dim);
   });
   return out;
 }
@@ -448,14 +462,20 @@ export class Crowd {
         if (list.some(m => !m.geometry.attributes[name])) continue;
         const s = first.geometry.attributes[name].itemSize, d = name === 'skinIndex' ? new Uint16Array(count * s) : new Float32Array(count * s);
         let at = 0;
-        for (const m of list) { const a = m.geometry.attributes[name]; for (let i = 0; i < a.count; i++) for (let k = 0; k < s; k++) d[at++] = a.getComponent(i, k); }
+        for (const m of list) {
+          const a = m.geometry.attributes[name];
+          if (a instanceof BufferAttribute && !a.normalized && a.itemSize === s) {
+            d.set(a.array, at);
+            at += a.array.length;
+          } else for (let i = 0; i < a.count; i++) for (let k = 0; k < s; k++) d[at++] = a.getComponent(i, k);
+        }
         made.setAttribute(name, new BufferAttribute(d, s));
       }
-      const id = new Float32Array(count).fill(-1), index: number[] = [];
-      let from = 0;
+      const id = new Float32Array(count).fill(-1), index = new Uint32Array(list.reduce((n, m) => n + m.geometry.index!.count, 0));
+      let from = 0, cursor = 0;
       for (const m of list) {
         const g = m.geometry, shapes = faces.map(n => m.morphTargetDictionary?.[n] ?? -1), n = g.attributes.position.count;
-        for (const k of g.index!.array) index.push(from + k);
+        for (const k of g.index!.array) index[cursor++] = from + k;
         shapes.forEach((k, s) => k >= 0 && (known[faces[s]] = s));
         if (g.morphAttributes.position) for (let i = 0; i < n; i++) {
           let v = -1;
@@ -471,7 +491,7 @@ export class Crowd {
         from += n;
       }
       if (Object.keys(known).length) made.setAttribute('_shape', new BufferAttribute(id, 1));
-      made.setIndex(new BufferAttribute(Uint32Array.from(index), 1));
+      made.setIndex(new BufferAttribute(index, 1));
       const m = new SkinnedMesh(made, first.material);
       m.name = first.name; m.renderOrder = first.renderOrder; m.frustumCulled = false;
       m.userData = { ...first.userData, rest: made.attributes._rest.array };

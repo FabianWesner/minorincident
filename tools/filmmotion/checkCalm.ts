@@ -106,7 +106,7 @@ export function checkCalm(names: string[], say: Say) {
   const props = new RoutineProps(), held = new Held(), m = new Matrix4(), v = new Vector3();
   for (const name of names) for (const thing of things) {
     const o = new Scene(name), c = o.me.civilian!, f = o.body.figure, { s } = f;
-    let off = 0, in_ = -9, mouth = 9;
+    let off = 0, in_ = -9, low = -9, mouth = 9;
     for (let k = 0; k < 700; k++) {
       c.scheduleStep = 0; c.activityUntil = 9999; c.activityStarted = 100;
       const walks = k > 560;
@@ -125,12 +125,14 @@ export function checkCalm(names: string[], say: Say) {
         v.fromArray(at, n).applyMatrix4(m);
         for (const [i, g] of hands.entries()) near[i] = Math.min(near[i], Math.hypot(v.x - g[0], v.y - g[1], v.z - g[2]));
         for (const b of [B.belly, B.chest, B.head]) in_ = Math.max(in_, deep(drawn, b, [v.x, v.y, v.z]));
+        for (const b of [B.hip, ...B.leg]) low = Math.max(low, deep(drawn, b, [v.x, v.y, v.z]));
         if (rest.lift! > 0.97 && thing === 'coffee') { const h = pose.place[s.joints.indexOf('head')]; mouth = Math.min(mouth, Math.hypot(v.x - h[0], v.z - h[2]) - s.radius[B.head]); }
       }
       off = Math.max(off, ...near);
     }
     say(off < (thing === 'parcel' ? 0.09 : 0.055), `${name} holds ${thing}: at most ${cm(off)} cm from the grip`);
     say(in_ < 0.035, `${name} holds ${thing}: ${cm(in_)} cm in the body`);
+    say(low < 0.065, `${name} holds ${thing}: ${cm(low)} cm in hip and thighs`);
     if (thing === 'coffee') say(mouth < 0.05, `${name} drinks: the cup ${cm(mouth)} cm before the face`);
   }
   if (names.length < 2) return;
