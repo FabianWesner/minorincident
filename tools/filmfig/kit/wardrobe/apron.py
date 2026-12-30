@@ -132,6 +132,23 @@ def band(s, D):
     B = D.get('bow')
     if not B: return
     c = P[48] + [0, -h - 1.5, 0]; r = B['size'] * g; q = np.linspace(0, TAU, 17)[:-1]; kn = .16 * g; s.add('bow', *W.rbox(c - [0, .4 * kn, 0], (kn, .62 * kn, .95 * kn), .55 * kn, 5 if s.film else 3), D['trim'], 'trunk', sub=1)
+
+    def tied(V, near):
+        # The knot and loops export as one piece. Keep the waistband's
+        # motion at the knot, then free two weight slots for the moving
+        # flank before reaching the folded tips of the loops.
+        weights = S.trunk(s, c[None], near)
+        grip = 1 - step((np.abs(V[:, 0]) - kn) / (.4 * r))
+        out = {j: w[0] * grip for j, w in weights.items()}
+        hip = weights.get('hip', np.zeros(1))[0]
+        out['hip'] = np.full(len(V), hip)
+        out['torso'] = out.get('torso', 0.) + (1 - grip) * (1 - hip)
+        return out
+
+    # Short loops sit close to the band and can follow it directly.
+    # A long loop spans the moving flank independently of its knot.
+    if r * M.k > .12:
+        s.pieces[-1].hold = tied
     for k in (1, -1):                                    # two loops, hanging a little, not quite alike
         z = np.linspace(0, 1, 15); f = 1 - .12 * (k < 0); x = np.sin(np.pi * z) ** .75 * r * f; L = np.stack([k * x, -.25 * kn - .20 * r * np.sin(np.pi * z) - .17 * r * np.sin(TAU * z), (.30 + .12 * k) * x + .10 * r * np.sin(TAU * z)], 1) + c; T = np.gradient(L, axis=0); N = np.cross(T, [-k * .35, .25, 1.]); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-6); s.add('bow', *W.ribbon(L, N, w, 1.8, 44 if s.film else 18, width_prof=[(0, .45), (.3, 1.05), (.5, 1.15), (.7, 1.05), (1, .45)]), D['trim'], 'trunk', sub=1)
     low = worn(s, ('trunk', 'leg', 'skirt'))
