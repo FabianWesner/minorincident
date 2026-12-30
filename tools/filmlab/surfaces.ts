@@ -175,7 +175,7 @@ export function filmMaterial(kind: SurfaceClass, maps: Maps, shared: Shared, siz
   // Life opens and shrinks it per figure: userData.pupilSize.value.
   // Copies of a figure share the material; each eye mesh may carry its own size in userData.pupil.
   const pupil = size ?? uniform(maps.pupil ?? 0.42).onObjectUpdate(({ object }) => object.userData.pupil);
-  if (kind === 'eye' || kind === 'emissive') (m.userData.pupilSize = pupil), (m.colorNode = vec4(eyeball(kind, maps, shared, pupil)(), 1));
+  if (kind === 'eye' || kind === 'emissive') { m.userData.pupilSize = pupil; m.colorNode = vec4(eyeball(kind, maps, shared, pupil)(), 1); }
   else m.colorNode = vec4(hit((maps.far ? distant : surface)(kind, maps, shared)(), maps), maps.cutout ? picture(maps, 'map').a : 1);
   // The iris is made by the shader of the eye, no picture has it.
   m.userData.again = (own, plain, wear, flash) => filmMaterial(kind, { ...maps, far: plain && kind !== 'eye' ? plain : maps.far, wear, flash }, shared, own);

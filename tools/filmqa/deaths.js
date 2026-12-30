@@ -1,4 +1,5 @@
 // Deaths of all four over time: highest hand in cm at 0.7, 1.5 and 3 s, over ten moments per way of dying, as least to most. A dead arm drops with the body.
+const { lab } = window;
 const step = 1 / 60, out = {};
 const ways = { Die: () => qa.press('Die'), 'head off': () => lab.lose('head'), back: () => lab.me.figure.die(0, -1), front: () => lab.me.figure.die(0, 1) };
 for (const who of ['alpha', 'zombie', 'heroine', 'resident']) for (const [n, how] of Object.entries(ways)) {

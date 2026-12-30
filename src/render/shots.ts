@@ -30,8 +30,7 @@ export class Shots {
   cut = false;
   reaction = 0;
   concerned = false;
-  /** Railings the level draws itself, which no other sight test knows. */
-  barred?: (from: Point, to: Point) => boolean;
+  private barred?: (from: Point, to: Point) => boolean;
 
   frame(host: LevelViewHost, a: Point, b: Point, floor: number, shot: Shot, progress: number) {
     const [along, height, angle, distance, rise, fov, travel, fill] = shot.frame;
@@ -79,8 +78,10 @@ export class Shots {
       d = Math.hypot(dx, dz) || 1;
     return acrossM.every(m => !barred(this.position, this.aim.set(this.target.x - (dz / d) * m, this.target.y, this.target.z + (dx / d) * m)));
   }
-  reset(side = 1) {
+  /** `barred`: railings the level draws itself, which no other sight test knows. */
+  reset(side = 1, barred?: (from: Point, to: Point) => boolean) {
     this.current = undefined;
     this.side = side;
+    this.barred = barred;
   }
 }

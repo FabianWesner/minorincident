@@ -57,7 +57,7 @@ for (const who of figures) for (const pick of young[who] ? [...only.filter(x => 
   const [group, one] = pick.split('/'), begun = Date.now();
   errors = [];
   // a fresh page for the timing group, and never the lock for longer than one group after 100 s
-  if (open && (group === 'perf' || Date.now() - open.since > 100000)) await open.b.close(), (open = undefined);
+  if (open && (group === 'perf' || Date.now() - open.since > 100000)) { await open.b.close(); open = undefined; }
   open ??= await start();
   const { page } = open;
   try {
@@ -68,7 +68,7 @@ for (const who of figures) for (const pick of young[who] ? [...only.filter(x => 
       const t = Date.now();
       try {
         const r = await page.evaluate(async ([g, n, w]: string[]) => { const { qa } = window as unknown as W; await qa.who(w); qa.notes = []; const drawn = await qa.sheets[g][n](w); return drawn === false ? undefined : { jpg: qa.close() as string, notes: qa.notes, stat: qa.stat, real: (window as any).lab.film ? 1 : 0 }; }, [group, name, who]);
-        if (!r) { const { found, said } = await page.evaluate(() => { const { qa } = window as unknown as W; return { found: qa.notes.find((x: any) => x.at === 'unhurt'), said: qa.notes }; }); if (found) (store[`${who}/${group}/${name}`] = { notes: said }), console.log(`${who} ${name}: ${found.wounded} of ${found.tries} ways wound him\n  ${[...found.found, ...said.filter((x: any) => x.note).map((x: any) => `not possible at all: ${x.at} (${x.note})`)].join('\n  ')}`); continue; }
+        if (!r) { const { found, said } = await page.evaluate(() => { const { qa } = window as unknown as W; return { found: qa.notes.find((x: any) => x.at === 'unhurt'), said: qa.notes }; }); if (found) { store[`${who}/${group}/${name}`] = { notes: said }; console.log(`${who} ${name}: ${found.wounded} of ${found.tries} ways wound him\n  ${[...found.found, ...said.filter((x: any) => x.note).map((x: any) => `not possible at all: ${x.at} (${x.note})`)].join('\n  ')}`); } continue; }
         const dir = join(out, as || who); mkdirSync(dir, { recursive: true });
         const file = join(dir, `${group}-${name}${tag && '-' + tag}.jpg`);
         writeFileSync(file, Buffer.from(r.jpg.split(',')[1], 'base64'));
@@ -79,7 +79,7 @@ for (const who of figures) for (const pick of young[who] ? [...only.filter(x => 
       } catch (e) { console.log(`FAILED ${who} ${group} ${name}: ${String(e).slice(0, 500)}`); }
     }
   } catch (e) { console.log(`FAILED ${who} ${pick}: ${String(e).slice(0, 500)}`); await open.b.close(); open = undefined; }
-  if (errors.length) (store[`${who}/${group}/messages`] = [...new Set(errors)]), console.log('MESSAGES', [...new Set(errors)].join('\n').slice(0, 1500));
+  if (errors.length) { store[`${who}/${group}/messages`] = [...new Set(errors)]; console.log('MESSAGES', [...new Set(errors)].join('\n').slice(0, 1500)); }
   writeFileSync(jsonFile, JSON.stringify(store));
   console.log(`${who} ${pick}: ${((Date.now() - begun) / 1000).toFixed(0)} s`);
 }

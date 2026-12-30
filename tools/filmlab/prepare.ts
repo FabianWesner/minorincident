@@ -191,7 +191,7 @@ export function holes(rest: Float32Array, index: ArrayLike<number>) {
     const a = of[index[i + k]], b = of[index[i + ((k + 1) % 3)]], key = a < b ? a + '-' + b : b + '-' + a;
     if (a !== b) used.set(key, (used.get(key) ?? 0) + 1);
   }
-  for (const [key, n] of used) if (n === 1) for (const i of key.split('-').map(Number)) v.fromArray(points, i * 3), lo[v.x > 0 ? 0 : 1].min(v), hi[v.x > 0 ? 0 : 1].max(v);
+  for (const [key, n] of used) if (n === 1) for (const i of key.split('-').map(Number)) { v.fromArray(points, i * 3); lo[v.x > 0 ? 0 : 1].min(v); hi[v.x > 0 ? 0 : 1].max(v); }
   return own.map((b, i) => (b && hi[i].x > lo[i].x ? Math.max(hi[i].x - lo[i].x, hi[i].y - lo[i].y) / b.radius : 0));
 }
 function ball(rest: Float32Array, pick: (x: number) => boolean): Ball | undefined {
@@ -230,7 +230,7 @@ export function lidEdge(ball: Ball, skins: Float32Array[]): Vector3 | undefined 
   columns.forEach((ys, c) => {
     ys.sort((a, b) => a - b);
     let wide = 0.12, top = 0;
-    for (let i = 1; i < ys.length; i++) if (ys[i] - ys[i - 1] > wide && ys[i] > -0.2) (wide = ys[i] - ys[i - 1]), (top = ys[i]);
+    for (let i = 1; i < ys.length; i++) if (ys[i] - ys[i - 1] > wide && ys[i] > -0.2) { wide = ys[i] - ys[i - 1]; top = ys[i]; }
     if (wide === 0.12) return;
     found++;
     const x = c * 0.16 - 0.64;

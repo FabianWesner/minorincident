@@ -48,11 +48,12 @@ export const level4Hooks: LevelSimHooks = {
     },
   },
   /** The off-duty quartermaster only until he hands over the machine gun (the turn starts on that same issue tick):
-   * a non-fighting story actor the mission strictly needs; every soldier/armed civilian fighting in the war is mortal
-   * (the reserve from where its run in from beyond the picture ends). */
+   * a non-fighting story actor the mission strictly needs; every soldier/armed civilian fighting in the war is mortal.
+   * No infected picks out the reserve until its run in from beyond the picture ends. */
   protects(world, e, how, playing) {
     const l4s = world.systems.missions?.state.l4;
-    return how === 'stays-human' && playing && !!l4s && ((!l4s.gunAt && e.id === l4s.qmId) || runsIn(l4s.squadIds, e));
+    if (how === 'untargeted') return runsIn(l4s?.squadIds, e);
+    return how === 'stays-human' && playing && !!l4s && !l4s.gunAt && e.id === l4s.qmId;
   },
 
   infected: {

@@ -4,7 +4,7 @@ import { DefaultLoadingManager, Quaternion, Vector3, WebGPURenderer, type Matrix
 import { Stage } from '../../filmlab/stage';
 import type { RigName } from '../../filmlab/rigs';
 import { enlist, type Character, type Entry } from '../cast';
-import list from './list.json';
+import list from './list.json' with { type: 'json' };
 import { shelf } from '../../filmlab/figure';
 import { files, type Doll } from '../page/doll';
 import { Sharp } from './sharp';
@@ -38,7 +38,7 @@ const progress = () => {
   // The figure's own pictures are known before the figure has named them.
   const asked = [...batch.keys()].map(f => f.match(/^models\/([\w-]+)\.glb$/)?.[1]).filter(Boolean);
   for (const [f, n] of Object.entries(SIZES)) if (!batch.has(f) && asked.some(w => f.startsWith(`models/${w}/`) || f.startsWith('models/strands'))) all += n;
-  for (const f of batch.values()) (got += f.got), (all += f.all);
+  for (const f of batch.values()) { got += f.got; all += f.all; }
   if (all) bar.value = got / all;
 };
 const plain = window.fetch.bind(window);
@@ -99,7 +99,7 @@ back.onclick = () => (wait.hidden = load.hidden = true);
 new MutationObserver(() => {
   // What is already on its way in the background still counts.
   if (wait.dataset.who) wanted = wait.dataset.who;
-  if (!wait.hidden) batch.forEach((f, n) => f.got === f.all && batch.delete(n)), (lost = undefined), busy(`Loading ${names[wanted]}`);
+  if (!wait.hidden) { batch.forEach((f, n) => f.got === f.all && batch.delete(n)); lost = undefined; busy(`Loading ${names[wanted]}`); }
   else if (load.classList.contains('again') && again.hidden) load.hidden = true;
   else if (!load.hidden && again.hidden) say.textContent = 'Almost ready. The first time takes a little longer.';
 }).observe(wait, { attributes: true, attributeFilter: ['hidden', 'data-who'] });
@@ -145,13 +145,13 @@ const camera = (c: PerspectiveCamera, dt: number) => {
     wanted = me.who;
     near = view === 'portrait' ? 1 : 0;
     turn(view);
-    if (glide) Object.assign(eye, glide), (glide = undefined);
+    if (glide) { Object.assign(eye, glide); glide = undefined; }
     steady.set(0, 0, 0);
   }
   // Two figures are seen from the side, or one hides the other.
   if (rival !== lab.foe) {
     rival = lab.foe;
-    if (rival && view !== 'portrait') turn(view), view === 'close' && (glide!.a += 0.9);
+    if (rival && view !== 'portrait') { turn(view); if (view === 'close') glide!.a += 0.9; }
   }
   if (glide) {
     const k = soft(6);
@@ -194,18 +194,18 @@ const bind = (d: Doll) => {
 };
 const restOf = (d: Doll) => bind(d).y, upright = (d: Doll) => bind(d).q;
 
-const draw = Stage.prototype.render;
+const draw = Stage.prototype.render, enter = (onto: Stage) => { stage = onto; onto.use(light); };
 Stage.prototype.render = function (occlusion = true) {
   const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000);
   last = now;
-  if (stage !== this) (stage = this), this.use(light);
+  if (stage !== this) enter(this);
   if (hook.lab?.me) camera(this.camera, dt);
   // Two empty rounds let the browser show the words before the shaders keep it busy.
   if (!load.hidden && hook.lab && wait.hidden && again.hidden && ++shown < 3) return;
   draw.call(this, occlusion);
   if (load.hidden) watch(now);
   // The first pictures build the shaders; the curtain stays until they are there.
-  else if (hook.lab && wait.hidden && again.hidden && shown > 4) (load.hidden = true), load.classList.add('again'), (window as unknown as { ready: number }).ready ??= now;
+  else if (hook.lab && wait.hidden && again.hidden && shown > 4) { load.hidden = true; load.classList.add('again'); (window as unknown as { ready: number }).ready ??= now; }
 };
 
 // Switches.

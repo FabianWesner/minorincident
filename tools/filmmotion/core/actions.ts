@@ -406,7 +406,7 @@ export class Actor {
     this.fix.fill(0); this.shift.fill(0); this.lean = 0; this.gain = 0.8; this.missed.fill(0); this.tried = false;
     this.known = -1; this.swung = []; this.up = undefined;
     this.palms = this.outside = this.fits = this.due = this.bitten = this.stands = undefined; this.hold = 0; this.drags = this.early = 1;
-    if (!was) this.swivel.fill(0), (this.gripped[0] = this.gripped[1] = false);
+    if (!was) { this.swivel.fill(0); this.gripped[0] = this.gripped[1] = false; }
     this.fetch = a.grip === 'stick' && (!was || from[ARM[1] + 3] < 0.5);
     // A very short time leaves no room for a long way back.
     const room = clamp(hit / 0.26, 0.4, 1);
@@ -478,7 +478,7 @@ export class Actor {
       for (const part of parts) {
         const p = qrot([0, 0, 0], hand, part);
         let deep = 9, out = 0;
-        for (let m = 0; m < sides.length && deep > most; m++) { const d = sides[m], x = this.outline[n][m] + thick - 0.01 - (from[0] + p[0]) * d[0] - (from[1] + p[1]) * d[1] - (from[2] + p[2]) * d[2]; if (x < deep) (deep = x), (out = m); }
+        for (let m = 0; m < sides.length && deep > most; m++) { const d = sides[m], x = this.outline[n][m] + thick - 0.01 - (from[0] + p[0]) * d[0] - (from[1] + p[1]) * d[1] - (from[2] + p[2]) * d[2]; if (x < deep) { deep = x; out = m; } }
         if (deep > most) { most = deep; this.close = part; qrot(o, t.Q[b], sides[out]); for (let k = 0; k < 3; k++) o[k] *= deep; }
       }
     }
@@ -522,7 +522,7 @@ export class Actor {
     const put = (o: number, x: number, y: number, z: number, far: boolean) => {
       const lx = x * cs - z * sn, lz = x * sn + z * cs, flat = Math.hypot(lx, lz);
       rest[o] = Math.atan2(lx, lz);
-      if (far) (rest[1] = flat / arm), (rest[2] = y / arm);
+      if (far) { rest[1] = flat / arm; rest[2] = y / arm; }
       else rest[o + 1] = Math.atan2(y, flat);
     };
     qrot(v, t.Q[h], this.s.grip[1]);
@@ -621,7 +621,7 @@ export class Actor {
       return;
     }
     const a = this.what!;
-    if (this.fetch) (this.fetch = false), this.measure(i), this.settle(), this.slopes();
+    if (this.fetch) { this.fetch = false; this.measure(i); this.settle(); this.slopes(); }
     // Subdivide the remaining wind-up over this picture. The first
     // tick of a pair is never drawn on its own.
     if (this.orbit) this.t = this.hitAt;
@@ -640,7 +640,7 @@ export class Actor {
     if (this.palms && this.target && this.t <= this.hitAt + 1e-9) this.nearer(i, base);
     else if (a.lead === undefined && this.target && this.hitAt >= 0 && (this.t <= this.hitAt + 1e-9 || a.held)) {
       const close = !a.held && this.hitAt - this.t < 0.075;
-      if (close && this.hitAt - this.t + dt >= 0.075) (this.gain = 0.8), this.missed.fill(0);
+      if (close && this.hitAt - this.t + dt >= 0.075) { this.gain = 0.8; this.missed.fill(0); }
       for (let n = close ? 3 : 1; n > 0; n--) this.lead(i, base);
     }
     this.sample(this.t, this.now);
@@ -648,7 +648,7 @@ export class Actor {
     for (let c = 0; c < 6; c++) gait.more[c] = k[c];
     this.toFront(i.yaw, this.shift, this.bell(), gait);
     this.cap(gait.more as never);
-    if (a.grip === 'gun') (gait.more[2] -= 0.03 * kick[3] * this.kickBack), (gait.more[1] -= 0.012 * kick[3] * this.kickBack);
+    if (a.grip === 'gun') { gait.more[2] -= 0.03 * kick[3] * this.kickBack; gait.more[1] -= 0.012 * kick[3] * this.kickBack; }
     const shake = this.jolt();
     gait.more[1] -= 0.014 * shake; gait.more[4] += this.lean * 0.4 * this.bell() + 0.012 * shake;
     const on = this.free ? 0 : this.t < this.hitAt + a.after * 0.6 ? 1 : 0;
@@ -766,7 +766,7 @@ export class Actor {
         const to = this.palms![k], a = t.at[B.arm[k]];
         if (!to) continue;
         const x = to[0] - a[0], y = to[1] - a[1], z = to[2] - a[2], l = Math.hypot(x, y, z);
-        if (l - arm > far) (far = l - arm), (low = -y / l);
+        if (l - arm > far) { far = l - arm; low = -y / l; }
       }
       return [far, low, Math.max(0, p[P.pitch] + p[P.belly] + p[P.chest] - 0.6 - Math.max(0, low))];
     };
@@ -792,7 +792,7 @@ export class Actor {
         let least = 9, best = now();
         for (let c = 0; c < 5 && least > 0.004; c++) {
           const deep = this.fits(n, where([0, 0, 0]), t.Q[h], to), off = deep > 0 ? 1.5 * deep : -deep;
-          if (off < least) (least = off), (best = now());
+          if (off < least) { least = off; best = now(); }
           t.bend(b, to, where, 8);
         }
         keep(best);
@@ -807,7 +807,7 @@ export class Actor {
         t.stack();
         t.bend(b, to, where, 16);
         const far = miss();
-        if (far < least) (least = far), (best = now());
+        if (far < least) { least = far; best = now(); }
       }
       const hand = best[2], back = qrot([0, 0, 0], t.Q[h], grip), wrist = to.map((x, k) => x - back[k]), line = unit(wrist.map((x, k) => x - t.at[b][k])), aside = unit(cross([0, 0, 0], line, Math.abs(line[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), down = cross([0, 0, 0], line, aside);
       for (let c = 0; c < 8 && least > 0.01; c++) {
@@ -816,7 +816,7 @@ export class Actor {
         for (let k = 0; k < 4; k++) t.Q[h][k] = hand[k];
         t.bend(b, to, where, 8);
         const far = miss();
-        if (far < least - 0.005) (least = far), (best = now());
+        if (far < least - 0.005) { least = far; best = now(); }
       }
       keep(best);
       fine();
@@ -834,11 +834,12 @@ export class Actor {
       let hx = Math.sin(r[0] + side) * r[1] * arm, hy = r[2] * arm, hz = Math.cos(r[0] + side) * r[1] * arm;
       if (!a.held)
         for (let n = 0; n < 8; n++) {
-          let wx = hx - tx, wy = hy - ly, wz = hz - tz, l = Math.hypot(wx, wy, wz) || 1;
+          const wx = hx - tx, wy = hy - ly, wz = hz - tz;
+          let l = Math.hypot(wx, wy, wz) || 1;
           hx = tx + (wx / l) * far; hy = ly + (wy / l) * far; hz = tz + (wz / l) * far;
           l = Math.hypot(hx, hy, hz) || 1;
           const m = clamp(l, 0.45 * arm, 0.98 * arm);
-          wx = m / l; hx *= wx; hy *= wx; hz *= wx;
+          const by = m / l; hx *= by; hy *= by; hz *= by;
         }
       const gx = tx - hx, gy = ly - hy - this.tool.rise, gz = tz - hz;
       k[o] = Math.atan2(hx, hz); k[o + 1] = Math.hypot(hx, hz) / arm; k[o + 2] = hy / arm;
@@ -866,7 +867,7 @@ export class Actor {
     if (!this.tried) t.solve(p);
     this.tried = true;
     this.write(p, i, m, t, close);
-    if (was) (this.swivel[0] = was[0][0]), (this.swivel[1] = was[0][1]), (this.gripped[0] = was[1][0]), (this.gripped[1] = was[1][1]), was[2].forEach((h, n) => h.forEach((x, k) => (this.held[n][k] = x)));
+    if (was) { this.swivel[0] = was[0][0]; this.swivel[1] = was[0][1]; this.gripped[0] = was[1][0]; this.gripped[1] = was[1][1]; was[2].forEach((h, n) => h.forEach((x, k) => (this.held[n][k] = x))); }
     this.t = hold;
     t.solve(p);
     this.tip(t, v);
@@ -876,7 +877,7 @@ export class Actor {
     let same = 0;
     for (let n = 0; n < 3; n++) same += (to[n] - v[n]) * this.missed[n];
     this.gain = same < -1e-9 ? this.gain * 0.5 : Math.min(0.8, this.gain * 1.15);
-    for (let n = 0; n < 3; n++) this.missed[n] = to[n] - v[n], this.fix[n] = over[n] = keep[n] + this.missed[n] * this.gain;
+    for (let n = 0; n < 3; n++) { this.missed[n] = to[n] - v[n]; this.fix[n] = over[n] = keep[n] + this.missed[n] * this.gain; }
     atMost(this.fix, most);
     for (let n = 0; n < 3; n++) over[n] = (over[n] - this.fix[n]) * 0.5;
     // Aiming is a direction: nobody bends towards a target he only looks at.
@@ -927,11 +928,11 @@ export class Actor {
     t.solve(p);
     const c = this.centre(i, m, [0, 0, 0]), o = ARM[1], point = (az: number, up: number, l: number, from: number[]) => { const x = Math.sin(az) * l, z = Math.cos(az) * l; return [from[0] + x * cs + z * sn, from[1] + up, from[2] - x * sn + z * cs]; };
     const grip = point(m[o], m[o + 2] * this.arm, m[o + 1] * this.arm, c), end = point(m[o + 4], Math.sin(m[o + 5]) * far, Math.cos(m[o + 5]) * far, grip);
-    if (when === this.hitAt) for (let k = 0; k < 3; k++) (grip[k] += this.fix[k]), (end[k] = this.target![k]);
+    if (when === this.hitAt) for (let k = 0; k < 3; k++) { grip[k] += this.fix[k]; end[k] = this.target![k]; }
     const ways = [this.numbers(t), ...from].map(from => {
       for (let k = 0; k < 3; k++) qmul(t.Q[a + k], t.Q[parentOf[a + k]], swingTwist([0, 0, 0, 1], from[k][0], from[k][1], from[k][2]));
       t.stack();
-      for (let k = 0; k < 3; k++) t.bend(a, end, hand(far), 12), t.bend(a, grip, hand(0), 5);
+      for (let k = 0; k < 3; k++) { t.bend(a, end, hand(far), 12); t.bend(a, grip, hand(0), 5); }
       this.duck(0, t);
       return { to: this.numbers(t), miss: (off(hand(far)([0, 0, 0]), end) + off(hand(0)([0, 0, 0]), grip)) / this.arm };
     });
@@ -978,7 +979,7 @@ export class Actor {
     for (let n = 0; ; n++) {
       if (n) {
         plan.set(live);
-        for (let k = 0; k < 2; k++) (swivel[k] = a[k]), (gripped[k] = b[k]), c[k].forEach((x, m) => (held[k][m] = x));
+        for (let k = 0; k < 2; k++) { swivel[k] = a[k]; gripped[k] = b[k]; c[k].forEach((x, m) => (held[k][m] = x)); }
       }
       this.write(plan, i);
       if (n === 8) return;
@@ -1010,18 +1011,18 @@ export class Actor {
       if (n === 7) for (let k = 0; k < 3; k++) fix[k] = best[k];
       if (n) {
         plan.set(live);
-        for (let k = 0; k < 2; k++) (swivel[k] = a[k]), (gripped[k] = b[k]), c[k].forEach((x, m) => (held[k][m] = x));
+        for (let k = 0; k < 2; k++) { swivel[k] = a[k]; gripped[k] = b[k]; c[k].forEach((x, m) => (held[k][m] = x)); }
       }
       this.write(plan, i);
       if (n === 7) return;
       solved.solve(plan);
       this.tip(solved, v);
       let off = 0, same = 0;
-      for (let k = 0; k < 3; k++) (v[k] = this.target![k] - v[k]), (off += v[k] * v[k]), (same += v[k] * missed[k]);
-      if (off < least) (least = off), fix.forEach((x, k) => (best[k] = x));
+      for (let k = 0; k < 3; k++) { v[k] = this.target![k] - v[k]; off += v[k] * v[k]; same += v[k] * missed[k]; }
+      if (off < least) { least = off; fix.forEach((x, k) => (best[k] = x)); }
       if (off < 2e-5) return;
       if (same < -1e-9) gain *= 0.5;
-      for (let k = 0; k < 3; k++) (missed[k] = v[k]), (fix[k] += v[k] * gain);
+      for (let k = 0; k < 3; k++) { missed[k] = v[k]; fix[k] += v[k] * gain; }
       atMost(fix, most);
     }
   }
@@ -1140,7 +1141,7 @@ export class Actor {
       if (round) qmul(turned, qaxis(spin, round[0], round[1], round[2], r), first);
       else for (let k = 0; k < 4; k++) turned[k] = first[k];
       qrot(wrist, turned, this.s.grip[n]);
-      for (let k = 0; k < 3; k++) (wrist[k] = grip[k] - wrist[k]), (ax[k] = wrist[k] - a[k]);
+      for (let k = 0; k < 3; k++) { wrist[k] = grip[k] - wrist[k]; ax[k] = wrist[k] - a[k]; }
       const l = Math.hypot(ax[0], ax[1], ax[2]) || 1, c = Math.cos(s), sn = Math.sin(s);
       for (let k = 0; k < 3; k++) ax[k] /= l;
       const dot = (pole[0] * ax[0] + pole[1] * ax[1] + pole[2] * ax[2]) * (1 - c);
@@ -1161,7 +1162,7 @@ export class Actor {
     };
     let s = was, r = 0, least = cost(s, r);
     // A palm knows no zero around a stick: from a new grip look all the way round first.
-    if (round && !own) for (const c of [-2.4, -1.6, -0.8, 0.8, 1.6, 2.4]) { const e = cost(s, c); if (e < least) (least = e), (r = c); }
+    if (round && !own) for (const c of [-2.4, -1.6, -0.8, 0.8, 1.6, 2.4]) { const e = cost(s, c); if (e < least) { least = e; r = c; } }
     // On the way back nothing has to be exact any more.
     const easy = own && this.t > this.hitAt + 0.1;
     for (const step of easy ? [0.2, 0.05] : own ? [0.35, 0.12, 0.04] : [0.4, 0.15, 0.05])
@@ -1170,17 +1171,17 @@ export class Actor {
         for (const [ds, dr] of round ? [[step, 0], [-step, 0], [0, step], [0, -step]] : [[step, 0], [-step, 0]]) {
           if (Math.abs(s + ds) > 2.4) continue;
           const e = cost(s + ds, r + dr);
-          if (e < least - 1e-6) (least = e), (s += ds), (r += dr), (found = true);
+          if (e < least - 1e-6) { least = e; s += ds; r += dr; found = true; }
         }
       }
     // An elbow swings over at the pace of an arm, or shoulder, forearm and hand flip with it; a shot is no reason to swing it at all.
     // What hits something has to land where it is meant to: there it holds only behind the blow, and not for the arm that swings a stick. The left hand on a stick only follows.
     const { grip: holds, tip } = this.what!, stick = holds === 'stick';
     if (own && (stick ? n === 0 || this.t > this.hitAt + 0.012 : tip === 'none' || holds === 'gun' || this.t > this.hitAt + 0.012)) { const most = this.recoiling ? 0.05 : 0.2; s = clamp(s, was - most, was + most); }
-    if (own) (s = this.swivel[n] += (s - was) * (0.5 + 0.5 * sure)), (r *= 0.6 + 0.4 * sure);
+    if (own) { s = this.swivel[n] += (s - was) * (0.5 + 0.5 * sure); r *= 0.6 + 0.4 * sure; }
     else this.goal[n] = s;
     set(s, r);
-    for (let k = 0; k < 3; k++) (pole[k] = w[k]), (v[k] = wrist[k]);
+    for (let k = 0; k < 3; k++) { pole[k] = w[k]; v[k] = wrist[k]; }
     for (let k = 0; k < 4; k++) hand[k] = turned[k];
     if (own) for (let k = 0; k < 4; k++) this.held[n][k] = hand[k];
   }
@@ -1242,7 +1243,7 @@ export class Actor {
       const l = Math.hypot(f[0], f[1], f[2]) || 1;
       f[0] /= l; f[1] /= l; f[2] /= l;
       if (a.grip === 'stick') {
-        for (let m = 0; m < 3; m++) (z[m] = d[m]), (y[m] = -f[m]);
+        for (let m = 0; m < 3; m++) { z[m] = d[m]; y[m] = -f[m]; }
         cross(x, y, z);
       } else if (a.grip === 'gun') {
         for (let m = 0; m < 3; m++) y[m] = -d[m];

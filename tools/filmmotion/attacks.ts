@@ -8,7 +8,6 @@ import { join } from 'node:path';
 import '../../src/debug/scenarios';
 import { infectedDef } from '../../src/data/infected';
 import { SimWorld } from '../../src/sim/root/SimWorld';
-import type { EntitySnapshot } from '../../src/sim/world/types';
 import { enlist, sheetOf } from './cast';
 import { Figure } from './core/figure';
 import { calm } from './core/gait';
@@ -67,7 +66,7 @@ for (const [kind, who] of pairs) {
       const ground = new World(), street = new Moves<Plain>(w, ground, () => 2), her = new Plain('heroine'), him = new Plain(who);
       street.asks = o => assaultOf(w, o);
       street.enter(me, 'heroine', her); const one = street.enter(e, who, him);
-      if (kind === 'crawler') { him.figure.sheet.prone || (him.cut('shinL'), him.cut('shinR')); him.figure.crawl(); }
+      if (kind === 'crawler') { if (!him.figure.sheet.prone) { him.cut('shinL'); him.cut('shinR'); } him.figure.crawl(); }
       let hit = '', last = '';
       // As the worker knows her: her skin in the last picture, and on by as much as it moved since the one before.
       const others = street.prey;

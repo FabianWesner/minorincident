@@ -35,7 +35,7 @@ for (let n = 2; n + 1 < process.argv.length; n += 2) {
   const g = readGlb(file), s = skeletonOf(g, sheetOf(who).kg), H = s.joints.indexOf('head'), at = g.bind[H], onHead = (m: (typeof g.meshes)[number], i: number) => [0, 1, 2, 3].reduce((w, k) => w + (m.joint[i * 4 + k] === H ? m.weight[i * 4 + k] : 0), 0);
   // The skull: how wide the skin of the head is and where its middle lies.
   let wide = 0, top = -9;
-  for (const m of g.meshes) if (/^skin/.test(m.material)) for (let i = 0; i < m.position.length / 3; i++) if (onHead(m, i) > 0.9) (wide = Math.max(wide, Math.abs(m.position[i * 3]))), (top = Math.max(top, m.position[i * 3 + 1]));
+  for (const m of g.meshes) if (/^skin/.test(m.material)) for (let i = 0; i < m.position.length / 3; i++) if (onHead(m, i) > 0.9) { wide = Math.max(wide, Math.abs(m.position[i * 3])); top = Math.max(top, m.position[i * 3 + 1]); }
   const eyes = at[1] + (top - at[1]) * 0.45, middle = [0, eyes, at[2]];
   // Headgear: firm pieces on the head, wide as half a skull or more, all of them above the eyes. Of these the outside.
   const shell: number[][] = [], grid = new Map<string, number[]>();
@@ -61,7 +61,7 @@ for (let n = 2; n + 1 < process.argv.length; n += 2) {
   for (const m of g.meshes) if (/^hair/.test(m.material)) {
     const from = points.length, part = pieces(m.position, m.index), seen = new Set<string>();
     for (let i = 0; i < m.position.length / 3; i++) { const by = [0, 1, 2, 3].map(k => [m.joint[i * 4 + k], m.weight[i * 4 + k]] as [number, number]).filter(q => q[1] > 0); points.push({ p: [0, 1, 2].map(a => m.position[i * 3 + a]), by, loose: by.some(q => swings.has(q[0])) }); }
-    for (let i = 0; i < m.index.length; i += 3) for (let k = 0; k < 3; k++) { const a = m.index[i + k], b = m.index[i + ((k + 1) % 3)], key = a < b ? `${a},${b}` : `${b},${a}`; if (!seen.has(key)) seen.add(key), edges.push([from + a, from + b, locks + part[a]]); }
+    for (let i = 0; i < m.index.length; i += 3) for (let k = 0; k < 3; k++) { const a = m.index[i + k], b = m.index[i + ((k + 1) % 3)], key = a < b ? `${a},${b}` : `${b},${a}`; if (!seen.has(key)) { seen.add(key); edges.push([from + a, from + b, locks + part[a]]); } }
     locks += m.position.length / 3;
   }
   const moving = edges.filter(([a, b]) => points[a].loose || points[b].loose);
@@ -103,7 +103,7 @@ for (let n = 2; n + 1 < process.argv.length; n += 2) {
     const all = new Set<number>();
     for (const seed of [1, 2]) {
       const f = new Figure(s, sheetOf(who), new World(), seed, calm()), p = new Puppet(f), life: Life = new Life(f, who, spec), { world, place } = f.skin, now = points.map(q => q.p);
-      for (let k = 0; k < 36; k++) p.tick(dt), life.tick(dt);
+      for (let k = 0; k < 36; k++) { p.tick(dt); life.tick(dt); }
       act(p);
       for (let k = 0; k < ticks; k++) {
         p.tick(dt); life.tick(dt);
@@ -116,7 +116,7 @@ for (let n = 2; n + 1 < process.argv.length; n += 2) {
         });
         const out = through(moving, now);
         sum += out.size; out.forEach((_, lock) => all.add(lock));
-        if (out.size > most) (most = out.size), (when = k * dt), (spot = [...out.values()][0]);
+        if (out.size > most) { most = out.size; when = k * dt; spot = [...out.values()][0]; }
       }
     }
     check(most === 0, `${name} ${scene}: at most ${most} locks through the cap in one tick${most ? ` (${when.toFixed(2)} s${say(spot)})` : ''}, ${(sum / ticks / 2).toFixed(2)} on average, ${all.size} different ones`);

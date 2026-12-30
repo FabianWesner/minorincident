@@ -69,7 +69,7 @@ export class Beast {
     });
     this.leg = Math.min(...this.legs.map(l => l.rest[0][1]));
     this.way = Math.min(...this.legs.map(l => 1.55 * Math.sqrt(Math.max(0.0001, (l.l[0] + l.l[1] + l.l[2]) ** 2 - (0.95 * (l.rest[0][1] - l.rest[3][1])) ** 2)))) + 0.3 * this.leg;
-    for (const n of Object.keys(joints)) (this.world[n] = [0, 0, 0, 1]), (this.place[n] = [...joints[n]]), (this.local[n] = [0, 0, 0, 1]);
+    for (const n of Object.keys(joints)) { this.world[n] = [0, 0, 0, 1]; this.place[n] = [...joints[n]]; this.local[n] = [0, 0, 0, 1]; }
     this.s.hipY[0] = joints.hip[1];
     this.s.chestY[0] = joints.chest[1];
   }
@@ -78,7 +78,7 @@ export class Beast {
     this.root.yaw = this.intent.yaw = yaw;
     this.place.root = [...this.root.at];
     this.world.root = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)];
-    for (const l of this.legs) (l.at = this.homeOf(l)), (l.air = 0), (l.quick = false);
+    for (const l of this.legs) { l.at = this.homeOf(l); l.air = 0; l.quick = false; }
     this.headWas = this.packWas = null;
   }
   act(name: 'bark' | 'shake' | 'leap' | 'hurt' | 'bite') {
@@ -124,7 +124,7 @@ export class Beast {
     // The way of a foot on the ground is bounded by the leg: short legs step faster and are longer in the air.
     const lack = Math.max(1, (pace * g.duty) / (rate0 * this.way)), moving = pace > 0.06, rate1 = rate0 * lack ** 0.45, duty1 = g.duty / lack ** 0.55, B = this.beat;
     // From one gait to the next the beat glides: a foot in the air must not jump on its way.
-    if (this.gait !== k && B.rate) (B.dr = B.rate - rate1), (B.dd = B.duty - duty1);
+    if (this.gait !== k && B.rate) { B.dr = B.rate - rate1; B.dd = B.duty - duty1; }
     B.dr *= 1 - follow(9, dt);
     B.dd *= 1 - follow(9, dt);
     const rate = (B.rate = rate1 + B.dr), duty = (B.duty = duty1 + B.dd);
@@ -139,7 +139,7 @@ export class Beast {
       const u = this.phase - this.off[i] - Math.floor(this.phase - this.off[i]);
       if (dead) return;
       const mid = 2 * Math.PI * (u - duty / 2);
-      if (moving) l.front ? ((f1 += Math.cos(mid) / 2), (f2 += Math.cos(2 * mid) / 2)) : ((h1 += Math.cos(mid) / 2), (h2 += Math.cos(2 * mid) / 2));
+      if (moving) if (l.front) { f1 += Math.cos(mid) / 2; f2 += Math.cos(2 * mid) / 2; } else { h1 += Math.cos(mid) / 2; h2 += Math.cos(2 * mid) / 2; }
       if (leap && leap < 0.86) {
         // In the air: gathered at first, then the front reaches out.
         if (!l.air) l.w0 = 0;
@@ -157,10 +157,10 @@ export class Beast {
       if (moving && !l.quick) {
         if (u >= duty) {
           const w = (u - duty) / (1 - duty);
-          if (!l.air) (l.air = 1), (l.w0 = Math.min(w, 0.6)), (l.from = [...l.at]);
+          if (!l.air) { l.air = 1; l.w0 = Math.min(w, 0.6); l.from = [...l.at]; }
           const p = clamp((w - l.w0) / (1 - l.w0), 0, 1), left = ((1 - w) * (1 - duty)) / rate, to = this.homeOf(l, left + duty / rate / 2);
           this.swing(l, p, to, g.lift * mix(0.55, 1, t) * leg * (this.manner.sick && i === 2 + (this.seed & 1) ? 1 - 0.75 * this.manner.sick : 1));
-        } else if (l.air) (l.at = this.homeOf(l, (duty / 2 - u) / rate)), this.land(l);
+        } else if (l.air) { l.at = this.homeOf(l, (duty / 2 - u) / rate); this.land(l); }
         return;
       }
       // Standing: a foot that is off its place steps home, one at a time.
@@ -217,9 +217,9 @@ export class Beast {
     R.hip = [R.root[0] + hz * s0 + (sway + wide) * c0, R.root[1] + hipY, R.root[2] + hz * c0 - (sway + wide) * s0];
     W.root = [...yaw];
     this.hang('spine'); this.hang('chest'); this.hang('neck');
-    for (const i of [0, 1]) (this.dip[i] += (Math.min(this.need[i] * 1.6, 0.14 * leg) - this.dip[i]) * follow(this.need[i] * 1.6 > this.dip[i] ? 40 : 6, dt)), (this.need[i] = 0);
+    for (const i of [0, 1]) { this.dip[i] += (Math.min(this.need[i] * 1.6, 0.14 * leg) - this.dip[i]) * follow(this.need[i] * 1.6 > this.dip[i] ? 40 : 6, dt); this.need[i] = 0; }
     // ---- legs
-    for (const l of this.legs) dead ? this.limp(l, over) : this.stand(l);
+    for (const l of this.legs) if (dead) this.limp(l, over); else this.stand(l);
     // ---- head: looks where it wants, the rest of the body hangs behind
     const look = intent.look, neck = R.neck;
     let ty = clamp(this.turn * 0.16, -0.5, 0.5), tp = -this.manner.proud + 0.04 * calm;
@@ -248,7 +248,7 @@ export class Beast {
     // Eyes are quicker than the head: they are there first and come back to the middle as it follows.
     const n0 = Math.floor(this.time * 1.3 + this.seed * 3.7), glance = look || moving || dead ? 0 : 0.22 * Math.sin(n0 * 78.2) * (Math.sin(n0 * 12.9) > 0 ? 1 : 0);
     for (const [i, k] of [[0, ty - s.headYaw[0] + glance], [1, tp - s.headPitch[0]]] as const) this.gaze[i] += (clamp(dead ? 0 : k, -0.4, 0.4) - this.gaze[i]) * follow(28, dt);
-    for (const n of ['eyeL', 'eyeR']) if (J[n]) qmul(W[n], W.head, qeuler(q, this.gaze[0], this.gaze[1], 0)), this.hang(n);
+    for (const n of ['eyeL', 'eyeR']) if (J[n]) { qmul(W[n], W.head, qeuler(q, this.gaze[0], this.gaze[1], 0)); this.hang(n); }
     this.muzzle(dt, Math.max(bark, gape * 1.15), growl, breath, v, over);
     this.behind(dt, happy, alert, growl, afraid, bark, over);
     if (dead) {
@@ -308,11 +308,11 @@ export class Beast {
     this.place[n] = add(this.place[p], o);
   }
   private stand(l: Leg) {
-    const [a, b, c, d] = l.names, top = l.front ? 'chest' : 'hip', W = this.world, yaw = this.root.yaw, s = Math.sin(yaw), k = Math.cos(yaw), fwd = [s, 0, k], sit = this.s.sit[0], lie = this.s.lie[0];
+    const [a, b, c, d] = l.names, top = l.front ? 'chest' : 'hip', W = this.world, yaw = this.root.yaw, s = Math.sin(yaw), k = Math.cos(yaw), sit = this.s.sit[0], lie = this.s.lie[0];
     this.hang(a);
     const A = this.place[a], foot = l.at, glide = clamp(((foot[0] - A[0]) * s + (foot[2] - A[2]) * k) * 0.3, -0.15 * this.leg, 0.15 * this.leg) * (1 - sit) * (1 - lie);
     // The shoulder blade glides along the ribs, the hip comes with the pelvis.
-    (A[0] += s * glide), (A[2] += k * glide);
+    A[0] += s * glide; A[2] += k * glide;
     const behind = clamp(-((foot[0] - A[0]) * s + (foot[2] - A[2]) * k) / this.leg, -1, 1.2), under = [foot[0], foot[1] + l.rest[3][1], foot[2]];
     // Heel: comes up as the leg goes behind the body, hangs while the foot is carried; sitting or lying the hind foot lies flat.
     const heel = (l.front ? 0.5 : 0.42) * ease(0.15, 1.1, behind) * (l.air ? 0.6 : 1) + l.toe * (l.front ? 1.15 : 0.5) * (1 - sit) * (1 - lie) - (l.front ? 1.1 * lie : 1.02 * sit + 1.05 * lie);
@@ -330,7 +330,7 @@ export class Beast {
         const u = (lo + hi) / 2;
         qrot(t, qeuler(foot2, yaw, mix(heel, along, u), 0), rest);
         to = add(under, t);
-        len(sub(to, A)) > reach * 0.985 ? (lo = u) : (hi = u);
+        if (len(sub(to, A)) > reach * 0.985) lo = u; else hi = u;
       }
       spent = hi;
     }
@@ -443,7 +443,7 @@ export class Beast {
       const end = J['tail' + (i + 2)] ? sub(J['tail' + (i + 2)], J[n]) : sub(J[n], J['tail' + i]), tip = [0, 0, 0], floor = (up: number) => (qmul(W[n], last, qeuler(q, t.side[0], up, t.side[0] * 0.35)), qrot(tip, W[n], end), R[n][1] + tip[1] - this.ground(R[n][0], R[n][2]) - 0.08 * this.leg);
       if (floor(t.up[0]) < 0 && !over) {
         let lo = 0, hi = 1.8;
-        for (let k = 0; k < 9; k++) { const m = (lo + hi) / 2; floor(t.up[0] + m) < 0 ? (lo = m) : (hi = m); }
+        for (let k = 0; k < 9; k++) { const m = (lo + hi) / 2; if (floor(t.up[0] + m) < 0) lo = m; else hi = m; }
         floor(t.up[0] + hi);
       }
       last = W[n];
@@ -467,7 +467,7 @@ export class Beast {
   private brows(dt: number, happy: number, alert: number, growl: number, afraid: number, bark: number, dead: number) {
     const f = this.face, to = (n: string, v: number, r = 12) => (f[n] += (clamp(v, -1, 1) - f[n]) * follow(r, dt)), t = this.time + this.seed * 1.7, period = 3.1, u = t - Math.floor(t / period) * period, n = Math.floor(t / period), at = 0.6 + 1.6 * Math.abs(Math.sin(n * 12.9)), blink = Math.max(0, 1 - Math.abs(u - at) / 0.075), joy = Math.max(happy, 0.8 * clamp(this.s.tongue[0], 0, 1));
     const w = dead ? 0.72 : growl ? 0 : Math.max(blink, 0.12 * joy, 0.1 * this.s.lie[0]);
-    for (const k of 'LR') (f['blink' + k] = Math.max(w, 0)), (f['blinkMid' + k] = 4 * w * (1 - w));
+    for (const k of 'LR') { f['blink' + k] = Math.max(w, 0); f['blinkMid' + k] = 4 * w * (1 - w); }
     // An infected one snarls all the time: corners of the mouth down, lips off the teeth, brows on the eyes.
     const { sick } = this.manner;
     to('smile', dead ? 0 : mix(clamp(0.25 + 0.75 * joy - growl - afraid, 0, 1), -0.9, sick)); to('browUp', (alert * 0.8 + afraid + 0.25 * (this.intent.look ? 1 : 0) - growl) * (1 - sick)); to('browDown', 0.95 * sick + growl + 0.4 * clamp(bark, 0, 1), 18);

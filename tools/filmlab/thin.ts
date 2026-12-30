@@ -2,7 +2,7 @@
 // both draw the same body only as long as the limits and the way stand here alone.
 // @ts-expect-error It comes without types.
 import { MeshoptSimplifier as simplifier } from 'three/examples/jsm/libs/meshopt_simplifier.module.js';
-import limits from './fewer.json';
+import limits from './fewer.json' with { type: 'json' };
 
 /** `off`: metres a corner may lie beside the new surface. `slope`: how far that may lean another way (1: 60 degrees). `even`: no long triangles, which show as creases on flat cloth. `raised`: the limit in metres for the thin raised parts of cloth. */
 export type Limit = [off: number, slope: number, even?: boolean, raised?: number];
@@ -25,14 +25,14 @@ export function raised({ P, N, F, cloth }: Body, reach = 0.011, lean = 0.75) {
     // Corners at one place belong together, also across a seam of the picture.
     const at = [0, 1, 2].map(k => Math.round(P[i * 3 + k] * 1e5)).join(), other = spot.get(at), c = cell(i).join();
     if (other === undefined) spot.set(at, i); else up[root(i)] = root(other);
-    cells.has(c) ? cells.get(c)!.push(i) : cells.set(c, [i]);
+    if (cells.has(c)) cells.get(c)!.push(i); else cells.set(c, [i]);
   }
-  for (let t = 0; t < F.length; t += 3) (up[root(F[t])] = root(F[t + 1])), (up[root(F[t + 1])] = root(F[t + 2]));
+  for (let t = 0; t < F.length; t += 3) { up[root(F[t])] = root(F[t + 1]); up[root(F[t + 1])] = root(F[t + 2]); }
   const turns = (i: number) => {
     const [x, y, z] = cell(i);
     for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) for (const j of cells.get(`${x + a},${y + b},${z + c}`) ?? []) {
       let same = 0, far = 0;
-      for (let k = 0; k < 3; k++) (same += N[i * 3 + k] * N[j * 3 + k]), (far += (P[i * 3 + k] - P[j * 3 + k]) ** 2);
+      for (let k = 0; k < 3; k++) { same += N[i * 3 + k] * N[j * 3 + k]; far += (P[i * 3 + k] - P[j * 3 + k]) ** 2; }
       // Straight against each other are the two sides of one cloth.
       if (same < lean && same > -0.8 && far < reach * reach && root(i) === root(j)) return true;
     }

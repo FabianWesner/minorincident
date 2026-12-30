@@ -192,11 +192,8 @@ class LevelTenSetPieces implements LevelView {
     const x = world.entities.get(1)?.transform.x ?? this.host.view.focus.x;
     this.evening = eveningProgress(x, !!state?.cureFront);
     this.night = crashNight(x, !!state?.cureFront);
-    if (this.host.view.streetPreview) {
-      this.host.view.streetHour = this.night > 0 ? -this.night : this.evening;
-      const player = world.entities.get(1);
-      this.host.view.streetRoom = player && insideCureHangar(player.transform, -2) ? smallRoom : 0;
-    }
+    const courier = world.entities.get(1);
+    this.host.view.setStreet(courier && insideCureHangar(courier.transform, -2) ? smallRoom : 0, this.night > 0 ? -this.night : this.evening);
     if (rig) eveningSun(rig, this.evening, this.night);
     if (!districts) return;
     if (this.host.world.entities.get(1)?.survivor)

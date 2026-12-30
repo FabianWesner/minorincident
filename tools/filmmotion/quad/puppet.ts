@@ -28,7 +28,7 @@ export class Puppet {
       if (!p) { b.position.fromArray(place.root); b.quaternion.fromArray(world.root); continue; }
       const w = world[p], a = place[p], c = place[n];
       qrot(v, [-w[0], -w[1], -w[2], w[3]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]);
-      if (n === 'tongue1') (v[2] += push), (v[1] += 0.03 * push);
+      if (n === 'tongue1') { v[2] += push; v[1] += 0.03 * push; }
       b.position.fromArray(v);
       b.quaternion.fromArray(local[n]);
     }

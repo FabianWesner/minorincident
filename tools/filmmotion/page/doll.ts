@@ -15,7 +15,7 @@ import { B, type Skeleton } from '../core/skeleton';
 import type { World } from '../core/world';
 import { ready, type Crowd } from '../../filmlab/crowd';
 import { alive, faceOrder, Shown } from '../life/show';
-import list from '../play/list.json';
+import list from '../play/list.json' with { type: 'json' };
 import type { Skinning } from '../core/skinning';
 import { skeletonOf } from './joints';
 import { Gore } from './gore';
@@ -168,14 +168,14 @@ export class Doll {
       socket.add(holder);
     }
     const made = Object.assign(stock(m, s, ...few), { carried }), old = sheetOf(who).lost;
-    if (old.length) (made.cuts.old = old), (made.lightCuts.old = old);
+    if (old.length) { made.cuts.old = old; made.lightCuts.old = old; }
     return made;
   }
   /** Gives back the graphics memory of a stock that nobody wears any more; without one, of the weapons and the blood, which carry the light they were made in. */
   static forget(s?: Stock) {
     const all = (meshes: Mesh[]) => {
       for (const t of pictures(meshes)) t.dispose();
-      for (const m of meshes) m.dispose(), m.geometry.dispose(), (m.material as Material).dispose(), (m as SkinnedMesh).skeleton?.dispose();
+      for (const m of meshes) { m.dispose(); m.geometry.dispose(); (m.material as Material).dispose(); (m as SkinnedMesh).skeleton?.dispose(); }
     };
     if (s) return all([...s.model.meshes, ...(s.light ?? []), ...(s.speck ?? [])] as Mesh[]);
     void arsenal?.then(held => { for (const [, w] of held) all(w.meshes as Mesh[]); }, () => {});
@@ -288,7 +288,7 @@ export class Doll {
       for (const m of mine) this.note(m);
       sever(few, limb, this.shared, { ...this.from.lightCuts, path }, false);
       this.light = few.meshes;
-      for (const m of this.light) this.note(m), this.shared.crowd && ready(m.geometry);
+      for (const m of this.light) { this.note(m); if (this.shared.crowd) ready(m.geometry); }
     }
     // Every cut leaves shapes, and sometimes whole meshes, that only `dispose` can still find here.
     for (const m of this.model.meshes) this.note(m);
@@ -317,7 +317,7 @@ export class Doll {
     const old = this.was;
     this.was = this.now;
     (this.now = old).set(this.figure.skin.local);
-    for (let k = 0; k < 3; k++) (this.hipWas[k] = this.hip[k]), (this.hip[k] = this.figure.skin.hip[k]);
+    for (let k = 0; k < 3; k++) { this.hipWas[k] = this.hip[k]; this.hip[k] = this.figure.skin.hip[k]; }
   }
   private readonly a = new Quaternion();
   private readonly shift: Float64Array; private readonly turn: Float64Array; private readonly place: Float64Array;
@@ -349,7 +349,7 @@ export class Doll {
     if (!this.full && !whole && this.light && this.size > 1) this.size = 1;
     this.drawn = whole || this.size > 0;
     if (!this.drawn) return void this.things(t, c);
-    if (!this.still || !this.written) this.write(t, c, contact), (this.written = this.still);
+    if (!this.still || !this.written) { this.write(t, c, contact); this.written = this.still; }
     this.carry.write(t, c);
     const pupil = this.shown.pupil;
     const near = whole || this.size > 2 || !this.light, small = !near && this.size < 2, light = (this.size < 1 && this.speck) || this.light!;
@@ -366,7 +366,7 @@ export class Doll {
     const was = contact?.local ?? this.was, now = contact?.local ?? this.now;
     const hip = contact?.hip ?? this.hip, hipWas = contact?.hip ?? this.hipWas;
     const { shift, turn: W, place: P, home, balls } = this, { parents, bind, joints } = this.skeleton, n = joints.length, s = 1 - t;
-    if (this.row < 0) (this.row = c.take()), c.wear(this.row, this.colours);
+    if (this.row < 0) { this.row = c.take(); c.wear(this.row, this.colours); }
     this.shown.shifts(t, shift);
     this.shown.weigh(t, this.weights, balls);
     if (this.reaction !== undefined) {
@@ -444,7 +444,7 @@ export class Doll {
   /** What it holds, what was cut off, and the blood. */
   private things(t: number, c: Crowd) {
     const { turn: W, place: P } = this;
-    for (const holder of this.held.values()) if (holder.visible && this.drawn) this.lay(holder, t), holder.updateMatrix(), holder.traverse(o => {
+    for (const holder of this.held.values()) if (holder.visible && this.drawn) { this.lay(holder, t); holder.updateMatrix(); holder.traverse(o => {
       const m = o as Mesh;
       if (!m.isMesh) return;
       let how = this.tools.get(m);
@@ -456,7 +456,7 @@ export class Doll {
       }
       const { joint: j } = how;
       c.put(m, m4.compose(v3.fromArray(P, j * 3), this.a.fromArray(W, j * 4), one).multiply(holder.matrix).multiply(how.from));
-    });
+    }); }
     if (this.drawn) this.carry.crowd(t, c, this.size, this.row);
     this.gore.show(t);
     this.gore.crowd((m, at) => c.put(m, at, (m.userData.pupil as number | undefined) ?? this.shown.pupil, this.row));

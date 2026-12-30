@@ -120,7 +120,7 @@ for (const [kind, who] of pairs.split(',').map(p => p.split('='))) for (const wa
       if (!seen.has(kind)) wants ??= { t, kind };
       due = undefined;
     }
-    if (hit) (due = { t: t + 1, plan: hit, far: Math.hypot(e.transform.x - me.transform.x, e.transform.z - me.transform.z) }), (hit = undefined);
+    if (hit) { due = { t: t + 1, plan: hit, far: Math.hypot(e.transform.x - me.transform.x, e.transform.z - me.transform.z) }; hit = undefined; }
     if (wants && t === wants.t + 24) {
       const { kind, t: when } = wants, pick = film.filter(f => [-30, -20, -12, -6, -2, 0, 4, 10, 16, 24].includes(f.t - when));
       seen.add(kind); wants = undefined;
@@ -130,7 +130,7 @@ for (const [kind, who] of pairs.split(',').map(p => p.split('='))) for (const wa
         strip(join(folder, `page-${who}-${kind}-${way}-${name}.jpg`), [{ glb: load('heroine').glb, shots: pick.map(f => f.her) }, { glb: load(who).glb, shots: pick.map(f => f.him) }], ground, { azimuth, elevation, tall: 2.1, w: 300, h: 340, columns: 5 });
     }
     // The worker answers before the next picture, as it does in a fluent game.
-    while (!beside.broken && (beside as unknown as { got: unknown[] }).got.length === 0) await new Promise(go => setImmediate(go));
+    while (!beside.broken && beside.got.length === 0) await new Promise(go => setImmediate(go));
     if (beside.broken) throw new Error('the worker broke: ' + beside.broken);
   }
   console.warn(`${kind} ${who} ${way}: ${said.length} hits, ${beside.late} pictures late, touches on her ${held}; ${said.join(', ')}`);

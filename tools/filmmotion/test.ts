@@ -76,7 +76,7 @@ for (const [name, c] of Object.entries(cases)) {
         const now = new Map<number, number[]>(), stands = up && !f.gait.feet[side].swing;
         shoe[foot].forEach(({ m, i }, id) => {
           const p = vertex(m, i), d = world.depth(n, p[0], p[1], p[2]);
-          if (d * 1000 > sink) (sink = d * 1000), (where = `${foot} ${(k / 60).toFixed(2)}`);
+          if (d * 1000 > sink) { sink = d * 1000; where = `${foot} ${(k / 60).toFixed(2)}`; }
           if (stands && world.top(p[0], p[2]) > p[1] - 0.004) now.set(id, p);
         });
         const moved: number[] = [];
@@ -94,13 +94,13 @@ for (const [name, c] of Object.entries(cases)) {
           for (let i = 0; i < m.position.length / 3; i += 5) {
             if (gone.has(m.joint[i * 4])) continue;
             const p = vertex(mi, i), d = world.depth(n, p[0], p[1], p[2]);
-            if (d * 1000 > sink) (sink = d * 1000), (where = `${glb.joints[m.joint[i * 4]]} ${(k / 60).toFixed(2)}`);
+            if (d * 1000 > sink) { sink = d * 1000; where = `${glb.joints[m.joint[i * 4]]} ${(k / 60).toFixed(2)}`; }
           }
         });
       for (let b = 1; b < N; b++) {
         if (!f.body.alive[b]) continue;
         const a = f.body.bend(b, f.drawn), m = limits[b], o = (Math.max(m[0] - a[0], a[0] - m[1], m[2] - a[1], a[1] - m[3], m[4] - a[2], a[2] - m[5], 0) * 180) / Math.PI;
-        if (o > over) (over = o), (tip = `${b} ${(k / 60).toFixed(2)}`);
+        if (o > over) { over = o; tip = `${b} ${(k / 60).toFixed(2)}`; }
         const d = Math.hypot(...[0, 1, 2].map(x => f.body.W[b * 3 + x] - lastW[b * 3 + x] - (lastW[b * 3 + x] - last[b * 3 + x])));
         if (k > 3) jerk.push(d);
       }

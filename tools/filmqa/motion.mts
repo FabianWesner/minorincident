@@ -25,7 +25,7 @@ if (process.argv.includes('--compare')) {
       if (!y) { far.push([n, NaN, 'missing', 0]); continue; }
       if (x.hash === y.hash) { same++; continue; }
       let most = 0, at = '', when = 0;
-      x.samples.forEach((p, t) => p.forEach((v, k) => { const d = Math.abs(v - (y.samples[t]?.[k] ?? NaN)); if (!(d <= most)) (most = d), (at = a[who].joints[Math.floor(k / 3)]), (when = t / 10); }));
+      x.samples.forEach((p, t) => p.forEach((v, k) => { const d = Math.abs(v - (y.samples[t]?.[k] ?? NaN)); if (!(d <= most)) { most = d; at = a[who].joints[Math.floor(k / 3)]; when = t / 10; } }));
       far.push([n + (x.modes === y.modes ? '' : ' (other course: ' + x.modes + ' / ' + y.modes + ')'), most, at, when]);
     }
     far.sort((p, q) => (Number.isNaN(q[1]) ? 1e9 : q[1]) - (Number.isNaN(p[1]) ? 1e9 : p[1])); other += far.length;

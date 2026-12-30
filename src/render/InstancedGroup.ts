@@ -229,7 +229,8 @@ export class InstancedGroup extends Group {
   }
   /** Swing a split door leaf (staticBatch `splitDoors`): yaw about its hinge's +Y, on one placement or on every instance.
    * The yaw lives on the placement reference, so it survives LOD repartitions between the hero/near/far groups. */
-  pose(door: string, yaw: number, reference?: Object3D, axis: 'y' | 'x' | 'z' = 'y'): void {
+  pose(door: string, yaw: number, reference?: Object3D, axis: 'y' | 'x' | 'z' = 'y', shift?: { x: number; z: number }): void {
+    if (shift) for (const ref of reference ? [reference] : this.references) (ref.userData.doorShift ??= {})[door] = shift;
     for (const ref of reference ? [reference] : this.references) (ref.userData.doorAxis ??= {})[door] = axis;
     for (const ref of reference ? [reference] : this.references) (ref.userData.doorYaw ??= {} as Record<string, number>)[door] = yaw;
     for (const batch of this.batches)
@@ -321,6 +322,12 @@ export class InstancedGroup extends Group {
             )
         : batch.local;
     if (height) local.elements[13] += height;
+    // The hinge itself has moved: it sits on another leaf.
+    const shift = batch.door && yaw ? (reference.userData.doorShift?.[batch.door] as { x: number; z: number } | undefined) : undefined;
+    if (shift) {
+      local.elements[12] += shift.x;
+      local.elements[14] += shift.z;
+    }
     return local;
   }
   private write(batch: { mesh: InstancedMesh; local: Matrix4; base?: Matrix4; door?: string; indices?: number[] }, i: number): void {

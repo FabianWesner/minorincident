@@ -3,6 +3,7 @@ import { loadMission } from '../../../tools/sim-runner/load';
 import { l3Of } from '../../../src/levels/L3/access';
 import { evacuation } from '../../../src/levels/L3/collapse/finale';
 import { l3Dressing } from '../../../src/levels/L3/layout';
+import { doorPlane } from '../../../src/sim/vehicles/climbIn';
 
 test('at the evacuation everybody climbs into the bus one after another and is gone only inside', async () => {
   const { world, mission } = await loadMission('L3', 1);
@@ -41,6 +42,25 @@ test('at the evacuation everybody climbs into the bus one after another and is g
     expect(leaps).toEqual([]);
     expect(gone.length).toBe(group.length);
     expect(new Set(gone).size).toBe(group.length);
+  } finally {
+    world.dispose();
+  }
+}, 120_000);
+
+test('nothing stands between the checkpoint and the open door of the bus', async () => {
+  const { world } = await loadMission('L3', 1);
+  try {
+    const bus = l3Dressing.filter(d => d.assetId === 'veh.evac-bus').reduce((a, b) => (a.z > b.z ? a : b)),
+      t = { x: bus.x, z: bus.z, yaw: bus.yaw ?? 0 },
+      door = doorPlane(bus.assetId, t),
+      shut: string[] = [];
+    // From where its leaves end three metres out, as wide as two people.
+    for (let out = 1.2; out <= 4; out += 0.2)
+      for (const aside of [-0.5, 0, 0.5]) {
+        const at = { x: door.x + door.nx * out + door.nz * aside, y: 0.75, z: door.z + door.nz * out - door.nx * aside };
+        if (!world.solids.clear(at, 0.35, undefined, false)) shut.push(`${at.x.toFixed(1)} ${at.z.toFixed(1)}`);
+      }
+    expect(shut).toEqual([]);
   } finally {
     world.dispose();
   }

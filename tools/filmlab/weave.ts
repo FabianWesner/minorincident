@@ -1,4 +1,3 @@
-// @ts-nocheck
 // Threads that no 2048 atlas can hold: one small tiling array texture, a layer per cloth (slope in x and y, height, light on the thread).
 import { DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, UnsignedByteType } from 'three/webgpu';
 

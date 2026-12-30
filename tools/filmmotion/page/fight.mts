@@ -26,13 +26,13 @@ try {
     }, blow);
     for (let i = 0; i < n; i++) {
       // One picture per browser frame: the drawn skeleton is renewed only once in each.
-      await page.evaluate(async k => { for (let i = 0; i < k; i++) (window as any).lab.frame(1 / 60), await new Promise(done => requestAnimationFrame(done)); }, Math.round((i ? every : from) * 60));
+      await page.evaluate(async k => { for (let i = 0; i < k; i++) { (window as any).lab.frame(1 / 60); await new Promise(done => requestAnimationFrame(done)); } }, Math.round((i ? every : from) * 60));
       const file = `${temp}/${i}.png`;
       await page.screenshot({ path: file });
       files.push(file);
     }
     const out = `${dir}/fight-${job.replaceAll(':', '-')}${tag}.jpg`, rows: string[] = [];
-    for (let i = 0; i < n; i += 4) rows.push(`${temp}/row${i}.png`), execFileSync('magick', [...files.slice(i, i + 4), '+append', rows.at(-1)!]);
+    for (let i = 0; i < n; i += 4) { rows.push(`${temp}/row${i}.png`); execFileSync('magick', [...files.slice(i, i + 4), '+append', rows.at(-1)!]); }
     execFileSync('magick', [...rows, '-append', '-resize', '2000x', '-quality', '88', out]);
     console.warn(out, errors.length ? [...new Set(errors)].join(' ').slice(0, 500) : '');
     await page.close();

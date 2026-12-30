@@ -29,7 +29,7 @@ export function inspect(who: Character, file: string, names = set, tell = true, 
     for (let i = 0; i < m.index.length; i += 3) {
       const v = [m.index[i], m.index[i + 1], m.index[i + 2]], h = v.reduce((n, q) => n + part(q, j => ring.has(j)), 0) / 3, l = v.reduce((n, q) => n + part(q, j => limb[j]), 0) / 3, t = { a: v[0] + off, b: v[1] + off, c: v[2] + off };
       if (h > 0.5) cloth.push(t);
-      else if (l > 0.6 && h < 0.02 && !/^cloth_edge/.test(m.material)) leg.push(t), seen.add(m.material);
+      else if (l > 0.6 && h < 0.02 && !/^cloth_edge/.test(m.material)) { leg.push(t); seen.add(m.material); }
     }
   }
   const segment = leg.map(t => { const j = glb.joints[J[t.a * 4 + [0, 1, 2, 3].reduce((a, k) => (W[t.a * 4 + k] > W[t.a * 4 + a] ? k : a), 0)]]; return (/R$/.test(j) ? 2 : 0) + (/^shin/.test(j) ? 1 : 0); });
@@ -68,7 +68,7 @@ export function inspect(who: Character, file: string, names = set, tell = true, 
     /** Cloth surface inside the legs, cm2. */
     const inside = (note = false) => {
       const alive = leg.filter(t => f.body.alive[s.carrier[J[t.a * 4]]]), whole = alive.length === leg.length ? leg : alive;
-      const boxes = [0, 1, 2, 3].map(q => { const own = whole.filter((_, i) => segment[whole === leg ? i : leg.indexOf(whole[i])] === q), a = [9e9, 9e9, 9e9], z = [-9e9, -9e9, -9e9]; for (const t of own) for (const v of [t.a, t.b, t.c]) for (let k = 0; k < 3; k++) (a[k] = Math.min(a[k], X[v * 3 + k])), (z[k] = Math.max(z[k], X[v * 3 + k])); return { a, z }; });
+      const boxes = [0, 1, 2, 3].map(q => { const own = whole.filter((_, i) => segment[whole === leg ? i : leg.indexOf(whole[i])] === q), a = [9e9, 9e9, 9e9], z = [-9e9, -9e9, -9e9]; for (const t of own) for (const v of [t.a, t.b, t.c]) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], X[v * 3 + k]); z[k] = Math.max(z[k], X[v * 3 + k]); } return { a, z }; });
       let area = 0;
       for (let i = note ? 0 : pass++ % 2; i < cloth.length; i += note ? 1 : 2) {
         const t = cloth[i];
@@ -102,7 +102,7 @@ export function inspect(who: Character, file: string, names = set, tell = true, 
       if (k) body.was.set(body.local);
       c.act(f, t, dt); f.tick(dt); l.tick(dt); body.local.set(f.skin.local);
       if (k < 6) continue;
-      const measure = (when_: number) => { const a = inside(); sum += a; count++; if (a > 2) many++; if (a > worst) (worst = a), (when = when_); look?.(name, when_, X, cloth, leg, f.skin.hip, a); };
+      const measure = (when_: number) => { const a = inside(); sum += a; count++; if (a > 2) many++; if (a > worst) { worst = a; when = when_; } look?.(name, when_, X, cloth, leg, f.skin.hip, a); };
       if (k % 4 === 0) { pose(f.skin.local, [...f.skin.hip], l.parts.move); measure(t); }
       else if (k % 4 === 2) {
         // As the page draws half way: turns and hip between the two ticks.

@@ -1,5 +1,5 @@
 // Must-fail case for probe.mts: every way a script could harm the kid throws, without qa.who, after a reset and after qa.who. Pushing him over still works, and a grown-up can still die.
-const kid = 'trial-kid', out = {}, step = 1 / 60, stops = async (name, act) => { const n = qaLock.stopped; let said = 'NOT STOPPED'; try { await act(); } catch (e) { said = /NEVER/.test(String(e)) ? 'stopped' : 'other error: ' + e; } const f = lab.me.figure; out[name] = said + (qaLock.stopped === n && said === 'stopped' ? ' (older lock)' : '') + (f.dead || f.wounds.length || lab.me.lost.length || !f.body.alive.every(Boolean) ? ' BUT HARMED' : ''); };
+const kid = 'trial-kid', out = {}, step = 1 / 60, stops = async (name, act) => { const n = window.qaLock.stopped; let said = 'NOT STOPPED'; try { await act(); } catch (e) { said = /NEVER/.test(String(e)) ? 'stopped' : 'other error: ' + e; } const f = lab.me.figure; out[name] = said + (window.qaLock.stopped === n && said === 'stopped' ? ' (older lock)' : '') + (f.dead || f.wounds.length || lab.me.lost.length || !f.body.alive.every(Boolean) ? ' BUT HARMED' : ''); };
 const all = async when => {
   if (lab.me.who !== kid) throw Error('not the kid: ' + lab.me.who);
   const X = lab.me.figure.body.X;

@@ -21,7 +21,7 @@ export class Sharp {
   /** Each frame. `idle`: the pace says nothing just now. `size`: pixels the screen asks for. True: the picture has to be measured out anew. */
   frame(now: number, idle: boolean, size: number) {
     // Two seconds to settle, then a second and a half of counting.
-    if (now - this.last > 400 || idle) (this.from = now + 2000), (this.n = 0), (this.good = 0);
+    if (now - this.last > 400 || idle) { this.from = now + 2000; this.n = 0; this.good = 0; }
     this.last = now;
     if (now < this.from || ++this.n < 2 || now - this.from <= 1500) return false;
     const span = now - this.from, fps = (this.n * 1000) / span, was = this.most;
@@ -35,10 +35,10 @@ export class Sharp {
       // One long stutter drops it several times and counts once.
       if (now - this.dropped > 8000) this.setback(++this.drops > 4);
       this.dropped = now; this.good = 0;
-    } else if (fps < full) (this.good = 0), (this.rising = false);
+    } else if (fps < full) { this.good = 0; this.rising = false; }
     else {
       this.good += span / 1000; this.before = 0;
-      if (!this.settled && this.most < Math.min(size, top) && (this.rising || this.good >= this.patience)) (this.rising = true), (this.before = this.most), (this.most = Math.min(top, this.most * step)), (this.good = 0);
+      if (!this.settled && this.most < Math.min(size, top) && (this.rising || this.good >= this.patience)) { this.rising = true; this.before = this.most; this.most = Math.min(top, this.most * step); this.good = 0; }
     }
     // The new picture gets a second to settle.
     if (this.most !== was) this.from = now + 1000;

@@ -22,7 +22,7 @@ function run(name: string, seconds: number, drive: (b: Beast, t: number) => void
     for (const f of b.feet()) {
       const w = was[f.name];
       if (f.down && w?.down && !b.intent.dead) worst.slide = Math.max(worst.slide, Math.hypot(f.drawn[0] - w.at[0], f.drawn[2] - w.at[2]));
-      if (f.down && !b.intent.dead) (worst.gap = Math.max(worst.gap, f.gap)), f.gap > worst.gap - 1e-9 && (gapAt = `${f.name}@${t.toFixed(2)}`), (late += f.gap > 0.01 ? 1 : 0);
+      if (f.down && !b.intent.dead) { worst.gap = Math.max(worst.gap, f.gap); if (f.gap > worst.gap - 1e-9) gapAt = `${f.name}@${t.toFixed(2)}`; late += f.gap > 0.01 ? 1 : 0; }
       was[f.name] = { at: f.drawn, down: f.down };
     }
     for (const n of Object.keys(joints)) {
@@ -30,7 +30,7 @@ function run(name: string, seconds: number, drive: (b: Beast, t: number) => void
       if (o.some(Number.isNaN)) nan = true;
       worst.sink = Math.max(worst.sink, -p[1]);
       const l = last[n], j = l ? Math.hypot(o[0] - l[0], o[1] - l[1], o[2] - l[2]) : 0;
-      if (t > 0.2 && j > worst.jump) (worst.jump = j), (jumpAt = `${n}@${t.toFixed(2)}`);
+      if (t > 0.2 && j > worst.jump) { worst.jump = j; jumpAt = `${n}@${t.toFixed(2)}`; }
       last[n] = o;
     }
   }
@@ -56,8 +56,8 @@ run('hurt', 3, (b, t) => { if (Math.abs(t - 1) < dt / 2) b.act('hurt'); });
 run('shake', 4, (b, t) => { if (Math.abs(t - 1) < dt / 2) b.act('shake'); });
 run('leap', 4, (b, t) => { b.intent.speed = 3.4; if (Math.abs(t - 1.5) < dt / 2) b.act('leap'); });
 run('fall', 5, (b, t) => void (b.intent.dead = t > 1));
-let t0 = performance.now();
+const t0 = performance.now();
 const many = Array.from({ length: 30 }, (_, i) => new Beast(joints, parents, undefined, i));
-for (let i = 0; i < 600; i++) for (const b of many) (b.intent.speed = 3), b.step(dt);
+for (let i = 0; i < 600; i++) for (const b of many) { b.intent.speed = 3; b.step(dt); }
 console.warn(`${((performance.now() - t0) / 600 / 30 * 1000).toFixed(0)} us per animal and tick`);
 process.exitCode = bad ? 1 : 0;

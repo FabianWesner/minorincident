@@ -1,16 +1,11 @@
 import { personal, sideOf } from '../../../core/agent';
 import { dCos, dHypot, dSin } from '../../../core/deterministicMath';
 import { ticksCeil } from '../../../core/maths';
-import { humanInfected, infectedDef } from '../../../data/infected';
+import { infectedDef } from '../../../data/infected';
 import { infectedStrikes, type InfectedStrike } from '../../../data/motionTimings';
 import { armsLeft, crawling, isMissing } from '../../body/bodyState';
 import { keyed } from '../../world/AgentKeys';
 import type { EntitySnapshot } from '../../world/types';
-
-const humanoids = new Set(humanInfected.map(def => def.id));
-export function ordinaryZombie(e: EntitySnapshot): boolean {
-  return humanoids.has(e.archetype) && !infectedDef(e.archetype).alpha;
-}
 
 /** Keep the signature ability (charge, shield, poison, combo...) independent of the body technique.
  * A private draw per attempt survives checkpoints and never advances the navigation RNG. */

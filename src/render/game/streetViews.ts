@@ -1,5 +1,5 @@
 import { viewProbes } from '../../presentation/ViewQa';
-import type { LevelViews } from '../levelView';
+import type { LevelView, LevelViewHost, LevelViews } from '../levelView';
 import { borderOverWater } from './borderOverWater';
 import { horizon, type SkyPalette } from './Horizon';
 
@@ -14,6 +14,41 @@ const skies = {
 
 type Hour = keyof typeof skies;
 
+/** The street as the film's lenses see it: the whole cast drawn before the first cut, clear air between the houses, and a sky
+ * (night, day and dusk where the hours change) behind them. Without a sky it is the subway with its own air. */
+export function streetStage(host: LevelViewHost, sky?: SkyPalette | [SkyPalette, SkyPalette, SkyPalette]): LevelView {
+  const { view } = host;
+  let backdrop: ReturnType<typeof horizon> | undefined;
+  view.streetPreview = true;
+  return {
+    async prewarm() {
+      const people = host.npcs(), crowd = host.crowd();
+      people?.startStreaming();
+      crowd?.startStreaming();
+      await Promise.all([people?.ready(), crowd?.ready()]);
+    },
+    lighting() {
+      const light = host.lighting();
+      if (!sky || !view.streetLevel || !light) return;
+      light.fogNear.value = 25;
+      light.fogFar.value = 73;
+    },
+    update() {
+      if (sky && view.streetLevel && !backdrop) {
+        backdrop = Array.isArray(sky) ? horizon(sky[1], { night: sky[0], dusk: sky[2] }) : horizon(sky);
+        host.scene.add(backdrop.mesh);
+      }
+      backdrop?.update(view);
+    },
+    dispose() {
+      backdrop?.dispose();
+      view.streetRoom = 0;
+      view.streetHour = 0;
+      view.streetPreview = view.ownEyes = false;
+    },
+  };
+}
+
 /** Add the street backdrop only to a film preview with the extra lenses enabled. Without an hour it is the subway: its own air, and her eyes in place of the view from above. */
 export function streetViews(level: LevelViews, hour?: Hour | [Hour, Hour, Hour]): LevelViews {
   if (!__QA_HOOKS__) return level;
@@ -23,40 +58,15 @@ export function streetViews(level: LevelViews, hour?: Hour | [Hour, Hour, Hour])
       const views = level.create?.(host, stage) ?? [];
       const { view } = host;
       if (stage !== 'actors' || !viewProbes.figures || !view.perspective) return views;
-      view.streetPreview = true;
+      views.push(streetStage(host, !hour ? undefined : typeof hour === 'string' ? skies[hour] : [skies[hour[0]], skies[hour[1]], skies[hour[2]]]));
       view.ownEyes = !hour;
-      let sky: ReturnType<typeof horizon> | undefined;
       let border: ReturnType<typeof borderOverWater> | undefined;
       views.push({
-        async prewarm() {
-          const people = host.npcs(), crowd = host.crowd();
-          people?.startStreaming();
-          crowd?.startStreaming();
-          await Promise.all([people?.ready(), crowd?.ready()]);
-        },
-        lighting() {
-          const light = host.lighting();
-          if (!hour || !view.streetLevel || !light) return;
-          light.fogNear.value = 25;
-          light.fogFar.value = 73;
-        },
         update() {
-          if (hour && view.streetLevel && !sky) {
-            sky = typeof hour === 'string'
-              ? horizon(skies[hour])
-              : horizon(skies[hour[1]], { night: skies[hour[0]], dusk: skies[hour[2]] });
-            host.scene.add(sky.mesh);
-          }
-          sky?.update(view);
           if (view.streetLevel) border ??= borderOverWater(host.scene);
           border?.(view.streetLevel);
         },
-        dispose() {
-          sky?.dispose();
-          view.streetRoom = 0;
-          view.streetHour = 0;
-          view.streetPreview = view.ownEyes = false;
-        },
+        dispose() {},
       });
       return views;
     },

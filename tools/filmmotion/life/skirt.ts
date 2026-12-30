@@ -66,7 +66,7 @@ export class Skirt {
     let ex = X[e] - X[w] + X[e - 3] - X[w - 3], ey = X[e + 1] - X[w + 1] + X[e - 2] - X[w - 2], ez = X[e + 2] - X[w + 2] + X[e - 1] - X[w - 1];
     const p = ex * dx + ey * dy + ez * dz;
     ex -= p * dx; ey -= p * dy; ez -= p * dz; s = Math.sqrt(ex * ex + ey * ey + ez * ez);
-    if (s < 1e-6) (ex = dy), (ey = -dx), (ez = 0), (s = Math.sqrt(ex * ex + ey * ey) || 1);
+    if (s < 1e-6) { ex = dy; ey = -dx; ez = 0; s = Math.sqrt(ex * ex + ey * ey) || 1; }
     ex /= s; ey /= s; ez /= s;
     if (side) {
       // Where it lies in folds the neighbours change sides, and along the cloth would point the other way at once: it turns round over some ticks.
@@ -116,7 +116,7 @@ export class Skirt {
       const jx = o[0] - X[f], jy = o[1] - X[f + 1], jz = o[2] - X[f + 2];
       if (jx * jx + jy * jy + jz * jz > 0.36 * this.size) jump = true;
       moved = Math.max(moved, jx * jx + jy * jy + jz * jz);
-      for (let x = 0; x < 3; x++) (this.root[c * 3 + x] = X[f + x]), (X[f + x] = T[f + x] = o[x]);
+      for (let x = 0; x < 3; x++) { this.root[c * 3 + x] = X[f + x]; X[f + x] = T[f + x] = o[x]; }
     }
     for (let c = 0; c < n; c++) {
       let hz = base;
@@ -161,7 +161,7 @@ export class Skirt {
           let known = false;
           for (let h = 0; h < P; h++) {
             if (!near[(c * L + l) * P + h]) continue;
-            if (!known && !this.facing(c, l)) { if (posts[h].stump) this.away(c, l, posts[h]), this.press(c, l, posts[h], s < sweeps - 1); continue; }
+            if (!known && !this.facing(c, l)) { if (posts[h].stump) { this.away(c, l, posts[h]); this.press(c, l, posts[h], s < sweeps - 1); } continue; }
             known = !this.press(c, l, posts[h], s < sweeps - 1);
           }
         }
@@ -203,7 +203,7 @@ export class Skirt {
     this.over = over * 2 > n ? this.over + 1 : 0;
     // On the dead it sinks back, it does not jump.
     if (this.over > 6 && limp) for (let c = 0; c < n; c++) for (let k = first[c] * 3 + 3; k < (first[c] + L) * 3; k++) X[k] += (T[k] - X[k]) * 0.05;
-    else if (this.over > 6) { this.over = 0; jump = true; for (let c = 0; c < n; c++) for (let k = first[c] * 3 + 3; k < (first[c] + L) * 3; k++) (X[k] = T[k]), (V[k] = 0); }
+    else if (this.over > 6) { this.over = 0; jump = true; for (let c = 0; c < n; c++) for (let k = first[c] * 3 + 3; k < (first[c] + L) * 3; k++) { X[k] = T[k]; V[k] = 0; } }
     for (let c = 0; c < n; c++) for (let l = 1; l < L; l++) {
       const i = first[c] + l, k = i * 3, w = c * L + l, rub = (touch[w] === 2 ? 0.5 : touch[w] ? 0.85 : 1) * (1 - 0.8 * lie);
       if (jump) continue;
@@ -250,7 +250,7 @@ export class Skirt {
       for (let k = 0; k < 9; k++) s.own[k] = (s.now[k] = s.m0[k] + (s.m[k] - s.m0[k]) * t) * (k < 3 ? A : k < 6 ? Y : C);
       s.tall = s.half * Y;
       for (let k = 0; k < 3; k++) s.here[k] = s.c0[k] + (s.c[k] - s.c0[k]) * t;
-      if (last) s.m0.set(s.m), s.c0.set(s.c);
+      if (last) { s.m0.set(s.m); s.c0.set(s.c); }
     }
   }
   private lying = false;
@@ -296,7 +296,7 @@ export class Skirt {
     const { net, n, way } = this, X = net.X, i = (net.first[c] + l) * 3, j = (net.first[c + 1 === n ? 0 : c + 1] + l) * 3, M = s.now, h = s.here;
     const dx = (X[i] + X[i - 3] + X[j] + X[j - 3]) / 4 - h[0], dy = (X[i + 1] + X[i - 2] + X[j + 1] + X[j - 2]) / 4 - h[1], dz = (X[i + 2] + X[i - 1] + X[j + 2] + X[j - 1]) / 4 - h[2];
     const along = dx * M[3] + dy * M[4] + dz * M[5], t = Math.max(-s.half, Math.min(s.half, along)), x = dx - t * M[3], y = dy - t * M[4], z = dz - t * M[5], q = Math.sqrt(x * x + y * y + z * z);
-    if (q > 1e-6) (way[0] = x / q), (way[1] = y / q), (way[2] = z / q); else (way[0] = M[6]), (way[1] = M[7]), (way[2] = M[8]);
+    if (q > 1e-6) { way[0] = x / q; way[1] = y / q; way[2] = z / q; } else { way[0] = M[6]; way[1] = M[7]; way[2] = M[8]; }
     way[3] = way[4] = way[5] = 0;
   }
   private readonly way = flat(6);

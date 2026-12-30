@@ -96,7 +96,7 @@ export function rig(who: Character | undefined, file: string, out: string) {
     for (let i = 0; i < m.n; i++) { const r = find(id[i]); if (!groups.has(r)) groups.set(r, []); groups.get(r)!.push(i); }
     return [...groups.values()].map(v => {
       const lo = [9, 9, 9], hi = [-9, -9, -9];
-      for (const i of v) for (let k = 0; k < 3; k++) (lo[k] = Math.min(lo[k], m.p[i * 3 + k])), (hi[k] = Math.max(hi[k], m.p[i * 3 + k]));
+      for (const i of v) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], m.p[i * 3 + k]); hi[k] = Math.max(hi[k], m.p[i * 3 + k]); }
       return { m, piece: m.piece && tells?.pieces[Math.round(m.piece[v[0]])], v, lo, hi, mid: lo.map((x, k) => (x + hi[k]) / 2) };
     });
   });
@@ -109,7 +109,7 @@ export function rig(who: Character | undefined, file: string, out: string) {
     return i;
   };
   /** Adds joints to a vertex; `list` = [joint, share], the old ones keep the rest. */
-  const touched = new Set<Mesh>(), taken = new Map<Mesh, Uint8Array>(meshes.map(m => [m, new Uint8Array(m.n)]));
+  const touched = new Set<Mesh>();
   // At a round belly up to seven joints meet and a file keeps four. Cut hard, one point kept the belly and the cloth above it did not, and the shirt came through the vest. So the soft parts are gathered whole and cut once, softly: a joint fades out before it drops out.
   const gathered = new Map<Mesh, Map<number, [number, number][]>>(), soft = (k: number) => /^(belly|flank|lap|ribs)/.test(names[k]);
   const gather = (m: Mesh, i: number, list: [number, number][], rest: number) => {
@@ -123,7 +123,7 @@ export function rig(who: Character | undefined, file: string, out: string) {
       // What swings far counts more, breath less, and both legs count as one: a point between them must not go with the left alone.
       const legs = list.reduce((n, [k, w]) => n + (/^leg[LR]$/.test(names[k]) ? w : 0), 0), count = ([k, w]: [number, number]) => (/^leg[LR]$/.test(names[k]) ? legs : w * (/^(belly|flank)/.test(names[k]) ? 1.5 : /^ribs/.test(names[k]) ? 0.4 : 1));
       const all = list.map(x => ({ k: x[0], w: x[1], c: count(x) })).sort((x, y) => y.c - x.c), off = 0.5 * (all[4]?.c ?? 0), kept = all.slice(0, 4).map(x => ({ k: x.k, w: x.w * (1 - off / x.c) })), whole = kept.reduce((n, x) => n + x.w, 0);
-      for (let q = 0; q < 4; q++) (m.joint[i * 4 + q] = kept[q]?.k ?? 0), (m.weight[i * 4 + q] = (kept[q]?.w ?? 0) / whole);
+      for (let q = 0; q < 4; q++) { m.joint[i * 4 + q] = kept[q]?.k ?? 0; m.weight[i * 4 + q] = (kept[q]?.w ?? 0) / whole; }
     }
   };
   const bond = (m: Mesh, i: number, list: [number, number][]) => {
@@ -132,7 +132,7 @@ export function rig(who: Character | undefined, file: string, out: string) {
     const rest = 1 - Math.min(1, sum);
     if (list.some(x => soft(x[0]))) gather(m, i, list, rest);
     const all = [...list, ...[0, 1, 2, 3].map(k => [m.joint[i * 4 + k], m.weight[i * 4 + k] * rest] as [number, number])].filter(x => x[1] > 0.002).sort((x, y) => y[1] - x[1]).slice(0, 4), whole = all.reduce((n, x) => n + x[1], 0);
-    for (let k = 0; k < 4; k++) (m.joint[i * 4 + k] = all[k]?.[0] ?? 0), (m.weight[i * 4 + k] = (all[k]?.[1] ?? 0) / whole);
+    for (let k = 0; k < 4; k++) { m.joint[i * 4 + k] = all[k]?.[0] ?? 0; m.weight[i * 4 + k] = (all[k]?.[1] ?? 0) / whole; }
     touched.add(m);
   };
   /** The weights the artist gave to the skin around a place: what a node follows. */
@@ -156,9 +156,9 @@ export function rig(who: Character | undefined, file: string, out: string) {
     const whole = new Map<string, Island>(), out: Island[] = [];
     for (const i of list) {
       const n = tells && i.m.sway ? Math.round(i.m.sway[i.v[0] * 3 + 2]) : 0, key = i.m.name + '/' + n, o = n ? whole.get(key) : undefined;
-      if (!o) { const one = n ? { ...i, v: [...i.v], lo: [...i.lo], hi: [...i.hi] } : i; if (n) whole.set(key, one), parted.set(one, [i]); out.push(one); continue; }
+      if (!o) { const one = n ? { ...i, v: [...i.v], lo: [...i.lo], hi: [...i.hi] } : i; if (n) { whole.set(key, one); parted.set(one, [i]); } out.push(one); continue; }
       o.v.push(...i.v); parted.get(o)!.push(i);
-      for (let k = 0; k < 3; k++) (o.lo[k] = Math.min(o.lo[k], i.lo[k])), (o.hi[k] = Math.max(o.hi[k], i.hi[k])), (o.mid = o.lo.map((x, k) => (x + o.hi[k]) / 2));
+      for (let k = 0; k < 3; k++) { o.lo[k] = Math.min(o.lo[k], i.lo[k]); o.hi[k] = Math.max(o.hi[k], i.hi[k]); o.mid = o.lo.map((x, k) => (x + o.hi[k]) / 2); }
     }
     return out;
   }, parted = new Map<Island, Island[]>();
@@ -172,7 +172,7 @@ export function rig(who: Character | undefined, file: string, out: string) {
       // In a file with names only small loose things are adopted, never what moves by itself.
       if (tells && (!i.piece || loose.has(i.piece) || apart.has(i.piece) || i.v.length > 0.3 * list.length)) continue;
       if (not.has(i) || hosts.includes(i) || /^(skin|hair|eye|teeth)/.test(i.m.material) || i.mid.some((x, k) => x < box[k][0] || x > box[k][1])) continue;
-      const pairs = i.v.map(v => { const p = at(i.m, v); let best = list[0], d = 9; for (const h of list) { const e = dist(p, h.p); if (e < d) (d = e), (best = h); } return { v, best, d }; });
+      const pairs = i.v.map(v => { const p = at(i.m, v); let best = list[0], d = 9; for (const h of list) { const e = dist(p, h.p); if (e < d) { d = e; best = h; } } return { v, best, d }; });
       // The piece sits on the host when its nearest point does.
       if (Math.min(...pairs.map(p => p.d)) > reach || (pairs.reduce((n, p) => n + p.d, 0) / pairs.length > reach * 3)) continue;
       // Under an apron (`lies`) half of it has to: the shirt's hem band runs all round and touches the panel only at its sides; taken along, it swung off the shirt as a loop at the back (mrs-alvarez 7.7 cm from the panel, depot-clerk 7.6).
@@ -181,7 +181,7 @@ export function rig(who: Character | undefined, file: string, out: string) {
       const alike = pairs.reduce((n, { v, best }) => { const a = first.get(i.m)!, b = first.get(best.m)!; for (let k = 0; k < 4; k++) for (let q = 0; q < 4; q++) if (a.joint[v * 4 + k] === b.joint[best.v * 4 + q]) n += Math.min(a.weight[v * 4 + k], b.weight[best.v * 4 + q]); return n; }, 0) / pairs.length;
       if (alike < 0.37) { log.push(`${i.v.length} points at ${r(i.mid)} move with other cloth (${alike.toFixed(2)}): left there`); continue; }
       not.add(i);
-      for (const { v, best } of pairs) for (let k = 0; k < 4; k++) (i.m.joint[v * 4 + k] = best.m.joint[best.v * 4 + k]), (i.m.weight[v * 4 + k] = best.m.weight[best.v * 4 + k]);
+      for (const { v, best } of pairs) for (let k = 0; k < 4; k++) { i.m.joint[v * 4 + k] = best.m.joint[best.v * 4 + k]; i.m.weight[v * 4 + k] = best.m.weight[best.v * 4 + k]; }
       touched.add(i.m);
     }
   };
@@ -207,8 +207,8 @@ export function rig(who: Character | undefined, file: string, out: string) {
         let t = ((hi - x.p[1]) / (hi - lo)) * n;
         if (p.path) {
           let d = 9;
-          for (let k = 0; k < n; k++) { const a = nodes[k], e = nodes[k + 1].map((v, c) => v - a[c]), s = clamp(e.reduce((sum, v, c) => sum + v * (x.p[c] - a[c]), 0) / e.reduce((sum, v) => sum + v * v, 0)), far = dist(x.p, a.map((v, c) => v + e[c] * s)); if (far < d) (d = far), (t = k + s); }
-          for (let k = 0; k < 4; k++) (x.m.joint[x.k * 4 + k] = k ? 0 : J(p.parent)), (x.m.weight[x.k * 4 + k] = k ? 0 : 1);
+          for (let k = 0; k < n; k++) { const a = nodes[k], e = nodes[k + 1].map((v, c) => v - a[c]), s = clamp(e.reduce((sum, v, c) => sum + v * (x.p[c] - a[c]), 0) / e.reduce((sum, v) => sum + v * v, 0)), far = dist(x.p, a.map((v, c) => v + e[c] * s)); if (far < d) { d = far; t = k + s; } }
+          for (let k = 0; k < 4; k++) { x.m.joint[x.k * 4 + k] = k ? 0 : J(p.parent); x.m.weight[x.k * 4 + k] = k ? 0 : 1; }
         }
         bond(x.m, x.k, along(t, js));
       }
@@ -249,7 +249,7 @@ export function rig(who: Character | undefined, file: string, out: string) {
       const held = islands.filter(i => i.piece && p.stiff?.includes(i.piece)), sum = new Map<number, number>();
       for (const i of held.filter(i => i.piece === p.stiff![0])) for (const v of i.v) for (let k = 0; k < 4; k++) sum.set(i.m.joint[v * 4 + k], (sum.get(i.m.joint[v * 4 + k]) ?? 0) + i.m.weight[v * 4 + k]);
       const most = [...sum].sort((a, b) => b[1] - a[1]).slice(0, 4), whole = most.reduce((n, [, w]) => n + w, 0);
-      if (whole > 0) for (const i of held) { touched.add(i.m); for (const v of i.v) for (let k = 0; k < 4; k++) (i.m.joint[v * 4 + k] = most[k]?.[0] ?? 0), (i.m.weight[v * 4 + k] = (most[k]?.[1] ?? 0) / whole); }
+      if (whole > 0) for (const i of held) { touched.add(i.m); for (const v of i.v) for (let k = 0; k < 4; k++) { i.m.joint[v * 4 + k] = most[k]?.[0] ?? 0; i.m.weight[v * 4 + k] = (most[k]?.[1] ?? 0) / whole; } }
     },
     locks(p) {
       const list = bundled(chosen(p.from).filter(i => !used.has(i))), most = list.reduce((a, i) => (i.v.length > a.v.length ? i : a)), usual = list.map(i => i.v.length).sort((x, y) => x - y)[list.length >> 1], /** Hair that lies close to the head does not swing; a figure with names may have none. */ cap = tells && most.v.length < 4 * usual ? undefined : most, head = J(p.parent), centre = [bind[head][0], p.whorl[1] - 0.1, p.whorl[2]];
@@ -292,7 +292,7 @@ export function rig(who: Character | undefined, file: string, out: string) {
             for (const h of under) { const d = dist(h.p, q); if (near.length < 5 || d < near[4].d) { near.push({ h, d }); near.sort((x, y) => x.d - y.d); near.length = Math.min(5, near.length); } }
             for (const { h, d } of near) for (let k = 0; k < 4; k++) { const w = h.m.weight[h.v * 4 + k] / (d * d + 1e-6); if (w) sum.set(h.m.joint[h.v * 4 + k], (sum.get(h.m.joint[h.v * 4 + k]) ?? 0) + w); }
             const top = [...sum].sort((x, y) => y[1] - x[1]).slice(0, 4), whole = top.reduce((n, x) => n + x[1], 0);
-            for (let k = 0; k < 4; k++) (i.m.joint[v * 4 + k] = top[k]?.[0] ?? 0), (i.m.weight[v * 4 + k] = (top[k]?.[1] ?? 0) / whole);
+            for (let k = 0; k < 4; k++) { i.m.joint[v * 4 + k] = top[k]?.[0] ?? 0; i.m.weight[v * 4 + k] = (top[k]?.[1] ?? 0) / whole; }
           }
           touched.add(i.m);
         }
@@ -486,7 +486,7 @@ export function rig(who: Character | undefined, file: string, out: string) {
   else {
     const extra = tells!.solids ?? [], touch = new Set(spec.chains.flatMap(c => c.hits ?? swings[c.look].hits ?? []));
     for (const [name, from, to] of standard) if (touch.has(name) && !extra.some(e => e[0] === name)) { const o = usual(name, from, to); if (o) spec.solids.push(o); }
-    for (const [name, from, to, on, share] of extra.filter((e, k) => !extra.some((x, q) => q > k && x[0] === e[0]))) { const o = solid(name, from, to, on?.length ? (m, i) => on.includes(piece(m, i)) : outside); if (o && share) (o.wide = +(o.wide * share).toFixed(4)), (o.deep = +(o.deep * share).toFixed(4)); if (o) spec.solids.push(o); }
+    for (const [name, from, to, on, share] of extra.filter((e, k) => !extra.some((x, q) => q > k && x[0] === e[0]))) { const o = solid(name, from, to, on?.length ? (m, i) => on.includes(piece(m, i)) : outside); if (o && share) { o.wide = +(o.wide * share).toFixed(4); o.deep = +(o.deep * share).toFixed(4); } if (o) spec.solids.push(o); }
   }
   beds(spec, meshes);
   // New weights, bind matrices and what the simulation reads.

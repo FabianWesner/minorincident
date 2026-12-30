@@ -1,7 +1,8 @@
 // Everyday life: how somebody stands, sits, talks and listens, and what the hands do meanwhile. No clips: every tick each hand has a place on or before the own
 // body, measured in its own arms and laid on its own skin, and goes there softly from wherever it is. Whoever comes from one thing to the next so never jumps.
-import { clamp, cross, ease, follow, mix, qbasis, qeuler, qmul, qrel, qrot, qslerp, wander, wrap, type Vec } from './math';
+import { clamp, cross, ease, follow, mix, qbasis, qeuler, qmul, qrel, qrot, qslerp, wander, wrap } from './math';
 import { A, L, P, Solved, type Pose } from './pose';
+import { bedOf, type Bed } from './bed';
 import { B, type Skeleton } from './skeleton';
 import { deep, type Drawn } from './surface';
 import type { Gait, Intent } from './gait';
@@ -32,6 +33,8 @@ export type Rest = {
 export const things = ['coffee', 'phone', 'bag', 'watering-can', 'parcel', 'cane'] as const;
 /** In which hand somebody has his cup: 0 the left. */
 export const cupHand = (seed: number) => seed % 2;
+/** How high the pillow of a bed is, under the weight of a head. */
+const cushion = 0.07;
 /** How far a cup is tipped, by how far it is up. */
 export const sipTilt = (lift: number) => 0.55 * ease(0.72, 1, lift);
 type Goal = {
@@ -74,6 +77,7 @@ export class Repose {
   private readonly small = new Float64Array(6);
   private readonly wish = new Float64Array(6);
   private t = 0;
+  private bed?: Bed;
   private readonly solve: Solved;
   private readonly odd: number;
   private readonly long: number;
@@ -89,7 +93,7 @@ export class Repose {
     this.drawn = { s, at: new Float64Array(48), turn: new Float64Array(64) };
   }
   /** Set down as it is meant to be, without a way there. */
-  now() { if (this.rest?.seat) (this.sits = this.go = 1), this.seat.splice(0, 3, ...this.rest.seat), (this.flat = +(this.rest.does === 'lie')); this.fresh = true; }
+  now() { if (this.rest?.seat) { this.sits = this.go = 1; this.seat.splice(0, 3, ...this.rest.seat); this.flat = +(this.rest.does === 'lie'); } this.fresh = true; }
   private fresh = false;
   /** How far the mouth is open with what it says, 0 to 1. */
   voice = 0;
@@ -109,12 +113,12 @@ export class Repose {
   private put(i: number, x: number, y: number, z: number, tips: number[], palm: number[], curl = 0.25, sure = 1, w = 1, pole = down) {
     const g = this.goals[i], { long, broad, high } = this;
     g.w = w; g.at[0] = broad + x * long; g.at[1] = high + y * long; g.at[2] = z * long;
-    for (let k = 0; k < 3; k++) (g.tips[k] = tips[k]), (g.palm[k] = palm[k]), (g.pole[k] = pole[k]);
+    for (let k = 0; k < 3; k++) { g.tips[k] = tips[k]; g.palm[k] = palm[k]; g.pole[k] = pole[k]; }
     g.curl = curl; g.sure = sure; g.shrug = 0;
   }
   private keepArms(stance: Stance, side: number) {
     const { long, broad, goals } = this, mid = -broad / long, o = 1 - side, b = this.s.belly;
-    for (const g of goals) (g.w = 0), (g.shrug = 0), (g.curl = 0.3);
+    for (const g of goals) { g.w = 0; g.shrug = 0; g.curl = 0.3; }
     if (stance === 'clasp') {
       // One hand in the other below the belt.
       this.put(side, mid + 0.04, -0.8, b[2] / long + 0.13, [-0.65, -0.75, 0.1], [-0.35, 0, -1], 0.3);
@@ -151,7 +155,7 @@ export class Repose {
       else if (kind === 'me' && !k) this.put(i, -this.broad / this.long + 0.12, -0.27 + beat, 0.24, [-0.9, 0.35, 0], [0, 0, -1], 0.2);
       else if (kind === 'there') this.put(i, 0.3 * size, up + 0.16 + beat, 0.62 * size, [0.45, 0.25, 1], [-0.7, 0.6, 0], 0.18);
       else if (kind === 'frame') this.put(i, 0.02, up + 0.04 + beat, 0.5 * size, [-0.1, 0.2, 1], [-1, 0, 0.1], 0.12);
-      else if (kind === 'shrug') this.put(i, 0.22 * size, up + 0.02, 0.36 * size, [0.75, 0.1, 0.7], [0, 1, 0.1], 0.08), (this.goals[i].shrug = 0.22 * size);
+      else if (kind === 'shrug') { this.put(i, 0.22 * size, up + 0.02, 0.36 * size, [0.75, 0.1, 0.7], [0, 1, 0.1], 0.08); this.goals[i].shrug = 0.22 * size; }
       else this.put(i, -0.12, -0.62, 0.32, [-0.6, -0.1, 0.8], [-0.7, 0.3, -0.5], 0.35);
     }
     if (kind === 'shrug') wish[2] += 0.12;
@@ -185,9 +189,9 @@ export class Repose {
   /** Hands of somebody who sits: on both knees, in the lap, one here and one there; leaning on the knees when it has a temper. */
   private keepSeated(side: number) {
     const { nature: n } = this.rest!, k = Math.floor(this.t / (11 + 8 * hash(this.odd, 5)) + hash(this.odd, 6)), a = (hash(this.odd, 30) * 0.7 + 0.3 * hash(this.odd, 31 + (k % 3))), w = this.wish;
-    if (a < 0.3 + 0.25 * (1 - n.courage)) this.onThigh(1 - side, 1 - side, 0.42, 0.85), this.onThigh(side, side, 0.5, 0.8), (this.goals[side].at[1] += 0.028);
-    else if (a < 0.72 || n.temper < 0.45) this.onThigh(side, side, 0.72), this.onThigh(1 - side, 1 - side, 0.5 + 0.3 * hash(this.odd, 33));
-    else this.onThigh(0, 0, 0.85, 0.2), this.onThigh(1, 1, 0.85, 0.2), (w[3] += 0.34), (w[0] -= 0.2);
+    if (a < 0.3 + 0.25 * (1 - n.courage)) { this.onThigh(1 - side, 1 - side, 0.42, 0.85); this.onThigh(side, side, 0.5, 0.8); this.goals[side].at[1] += 0.028; }
+    else if (a < 0.72 || n.temper < 0.45) { this.onThigh(side, side, 0.72); this.onThigh(1 - side, 1 - side, 0.5 + 0.3 * hash(this.odd, 33)); }
+    else { this.onThigh(0, 0, 0.85, 0.2); this.onThigh(1, 1, 0.85, 0.2); w[3] += 0.34; w[0] -= 0.2; }
   }
   private act(r: Rest) {
     const { does, nature: n } = r, side = hash(this.odd, 2) < 0.6 ? 1 : 0, w = this.wish, t = r.said;
@@ -200,7 +204,7 @@ export class Repose {
     else if (does === 'plead') {
       // Both open hands towards whoever could help, shaken in short bursts; the trunk goes after them.
       const beat = ease(-0.35, 0.25, Math.sin(t * 1.9 + this.odd)), k = 0.5 + 0.5 * Math.sin(t * 16), far = 0.5 + 0.5 * beat;
-      for (const i of [0, 1]) this.put(i, -0.06 + 0.07 * far, -0.5 + 0.12 * far + (0.3 * k - 0.12) * beat, 0.44 + 0.24 * far, [0.1, 0.35 + 0.5 * k * beat, 1], [-0.35, 1, 0.1], 0.12), (this.goals[i].quick = true), (this.goals[i].shrug = 0.25 * beat);
+      for (const i of [0, 1]) { this.put(i, -0.06 + 0.07 * far, -0.5 + 0.12 * far + (0.3 * k - 0.12) * beat, 0.44 + 0.24 * far, [0.1, 0.35 + 0.5 * k * beat, 1], [-0.35, 1, 0.1], 0.12); this.goals[i].quick = true; this.goals[i].shrug = 0.25 * beat; }
       w[3] += 0.1 + 0.24 * far; w[0] += -0.2 * far + 0.08 * k * beat; w[2] += 0.16 * Math.sin(t * 1.3 + this.odd); w[4] += 0.08 * Math.sin(t * 0.95);
     } else if (does === 'glance') {
       const k = Math.sin(t * 0.8 + this.odd);
@@ -225,7 +229,7 @@ export class Repose {
     } else if (does === 'press') {
       // The weight goes in, holds trembling, and gives way.
       const x = (t / 2.4 + hash(this.odd, 32)) % 1, k = ease(0, 0.28, x) * (1 - ease(0.72, 0.95, x)), shake = 0.012 * Math.sin(t * 41) * k;
-      for (const i of [0, 1]) this.put(i, 0.02, -0.08 - 0.06 * k + 0.04 * i + shake, 0.56 + 0.2 * k, [0.1, 1, 0.12], [0, -0.1, 1], 0.08, 1, 1, [1, -0.9, -0.2]), (this.goals[i].quick = true), (this.goals[i].shrug = 0.3 * k);
+      for (const i of [0, 1]) { this.put(i, 0.02, -0.08 - 0.06 * k + 0.04 * i + shake, 0.56 + 0.2 * k, [0.1, 1, 0.12], [0, -0.1, 1], 0.08, 1, 1, [1, -0.9, -0.2]); this.goals[i].quick = true; this.goals[i].shrug = 0.3 * k; }
       w[3] += 0.12 + 0.42 * k; w[0] += -0.1 + 0.32 * k; w[4] += 0.05 * Math.sin(t * 1.1);
     } else if (does === 'give' || does === 'sign') {
       // Holds it out, a little farther when nobody takes it.
@@ -246,7 +250,7 @@ export class Repose {
   private brisk = false;
   /** What it holds has the hand first: the other one goes on with whatever it does. */
   private carry(r: Rest, walks: boolean) {
-    const { long, broad } = this, thing = things[r.thing!], mid = -broad / long, w = this.wish, front = this.s.belly[2] / long;
+    const { long } = this, thing = things[r.thing!], w = this.wish, front = this.s.belly[2] / long;
     if (thing === 'coffee') {
       const i = cupHand(this.odd), k = r.lift ?? 0;
       this.put(i, mix(-0.06, 0, k), -0.5 - 0.05 * hash(this.odd, 8), front + 0.27, [-0.45, 0.1, 1], [-1, 0, 0], 0.5);
@@ -268,11 +272,11 @@ export class Repose {
         w[2] += 0.1;
       } else {
         this.put(1, -0.16, -0.3, front + 0.36, [-0.45, 0.85, 0.35], [-0.15, 0.35, -1], 0.4);
-        if (!walks) w[0] += 0.34, w[1] *= 0.3;
+        if (!walks) { w[0] += 0.34; w[1] *= 0.3; }
       }
     } else if (thing === 'parcel') {
       // Between both hands before the belly, borne from below.
-      for (const i of [0, 1]) this.put(i, 0, -0.62, 0, [-0.12, 0.12, 1], [-1, 0.25, 0], 0.18), (this.goals[i].at[0] = 0.155 + 0.4 * this.s.radius[B.hand[i]]), (this.goals[i].at[2] = this.s.belly[2] + 0.1), (this.goals[i].firm = true);
+      for (const i of [0, 1]) { this.put(i, 0, -0.62, 0, [-0.12, 0.12, 1], [-1, 0.25, 0], 0.18); this.goals[i].at[0] = 0.155 + 0.4 * this.s.radius[B.hand[i]]; this.goals[i].at[2] = this.s.belly[2] + 0.1; this.goals[i].firm = true; }
       w[3] -= 0.05;
     } else if (thing === 'cane') this.put(1, 0.12, -0.8, 0.2, [-0.1, -1, 0.5], [-1, 0, 0], 0.85, 0.8);
     else {
@@ -309,12 +313,12 @@ export class Repose {
     this.brisk = false;
     for (const g of this.goals) g.firm = g.quick = false;
     if (on || holds) {
-      if (on) this.act(r); else { this.wish.fill(0); for (const g of this.goals) (g.w = 0), (g.shrug = 0); }
+      if (on) this.act(r); else { this.wish.fill(0); for (const g of this.goals) { g.w = 0; g.shrug = 0; } }
       if (holds) this.carry(r, !on);
       else if (r.grips) this.grasp(r.grips);
-    } else { this.wish.fill(0); for (const g of this.goals) (g.w = 0), (g.shrug = 0); }
+    } else { this.wish.fill(0); for (const g of this.goals) { g.w = 0; g.shrug = 0; } }
     // On a car's step both hands hold its frame.
-    if (quiet && r?.rise && r.rise > 0.03) for (const a of [0, 1]) this.put(a, 0.12, 0.05 + 0.1 * a, 0.72, [0, 0.7, 1], [-0.5, 0, 1], 0.7), (this.goals[a].quick = true);
+    if (quiet && r?.rise && r.rise > 0.03) for (const a of [0, 1]) { this.put(a, 0.12, 0.05 + 0.1 * a, 0.72, [0, 0.7, 1], [-0.5, 0, 1], 0.7); this.goals[a].quick = true; }
     // Hands that have a place do nothing else.
     gait.seated = this.sits > 0.5;
     gait.quietly = this.goals.some(g => g.w > 0) || this.go > 0;
@@ -339,7 +343,7 @@ export class Repose {
         for (let k = 0; k < 4; k++) arm.turn[k] = q[k];
         for (let k = 0; k < 3; k++) v[k] = last.at[B.hand[a]][k] - last.at[B.chest][k];
         qrot(v, [-last.Q[2][0], -last.Q[2][1], -last.Q[2][2], last.Q[2][3]], v);
-        for (let k = 0; k < 3; k++) (arm.at[k] = v[k]), (arm.speed[k] = 0), (arm.pole[k] = g.pole[k] * (k ? 1 : sg));
+        for (let k = 0; k < 3; k++) { arm.at[k] = v[k]; arm.speed[k] = 0; arm.pole[k] = g.pole[k] * (k ? 1 : sg); }
         arm.sure = 0; arm.curl = p[P.curl + a];
       }
       arm.w += clamp(g.w - arm.w, -dt / 0.7, dt / 0.3);
@@ -371,7 +375,7 @@ export class Repose {
       if (w <= 0) continue;
       qrot(v, chest, arm.at); qrot(u, chest, arm.pole);
       const had = p[o + A.reach];
-      for (let k = 0; k < 3; k++) (p[o + A.hand + k] = mix(had ? p[o + A.hand + k] : v[k] + root[k], v[k] + root[k], w)), (p[o + A.elbowTo + k] = u[k]);
+      for (let k = 0; k < 3; k++) { p[o + A.hand + k] = mix(had ? p[o + A.hand + k] : v[k] + root[k], v[k] + root[k], w); p[o + A.elbowTo + k] = u[k]; }
       p[o + A.reach] = Math.max(had, w);
       p.set(qmul(q2, chest, arm.turn), o + A.turn);
       p[o + A.hold] = Math.max(p[o + A.hold], w * arm.sure);
@@ -458,15 +462,15 @@ export class Repose {
   }
   /** From sitting on it to lying there: the trunk goes back while the legs come up, one after the other; one knee stays up with some. */
   private stretch(p: Pose, i: Intent) {
-    const { s, flat } = this, k = ease(0, 0.85, flat), sn = Math.sin(i.yaw), cs = Math.cos(i.yaw), hip = P.hip, breath = 0.012 * Math.sin(this.t * 1.5 + this.odd);
-    p[P.pitch] = mix(p[P.pitch], -1.52, k); p[P.belly] = mix(p[P.belly], 0.06, k) + breath; p[P.chest] = mix(p[P.chest], 0.02, k) - breath;
-    p[P.head] = mix(p[P.head], 0.25 * (hash(this.odd, 21) - 0.5), k); p[P.head + 1] = mix(p[P.head + 1], 0.12, k); p[P.head + 2] = mix(p[P.head + 2], 0, k); p[P.headFree] = mix(p[P.headFree], 1, k);
-    // The back lies on it, and the hips are where they were.
-    const top = this.seat[1], back = Math.max(s.radius[B.hip], s.radius[B.chest]) * 0.92;
-    p[hip + 1] = mix(p[hip + 1], top + back, k);
+    const { s, flat } = this, k = ease(0, 0.85, flat), sn = Math.sin(i.yaw), cs = Math.cos(i.yaw), hip = P.hip, breath = 0.012 * Math.sin(this.t * 1.5 + this.odd), bed = (this.bed ??= bedOf(s));
+    p[P.pitch] = mix(p[P.pitch], -Math.PI / 2 - bed.tilt, k); p[P.belly] = mix(p[P.belly], 0, k) + breath; p[P.chest] = mix(p[P.chest], 0, k) - breath;
+    p[P.head] = mix(p[P.head], 0.25 * (hash(this.odd, 21) - 0.5), k); p[P.head + 1] = mix(p[P.head + 1], bed.nod(cushion), k); p[P.head + 2] = mix(p[P.head + 2], 0, k); p[P.headFree] = mix(p[P.headFree], 1, k);
+    // Seat and shoulder blades lie on it, and the hips are where they were.
+    const top = this.seat[1];
+    p[hip + 1] = mix(p[hip + 1], top + bed.hip, k);
     for (const a of [0, 1]) {
       const o = P.leg[a], sg = a ? -1 : 1, up = ease(0.12 + 0.2 * a, 0.75 + 0.25 * a, flat), bent = a === this.odd % 2 && hash(this.odd, 22) < 0.45 ? 0.24 : 0.02, x = sg * s.hipSide * (1.25 + 0.3 * hash(this.odd, 23 + a)), long = (s.thigh + s.shin) * (1 - bent);
-      const to = [p[hip] + sn * long + cs * x, top + (bent > 0.1 ? s.ankle : 0.055), p[hip + 2] + cs * long - sn * x], arc = 0.16 * Math.sin(Math.PI * up);
+      const to = [p[hip] + sn * long + cs * x, top + (bent > 0.1 ? s.ankle : s.rear - 0.025), p[hip + 2] + cs * long - sn * x], arc = 0.16 * Math.sin(Math.PI * up);
       for (let n = 0; n < 3; n++) p[o + L.ankle + n] = mix(p[o + L.ankle + n], to[n], up) + (n === 1 ? arc : 0);
       // Toes up, a little outward; the knee looks at the ceiling. A foot below a bent knee stands on its sole.
       qeuler(q, i.yaw + sg * 0.2, bent > 0.1 ? 0 : -1.25, 0);

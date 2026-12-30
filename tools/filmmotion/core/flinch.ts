@@ -85,7 +85,7 @@ export function flinch(p: Pose, s: Skeleton, f: Flinch, drawn: ArrayLike<number>
     bend(0.35, -0.2 * right, 0);
     p[P.roll] += 0.2 * right * k; p[P.pitch] += 0.15 * k;
     down(f.shot ? 0.27 : 0.17);
-    for (const a of [0, 1]) (p[P.arm[a] + A.out] += (a === (right > 0 ? 0 : 1) ? 0.7 : 0.25) * k), (p[P.arm[a] + A.elbow] += 0.3 * k);
+    for (const a of [0, 1]) { p[P.arm[a] + A.out] += (a === (right > 0 ? 0 : 1) ? 0.7 : 0.25) * k; p[P.arm[a] + A.elbow] += 0.3 * k; }
   }
   // A free hand goes to the wound; wounds.ts keeps it there.
   const hold = !f.wound || f.odd[3] < -0.75 ? 0 : f.size * ease(0.06, 0.28, t) * (1 - ease(0.55 + 0.5 * f.size, 0.95 + 0.8 * f.size, t)), i = freeHand(b, busy, alive);

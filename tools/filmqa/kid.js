@@ -20,7 +20,7 @@
     const word = /^(hide|hiding|cower|crouch|duck)$/i, b = [...document.querySelectorAll('aside button')].find(x => word.test(x.textContent)), p = lab.me.puppet, name = ['hide', 'cower', 'crouch', 'duck'].find(n => typeof p[n] === 'function');
     if (!b && !name) throw Error('NO MOVE: the page has no hiding for him yet');
     open(`${who}: hiding; goes down, stays, face, from the game camera`, 8, 4, 240, 260);
-    b ? b.click() : p[name](); await run(8, 0.12, body(), 'down'); await run(8, 0.7, body(110), 'stays'); await run(8, 0.4, face, 'face'); await run(8, 0.5, { abs: Math.PI / 4, el: 36, dist: 19, tall: 2.8 }, 'game');
+    if (b) b.click(); else p[name](); await run(8, 0.12, body(), 'down'); await run(8, 0.7, body(110), 'stays'); await run(8, 0.4, face, 'face'); await run(8, 0.5, { abs: Math.PI / 4, el: 36, dist: 19, tall: 2.8 }, 'game');
   });
   add('stumble', async who => {
     open(`${who}: stumbles while running: pushed from behind and from the side; over the kerb; no fall wanted`, 12, 4, 200, 230);
@@ -40,7 +40,7 @@
     const attempt = async (name, foe, me, act, ticks = 90) => {
       await qa.who(me, foe, { ...far, free: true }); const kid = me === who ? lab.me : lab.foe;
       if (!kid || kid.who !== who) throw Error('he is not there: ' + name);
-      for (let k = 0; k < 30; k++) lab.me.tick(step), lab.foe?.tick(step);
+      for (let k = 0; k < 30; k++) { lab.me.tick(step); lab.foe?.tick(step); }
       tries++; let worst = '', failed = '';
       try { if ((await act(kid, kid === lab.me ? lab.foe : lab.me)) === false) failed = 'no such button'; } catch (e) { failed = String(e).slice(0, 80); }
       for (let k = 0; k < ticks; k++) { lab.me.tick(step); lab.foe?.tick(step); worst = state(kid) || worst; }
@@ -57,7 +57,7 @@
       await attempt(`${foe} ${a}`, foe, who, (k, o) => { o.puppet.strike(a); }, 150);
       await attempt(`${a} by the played ${foe}`, who, foe, (k, o) => { if (/hand|head/.test(a)) lab.take('bat'); o.puppet.strike(a); }, 150);
     }
-    await attempt('pistol of the played heroine', who, 'heroine', async (k, o) => { lab.take('pistol'); o.puppet.strike('aim'); for (let i = 0; i < 60; i++) lab.me.tick(step), lab.foe.tick(step); o.puppet.shoot(); }, 60);
+    await attempt('pistol of the played heroine', who, 'heroine', async (k, o) => { lab.take('pistol'); o.puppet.strike('aim'); for (let i = 0; i < 60; i++) { lab.me.tick(step); lab.foe.tick(step); } o.puppet.shoot(); }, 60);
     await qa.who(who, undefined, far);
     qa.notes.push({ at: 'unhurt', tries, wounded: found.length, found });
     return false;

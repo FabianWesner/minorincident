@@ -37,7 +37,7 @@ const start = async () => {
     }
   };
   /** Everybody falls, or dies: pushed to his own left (x) and ahead (z). */
-  const down = (dead: boolean, x: number, z: number) => { for (const { doll } of all) dead ? doll.figure.die(x, z) : doll.figure.fall(x, z); };
+  const down = (dead: boolean, x: number, z: number) => { for (const { doll } of all) if (dead) doll.figure.die(x, z); else doll.figure.fall(x, z); };
   const go = (seconds: number) => {
     for (let k = Math.round(seconds * 60); k > 0; k--) for (const { doll } of all) doll.tick(1 / 60);
   };

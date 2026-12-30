@@ -30,7 +30,7 @@ try {
   // COLD=1: a number nobody used before in every WebGL shader, so that no cache of the driver knows it, as on a first visit.
   if (process.env.COLD) await page.addInitScript(`{ const G = WebGL2RenderingContext.prototype, was = G.shaderSource, salt = (Math.random() * 1e-7).toFixed(14); G.shaderSource = function (s, t) { const k = t.lastIndexOf('}'); return was.call(this, s, t.slice(0, k) + (t.includes('fragColor') ? 'fragColor.r += ' : 'gl_Position.w += ') + salt + ';' + t.slice(k)); }; }`);
   const cdp = await context.newCDPSession(page);
-  if (mode === 'desk') (await cdp.send('Network.enable'), await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 20, downloadThroughput: 50e6 / 8, uploadThroughput: 1e6 }));
+  if (mode === 'desk') { await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 20, downloadThroughput: 50e6 / 8, uploadThroughput: 1e6 }); }
   // A slow line and a slow machine, and a visitor who clicks as soon as there is something to click.
   if (mode === 'early') {
     const slow = +(process.argv[4] ?? 4), line = +(process.argv[5] ?? 40);
@@ -63,7 +63,7 @@ try {
       await button('Alpha').click(); await button('Resident').click();
       await page.waitForTimeout(9000);
       await tell('Alpha, then Resident at once');
-      if ((await page.evaluate('lab.me.who')) !== 'resident') console.warn('BAD not the last one clicked'), (process.exitCode = 1);
+      if ((await page.evaluate('lab.me.who')) !== 'resident') { console.warn('BAD not the last one clicked'); process.exitCode = 1; }
     }
     console.warn(errors.join('\n') || 'no errors');
     throw 'done';
@@ -203,7 +203,7 @@ try {
       await page.waitForTimeout(1500);
       const r = (await page.evaluate(`(() => { const c = lab.camera.position, X = lab.me.figure.body.X, w = lab.me.figure.world, to = [lab.eye.to.x, lab.eye.to.y, lab.eye.to.z], from = [c.x + to[0], c.y, c.z + to[2]]; const walls = []; lab.stage.scene.traverse(o => o.userData.box?.hy > 0.9 && walls.push(+o.userData.there.toFixed(2))); let hit = 0; for (let k = 0; k <= 200; k++) { const p = to.map((v, i) => v + (from[i] - v) * k / 200); if (w.depth([0, 0, 0], ...p) > 0) hit++; } return { hit, wall: walls[0], far: +Math.hypot(...from.map((v, i) => v - to[i])).toFixed(2) }; })()`)) as { hit: number; wall: number; far: number }, bad = r.hit ? r.wall > 0.15 : false;
       console.warn(bad ? 'BAD' : 'ok ', x, z, a.toFixed(2), JSON.stringify(r));
-      if (bad || Math.abs(r.far - ((await page.evaluate('lab.eye.d * lab.eye.wide')) as number)) > 0.1) console.warn('BAD hidden, or the lens moved'), (process.exitCode = 1);
+      if (bad || Math.abs(r.far - ((await page.evaluate('lab.eye.d * lab.eye.wide')) as number)) > 0.1) { console.warn('BAD hidden, or the lens moved'); process.exitCode = 1; }
       await shot(`wall-${process.argv[4] ?? ''}${x}`);
     }
   } else if (mode === 'mend') {
@@ -227,21 +227,21 @@ try {
       await button(who); await pause(3500);
       await button(who === 'Zombie' ? 'Resident' : 'Zombie', 1); await pause(3500);
       if (who === 'Zombie' || who === 'Alpha') await button(who === 'Alpha' ? 'Slam' : 'Claw'); else await button('Forehand');
-      for (let i = 0; i < 4; i++) await pause(130), await shot(`${who}-strike${i}`);
+      for (let i = 0; i < 4; i++) { await pause(130); await shot(`${who}-strike${i}`); }
       await pause(1500); await button('Heal'); await button('Pistol'); await pause(900); await button('Shoot'); await pause(60); await shot(who + '-shoot'); await pause(1200);
       await button('None'); await pause(400); await button('Nothing'); await button('Belly'); await pause(180); await shot(who + '-shot'); await pause(900); await shot(who + '-shot-later'); await button('Heal'); await pause(1200);
       // The goal is set directly: from here the stairs may lie outside the picture.
       const walk = (x: number, run: boolean) => page.evaluate(([x, run]) => { const { lab } = window as any; lab.eye.a = 0; lab.me.puppet.goal = { x, z: -0.5, run }; }, [x, run] as const);
       for (const run of [false, true]) {
         await walk(1.6, false); await pause(3500); await walk(4.9, run);
-        for (let i = 0; i < (run ? 6 : 5); i++) await pause(run ? 280 : 650), await shot(`${who}-stairs-${run ? 'run' : 'walk'}${i}`);
+        for (let i = 0; i < (run ? 6 : 5); i++) { await pause(run ? 280 : 650); await shot(`${who}-stairs-${run ? 'run' : 'walk'}${i}`); }
         await state(`${who} ${run ? 'ran' : 'walked'}`); await pause(800);
       }
       await button('Left arm'); await pause(120); await shot(who + '-cut');
     }
   } else {
     await press('Portrait'); await pause(1400); await shot('portrait');
-    for (const l of ['Studio', 'Night']) await press(l), await pause(500), await shot('portrait-' + l);
+    for (const l of ['Studio', 'Night']) { await press(l); await pause(500); await shot('portrait-' + l); }
     await press('Day'); await press('Game view'); await pause(1400); await shot('game'); await state('game');
     await press('Night'); await pause(400); await shot('game-night'); await press('Day'); await press('Close'); await pause(1400);
     const h = await where('handL'); await page.mouse.move(h.x, h.y); await page.mouse.down(); await page.mouse.move(h.x + 130, h.y - 110, { steps: 12 }); await pause(500); await shot('hand'); await page.mouse.up(); await pause(800);

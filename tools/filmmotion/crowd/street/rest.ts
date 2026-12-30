@@ -23,6 +23,8 @@ const sunk = 0.12;
 /** The bed's top under the middle of the crowd's body that lies. */
 const lain = 0.7;
 const mixed = (a: number, b: number) => { const x = Math.sin((a % 9973) * 91.7 + (b % 9973) * 47.3) * 24634.6345; return x - Math.floor(x); };
+/** So much further up than the middle of a cot are the hips of whoever lies on it: the head is on the pillow, the feet are on the cot. */
+const pillow = 0.22;
 /** On the step of a car, getting in or out, for the half second until its door hides him. */
 export const boards = (e: EntitySnapshot) => !e.hidden && /^npc-(sit-down|stand-up)$/.test(e.civilian?.story?.clip ?? '');
 export class Rests {
@@ -40,13 +42,14 @@ export class Rests {
     const circles = new Map<string, EntitySnapshot[]>(), props = this.props();
     for (const { e } of this.drawn.values()) {
       const key = circle(e);
-      if (key) circles.get(key)?.push(e) ?? circles.set(key, [e]);
+      const round = key ? circles.get(key) : undefined;
+      if (round) round.push(e); else if (key) circles.set(key, [e]);
     }
     for (const o of this.drawn.values()) {
       const rest = (o.rest = this.of(o, circles, props));
       if (!rest) this.own.delete(o.e.id);
     }
-    if (tick % 600 === 0) for (const id of this.own.keys()) if (!this.drawn.has(id)) this.own.delete(id), this.spots.delete(id);
+    if (tick % 600 === 0) for (const id of this.own.keys()) if (!this.drawn.has(id)) { this.own.delete(id); this.spots.delete(id); }
   }
   private of(o: One, circles: Map<string, EntitySnapshot[]>, props?: RoutineProps): Rest | undefined {
     const { e } = o, c = e.civilian, a = c?.ally, now = this.world.tick;
@@ -56,7 +59,8 @@ export class Rests {
     if (a && (a.targetId || (a.strikeAt ?? 0) > now)) return;
     const step = c.schedule?.[c.scheduleStep ?? 0], pose = props?.stagedPoses.get(e.id), moves = props?.stagedMotions.get(e.id), clip = props?.idleClips.get(e.id) ?? c.story?.clip, part = clip === undefined ? undefined : parts[clip];
     const speaks = speakingNpc(this.world, e.id) || bubbleSpeaker(this.world, e.id), alarmed = c.state === 'alarmed';
-    let does: Doing = part ?? (alarmed ? 'glance' : 'stand'), turn = c.story?.start ?? c.activityStarted ?? 0, since = turn, to: EntitySnapshot | undefined;
+    // Who cowers in the game's words holds himself or looks about; to crouch is his fear's doing (moods.ts).
+    let does: Doing = part ?? (clip === 'npc-cower' && mixed(e.id, 11) < 0.35 ? 'hug' : alarmed || clip === 'npc-cower' ? 'glance' : 'stand'), turn = c.story?.start ?? c.activityStarted ?? 0, since = turn, to: EntitySnapshot | undefined;
     if (speaks && !alarmed) {
       // A line of the story, to her: a new sentence every few seconds.
       const long = 190 + 70 * mixed(e.id, 3);
@@ -70,7 +74,7 @@ export class Rests {
         turn = at.n; since = at.from;
         does = speaker === e ? 'talk' : 'listen';
         to = speaker === e ? all.filter(x => x !== e)[Math.floor(mixed(group, at.n + 50) * (all.length - 1))] : speaker;
-      } else if (key) does = 'talk', ({ n: turn, from: since } = this.turn(e.id, now)), mixed(e.id, turn) < 0.45 && (does = 'listen');
+      } else if (key) { does = 'talk'; ({ n: turn, from: since } = this.turn(e.id, now)); if (mixed(e.id, turn) < 0.45) does = 'listen'; }
     }
     const r = this.own.get(e.id) ?? { does, turn, said: 0, nature: { ...characterOf(e) } };
     this.own.set(e.id, r);
@@ -86,7 +90,8 @@ export class Rests {
     const lies = does === 'lie' && pose;
     const sits = lies ? true : pose ? /sit/.test(clip ?? '') || (seat && step.activity === 'sit') : seat && !off && !!c.activityUntil && step.activity === 'sit' && !alarmed;
     if (sits) {
-      const x = pose?.x ?? seat!.x, z = pose?.z ?? seat!.z, yaw = pose?.yaw ?? (step!.facing ? Math.atan2(seat!.z - step!.facing.z, step!.facing.x - seat!.x) : e.transform.yaw);
+      const yaw = (lies ? pose!.yaw - Math.PI / 2 : pose?.yaw) ?? (step!.facing ? Math.atan2(seat!.z - step!.facing.z, step!.facing.x - seat!.x) : e.transform.yaw), up = lies ? pillow : 0;
+      const x = (pose?.x ?? seat!.x) - up * Math.cos(yaw), z = (pose?.z ?? seat!.z) + up * Math.sin(yaw);
       r.seat = [x, (pose ? pose.y : this.land(e.transform.x, e.transform.z) + (step!.seatLift ?? 0) + sitHipHeight) - (lies ? lain : sunk), z];
       r.place = [x, z, yaw];
     } else if (pose) r.place = [pose.x, pose.z, pose.yaw];

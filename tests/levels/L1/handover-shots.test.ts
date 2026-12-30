@@ -21,7 +21,7 @@ test('no railing before the lens at the Annex hand-over, wherever she stands ins
         districts: () => undefined,
       } as unknown as LevelViewHost;
       const shots = new Shots();
-      shots.barred = throughBars;
+      shots.reset(1, throughBars);
       for (const shot of delivery) {
         shots.frame(host, her, him, 0, shot, 0);
         if (throughBars(shots.position, shots.target)) barredShots.push(`${shot.size} at ${x} ${z}`);

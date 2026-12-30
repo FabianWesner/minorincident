@@ -46,3 +46,36 @@ test('the people of the convoy get off through the doors of their coaches one af
     world.dispose();
   }
 }, 120_000);
+
+test('whoever gets off where somebody stands walks round him instead of being thrown aside', async () => {
+  const { world, mission } = await loadMission('L4', 1);
+  try {
+    const war = l4Of(mission)!,
+      group = war.s.evacueeIds.map(id => world.entities.get(id)!);
+    for (let i = 0; i < 30; i++) world.update();
+    finishRide(war);
+    // Somebody stands in front of each coach's door, where they would step down, and stays.
+    for (const door of [...new Map(group.filter(e => e.doorLane).map(e => [e.passengerOf, e.doorLane!])).values()])
+      for (const side of [-0.45, 0, 0.45]) {
+        const at = { x: door.x + door.ox * 1.35 - door.oz * side, z: door.z + door.oz * 1.35 + door.ox * side };
+        const id = war.outbreak().spawnPedestrian(at, { schedule: [{ anchor: 'test', target: at, ticks: 9999, activity: 'look' }] });
+        world.entities.get(id)!.civilian!.ambient = false;
+      }
+    const past = new Map<number, { x: number; z: number }>(),
+      leaps: string[] = [];
+    for (let i = 0; i < 60 * 14; i++) {
+      world.update();
+      for (const e of group) {
+        if (e.hidden) continue;
+        const { x, z } = e.transform,
+          p = past.get(e.id);
+        if (p && Math.hypot(x - p.x, z - p.z) > 0.35) leaps.push(`${e.id} ${Math.hypot(x - p.x, z - p.z).toFixed(1)} m at ${i}`);
+        past.set(e.id, { x, z });
+      }
+    }
+    expect(leaps).toEqual([]);
+    expect(group.filter(e => e.passengerOf !== undefined || e.civilian!.walkOut)).toEqual([]);
+  } finally {
+    world.dispose();
+  }
+}, 120_000);

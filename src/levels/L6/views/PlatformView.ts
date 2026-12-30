@@ -55,7 +55,7 @@ export class PlatformView implements LevelView {
   camera({ player }: LevelCameraFrame) {
     const { view, world } = this.host;
     // No rising over people under these ceilings; upstairs the street is open.
-    if (view.streetPreview) view.streetRoom = player.transform.y < streetDeck ? tunnelBoom : 0;
+    view.setStreet(player.transform.y < streetDeck ? tunnelBoom : 0);
     // L6 plays first-person for the whole subway (PO: one of the two first-person levels, with the L9 cab).
     // With the street cameras on, HeroCamera shows her eyes and the view from behind.
     if (!world.systems.missions?.state.l6 || view.spot || view.inspectionPose || view.storyShot || player.survivor?.diedAt != null || view.streetPreview) {
