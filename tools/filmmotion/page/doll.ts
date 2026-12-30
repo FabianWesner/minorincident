@@ -36,8 +36,8 @@ const fetched = (file: string) => {
 export function readAhead(who: Character) {
   for (const file of [files[who], lights[who], specks[who]]) if (file && !early.has(file)) {
     const f = loadFigure(file);
-    // Whoever takes it hears of the failure.
-    f.catch(() => {});
+    // Whoever takes it hears of the failure; before that it is only asked for again.
+    f.catch(() => { if (early.get(file) === f) early.delete(file); });
     early.set(file, f);
   }
 }
