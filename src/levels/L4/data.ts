@@ -455,7 +455,7 @@ export const l4 = {
       [-79, -42],
     ] as readonly P[],
   },
-  checkpoints: ['arrival', 'turn', 'key', 'line-1', 'nests', 'armor', 'line-break'] as const,
+  checkpoints: ['arrival', 'turn', 'key', 'line-1', 'nests', 'armor', 'line-break', 'cellar'] as const,
 } as const;
 
 /** Convoy route and column stop geometry are unchanged. See `l4Route`. */
