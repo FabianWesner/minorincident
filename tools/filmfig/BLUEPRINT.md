@@ -44,6 +44,12 @@ Then open the pictures in `mi-pixar/library/`: one sheet per kind, and under eac
 Somebody much like a finished figure: `"from": "resident-a"` and only the differences; single garments with `"change": {"sweater": {"color": "#456"}, "hat": null}`.
 The same person infected, one file: `{ "name": "builder-infected", "from": "builder", "infected": { "amount": 1, "seed": 3 } }`. Another seed gives other tears and mud.
 
+**Every infected figure must read as a grown-up**, in the portrait, from the game camera above and in lod1 and lod2; `grown 1` and the age number do not prove it, the picture does. In any doubt, older. What makes a grown-up seen from above:
+- Men: a beard or moustache from `hair` (`"beard": "full"`). `stubble` in the face hardly shows on infected skin.
+- Women: lines (`age`, `furrows`, `tired`), some grey in the hair, a hair style of a grown woman. Short dark curls over a smooth narrow face read as a boy.
+- Both: trouser legs down below the knee; a cap, short trousers and one bare leg together read as a child. Never the outline of the heroine (high ponytail, shorts).
+- `"wear": {"mud_gap": [0.25, 0.35, 0.575, 0.65]}` keeps the mud of the fall off seat and hips (from, to, as shares of the height), where it looks like something else.
+
 Numbers of a garment that you may need, all optional:
 
 | Word | What it does |
@@ -118,3 +124,5 @@ sh tools/filmfig/figure.sh --back                   # as it was, byte for byte
 ```
 
 `--rebuild` builds exactly these figures with their light versions. If a check fails, that figure keeps its old file and the sheet says so; if you look and it is right, `--take NAME` puts it in place. The sheet with before and after, from the camera of the game and near, lies in `mi-pixar/rebuild/`. Nobody else's file is touched.
+
+After a change in `kit/light.py` or `kit/lod.py` alone the near figures need no build: `sh tools/filmfig/figure.sh --light NAME ..` renews only the two light versions from the finished figure, about a minute each, two at a time. It asks what a build asks of them (`bones.py`, `light_cloth.ts`), makes a new `light.jpg` and packs again. The near one stays byte for byte; if a check stops, nothing is replaced and the new ones lie in `NAME/light-failed`. The ones before lie in `NAME/before-light-TIME`.

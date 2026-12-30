@@ -1,1 +1,7 @@
-{ "name": "rosa-infected", "from": "rosa", "infected": { "amount": 1, "seed": 17, "sign": "leg left" } }
+{ "name": "rosa-infected", "from": "rosa",
+  "body": { "eye": 6.4 },
+  "face": { "set": { "age": 1, "furrows": 1, "deep": 0.82, "cheeks": -0.72, "chin": 1, "lashes": 0.1 } },
+  "hair": { "tones": ["#251818", "#4b3029", "#a49e99"] },
+  "change": { "trousers": { "ripped": "hem left", "torn": 0.65, "seed": 171 } },
+  "wear": { "mud_gap": [0.25, 0.35, 0.575, 0.65] },
+  "infected": { "amount": 1, "seed": 17, "sign": "none" } }
