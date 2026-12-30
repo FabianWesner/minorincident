@@ -1165,8 +1165,9 @@ export class Figure {
       }
     } else this.tips = 0;
     if (this.mode === 'fall' && !this.dead && !b.asleep && this.fallTo[0] < -0.5) this.staysOnBack(dt);
+    // On its back it does not: the push would only sit it up again.
     // Tipped over a big belly, the legs swing up with the body once; then their own weight takes them down, faster than the body would rock back.
-    if (this.s.rocks && this.mode === 'fall' && !this.dead) {
+    if (this.s.rocks && this.mode === 'fall' && !this.dead && this.fallTo[0] > -0.5) {
       const { X, V } = b, tall = this.s.at[3][1], y = (i: number) => X[i * 3 + 1] / tall, [l, r] = B.foot, feet = Math.max(y(l), y(r)), was = this.tipped, quick = Math.sqrt(9.81 * tall);
       if (!was && Math.min(y(l), y(r)) > 0.2 && y(B.head) < 0.4 && V[l * 3 + 1] + V[r * 3 + 1] < 1.5) this.tipped = 1e-3;
       if (was > 0) this.tipped += dt;
@@ -1176,6 +1177,8 @@ export class Figure {
       const slack = this.tipped > 0 && this.tipped < 9 ? 1 : 0;
       if (slack) for (let i = 10; i < N; i++) (b.torque[i] *= 0.05), (b.muscle[i] *= 0.4), (b.damp[i] *= 0.2);
     } else this.tipped = 0;
+    // Landed on its back, hand, elbow and head slip on the ground: over an arm that holds on, or between head and feet, the chest would come up again.
+    b.eases = this.mode === 'fall' && !this.dead && this.fallTo[0] < -0.5 ? ease(0.6, 0.9, this.since) : 0;
     b.friction = this.mode === 'rise' ? 0.4 : 0.75;
   }
   /** Thrown on its back the living stops itself with arms and legs before it rolls on over its shoulder: a slim one would come to lie on its face every time. */
