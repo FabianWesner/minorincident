@@ -255,6 +255,11 @@ def coattail(body, J, small):
         # A short jacket ends beside the shirt. Take along even the differently
         # coloured trim that swings there, or its weights stay on the body.
         if short: cloth |= hang > .5
+        # The trunk loses every face with a swinging corner. Where the jacket has few rows
+        # that is far above the waist: the panel reaches up to the first row that stays.
+        lost = cloth & (hang > .5); cut = F[main[F[:, 0]] & lost[F].any(1) & ~lost[F].all(1)]
+        if len(cut): overlap = max(overlap, float(P[cut][:, :, 2].max()) - waist + .002)
+        print('LIGHT panel up to', round(float(waist + overlap), 3))
         src = o.copy(); src.data = o.data.copy(); bpy.context.scene.collection.objects.link(src)
         for obj, drop in ((src, ~cloth), (o, cloth & (hang > .5))):
             bm = bmesh.new(); bm.from_mesh(obj.data)
