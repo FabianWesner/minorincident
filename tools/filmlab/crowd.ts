@@ -166,9 +166,16 @@ export class Crowd {
   readonly stride = wide * 4;
   static at = (row: number) => row * wide * 4;
   /** Colours for a row, as `turned` made them; nothing: those of the pictures. */
-  wear(row: number, colours?: Float32Array) {
+  wear(row: number, colours?: Float32Array, pale = 0) {
     const at = Crowd.at(row) + tones * 4;
     if (colours) this.data.set(colours, at); else this.data.fill(0, at, at + areas.length * 4);
+    if (pale) {
+      // Cool the skin in this row alone. Several neighbours may share the same palette.
+      const skin = at + areas.indexOf('skin') * 4;
+      this.data[skin + 1] += 0.065 * pale;
+      this.data[skin + 2] += 0.08 * pale;
+      this.data[skin + 3] ||= 2;
+    }
   }
   /** Writes the shapes that are on into the row; gives back how many. */
   face(row: number, weights: ArrayLike<number>) {

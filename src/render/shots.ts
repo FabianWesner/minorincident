@@ -30,7 +30,6 @@ export class Shots {
   cut = false;
   reaction = 0;
   concerned = false;
-  caption?: string;
   /** Railings the level draws itself, which no other sight test knows. */
   barred?: (from: Point, to: Point) => boolean;
 

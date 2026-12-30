@@ -6,12 +6,13 @@ import { emotionField } from '../../../../src/render/characters/emotion/field';
 import { Emotion } from '../../../../src/render/characters/emotion/model';
 import { frightenedCivilian } from '../../../../src/render/npc/civilian/batch/CivilianRoutine';
 import { ease } from '../../core/math';
+import { interpret } from '../../life/acting';
 import { peace, type Mood } from '../../life/moods';
 import type { One } from './moves';
 
 /** Metres from which an infected is watched, and from which one behind the back turns the head as well. */
 const sight = 11, close = 3.5;
-type Mind = { emotion: Emotion; mood: Mood; at: number; health: number; act: number; foe: number; spot: number[]; /** Where it was, and how fast it goes: a doll that the worker moves does not know. */ x: number; z: number; speed: number };
+type Mind = { shown?: Mood; emotion: Emotion; mood: Mood; at: number; health: number; act: number; foe: number; spot: number[]; /** Where it was, and how fast it goes: a doll that the worker moves does not know. */ x: number; z: number; speed: number };
 const chases = /^(chase|alerted|attack|bite)$/;
 export class Moods {
   private readonly minds = new Map<number, Mind>();
@@ -40,7 +41,44 @@ export class Moods {
     mind.x = e.transform.x; mind.z = e.transform.z;
     m.pain = lost > 0.004 ? Math.min(1, 0.65 + 3 * lost) : m.pain * Math.exp(-dt / 0.45);
     if (e.infected) this.ill(o, mind, dt); else this.living(o, mind, dt, blind);
-    return m;
+    if (!e.feelings || e.id === 1 || o.who === 'heroine' || o.d.figure.sheet.unharmed) return m;
+    const shown = interpret(e, m, mind.shown ??= peace(), now);
+    if (e.infected && shown.bearing!.react > 0.35 && !o.d.figure.actor.name) this.follow(e, shown, mind.spot);
+    if (!o.d.figure.actor.name) this.together(e, shown, mind.spot);
+    return shown;
+  }
+  /** Check the neighbour, then track its heading without steering the simulation. */
+  private follow(e: EntitySnapshot & { mind?: { partner?: number } }, m: Mood, spot: number[]) {
+    let mate = e.mind?.partner ? this.world.entities.get(e.mind.partner) : undefined;
+    const t = e.transform;
+    if (!mate) {
+      let best = 4;
+      for (const other of this.threats) {
+        if (other === e) continue;
+        const d = Math.hypot(t.x - other.transform.x, t.z - other.transform.z);
+        if (d < best) { best = d; mate = other; }
+      }
+    }
+    if (!mate?.infected || mate.hidden || mate.health.current <= 0 || Math.hypot(t.x - mate.transform.x, t.z - mate.transform.z) > 6) return;
+    this.headOf(mate, spot);
+    if ((this.world.tick + e.id) % 120 > 43) {
+      const yaw = mate.transform.yaw + Math.PI / 2;
+      spot[0] = t.x + 3 * Math.sin(yaw);
+      spot[2] = t.z + 3 * Math.cos(yaw);
+    }
+    m.watch = spot;
+    m.focus = 1;
+  }
+  /** MINDS supplies the pair and the decision clock. Older snapshots have neither. */
+  private together(e: EntitySnapshot & { mind?: { intent: string; partner?: number; target: number; since: number; strikeAt?: number } }, m: Mood, spot: number[]) {
+    const plan = e.mind;
+    if (!plan?.partner || !plan.target || (plan.intent !== 'attack together' && plan.intent !== 'flee' && plan.intent !== 'call')) return;
+    const glance = !plan.strikeAt && this.world.tick - plan.since < 18;
+    if (!glance && plan.intent === 'flee') return;
+    const at = this.world.entities.get(glance ? plan.partner : plan.target);
+    if (!at || at.hidden || at.health.current <= 0 || Math.hypot(at.transform.x - e.transform.x, at.transform.z - e.transform.z) > (glance ? 6 : sight)) return;
+    m.watch = this.headOf(at, spot);
+    m.focus = 1;
   }
   /** The head of somebody: where it is drawn, or where the game has him. */
   private headOf(e: EntitySnapshot, to: number[]) {

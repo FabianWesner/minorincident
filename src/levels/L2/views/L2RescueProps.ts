@@ -2,6 +2,7 @@ import type { Transform } from '../../../sim/world/types';
 import { marketFronts } from './shopDisplays';
 import { BoxGeometry, Group, InstancedMesh, Matrix4, MeshBasicNodeMaterial, Quaternion, Vector3 } from 'three/webgpu';
 import type { SimWorld } from '../../../sim/root/SimWorld';
+import { pryHeight, pryReach } from '../../../render/characters/motion/prying';
 
 /** Front doors (east face) and loading door (south face) of Grove Market: outer face of the L2Props storefront wall. */
 const halfPane = 0.1;
@@ -195,8 +196,8 @@ export class L2RescueProps extends Group {
       pose.yaw = yaw;
       this.crewPoses.set(id, pose);
       if (story.clip !== 'ff-pry') continue;
-      const reach = 0.45 + 0.1 * Math.sin(((tick - story.start) / 60 / 0.9) * Math.PI * 2);
-      const hands = new Vector3(x + Math.cos(yaw) * reach, 1.02, z - Math.sin(yaw) * reach);
+      const reach = pryReach(tick, story.start);
+      const hands = new Vector3(x + Math.cos(yaw) * reach, pryHeight, z - Math.sin(yaw) * reach);
       this.segment(this.bars, b++, hands, chain, 0.05);
     }
     return b;
