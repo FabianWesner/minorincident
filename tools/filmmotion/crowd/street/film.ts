@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 // Film figures at the places of the game's bodies. Reads the simulation, writes nothing into it.
 import { Box3, BufferAttribute, BufferGeometry, DefaultLoadingManager, Group, type Matrix4, MeshBasicNodeMaterial, DoubleSide, Mesh, Scene, SkinnedMesh, Vector3, WebGPUCoordinateSystem, WebGPURenderer } from 'three/webgpu';
 import { cameraNear, cameraPosition, cameraProjectionMatrix, color, float, mix, normalView, positionView, positionWorld, uniform, vec3, vec4 } from 'three/tsl';
@@ -34,12 +35,17 @@ import { casting, film as kinds, eyes } from './given';
 import { Solids } from './solids';
 import { endsOf, mirror, play } from './tape';
 import { Touches } from './touches';
+import { markOf, measures, running } from '../../../filmpack/fitted';
 import { filmed, worn } from './who';
 import { nearby } from '../../../filmlab/thin';
 import { Near } from '../../../filmpack/near';
 
 /** From config.ts. */
+const code = import.meta.glob<string>(['../../core/{aside,math,pose,skeleton,skinning,surface}.ts', '../../page/joints.ts'], { query: '?raw', import: 'default', eager: true });
+running.mark = markOf(measures.map(n => code[Object.keys(code).find(f => f.endsWith(`/${n}.ts`))!]));
 for (const [who, { motion, light }] of Object.entries(kinds)) enlist(who, { file: '', motion }), (files[who] = `/film/${who}.glb`), light && ((lights[who] = `/light/${who}.glb`), (specks[who] = `/light/${who}.lod2.glb`));
+// She is in every level: read while the menu is open, and again for the next one as soon as a level is over.
+readAhead('heroine');
 shelf.at = '/film/';
 hands.shield = '/film/riot-shield.glb'; hands.stick = '/film/cane.glb';
 for (const g of guns) armoury.add(g);
@@ -96,13 +102,19 @@ class StreetLight extends RigLight {
       };
     }
   }
+  /** The first shader of each sort and kind. */
+  private readonly worn = new Map<string, ReturnType<typeof vec4>>();
   /** Who presses around her stands darker in every light where the game wants it so, as in PaletteMaterial: that is how one finds her in a crowd. */
   press(meshes: Iterable<{ material: unknown }>, sort: string) {
-    type Drawn = { colorNode: ReturnType<typeof vec4> };
+    type Drawn = { name: string; colorNode: ReturnType<typeof vec4> };
     const g = this.game, close = positionWorld.xz.sub(g.hero.xz).length().smoothstep(3.4, 1.6).mul(g.heroSurfaceFill.greaterThan(0).select(0.55, 0)).oneMinus();
-    for (const own of new Set([...meshes].map(m => m.material as { userData: { sort?: string; again?: (...a: unknown[]) => Drawn } }))) {
+    for (const own of new Set([...meshes].map(m => m.material as Drawn & { userData: { sort?: string; alike?: string; again?: (...a: unknown[]) => Drawn } }))) {
       const again = own.userData.again;
       own.userData.sort = sort;
+      // Limbs that fly wear these: one shader for all as well. An eye keeps its own, its pupil belongs to one body.
+      const key = `${sort} ${own.userData.alike}`, first = this.worn.get(key);
+      if (first) own.colorNode = first;
+      else if (own.userData.alike && !/eye|emissive/.test(own.name)) this.worn.set(key, own.colorNode);
       if (again) own.userData.again = (...a) => { const m = again(...a); m.colorNode = vec4(m.colorNode.rgb.mul(close), m.colorNode.a); return m; };
     }
   }
@@ -283,15 +295,15 @@ export class Film {
   chosen?: ReadonlySet<string>;
   async load(cast = Object.keys(kinds)) {
     this.chosen = new Set(cast);
-    const sorts = new Map<string, Shared>();
+    const sorts = new Map<string, Shared>(), learnt: Promise<void>[] = [], ahead = 8;
     backend.gl = renderer!.coordinateSystem !== WebGPUCoordinateSystem;
     for (const s of [this.shared.light.key, this.shared.light.rim]) s.zScale.value.set(...((backend.gl ? [0.5, 0.5] : [1, 0]) as [number, number]));
     // The loading bar counts files. A figure is as much work as many of them.
     const steps = cast.flatMap(who => Array.from({ length: 12 }, (_, i) => `film:${who}:${i}`)), step = (n: number) => { while (n--) DefaultLoadingManager.itemEnd(steps.pop()!); };
     for (const s of steps) DefaultLoadingManager.itemStart(s);
     try { for (const [i, who] of cast.entries()) {
-      if (i + 4 < cast.length) readAhead(cast[i + 4]);
-      if (!i) cast.slice(0, 4).forEach(readAhead);
+      if (i + ahead < cast.length) readAhead(cast[i + ahead]);
+      if (!i) cast.slice(0, ahead).forEach(readAhead);
       // One light for each sort: its nodes are part of the shader that all of them share.
       const sort = who === 'heroine' ? who : kinds[who].ill ? 'ill' : 'well', lit = sorts.get(sort) ?? ({ ...this.shared, light: (this.shared.light as StreetLight).for(who) } as Shared);
       sorts.set(sort, lit);
@@ -310,11 +322,12 @@ export class Film {
       if (this.beside && who === 'heroine') this.beside.skin = { rind: stock.skeleton.rind, height: stock.skeleton.height };
       if (this.beside && who !== 'heroine') {
         const d = new Doll(lit, stock, who, this.ground);
-        await this.beside.learn({ who, motion: kinds[who].motion, skeleton: stock.skeleton, spec: d.shown.spec, rich: d.shown.life.face.rich, load: (stock.model.meshes as Mesh[]).filter(m => isLoad(m.name)).flatMap(m => [...(m.userData.rest as Float32Array)]), thing: stock.carried?.cloud });
+        learnt.push(this.beside.learn({ who, motion: kinds[who].motion, skeleton: stock.skeleton, spec: d.shown.spec, rich: d.shown.life.face.rich, load: (stock.model.meshes as Mesh[]).filter(m => isLoad(m.name)).flatMap(m => [...(m.userData.rest as Float32Array)]), thing: stock.carried?.cloud }));
         d.dispose();
       }
       step(4);
-    } } finally { step(steps.length); }
+    }
+    await Promise.all(learnt); } finally { step(steps.length); }
     for (const s of [this.shared.light.key, this.shared.light.rim]) s.camera.layers.mask = (1 << layers.shade) | (1 << casts);
     if (places) (this.near = new Near(this.crowd, places, renderer)).add(this.stocks);
     this.ready = true;
@@ -569,5 +582,6 @@ export class Film {
     this.shared.light.dispose();
     if (now === this) now = undefined;
     if ((globalThis as { film?: Film }).film === this) delete (globalThis as { film?: Film }).film;
+    readAhead('heroine');
   }
 }
