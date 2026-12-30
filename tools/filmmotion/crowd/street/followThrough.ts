@@ -1,46 +1,54 @@
 import { clamp, cross, len, qaxis, qconj, qmul, qrot, qslerp, unit, type Vec } from '../../core/math';
 import type { Touch } from '../../core/touch';
-import { joints, model, pose, type Doll, type ContactModel } from './meeting';
+import { joints, type Doll } from './meeting';
+import { prepare, project } from './cloud';
 
+const frames = new WeakMap<object, ReturnType<typeof joints>>();
+function update(f: Doll['figure']) {
+  const prior = frames.get(f.s);
+  const next = joints(f, prior);
+  if (!prior) frames.set(f.s, next);
+  return next;
+}
 const identity = [0, 0, 0, 1];
-/** Depth of the body facing the blow. Rasterize the receiver once per
- * hit. The fingers can then try the arc without re-skinning her. */
-function surface(d: Doll, body: ContactModel, sn: number, cs: number) {
-  const f = d.figure, skin = joints(f), [x, y, z] = f.skin.hip;
-  const scale = 200, width = 400;
-  const depth = new Float32Array(width * 480).fill(Infinity);
-  const u = (a: number, c: number) => 200 + scale * ((a - x) * cs - (c - z) * sn);
-  const v = (b: number) => 240 + scale * (b - y);
-  for (const mesh of body.cloth) {
-    const p = pose(f, mesh, skin), idx = mesh.index;
-    for (let i = 0; i < p.length; i += 3) {
-      const a = p[i], c = p[i + 2];
-      p[i] = u(a, c); p[i + 1] = v(p[i + 1]); p[i + 2] = a * sn + c * cs;
-    }
-    for (let i = 0; i < idx.length; i += 3) {
-      const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3;
-      const x = p[a], y = p[a + 1], z = p[a + 2], bx = p[b] - x, by = p[b + 1] - y, cx = p[c] - x, cy = p[c + 1] - y;
-      const det = bx * cy - by * cx;
-      if (Math.abs(det) < 1e-6) continue;
-      const left = Math.max(0, Math.ceil(x + Math.min(0, bx, cx))), right = Math.min(width - 1, x + Math.max(0, bx, cx));
-      const bottom = Math.min(479, y + Math.max(0, by, cy));
-      for (let j = Math.max(0, Math.ceil(y + Math.min(0, by, cy))); j <= bottom; j++) for (let k = left; k <= right; k++) {
-        const h = ((k - x) * cy - (j - y) * cx) / det, g = (bx * (j - y) - by * (k - x)) / det;
-        if (h >= 0 && g >= 0 && h + g <= 1) {
-          const key = j * width + k;
-          depth[key] = Math.min(depth[key], z + h * (p[b + 2] - z) + g * (p[c + 2] - z));
-        }
-      }
-    }
-  }
+// A small depth map in the plane of the strike. Reuse it between hits.
+const width = 144,
+  height = 160,
+  scale = 64;
+const depth = new Float32Array(width * height);
+function surface(d: Doll, body: Float32Array, sn: number, cs: number) {
+  const f = d.figure,
+    skin = update(f),
+    [x, y, z] = f.skin.hip;
+  depth.fill(Infinity);
+  const u = (a: number, c: number) => 72 + scale * ((a - x) * cs - (c - z) * sn);
+  const v = (b: number) => 80 + scale * (b - y);
+  project(body, skin, (a, b, c) => {
+    const i = Math.round(u(a, c)),
+      j = Math.round(v(b));
+    if (i < 0 || i >= width || j < 0 || j >= height) return;
+    const k = j * width + i;
+    const z = a * sn + c * cs;
+    depth[k] = Math.min(depth[k], z);
+    const across = k + (u(a, c) > i ? 1 : -1),
+      up = k + (v(b) > j ? width : -width);
+    if (!Number.isFinite(z)) return;
+    depth[across] = Math.min(depth[across], z + 0.006);
+    depth[up] = Math.min(depth[up], z + 0.006);
+  });
   // A swipe may be off the silhouette, or aiming between moving legs.
   // Steer towards the closest patch on the near side in that case.
   function toward([a, b, c]: number[]) {
-    const col = u(a, c), row = v(b), z = a * sn + c * cs;
-    let best = Infinity, direction = [sn, 0, cs];
-    for (let j = Math.max(0, Math.round(row) - 48); j <= Math.min(479, row + 48); j += 2)
-      for (let i = Math.max(0, Math.round(col) - 48); i <= Math.min(width - 1, col + 48); i += 2) {
-        const d = depth[j * width + i] - z, x = (i - col) / scale, y = (j - row) / scale;
+    const col = u(a, c),
+      row = v(b),
+      z = a * sn + c * cs;
+    let best = Infinity,
+      direction = [sn, 0, cs];
+    for (let j = Math.max(0, Math.round(row) - 12); j <= Math.min(height - 1, row + 12); j++)
+      for (let i = Math.max(0, Math.round(col) - 12); i <= Math.min(width - 1, col + 12); i++) {
+        const d = depth[j * width + i] - z,
+          x = (i - col) / scale,
+          y = (j - row) / scale;
         const r = x * x + y * y + d * d;
         if (r < best) {
           direction = [x * cs + d * sn, y, d * cs - x * sn];
@@ -50,8 +58,9 @@ function surface(d: Doll, body: ContactModel, sn: number, cs: number) {
     return { distance: Math.sqrt(best), direction: unit(direction) };
   }
   const gap = (a: number, b: number, c: number) => {
-    const i = Math.round(u(a, c)), j = Math.round(v(b));
-    return i < 0 || i >= width || j < 0 || j >= 480 ? Infinity : depth[j * width + i] - a * sn - c * cs;
+    const i = Math.round(u(a, c)),
+      j = Math.round(v(b));
+    return i < 0 || i >= width || j < 0 || j >= height ? Infinity : depth[j * width + i] - a * sn - c * cs;
   };
   return { gap, toward };
 }
@@ -59,86 +68,122 @@ function surface(d: Doll, body: ContactModel, sn: number, cs: number) {
 /** The worker aimed at her previous picture. Finish the arc from the
  * visible shoulder or spine, with neither root nor foot leaving the ground. */
 export function settle(a: Doll, b: Doll, touch: Touch) {
-  const him = model(a), her = model(b);
+  const him = prepare(a),
+    her = prepare(b);
   if (!him || !her || a.figure.dead || b.figure.dead || b.figure.sheet.unharmed) return;
-  const f = a.figure, { s, skin } = f;
-  const x = b.figure.skin.hip[0] - skin.hip[0], z = b.figure.skin.hip[2] - skin.hip[2], d = Math.hypot(x, z);
+  const f = a.figure,
+    { s, skin } = f;
+  const x = b.figure.skin.hip[0] - skin.hip[0],
+    z = b.figure.skin.hip[2] - skin.hip[2],
+    d = Math.hypot(x, z);
   if (d < 0.1) return;
-  const sn = x / d, cs = z / d, { gap, toward } = surface(b, her, sn, cs);
+  const sn = x / d,
+    cs = z / d,
+    { gap, toward } = surface(b, her.body, sn, cs);
   const bite = touch.kind === 'bite' || touch.kind === 'snap';
   const arms = bite ? [''] : ['L', 'R'].filter((_, h) => touch.hands[h]);
-  const start = joints(f);
+  const start = update(f);
   const groups = arms.map(side => {
-    const want = bite ? /^(head|jaw|neck)/ : new RegExp('^(hand|thumb|index|middle|little|weaponSocket).*' + side + '$');
     const joint = s.joints.indexOf(bite ? 'head' : 'hand' + side);
-    const points: number[][] = [], inv = qconj([], start.turn[joint]), base = start.place[joint];
-    const matches = s.joints.map(n => want.test(n));
-    for (const m of him.cloth) {
-      const data = pose(f, m, start, s.carrier[joint]);
-      for (let k = 0, i = 0; k < data.length; k += 3, i += 4) {
-        if (!matches[m.bone[i]]) continue;
-        const p = [data[k] - base[0], data[k + 1] - base[1], data[k + 2] - base[2]];
-        qrot(p, inv, p);
-        points.push(p);
-      }
-    }
-    return { joint, side, points };
+    const points = side === 'R' ? him.right : him.left,
+      inv = qconj([], start.turn[joint]),
+      base = start.place[joint];
+    const relative = [0, 0, 0];
+    let count = 0;
+    project(bite ? him.head : side === 'L' ? him.L : him.R, start, (x, y, z) => {
+      const p = relative;
+      p[0] = x - base[0];
+      p[1] = y - base[1];
+      p[2] = z - base[2];
+      qrot(p, inv, p);
+      points[count++] = p[0];
+      points[count++] = p[1];
+      points[count++] = p[2];
+    });
+    return { joint, side, points, count };
   });
-  const before = skin.local.slice(), best = before.slice();
+  const moving = (bite ? ['torso', 'chest', 'neck'] : ['torso', 'chest', ...arms.flatMap(side => ['arm' + side, 'foreArm' + side])])
+    .map(name => s.joints.indexOf(name) * 4)
+    .filter(j => j >= 0);
+  const { before, best, inside, outside } = him;
+  before.set(skin.local);
+  best.set(before);
   // At the edge of a sleeve, the next ray may hit a different
   // surface. Bisect the last rotation when it crossed the skin.
-  const inside = before.slice(), outside = before.slice();
-  let least = Infinity, deep = -Infinity, short = Infinity;
-  for (let pass = 0; pass < 12; pass++) {
-    const at = joints(f);
-    let near = Infinity, tip = touch.at, side = '', distance = Infinity, dir: Vec = [sn, 0, cs];
+
+  let least = Infinity,
+    deep = -Infinity,
+    short = Infinity;
+  for (let pass = 0; pass < 6; pass++) {
+    const at = pass ? update(f) : start;
+    let near = Infinity,
+      tip = touch.at,
+      side = '',
+      distance = Infinity,
+      dir: Vec = [sn, 0, cs];
     for (const group of groups) {
-      const base = at.place[group.joint], q = at.turn[group.joint], v = [0, 0, 0];
+      const base = at.place[group.joint],
+        q = at.turn[group.joint],
+        v = [0, 0, 0];
       const aim = bite ? touch.at : touch.hands[group.side === 'L' ? 0 : 1]!;
-      for (const p of group.points) {
-        qrot(v, q, p);
-        const x = v[0] + base[0], y = v[1] + base[1], z = v[2] + base[2], g = gap(x, y, z);
+      for (let k = 0; k < group.count; k += 3) {
+        v[0] = group.points[k];
+        v[1] = group.points[k + 1];
+        v[2] = group.points[k + 2];
+        qrot(v, q, v);
+        const x = v[0] + base[0],
+          y = v[1] + base[1],
+          z = v[2] + base[2],
+          g = gap(x, y, z);
         if (g < near) {
-          near = g; tip = [x, y, z]; side = group.side; dir = [sn, 0, cs];
+          near = g;
+          tip = [x, y, z];
+          side = group.side;
+          dir = [sn, 0, cs];
         } else if (near === Infinity) {
           const d = (aim[0] - x) ** 2 + (aim[1] - y) ** 2 + (aim[2] - z) ** 2;
           if (d < distance) {
-            distance = d; tip = [x, y, z]; side = group.side;
-            dir = aim.map((x, i) => x - tip[i]); unit(dir);
+            distance = d;
+            tip = [x, y, z];
+            side = group.side;
+            dir = aim.map((x, i) => x - tip[i]);
+            unit(dir);
           }
         }
       }
     }
     if (near > 0.02 && deep === -Infinity && (near < Infinity || distance < Infinity)) {
       const patch = toward(tip);
-      if (patch.distance < near) {
+      if (patch.distance < near * (bite ? 0.85 : 1)) {
         near = patch.distance;
         dir = patch.direction;
       }
     }
-    const error = (near === Infinity ? Math.sqrt(distance) : near) - 0.001;
+    const error = (near === Infinity ? Math.sqrt(distance) : near) - 0.003;
     if (!Number.isFinite(error)) break;
     if (Math.abs(error) < least) {
       least = Math.abs(error);
       best.set(skin.local);
     }
-    if (least < 0.003 || pass === 11) break;
+    if (least < 0.005 || pass === 5) break;
     const bracket = deep > -Infinity && short < Infinity;
     if (!bracket && (error > short || error < deep)) {
       // The fingertip slipped off an edge. Try half the rotation.
-      for (let j = 0; j < skin.local.length; j += 4) {
+      for (const j of moving) {
         const q = skin.local.subarray(j, j + 4);
         qslerp(q, q, best.subarray(j, j + 4), 0.5);
       }
       continue;
     }
     if (error > 0) {
-      short = error; outside.set(skin.local);
+      short = error;
+      outside.set(skin.local);
     } else {
-      deep = error; inside.set(skin.local);
+      deep = error;
+      inside.set(skin.local);
     }
     if (deep > -Infinity && short < Infinity) {
-      for (let j = 0; j < skin.local.length; j += 4) {
+      for (const j of moving) {
         qslerp(skin.local.subarray(j, j + 4), inside.subarray(j, j + 4), outside.subarray(j, j + 4), 0.5);
       }
       continue;
@@ -148,11 +193,54 @@ export function settle(a: Doll, b: Doll, touch: Touch) {
     const axes = (bite ? ['torso', 'chest', 'neck'] : ['torso', 'chest', 'arm' + side, 'foreArm' + side]).flatMap(name => {
       const j = s.joints.indexOf(name);
       if (j < 0) return [];
-      const axis = cross([0, 0, 0], tip.map((v, k) => v - at.place[j][k]), dir);
+      const axis = cross(
+        [0, 0, 0],
+        tip.map((v, k) => v - at.place[j][k]),
+        dir,
+      );
       const lever = len(axis);
       return [{ j, axis: unit(axis), lever }];
     });
-    const gain = error / (0.008 + axes.reduce((v, a) => v + a.lever ** 2, 0));
+    // When the limb is nearly straight, a forward rotation can send the
+    // fingertip sideways past the sleeve. Penalise that sideways travel.
+    let gain = error / (0.008 + axes.reduce((v, a) => v + a.lever ** 2, 0));
+    if (error > 0.015 && !bite) {
+      let xx = 0.02,
+        yy = 0.02,
+        zz = 0.02,
+        xy = 0,
+        xz = 0,
+        yz = 0;
+      for (const { j } of axes) {
+        const r = at.place[j],
+          x = tip[0] - r[0],
+          y = tip[1] - r[1],
+          z = tip[2] - r[2];
+        xx += y * y + z * z;
+        yy += x * x + z * z;
+        zz += x * x + y * y;
+        xy -= x * y;
+        xz -= x * z;
+        yz -= y * z;
+      }
+      const a = yy * zz - yz * yz,
+        b = xz * yz - xy * zz,
+        c = xy * yz - xz * yy;
+      const d = xx * zz - xz * xz,
+        e = xy * xz - xx * yz,
+        g = xx * yy - xy * xy;
+      gain = error / (xx * a + xy * b + xz * c);
+      const target = [a * dir[0] + b * dir[1] + c * dir[2], b * dir[0] + d * dir[1] + e * dir[2], c * dir[0] + e * dir[1] + g * dir[2]];
+      for (const j of axes) {
+        cross(
+          j.axis,
+          tip.map((v, k) => v - at.place[j.j][k]),
+          target,
+        );
+        j.lever = len(j.axis);
+        unit(j.axis);
+      }
+    }
     for (const { j, axis, lever } of axes) {
       const v = qrot([0, 0, 0], qconj([], at.turn[s.parents[j]]), axis);
       const q = qaxis([], v[0], v[1], v[2], clamp(gain * lever, -0.13, 0.13));
@@ -178,19 +266,28 @@ export class FollowThrough {
     // Either participant can get a new worker pose between renders
     // of one tick, even when the attacker's arm has not moved.
     const other = b.figure.skin;
-    if (t && (this.hit !== t || skin.local.some((x, i) => x !== this.source[i])
-      || other.local.some((x, i) => x !== this.target[i])
-      || skin.hip.some((x, i) => x !== this.hips[i]) || other.hip.some((x, i) => x !== this.hips[i + 3]))) {
+    if (
+      t &&
+      (this.hit !== t ||
+        skin.local.some((x, i) => x !== this.source[i]) ||
+        other.local.some((x, i) => x !== this.target[i]) ||
+        skin.hip.some((x, i) => x !== this.hips[i]) ||
+        other.hip.some((x, i) => x !== this.hips[i + 3]))
+    ) {
       this.target = other.local.slice();
       this.hips = [...skin.hip, ...other.hip];
       this.source = skin.local.slice();
       this.hit = t;
       this.changes = [];
       const next = settle(a, b, t);
-      if (next) for (let j = 0; j < next.length; j += 4) {
-        const v = skin.local.subarray(j, j + 4), w = next.subarray(j, j + 4);
-        if (w.some((x, k) => Math.abs(x - v[k]) > 1e-6)) this.changes.push({ j, q: Array.from(qmul([], w, qconj([], v))) });
-      }
+      if (next)
+        for (let j = 0; j < next.length; j += 4) {
+          if (next[j] === skin.local[j] && next[j + 1] === skin.local[j + 1] && next[j + 2] === skin.local[j + 2] && next[j + 3] === skin.local[j + 3])
+            continue;
+          const v = skin.local.subarray(j, j + 4),
+            w = next.subarray(j, j + 4);
+          if (w.some((x, k) => Math.abs(x - v[k]) > 1e-6)) this.changes.push({ j, q: Array.from(qmul([], w, qconj([], v))) });
+        }
     }
     const age = tick - (this.hit?.from ?? -100);
     if (!this.changes.length || age < 0 || age > 7 || a.figure.dead) return;

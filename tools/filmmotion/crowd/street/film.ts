@@ -38,6 +38,7 @@ import { Moves, type One as Moved } from './moves';
 import { casting, film as kinds, eyes } from './given';
 import { Solids } from './solids';
 import { endsOf, mirror, play } from './tape';
+import { prepare } from './cloud';
 import { FollowThrough } from './followThrough';
 import { Touches } from './touches';
 import { markOf, measures, running } from '../../../filmpack/fitted';
@@ -329,6 +330,7 @@ export class Film {
       // Where a hand finds hold to get up from the back is searched once for each build of body.
       planRise(stock.skeleton, new World(), [0, 0.12, 0], [0, 0.12, 0.3], [0, 1, 0], 1.4, 1, 0);
       this.stocks.set(who, stock);
+      if (who === 'heroine' || kinds[who].ill) prepare({ figure: { s: stock.skeleton }, model: stock.model });
       if (this.beside && who === 'heroine') this.beside.skin = { rind: stock.skeleton.rind, height: stock.skeleton.height };
       if (this.beside && who !== 'heroine') {
         const d = new Doll(lit, stock, who, this.ground);

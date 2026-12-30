@@ -11,8 +11,9 @@ export type ContactModel = { cloth: Cloth[]; edge?: number[][] };
 export type Doll = { figure: Figure; model?: { meshes: Mesh[]; root: Object3D }; contactModel?: ContactModel };
 
 const known = new WeakMap<Mesh, Cloth>(), edges = new WeakMap<Object3D, number[][]>();
-export function model(d: Doll): ContactModel | undefined {
-  if (d.contactModel) return d.contactModel;
+export type Dressing = Pick<Doll, 'model' | 'contactModel'> & { figure: Pick<Figure, 's'> };
+export function clothOf(d: Dressing) {
+  if (d.contactModel) return d.contactModel.cloth;
   if (!d.model) return;
   const f = d.figure, cloth: Cloth[] = [];
   for (const m of d.model.meshes as SkinnedMesh[]) {
@@ -29,6 +30,12 @@ export function model(d: Doll): ContactModel | undefined {
     }
     cloth.push(c);
   }
+  return cloth;
+}
+export function model(d: Doll): ContactModel | undefined {
+  if (d.contactModel) return d.contactModel;
+  const f = d.figure, cloth = clothOf(d);
+  if (!cloth || !d.model) return;
   const holder = f.weapon && d.model.root.getObjectByName('weaponSocketR')?.children.find(o => o.visible && o.name.startsWith('held_'));
   if (!holder) return { cloth };
   let local = edges.get(holder);
@@ -51,16 +58,19 @@ export function model(d: Doll): ContactModel | undefined {
 
 /** Rebuild joint transforms from the local rotations sent by the worker.
  * Only needed for the two participants, once on the tick of contact. */
-export function joints(f: Figure) {
+export function joints(f: Figure, into?: { place: number[][]; turn: number[][] }) {
   const { local, hip } = f.skin, { bind, parents, joints } = f.s;
-  const place = bind.map(() => [0, 0, 0]), turn = bind.map(() => [0, 0, 0, 1]);
+  const place = into?.place ?? bind.map(() => [0, 0, 0]), turn = into?.turn ?? bind.map(() => [0, 0, 0, 1]);
+  const q = [0, 0, 0, 1];
   for (let j = 0; j < parents.length; j++) {
     const up = parents[j];
     if (up < 0) continue;
-    qmul(turn[j], turn[up], local.subarray(j * 4, j * 4 + 4));
-    if (joints[j] === 'hip') place[j] = Array.from(hip);
+    for (let k = 0; k < 4; k++) q[k] = local[4*j+k];
+    qmul(turn[j], turn[up], q);
+    if (joints[j] === 'hip') { for (let k = 0; k < 3; k++) place[j][k] = hip[k]; }
     else {
-      qrot(place[j], turn[up], bind[j].map((x, c) => x - bind[up][c]));
+      for (let c = 0; c < 3; c++) place[j][c] = bind[j][c] - bind[up][c];
+      qrot(place[j], turn[up], place[j]);
       for (let c = 0; c < 3; c++) place[j][c] += place[up][c];
     }
   }
