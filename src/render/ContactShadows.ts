@@ -139,7 +139,7 @@ export class ContactShadows extends InstancedMesh {
         this.pad(street, courier.node('footR'), 0.104, 0.43);
       }
     }
-    this.addParked(street);
+    this.addParked(__QA_HOOKS__ && viewProbes.figures ? street : undefined);
     this.visible = this.count > 0;
     if (this.count) {
       this.instanceMatrix.clearUpdateRanges();
