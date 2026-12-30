@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 // Film figures at the places of the game's bodies. Reads the simulation, writes nothing into it.
+import { onVehicleStep } from '../../../../src/data/vehicleDoors';
 import { Box3, BufferAttribute, BufferGeometry, DefaultLoadingManager, Group, type Matrix4, MeshBasicNodeMaterial, DoubleSide, Mesh, Scene, SkinnedMesh, Vector3, WebGPUCoordinateSystem, WebGPURenderer } from 'three/webgpu';
 import { cameraNear, cameraPosition, cameraProjectionMatrix, color, float, mix, normalView, positionView, positionWorld, uniform, vec3, vec4 } from 'three/tsl';
 import type { CrowdView as LiveCrowd } from '../../../../src/render/CrowdView';
@@ -348,7 +349,7 @@ export class Film {
   }
   private seen(e: EntitySnapshot) {
     if (e.id === 1 && (eyes.courier?.passenger || eyes.courier?.mark)) return true;
-    return !(e.id === 1 && eyes.through) && !e.hidden && !e.infected?.hidden && !e.pendingAdmission?.hidden && !(e.civilian?.state === 'infected' && !e.infected) && (e.passengerOf === undefined || boards(e));
+    return !(e.id === 1 && eyes.through) && !e.hidden && !e.infected?.hidden && !e.pendingAdmission?.hidden && !(e.civilian?.state === 'infected' && !e.infected) && (e.passengerOf === undefined || boards(e) || onVehicleStep(e));
   }
   private enter(e: EntitySnapshot, who: string) {
     const d = new Doll(this.lit.get(who)!, this.stocks.get(who)!, who, this.ground);

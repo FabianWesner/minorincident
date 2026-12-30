@@ -4,6 +4,7 @@
  * and only the switch loads it, the drawing code and the figures. The drawing itself is the street of tools/filmmotion:
  * its views extend the game's own, so both have one implementation.
  */
+import { onVehicleStep } from '../data/vehicleDoors';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { RoutineProps } from '../render/npc/RoutineProps';
@@ -50,6 +51,7 @@ export async function installFilmFigures(): Promise<void> {
 /** Whoever's scene needs the crowd's body keeps it to the end of that sight of him: until he has got in somewhere, or nobody has asked for him for a while. When that was last. */
 const kept = new WeakMap<SimWorld, Map<number, number>>();
 export function staysOriginal(e: EntitySnapshot, world?: SimWorld, props?: RoutineProps): boolean {
+  if (onVehicleStep(e)) return false;
   const needs = needsOriginal(e, props);
   if (world && props && e.civilian && !e.infected) {
     let last = kept.get(world);

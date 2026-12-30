@@ -26,11 +26,14 @@ export function along(t: { x: number; z: number; yaw: number }, [x, up, z]: read
 }
 /** The way through the door of vehicle `id` from `from`, round its corner if it is in between; null when it has no such door. */
 export function wayIn(world: SimWorld, id: number, from: { x: number; z: number }): Tread[] | null {
-  const vehicle = world.entities.get(id),
-    door = vehicle && vehicleDoors[vehicle.archetype];
+  const vehicle = world.entities.get(id);
+  return vehicle ? wayInto(vehicle.archetype, vehicle.transform, from) : null;
+}
+/** The same for a vehicle that only stands there as part of the place. */
+export function wayInto(archetype: string, t: { x: number; z: number; yaw: number }, from: { x: number; z: number }): Tread[] | null {
+  const door = vehicleDoors[archetype];
   if (!door) return null;
-  const t = vehicle.transform,
-    c = dCos(t.yaw),
+  const c = dCos(t.yaw),
     s = dSin(t.yaw),
     tread = (x: number, up: number, z: number) => along(t, [x, up, z]);
   const dx = from.x - t.x,
@@ -73,7 +76,11 @@ export const lengthOf = (way: readonly Tread[]): number => way.reduce((sum, p, i
  * One tick for everybody on the way: `gone` holds how far each has come. The one nearest to the door goes on, whoever comes
  * behind keeps his distance to him. Returns those who are inside now.
  */
-export function climbIn(world: SimWorld, all: readonly { e: EntitySnapshot; way: readonly Tread[] }[], gone: Record<number, number>): number[] {
+export function climbIn(
+  world: SimWorld,
+  all: readonly { e: EntitySnapshot; way: readonly Tread[] }[],
+  gone: Record<number, number>,
+): number[] {
   const inside: number[] = [];
   let ahead = -Infinity;
   const left = all.map(o => ({ ...o, left: lengthOf(o.way) - (gone[o.e.id] ?? 0) })).sort((a, b) => a.left - b.left || a.e.id - b.e.id);

@@ -1,5 +1,3 @@
-import { vehicleDoors } from '../data/vehicleDoors';
-import { VehicleLeaf } from './vehicleLeaf';
 import { residentBody } from './crowdModels';
 import { coachSeat } from '../data/vehicles';
 import { presentationOf } from '../presentation/levelPresentation';
@@ -72,7 +70,6 @@ interface ActorRecord {
   pose?: Pose;
   mainRotor?: Object3D;
   tailRotor?: Object3D;
-  leaf?: VehicleLeaf;
   wheels: { node: Object3D; radius: number; spin: number; steer: number; front: boolean }[];
 }
 /** Widen the authored 4.3 m crossing for the lanes. Translate the outer
@@ -192,8 +189,7 @@ export class EntityAssets extends Group {
           const wheelNames = assetView(asset)?.hingedWheels
             ? ['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR'].filter(name => source.getObjectByName(name))
             : [];
-          const leaf = vehicleDoors[asset]?.leaf.node;
-          source.userData.splitDoors = leaf && source.getObjectByName(leaf) ? [...wheelNames, leaf] : wheelNames;
+          source.userData.splitDoors = wheelNames;
           const radii = new Map(
             wheelNames.map(name => [name, new Box3().setFromObject(source.getObjectByName(name)!).getSize(new Vector3()).y / 2]),
           );
@@ -392,7 +388,6 @@ export class EntityAssets extends Group {
               bounds: new Box3().setFromObject(model),
               pose: previous?.pose,
               wheels,
-              leaf: new VehicleLeaf(model, id),
               mainRotor: model.getObjectByName('mainRotor'),
               tailRotor: model.getObjectByName('tailRotor'),
             };
@@ -669,7 +664,6 @@ export class EntityAssets extends Group {
         wheel.node.rotation.z = wheel.spin - distance / wheel.radius;
         wheel.node.rotation.y = wheel.steer + (wheel.front ? pose.steer : 0);
       }
-      rec.leaf?.pose(this.world, id, a);
       if (rec.mainRotor) rec.mainRotor.rotation.y = this.world.tick * 0.62;
       if (rec.tailRotor) rec.tailRotor.rotation.z = this.world.tick * 0.83;
       model.rotation.z = entity.health.current > 0 ? 0 : Math.PI / 2;
