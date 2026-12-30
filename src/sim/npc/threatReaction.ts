@@ -14,6 +14,7 @@
  */
 import { dAtan2, dCos, dHypot, dSin } from '../../core/deterministicMath';
 import { isLiveInfected } from '../../core/liveInfected';
+import { FIXED_DT } from '../../core/Clock';
 import { ticks } from '../../core/maths';
 import { leaveSeat } from './MorningRoutines';
 import type { SimWorld } from '../root/SimWorld';
@@ -31,6 +32,8 @@ export const threatReaction = {
   runMs: 3.2,
   /** Walk speed back to the held spot (m/s). */
   returnMs: 1.3,
+  /** So long the last metre onto the spot may take (s); then somebody stands there, and the pose is resumed on the spot all the same. */
+  settleS: 3,
   /** Distance of one flight leg away from the threat (m). */
   legM: 4,
   /** A held person's flight stays within this range of the spot it held (m): past it, the next leg runs across the
@@ -122,6 +125,7 @@ export function reactHeld(world: SimWorld, e: EntitySnapshot): boolean {
     r.threat.x = threat.x;
     r.threat.z = threat.z;
     r.calmAt = tick + ticks(threatReaction.calmS);
+    delete r.settleAt;
   }
   if (!r) return false;
   c.story = null;
@@ -154,6 +158,15 @@ export function reactHeld(world: SimWorld, e: EntitySnapshot): boolean {
     delete c.startled;
     world.events.emit({ type: 'civilian.state', tick, id: e.id, state: 'calm', until: tick });
     return false;
+  }
+  r.settleAt ??= tick;
+  if (away > 0.02 && tick - r.settleAt < ticks(threatReaction.settleS)) {
+    // The last step onto the spot, straight and at a walk; the route stops short of it or found somebody in its way.
+    const step = Math.min(away, threatReaction.returnMs * FIXED_DT) / away;
+    e.transform.x += (r.home.x - e.transform.x) * step;
+    e.transform.z += (r.home.z - e.transform.z) * step;
+    world.spatial.set(e.id, e.transform.x, e.transform.z);
+    if (away * (1 - step) > 0.02) return true;
   }
   restore(world, e);
   return true;
