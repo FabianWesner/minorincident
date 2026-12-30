@@ -696,6 +696,7 @@ export class Figure {
         this.hem.write(plan, a, (1 - clamp(plan[P.arm[a] + A.reach], 0, 1)) * (actor.name ? 0 : 1), !!gait.habit.name && !gait.run && this.since > 0.1 && Math.hypot(this.intent.vx, this.intent.vz) < 0.05, this.intent.yaw, this.shown, this.skin.place, this.fingers[a], dt);
       }
       this.repose?.write(plan, dt, this.intent, gait, this.busy, solved, !actor.name && !this.hold && !this.wounds.length);
+      this.body.laid = this.repose?.laid;
       // The hand that goes to a shot head goes there at once: only the other arm rows for balance.
       const head = this.wounds.find(w => w.body === B.head && w.age < 2), nurse = head ? freeHand(B.head, this.busy, this.body.alive) : -1;
       for (let i = 0; i < 2; i++) this.rowing[i] = i === nurse ? 1 : this.busy[i];
