@@ -3,12 +3,12 @@
 // (PO 12-16: "Wheels are not spinning.").
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { Mesh, Vector3, type Object3D } from 'three';
+import { Box3, Mesh, MeshBasicMaterial, Vector3, type Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import manifest from '../../../src/assets/manifest.json' with { type: 'json' };
 import { vehicles } from '../../../src/data/vehicles';
-import { chassisWheels } from '../../../src/render/vehicles/VehicleChassis';
+import { chassisWheels, VehicleChassis } from '../../../src/render/vehicles/VehicleChassis';
 
 type Def = { id: string; glb: string; lods?: Record<string, string>; animatedNodes: string[] };
 const defs = new Map((manifest as Def[]).map(a => [a.id, a]));
@@ -43,4 +43,33 @@ test.each(cases)('%s %s: each wheel pivot sits on its own axle corner and carrie
     if (name.startsWith('wheelF')) expect(at.x, `${name} ahead`).toBeGreaterThan(0);
     if (name.startsWith('wheelR')) expect(at.x, `${name} behind`).toBeLessThan(0);
   }
+});
+
+test('the carrier relief stays on the outside of all eight rolling wheels and disappears in Game', async () => {
+  const def = vehicles.find(v => v.armoured)!;
+  const bytes = readFileSync(defs.get(def.asset)!.glb);
+  const model = (await loader.parseAsync(new Uint8Array(bytes).buffer, '')).scene;
+  const material = new MeshBasicMaterial();
+  type Inputs = ConstructorParameters<typeof VehicleChassis>;
+  const chassis = new VehicleChassis({} as Inputs[0], { fromVertexColors: () => material } as unknown as Inputs[1]);
+  const wheels = chassis.carWheels(model, def, def.asset);
+  expect(wheels).toHaveLength(8);
+  const samples = Array.from({ length: 4 }, () => ({ rotation: 1.2, steer: 0, suspension: def.suspension }));
+  type Pose = Parameters<VehicleChassis['poseWheels']>;
+  const record = { wheels, lod: 'lod0' } as Pose[0];
+  const body = { def, wheels: samples, previousWheels: samples } as unknown as Pose[1];
+  chassis.poseWheels(record, body, 1, true);
+  model.updateMatrixWorld(true);
+  for (const wheel of wheels) {
+    expect(wheel.rim?.parent).toBe(wheel.node);
+    expect(wheel.rim?.visible).toBe(true);
+    const centre = new Box3().setFromObject(wheel.rim!).getCenter(new Vector3());
+    expect(Math.abs(centre.z)).toBeGreaterThan(Math.abs(wheel.node.position.z) + 0.15);
+    expect(centre.x).toBeCloseTo(wheel.node.position.x);
+  }
+  chassis.poseWheels(record, body, 1, false);
+  for (const wheel of wheels) expect(wheel.rim?.visible).toBe(false);
+  chassis.clear();
+  chassis.wreck.dispose();
+  material.dispose();
 });

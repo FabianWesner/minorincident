@@ -9,6 +9,8 @@ import { dHypot } from '../../core/deterministicMath';
 import { voiceSigns } from './voiceSigns';
 
 export const levelFivePresentation: LevelPresentation = {
+  // The hidden residents can turn before the courier reaches their hiding places.
+  openingLooks: () => l5Survivors.map(s => s.model),
   config: {
     effects: { ashOpacity: 0.21 },
     loading: {

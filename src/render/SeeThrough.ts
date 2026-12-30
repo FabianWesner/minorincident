@@ -73,7 +73,7 @@ export const seeThroughHole = (scale = 1, radius: Node<'float'> = seeThrough.rad
     1,
   );
 
-const screenNoise = () => fract(fract(dot(screenCoordinate.xy.floor(), vec2(0.06711056, 0.00583715))).mul(52.9829189));
+export const screenNoise = () => fract(fract(dot(screenCoordinate.xy.floor(), vec2(0.06711056, 0.00583715))).mul(52.9829189));
 
 /** Solid occluders use a tighter circle than leaf crowns: a lamp post beside the courier stays whole.
  * They dissolve with an ordered (interleaved gradient noise) dither instead of blending, so

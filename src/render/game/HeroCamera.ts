@@ -256,7 +256,7 @@ export class HeroCamera {
       : 0;
     const wanted = near + Math.max(0, aboveLength - near) * above;
     if (round) {
-      const free = (way: Vector3) => freeReach(this.world, scenery, this.pivot, way, Math.min(wanted, 2.5), trim);
+      const free = (way: Vector3) => freeReach(this.world, scenery, this.pivot, way, Math.min(wanted, 2.5) + (indoors ? 0 : 0.75), trim);
       this.boom.roof = indoors;
       this.boom.above = above;
       this.boom.direction(this.heading, this.pitch + Math.max(0, abovePitch - this.pitch) * above, wanted, seconds, this.glide === 0, free, position);

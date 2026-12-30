@@ -43,3 +43,9 @@ test('under a roof it stays where it is', () => {
   run(lens, crowd([-1.2, 0.3], [-1, -0.6], [-1.8, 0]), 200, false);
   expect(lens.share).toBe(0);
 });
+
+test('the boom starts lifting before two approaching heads reach the lens', () => {
+  const lens = new OverHeads();
+  run(lens, crowd([-3.1, 0.45], [-3.1, -0.45]), 15);
+  expect(lens.share).toBeGreaterThan(0.55);
+});

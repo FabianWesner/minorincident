@@ -8,6 +8,8 @@ import type { Lighting } from '../../../../src/render/Lighting';
 import { pickBodies } from '../../../../src/render/characters/PickBodies';
 import type { View } from '../../../../src/render/View';
 import { Fists } from './fists';
+import { stepShare } from '../../../../src/render/characters/film/figureViews';
+import { HitBearing } from './hitBearing';
 import { Answers, type Source } from './answers';
 import { catalog } from '../../../../src/data/actions/catalog';
 import { meleeChains } from '../../../../src/data/meleeCombos';
@@ -45,7 +47,7 @@ import { FollowThrough } from './followThrough';
 import { Touches } from './touches';
 import { markOf, measures, running } from '../../../filmpack/fitted';
 import { Children } from './brother';
-import { reserveOpening } from './appear';
+import { reserveOpening, restoredCast } from './appear';
 import { expected, horizon } from './horizon';
 import { schedule } from './schedule';
 import { filmed, lookOf, person, worn } from './who';
@@ -261,6 +263,7 @@ let now: Film | undefined;
 const show = (film: Film) => { now = film; };
 const { bounds, top } = { bounds: pickBodies.bounds.bind(pickBodies), top: pickBodies.top.bind(pickBodies) }, box = new Box3();
 pickBodies.bounds = (id: number, out: Box3, onto?: Matrix4) => now?.bounds(id, out, onto) ?? bounds(id, out, onto);
+export const finishCast = () => now?.finishCast();
 export const headOf = (id: number, out: Vector3) => now?.head(id, out) ?? false;
 pickBodies.top = (id: number, onto: Matrix4) => now?.bounds(id, box, onto)?.max.y ?? top(id, onto);
 
@@ -326,7 +329,9 @@ export class Film {
     this.touches = new Touches(world, id => this.all.get(id)?.d.figure);
     this.stopHits = world.events.on('combat.hit', s => {
       if (s.type !== 'combat.hit') return;
-      if (s.targetId === 1 && world.entities.get(s.sourceId)?.infected) {
+      const source = s.targetId === 1 ? world.entities.get(s.sourceId) : undefined;
+      if (source?.infected) {
+        this.bearing.add(s.tick, source.transform, s.position, s.amount);
         this.answers.add(s);
         return;
       }
@@ -372,7 +377,13 @@ export class Film {
   chosen?: ReadonlySet<string>;
   order?: ReturnType<typeof schedule>;
   private cancelled = false;
-  private streamed = false;
+  private streaming?: Promise<void>;
+  private lastView?: View;
+
+  finishCast() {
+    if (this.lastView) this.streaming ??= this.stream(this.lastView);
+    return this.streaming;
+  }
   private children?: Children;
   private sorts = new Map<string, Shared>();
   async load(cast = Object.keys(kinds)) {
@@ -384,8 +395,7 @@ export class Film {
     if (casting?.strict && casting.table && this.world.level && !places) {
       const here = this.world.entities.get(1)?.transform;
       // The measured approaches begin at the start of a level. After a checkpoint somebody else may step up at any moment (the Mega two seconds in).
-      const resumed = Object.values(this.world.systems.missions?.state.steps ?? {}).some(step => step.status === 'completed');
-      const approach = here && !resumed ? horizon(this.world.level.id, this.world.entities.iterate(), here, filmed) : undefined;
+      const approach = restoredCast(this.world, cast) ?? (here ? horizon(this.world.level.id, this.world.entities.iterate(), here, filmed) : undefined);
       if (this.children) approach?.set('brother', 0);
       if (approach) reserveOpening(this.world, approach, casting.table);
       const opening = new Set<string>();
@@ -563,6 +573,7 @@ export class Film {
   private readonly contacts = new WeakMap<Doll, FollowThrough>();
   private readonly stopShots: () => void;
   private readonly fists = new Fists();
+  private readonly bearing = new HitBearing();
   private readonly answers = new Answers();
   private readonly stopHits: () => void;
   private readonly stopHers: () => void;
@@ -613,11 +624,10 @@ export class Film {
   private aboard = false;
   update(view: View, alpha: number) {
     if (!this.ready) return;
-    if (!this.streamed && this.pictures >= 4 && this.world.tick > 2) {
-      this.streamed = true;
-      void this.stream(view);
-    }
+    this.lastView = view;
+    if (!this.streaming && this.pictures >= 4 && this.world.tick > 2) this.streaming = this.stream(view);
     const { world, crowd, cost } = this, { camera } = view, mid = view.cameraTarget;
+    this.bearing.update(camera, world.tick + alpha, view.streetLevel && !!view.eye, stepShare(view));
     if (this.beside) { const t = performance.now(); this.take(); cost.motion += performance.now() - t; }
     const staged = eyes.courier?.mark || eyes.courier?.passenger;
     for (const [id, o] of this.all) {
@@ -792,6 +802,7 @@ export class Film {
   }
   dispose() {
     this.cancelled = true;
+    this.bearing.clear();
     this.stopShots(); this.stopHers(); this.stopHits(); this.touches.dispose();
     for (const id of [...this.all.keys()]) this.leave(id);
     for (const d of this.extras.splice(0)) d.dispose();

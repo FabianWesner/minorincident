@@ -32,6 +32,8 @@ export const stepShare = (view: { eye?: unknown; behind?: unknown; cameraShake: 
 
 export interface FigureViews {
   brother?(world: SimWorld, mark?: import('three').Object3D): boolean;
+  finishCast?(): Promise<void> | undefined;
+  restoring?(world: SimWorld, active: boolean): void;
   prepare?(level: string): void;
   readonly CharacterView: typeof CharacterView;
   readonly CrowdView: typeof CrowdView;

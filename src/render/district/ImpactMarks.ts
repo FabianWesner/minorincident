@@ -130,6 +130,15 @@ export class ImpactMarks extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
       this.modes.needsUpdate = true;
     }
   }
+  private close = false;
+  /** Stamps survive a view switch, including the ones attached to moving props. */
+  setStreet(close: boolean): void {
+    if (this.close === close) return;
+    this.close = close;
+    for (const [slot, stamp] of this.stamps.entries()) {
+      if (Number.isFinite(stamp.serial)) this.drawStamp(slot, stamp);
+    }
+  }
   private drawStamp(index: number, stamp: Stamp): void {
     const { point, normal, finish, action, blast, angle, serial } = stamp;
     const [rim, chip, shadow] = finishes[finish];
@@ -138,7 +147,8 @@ export class ImpactMarks extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
     const blunt = !sharp && (def?.category === 'melee' || def?.kick);
     const scorch = blast > 0 || def?.stream;
     const rail = stamp.rail && blast > 0;
-    const radius = scorch
+    const hole = this.close && def?.category === 'ranged' && !scorch && finish !== 'water';
+    const wide = scorch
       ? rail
         ? 0.133
         : Math.min(0.46, 0.19 + blast * 0.04)
@@ -149,19 +159,23 @@ export class ImpactMarks extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
           : (def?.pellets ?? 1) > 1
             ? 0.071
             : 0.101;
+    let radius = wide;
+    if (hole) radius = (def.pellets ?? 1) > 1 ? 0.013 : 0.019;
+    else if (this.close && sharp) radius = 0.075;
     const u = new Vector3()
       .crossVectors(Math.abs(normal.y) > 0.95 ? new Vector3(0, 0, 1) : axis, normal)
       .normalize()
       .applyAxisAngle(normal, rail ? 0 : angle);
     const v = new Vector3().crossVectors(normal, u);
     u.multiplyScalar(radius * (finish === 'wood' && !sharp ? 1.35 : 1));
-    v.multiplyScalar(radius * (sharp ? 0.18 : finish === 'wood' ? 0.77 : 1));
-    const centre = point.clone().addScaledVector(normal, 0.009 + (serial % 7) * 0.0004);
+    v.multiplyScalar(radius * (sharp ? (this.close ? 0.1 : 0.18) : finish === 'wood' ? 0.77 : 1));
+    const centre = point.clone().addScaledVector(normal, (hole ? 0.002 : 0.009) + (serial % 7) * 0.0004);
     let cursor = index * vertices;
     const vertex = (x: number, y: number, tint: number) => {
       this.positions.setXYZ(cursor, centre.x + u.x * x + v.x * y, centre.y + u.y * x + v.y * y, centre.z + u.z * x + v.z * y);
       this.normals.setXYZ(cursor, normal.x, normal.y, normal.z);
       color.setHex(tint);
+      if (hole || (this.close && sharp)) color.multiplyScalar(0.52);
       this.colors.setXYZ(cursor++, color.r, color.g, color.b);
     };
     const spoke = (a: number, r: number, c: number) => vertex(Math.cos(a) * r, Math.sin(a) * r, c);
@@ -172,7 +186,7 @@ export class ImpactMarks extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
         b = a + step;
       const gleam = rail ? 0xed9d51 : scorch ? 0x664c39 : i % 3 === 0 ? rim : chip;
       const core = scorch ? 0x261f20 : blunt ? shadow : 0x211c22;
-      const inner = blunt ? 0.7 : sharp ? 0.52 : 0.47;
+      const inner = hole ? 0.57 : blunt ? 0.7 : sharp ? 0.52 : 0.47;
       vertex(0, 0, core);
       spoke(a, inner, blunt ? chip : shadow);
       spoke(b, inner, core);
@@ -182,6 +196,13 @@ export class ImpactMarks extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
       spoke(a, edge(i), chip);
       spoke(b, edge(i + 1), scorch ? shadow : gleam);
       spoke(b, inner, gleam);
+      if (hole) {
+        // A broken edge to the chip, with no long rays at eye level.
+        spoke(a, edge(i), chip);
+        spoke(a + 0.32, 0.95 + 0.16 * Math.cos(i), rim);
+        spoke(b, edge(i + 1), shadow);
+        continue;
+      }
       if (rail) {
         // A hot crease and a cold exposed edge on a strip buckled out of the rail.
         const side = i < 4 ? 1 : -1,

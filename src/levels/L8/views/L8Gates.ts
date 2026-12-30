@@ -1,3 +1,5 @@
+import { positionView, uniform } from 'three/tsl';
+import { screenNoise, seeThroughKeep } from '../../../render/SeeThrough';
 import { palette } from '../../../data/palette';
 import { Sculpt } from '../../../render/props/Sculpt';
 import { Box3, Group, InstancedMesh, Matrix4, Quaternion, Ray, Vector3 } from 'three/webgpu';
@@ -43,6 +45,7 @@ const straight = new Quaternion();
 
 /** Keeper fences draw the same boxes that own physical route admission (the cell doors follow `l8GateClosed`, the same rule as the sim barriers). */
 export class L8Gates extends Group {
+  private readonly behind = uniform(0);
   private readonly geometry = keeperDoor();
   private readonly bays: { p: Vector3; span: number; rotation: Quaternion }[] = [];
   private readonly mesh: InstancedMesh;
@@ -110,13 +113,21 @@ export class L8Gates extends Group {
     fence({ x: 0, z: 86, halfX: 2.7, halfZ: 0.4 }, true, false, 'perimeter.1');
     fence({ x: -116, z: 0, halfX: 0.4, halfZ: 2.7 }, true, false, 'perimeter.2');
     // The east service gate has its own articulated leaves in the baked district.
-    this.mesh = new InstancedMesh(this.geometry, materials.fromVertexColors('keeper-door'), this.bays.length);
+    const material = materials.fromVertexColors('keeper-door');
+    if (__QA_HOOKS__) {
+      // These instanced bars are outside the district's cutaway batches.
+      // Dissolve the foreground at the lens, then only the disc over her.
+      const keep = positionView.z.negate().smoothstep(0.72, 1.65).greaterThan(screenNoise());
+      material.maskNode = this.behind.lessThan(0.5).or(keep.and(seeThroughKeep()));
+    }
+    this.mesh = new InstancedMesh(this.geometry, material, this.bays.length);
     this.mesh.userData.scenery = 'metal';
     this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.add(this.mesh);
     this.update();
   }
-  update(): void {
+  update(behind = false): void {
+    this.behind.value = behind ? 1 : 0;
     const arenas = l8Of(this.world.systems.missions)?.state.arenas;
     const closed = !arenas || l8Route.some(stage => stage.id !== 'elephant' && arenas.find(a => a.id === stage.id)?.phase !== 3);
     const finalApproachOpen = !!arenas && arenas.filter(a => a.id !== 'elephant').every(a => a.phase === 3);

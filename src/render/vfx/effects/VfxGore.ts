@@ -188,6 +188,7 @@ export class VfxGore {
     const count = event.damageType === 'vehicle' ? 10 : (act?.hitSplash ?? profile.flecks) * (kill ? 2 : 1);
     const n = this.state.gore === 'Off' ? 6 : Math.ceil(count / (this.state.quality === 'low' ? 4 : this.state.gore === 'Reduced' ? 2 : 1));
     const color = this.state.gore === 'Off' ? 0x776c75 : this.state.colorblind ? 0xffba48 : 0xe3293c;
+    const scale = __QA_HOOKS__ && this.state.targets.streetLevel?.() ? 0.38 : 1;
     const { base, surface } = this.sprayOrigin(x, z, event.targetId, record);
     for (let i = 0; i < n; i++) {
       const spread = (this.state.rng.next() - 0.5) * fan,
@@ -199,7 +200,7 @@ export class VfxGore {
       const landingTime = (vy + Math.sqrt(vy * vy + 2 * 9.81 * y)) / 9.81;
       // Tiny transient droplets; readable blood is the ground decal, never a body-sized capsule.
       const dropletSize = this.state.gore === 'Off' ? 0.055 : heavy ? 0.058 : 0.044;
-      const size = dropletSize + this.state.rng.next() * 0.01;
+      const size = (dropletSize + this.state.rng.next() * 0.01) * scale;
       this.state.particles.spawn(
         this.state.time,
         Math.min(landingTime, 0.26),
