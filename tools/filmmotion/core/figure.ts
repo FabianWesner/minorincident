@@ -1234,6 +1234,8 @@ export class Figure {
       if (was > 0 && was < 9 && feet < 0.14) { this.tipped = 10; V[B.chest * 3 + 1] += 0.55 * quick; V[B.head * 3 + 1] += 0.68 * quick; }
       if (was >= 10 && was < 10.25 && this.tipped >= 10.25) for (const n of [...B.shin, ...B.foot]) V[n * 3 + 1] += 0.65 * quick;
       const slack = this.tipped > 0 && this.tipped < 9 ? 1 : 0;
+      // The bigger the belly the further it goes over: legs that high pull it back all the harder.
+      if (slack) for (const n of [0, ...B.leg, ...B.shin, ...B.foot]) V[n * 3 + 1] -= 26 * dt * ease(0.36, 0.5, feet) * Math.sqrt(tall);
       if (slack) for (let i = 10; i < N; i++) { b.torque[i] *= 0.05; b.muscle[i] *= 0.4; b.damp[i] *= 0.2; }
     } else this.tipped = 0;
     // Landed on its back, hand, elbow and head slip on the ground: over an arm that holds on, or between head and feet, the chest would come up again. Without a leg it needs the arms to turn over.
