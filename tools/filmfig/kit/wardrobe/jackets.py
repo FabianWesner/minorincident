@@ -272,7 +272,6 @@ BODY = ['trunk', 'hood', 'waist', 'pouch', 'tee', 'yoke', 'neck', 'collar', 'str
 def moving(s):
     """from the waist down it swings: a ring round the body, open in front. A short one lies on belly and chest too: bent forward or on the back the hoodie else came out through its front. Both lengths need the seat between belly and thighs, or a shirt or trousers come through the back when the jacket folds"""
     T, M = s.T, s.M; on = list(dict.fromkeys(q.name for q in s.pieces if getattr(q, 'layer', None) is s and q.rule in ('trunk', 'lapel') and not q.host))
-    on += list(dict.fromkeys(q.name for q in s.pieces if q.name.endswith('frayhem') and q.name[:-7] + 'trunk' in on))          # its torn threads swing with the hem they hang from: left to the rig, a third of them stayed at the hip
     # A hip-length jacket is fitted below the waist. Only its last section
     # swings free, or it rides up beyond the band of the shirt in a run.
     top = float(M.z(1.05 if s.long else .99))
