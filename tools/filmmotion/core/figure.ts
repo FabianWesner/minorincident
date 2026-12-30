@@ -1680,7 +1680,13 @@ export class Figure {
         if (y <= wants) break;
         const slope = at.map((x, k) => { at[k] = x + 0.005; const d = (height() - y) / 0.005; at[k] = x; return d * ease(0, 0.08, d < 0 ? m[2 * k + 1] - x : x - m[2 * k]); });
         const by = (wants - y) / (0.002 + slope.reduce((n, x) => n + x * x, 0));
-        for (let k = 0; k < 4; k++) { const to = at[k] + clamp(slope[k] * by, -0.15, 0.15); at[k] = by * slope[k] > 0 ? Math.max(at[k], Math.min(to, m[2 * k + 1])) : Math.min(at[k], Math.max(to, m[2 * k])); }
+        const from = at.slice(), lies = Math.min(this.gap(b + 1), -0.003), go = (share: number) => { for (let k = 0; k < 4; k++) { const to = from[k] + clamp(slope[k] * by, -0.15, 0.15) * share; at[k] = by * slope[k] > 0 ? Math.max(from[k], Math.min(to, m[2 * k + 1])) : Math.min(from[k], Math.max(to, m[2 * k])); } return height() >= -0.002 && this.gap(b + 1) >= lies; };
+        // Only as far as neither the hand nor its forearm goes into the ground for it.
+        if (go(1)) continue;
+        let most = 0, least = 1;
+        for (let n = 0; n < 5; n++) { const half = (most + least) / 2; if (go(half)) most = half; else least = half; }
+        go(most);
+        break;
       }
       height();
       for (const j of [b, b + 1, e]) was.set(shown.subarray(j * 4, j * 4 + 4), j * 8);
@@ -2215,7 +2221,9 @@ export class Figure {
       const b = B.arm[i], e = b + 2, o = P.arm[i], w = ease(0.05, 0.17, this.way()) * ease(0.02, 0.3, plan[o + A.hold]) * ease(0.5, 0.95, plan[o + A.reach]);
       if (w <= 0 || !body.alive[b] || !body.alive[b + 1] || !body.alive[e]) continue;
       for (const j of [b, b + 1, e]) this.place(j);
-      for (let c = 0; c < 3; c++) goal[c] = mix(joint[e * 3 + c], plan[o + A.hand + c], w);
+      // First the elbow is down. Flat on the back no shoulder turns the palm down with it: the hand follows as the trunk comes up.
+      const waits = Math.max(0, this.solved.at[e][1] - plan[o + A.hand + 1] - 0.01 * this.s.height);
+      for (let c = 0; c < 3; c++) goal[c] = mix(joint[e * 3 + c], waits ? this.solved.at[e][c] : plan[o + A.hand + c], w);
       for (const j of [b, b + 1]) { const own = shown.subarray(j * 4, j * 4 + 4); qslerp(own, own, this.solved.Q[j], w); }
       this.place(b + 1); this.place(e);
       const own = shown.subarray(e * 4, e * 4 + 4), flat = qslerp([0, 0, 0, 1], own, this.solved.Q[e], w);
@@ -2226,13 +2234,33 @@ export class Figure {
         // The wrist as it will be drawn in the end.
         body.wrist(e, shown, this.wrist[i].slice(), 0.3);
         this.place(b + 1); this.place(e);
-        const gap = this.gap(e) - 0.002;
+        const gap = this.gap(e) - 0.002 - waits;
         if (Math.abs(gap) < 0.002) break;
         // A wrist at its limit tips the hand over: then smaller steps.
         if (gap * last < 0) step *= 0.5;
         last = gap;
         // On its way there it may still be above the ground, but never in it.
         goal[1] -= gap * step * (gap < 0 ? 1 : w);
+      }
+      // The hand stays, and the elbow swings about the line to it until the forearm lies on the ground.
+      for (let n = 0; n < 4; n++) {
+        const d = -this.gap(b + 1) - 0.002;
+        if (d <= 0) break;
+        const line = [0, 1, 2].map(c => joint[e * 3 + c] - joint[b * 3 + c]), l = Math.hypot(line[0], line[1], line[2]) || 1, at = [0, 1, 2].map(c => joint[(b + 1) * 3 + c] + v[c] - joint[b * 3 + c]);
+        // How fast the deepest point rises: the upward part of line x arm.
+        const lever = (line[2] * at[0] - line[0] * at[2]) / l;
+        if (Math.abs(lever) < 0.01) break;
+        qaxis(q, line[0] / l, line[1] / l, line[2] / l, clamp(d / lever, -0.4, 0.4) * ease(0.05, 0.09, this.way()));
+        for (const j of [b, b + 1]) { const own = shown.subarray(j * 4, j * 4 + 4); qmul(own, q, own); }
+        this.place(b + 1); this.place(e);
+      }
+      // Where the shoulder ends before that, the hand comes up by what is left.
+      for (let n = 0; n < 3; n++) {
+        const d = -this.gap(b + 1) - 0.002;
+        if (d <= 0) break;
+        for (let c = 0; c < 3; c++) goal[c] = joint[e * 3 + c];
+        goal[1] += d * ease(0.05, 0.09, this.way());
+        this.stretch(b, goal);
       }
     }
   }

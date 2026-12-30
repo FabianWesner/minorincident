@@ -112,7 +112,7 @@ export function planRise(s: Skeleton, world: World, hip: number[], chest: number
    * A hand that carries stands where shoulder and wrist can put it: the elbow swings about the line from shoulder to hand, and the fingers
    * point another way, as little as it takes and not over to the other side from one pose to the next. Asked for more, the arm would end at its limits somewhere in the air.
    */
-  let then: Pose | undefined, lets = false, asked = prone ? 'belly' : m < 0 ? 'back, left' : 'back';
+  let then: Pose | undefined, lets = false, asked = prone ? 'belly' : m < 0 ? 'elbow, left' : 'elbow';
   let known = found.get(s);
   if (!known) found.set(s, (known = new Map()));
   const able = (p: Pose, i: number, fingers: number) => {
@@ -170,6 +170,39 @@ export function planRise(s: Skeleton, world: World, hip: number[], chest: number
     cost(a, b);
     if (missed[0] > 0.1 && !then && lets) { for (let c = 0; c < 3; c++) p[o + A.hand + c] = arms.at[B.hand[i]][c]; p[o + A.hold] = 0; p[P.curl + i] = 0.25; }
   };
+  /**
+   * The other way to be propped: on the elbow. The forearm lies on the ground, thick as it is with its sleeve, and points to where the hand will push from;
+   * the shoulder stands over the elbow as high as `trunks`, tried one after the other, bring it. Gives the one that costs the joints least.
+   */
+  const onElbow = (trunks: Pose[], i: number, spot: number[]) => {
+    const o = P.arm[i], long = s.upper + s.fore, thick = arms.sleeve[i], as = `${asked}, propped`, before = known.get(as), turns = [0, 0.5, -0.5, 1, -1];
+    let least = Infinity, best = trunks[0], found = [0, 0, 0];
+    arms.props = true;
+    for (const [n, p] of trunks.entries()) {
+      if (before && before.spot[0] !== n) continue;
+      p[o + A.reach] = 1; p[o + A.hold] = 1; p[P.curl + i] = 0.02;
+      p.set(spot, o + A.hand);
+      arms.solve(p);
+      const from = arms.at[B.arm[i]].slice(), ground = world.top(from[0], from[2], from[1]), over = from[1] - ground - thick, r = Math.sqrt(Math.max(0, s.upper ** 2 - over ** 2));
+      const lay = (m: number, turn: number) => {
+        const a = yaw + (m * Math.PI) / 12, e = [from[0] + r * Math.sin(a), ground + thick, from[2] + r * Math.cos(a)], dx = spot[0] - e[0], dz = spot[2] - e[2], l = Math.hypot(dx, dz) || 1, g = [e[0] + (dx / l) * s.fore, spot[1], e[2] + (dz / l) * s.fore];
+        // One long, as every other direction it is mixed with.
+        const to = e.map((v, c) => v - (from[c] + g[c]) / 2), far = Math.hypot(to[0], to[1], to[2]) || 1;
+        p.set(g, o + A.hand);
+        for (let c = 0; c < 3; c++) p[o + A.elbowTo + c] = to[c] / far;
+        p.set(flatHand([0, 0, 0, 1], i, Math.atan2(dx, dz) + turn), o + A.turn);
+        arms.missed(p, i, missed);
+        return 9 * missed[0] ** 2 + 0.3 * missed[1] ** 2 + 0.6 * arms.strain(i) + 40 * ((arms.at[B.fore[i]][1] - e[1]) / long) ** 2 + 1.5 * ((l - s.fore) / long) ** 2 + 0.02 * n;
+      };
+      if (before) { lay(before.a, before.b); return p; }
+      for (let m = 0; m < 24; m++) for (const turn of turns) {
+        const cost = lay(m, turn);
+        if (cost < least - 1e-9) { least = cost; best = p.slice() as Pose; found = [n, m, turn]; }
+      }
+    }
+    known.set(as, { spot: [found[0], 0], a: found[1], b: found[2], least });
+    return best;
+  };
   const free = (p: Pose, swing: number, out: number, elbow: number) => {
     const o = P.arm[own(0)];
     p[o + A.swing] = swing; p[o + A.out] = out; p[o + A.elbow] = elbow; p[o + A.roll] = -0.5;
@@ -205,23 +238,23 @@ export function planRise(s: Skeleton, world: World, hip: number[], chest: number
 
     end = near * 0.62;
     // Unless there is hardly time, from the back nobody folds up like a knife: the head comes first, a hand goes down behind and pushes the trunk up over one side.
-    const slow = daze ? Math.max(T, 1.8) : T < 1.2 ? T : Math.max(T, 1.7), away = Math.sqrt(Math.max(0.01 * k * k, (0.74 * (s.upper + s.fore)) ** 2 - (0.5 * trunk) ** 2)), beside = -Math.abs(s.offset[4][0]) - 1.0 * away, behind = -0.62 * trunk - 0.35 * away, out = -0.6, prop = make([0, seat, 0], -1.45, 0.22, 0.16, 0.14, 0.14, 0.5);
-    prop[P.belly + 1] = 0.12 * m; prop[P.chest + 1] = 0.16 * m;
-    foot(prop, 0, w, near * 1.08); foot(prop, 1, -w * 1.1, near * 1.05);
+    const slow = daze ? Math.max(T, 1.8) : T < 1.2 ? T : Math.max(T, 1.7), away = Math.sqrt(Math.max(0.01 * k * k, (0.74 * (s.upper + s.fore)) ** 2 - (0.5 * trunk) ** 2)), beside = -Math.abs(s.offset[4][0]) - 1.0 * away, behind = -0.62 * trunk - 0.35 * away, out = -0.6;
+    // A round body tips up further by itself.
+    const props = [-1.45, -1.35, -1.25, -1.15, ...(s.rocks ? [] : [-1.05])].map(pitch => { const p = make([0, seat, 0], pitch, 0.22, 0.16, 0.14, 0.14, 0.5); p[P.belly + 1] = 0.12 * m; p[P.chest + 1] = 0.16 * m; foot(p, 0, w, near * 1.08); foot(p, 1, -w * 1.1, near * 1.05); return p; });
     // First it leans back on that hand; from there it swings forward over its feet.
     const leans = (pitch: number) => { const p = make([0, seat, -0.01 * k], pitch, 0.18, 0.1, 0.16, 0.14, 0.3); foot(p, 0, w, near); foot(p, 1, -w * 1.1, near * 0.92); return p; };
     let lean = leans(-0.74);
-    // The hand goes where both postures reach it.
-    then = lean;
-    hand(prop, 1, beside, behind, out, undefined, 1, [-0.7, 0.2, -1]); free(prop, 0.15, 0.3, 0.5);
-    then = undefined; lets = true;
-    keys.add(0.17 * slow, prop);
+    lets = true;
     // A little further back if its arm needs that to reach the ground: a short one would let go.
     for (const pitch of [-0.74, -0.81, -0.88]) {
       if (pitch < -0.74) { lean = leans(pitch); asked += ' further'; }
       hand(lean, 1, beside, behind, out, undefined, 1, [-0.6, 0.2, -1]);
       if (missed[0] < 0.05) break;
     }
+    const pushes = P.arm[own(1)], prop = onElbow(props, own(1), [0, 1, 2].map(c => lean[pushes + A.hand + c]));
+    free(prop, 0.15, 0.3, 0.5);
+    // The higher the trunk comes for it, the longer that takes.
+    keys.add((0.17 + 0.2 * (prop[P.pitch] + 1.45)) * slow, prop);
     free(lean, 0.3, 0.25, 0.6);
     keys.add(0.43 * slow, lean);
     const sit = make([0, seat, -0.02 * k], -0.32, 0.12, 0.05, 0.45, 0.35, 0.05);
