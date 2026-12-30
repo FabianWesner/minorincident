@@ -91,6 +91,8 @@ export interface CrowdViewConfig {
   readonly loadingModels: readonly string[];
   /** A film cut may bring a speaker straight into close-up with no approach frames. */
   readonly filmModels?: readonly string[];
+  /** People whom the level's own code, not its data, brings in after loading: whoever draws people ahead must know them. */
+  readonly laterModels?: readonly string[];
   /** Close-tier civilian models every unstaged load prepares. */
   readonly heroModels: readonly string[];
   /** Maximum nearby civilian models whose tiers join the loading barrier. */
