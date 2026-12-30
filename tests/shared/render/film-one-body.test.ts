@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { staysOriginal } from '../../../src/debug/filmFigures';
+import { onVehicleStep } from '../../../src/data/vehicleDoors';
 import type { RoutineProps } from '../../../src/render/npc/RoutineProps';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
@@ -31,4 +32,13 @@ test('whoever is first seen in a chat keeps the body when a fright ends it', () 
     w.tick++;
     expect(staysOriginal(resident, w, props)).toBe(chatting);
   }
+});
+
+test('on the step of a vehicle he walks in his own body, and only there', () => {
+  const w = world(),
+    boarding = { ...person({ floorY: 0.4 }), passengerOf: 7 } as EntitySnapshot;
+  expect(staysOriginal(boarding, w, props)).toBe(false);
+  expect(onVehicleStep(boarding)).toBe(true);
+  expect(onVehicleStep({ ...boarding, hidden: true })).toBe(false);
+  expect(onVehicleStep({ ...person({}), passengerOf: 7 } as EntitySnapshot)).toBe(false);
 });

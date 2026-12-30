@@ -4,6 +4,7 @@
  * and only the switch loads it, the drawing code and the figures. The drawing itself is the street of tools/filmmotion:
  * its views extend the game's own, so both have one implementation.
  */
+import { onVehicleStep } from '../data/vehicleDoors';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { RoutineProps } from '../render/npc/RoutineProps';
@@ -53,6 +54,7 @@ const once = new WeakMap<SimWorld, Set<number>>();
 /** An ally whose scene needs the crowd's body, and anybody the crowd has drawn talking, keeps it to the end of that sight of him: until he has got in somewhere, or nobody has asked for him for a while. When that was last. */
 const kept = new WeakMap<SimWorld, Map<number, number>>();
 export function staysOriginal(e: EntitySnapshot, world?: SimWorld, props?: RoutineProps): boolean {
+  if (onVehicleStep(e)) return false;
   const needs = needsOriginal(e, world, props);
   if (world && props && e.civilian && !e.infected) {
     let last = kept.get(world);
@@ -74,8 +76,7 @@ export function staysOriginal(e: EntitySnapshot, world?: SimWorld, props?: Routi
 /** Keep both sides of a staged contact on the same animation system. */
 function needsOriginal(e: EntitySnapshot, world?: SimWorld, props?: RoutineProps): boolean {
   const c = e.civilian;
-  // Goes through the door of a vehicle, in or out, on his own feet; in a story of the crowd's he sits down there.
-  if (e.passengerOf !== undefined) return !c || (!!c.story && !c.walkOut && c.floorY === undefined);
+  if (e.passengerOf !== undefined) return true;
   if (!c || e.infected) return false;
   const step = c.schedule?.[c.scheduleStep ?? 0];
   if ((c.story && c.story.clip !== 'npc-cower' && !plays(e)) || (e.appearance?.handProp && !(c.survivor && c.ally?.gun && c.ally.weapon === e.appearance.handProp)) || c.ally?.weapon === 'hmg') return true;
