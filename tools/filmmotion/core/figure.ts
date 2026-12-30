@@ -270,6 +270,7 @@ export class Figure {
     const g = s.grip[1], hand = solved.Q[B.hand[1]];
     // Barrel along the fingers of the fist, a handle through it, a bottle upright in it.
     qbasis(inHand.turn, ...(w.kind === 'long' || w.kind === 'pistol' ? [[0, -1, 0], [0, 0, 1], [-1, 0, 0]] : w.kind === 'thrown' ? [[0, -1, 0], [0, 0, 1], [-1, 0, 0]] : [[0, 0, 1], [0, 1, 0], [-1, 0, 0]]) as [number[], number[], number[]]);
+    if (w.reversed) qmul(inHand.turn, inHand.turn, [0, 1, 0, 0]);
     for (let c = 0; c < 3; c++) inHand.at[c] = g[c];
     if (h && h.on > 0) {
       qrel(q, hand, h.turn);
