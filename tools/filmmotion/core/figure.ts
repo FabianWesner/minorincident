@@ -1253,6 +1253,7 @@ export class Figure {
     if (this.mode === 'rise') this.unhurried();
     if (this.mode === 'rise' && !this.rising!.prone && this.way() > 0.07) this.rid();
     this.catchUp(dt);
+    if (this.mode === 'fall' && !this.dead && this.since > 0.5 && this.fallTo[0] < -0.5) this.rid(ease(0.5, 0.85, this.since));
     this.before.set(shown);
     if (this.body.hush < Infinity) this.ebb(dt); else this.ebbs = false;
     this.look(dt);
@@ -1502,13 +1503,36 @@ export class Figure {
     }
   }
   /** The same at the very end, only what is left of it: the hand goes with its forearm. */
-  private rid() {
+  private rid(fall = 0) {
     const { joint, shown, was } = this;
     for (const i of [0, 1]) {
       const b = B.arm[i], e = b + 2;
       if (![b, b + 1, e].every(j => this.body.alive[j])) continue;
       for (const j of [b, b + 1, e]) this.place(j);
       const gap = this.gap(e) + this.hidden(i), x = joint[e * 3] - joint[b * 3], z = joint[e * 3 + 2] - joint[b * 3 + 2], l = Math.hypot(x, z);
+      if (fall) {
+        // On the back a bent wrist can carry the fingers through the ground. Lift the arm as one
+        // and ease off where its shoulder would run out of room.
+        const o = shown.subarray(b * 4, b * 4 + 4), wasArm = o.slice(), m = limits[b];
+        const wanted = l > 0 ? clamp((-gap - 0.003) / (l + 0.04), 0, 0.28) * fall : 0;
+        qmul(o, qaxis(q, -z / (l || 1), 0, x / (l || 1), wanted), o);
+        const [u, v, t] = this.body.bend(b, shown);
+        const excess = Math.max(m[0] - u, u - m[1], m[2] - v, v - m[3], m[4] - t, t - m[5]);
+        if (excess > 0) {
+          qmul(o, qaxis(q, -z / (l || 1), 0, x / (l || 1), wanted * (1 - ease(0, 0.2, excess))), wasArm);
+          const [a, c, d] = this.body.bend(b, shown);
+          this.body.set(b, shown, clamp(a, m[0], m[1]), clamp(c, m[2], m[3]), clamp(d, m[4], m[5]));
+        }
+        // Follow the chest on the way out of contact too, so the wrist cannot snap back.
+        const parent = parentOf[b] * 4;
+        const previous = qrel([0, 0, 0, 1], this.before.subarray(parent, parent + 4), this.before.subarray(b * 4, b * 4 + 4));
+        qmul(previous, shown.subarray(parent, parent + 4), previous);
+        const far = 2 * Math.acos(Math.min(1, Math.abs(o.reduce((n, x, k) => n + x * previous[k], 0))));
+        if (far > 0.18) qslerp(o, previous, o, 0.18 / far);
+        qmul(q, o, qconj([0, 0, 0, 1], wasArm));
+        for (const j of [b + 1, e]) { const r = shown.subarray(j * 4, j * 4 + 4); qmul(r, q, r); }
+        continue;
+      }
       if (gap > -0.008 || l < 1e-3) continue;
       // Only what an arm may still turn in this step.
       const left = Math.min(...[b, b + 1].map(j => 0.48 - 2 * Math.acos(Math.min(1, Math.abs([0, 1, 2, 3].reduce((n, c) => n + shown[j * 4 + c] * this.before[j * 4 + c], 0))))));
