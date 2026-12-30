@@ -24,6 +24,23 @@ import { copy, drop, lighten, part, pictures, stock, type Stock } from './stock'
 import { sleeves } from './sleeves';
 import { prepare, Things } from './things';
 
+/** Files asked for before their turn: a cast reads several at once, and still takes them in one by one. */
+const early = new Map<string, ReturnType<typeof loadFigure>>();
+const fetched = (file: string) => {
+  const f = early.get(file) ?? loadFigure(file);
+  early.delete(file);
+  return f;
+};
+/** Starts reading all files of a figure whose stock comes soon. */
+export function readAhead(who: Character) {
+  for (const file of [files[who], lights[who], specks[who]]) if (file && !early.has(file)) {
+    const f = loadFigure(file);
+    // Whoever takes it hears of the failure.
+    f.catch(() => {});
+    early.set(file, f);
+  }
+}
+
 /** Those that everybody may see, by the name on their button. cast.json holds test bodies too. */
 export const shown: Record<Character, string> = Object.fromEntries(Object.entries(list).filter(([, x]) => !('later' in x)).map(([who, x]) => [who, x.button]));
 /** Nobody hurts a child: no weapons, shots or wounds, and it is nobody's opponent. The recipe says so (`unharmed`). */
@@ -126,7 +143,7 @@ export class Doll {
     // The weapons travel along, not after.
     arsenal ??= arms(shared);
     arsenal.catch(() => {});
-    const m = await loadFigure(files[who]);
+    const m = await fetched(files[who]);
     await pause();
     const s = skeletonOf(m, sheetOf(who).kg);
     // Without a sheet in the recipe the values come from the body: known from here on, the size of what it holds as well.
@@ -144,7 +161,7 @@ export class Doll {
     await swatch(m.meshes);
     const few: Mesh[][] = [];
     if (shared.crowd) for (const file of [lights[who], specks[who]]) if (file) {
-      const l = await loadFigure(file);
+      const l = await fetched(file);
       l.glow = m.glow;
       dress(l, shared, false, true);
       shared.crowd.join(l);

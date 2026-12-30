@@ -17,7 +17,7 @@ import { hands } from '../../page/things';
 import { isLoad } from '../../core/carried';
 import { planRise } from '../../core/down';
 import { World } from '../../core/world';
-import { armoury, Doll, files, lights, specks } from '../../page/doll';
+import { armoury, Doll, files, lights, readAhead, specks } from '../../page/doll';
 import type { Stock } from '../../page/stock';
 import { Beside } from './beside';
 import { remembered } from './ground';
@@ -249,7 +249,10 @@ export class Film {
   async load() {
     backend.gl = renderer!.coordinateSystem !== WebGPUCoordinateSystem;
     for (const s of [this.shared.light.key, this.shared.light.rim]) s.zScale.value.set(...((backend.gl ? [0.5, 0.5] : [1, 0]) as [number, number]));
-    for (const who of Object.keys(kinds)) {
+    const cast = Object.keys(kinds);
+    for (const [i, who] of cast.entries()) {
+      if (i + 4 < cast.length) readAhead(cast[i + 4]);
+      if (!i) cast.slice(0, 4).forEach(readAhead);
       const lit = { ...this.shared, light: (this.shared.light as StreetLight).for(who) } as Shared;
       this.lit.set(who, lit);
       const stock = await Doll.stock(who, lit, undefined, who === 'heroine' ? undefined : nearby);
@@ -411,7 +414,8 @@ export class Film {
         if (dx * dx + dz * dz < 0.62 ** 2 && Math.abs(eye.y - o.d.at(1, t) - 0.48) < 0.82) continue;
       }
       if (id === 1) {
-        o.d.firstPerson = view.streetLevel && view.eye ? camera : undefined;
+        // The subway has a first-person view of its own, without the street lenses.
+        o.d.firstPerson = view.eye ? camera : undefined;
         o.d.reaction = view.filmShot?.reaction;
         o.d.concerned = !!view.filmShot?.concerned;
       }
