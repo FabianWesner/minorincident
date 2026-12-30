@@ -224,7 +224,7 @@ export const l2 = {
       places: [
         { at: [-34, 31], who: ['bold', 'sociable', 'timid'] },
         { at: [-7.5, 47.4], who: ['bold', 'sociable'] },
-        { at: [-24, 47.4], who: ['bold', 'sociable'] },
+        { at: [-24, 47.4], who: ['sociable', 'timid'] },
         { at: [10, 48], who: ['bold', 'sociable'] },
         { at: [26, 48], who: ['bold', 'sociable'] },
         { at: [42, 48], who: ['bold', 'sociable'] },
