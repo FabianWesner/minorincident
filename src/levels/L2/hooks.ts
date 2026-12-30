@@ -29,7 +29,12 @@ export const level2Hooks: LevelSimHooks = {
   },
   /** The crew walks to Engine 3 and boards through the boarding service during the alarm. */
   civilians: {
-    step: (world, e, point) => (point === 'free' && l2Of(world.systems.missions)?.boardCrew(e) ? 'skip' : undefined),
+    step: (world, e, point) =>
+      // Everybody from the market runs as the rescue sends him.
+      (point === 'free' && l2Of(world.systems.missions)?.boardCrew(e)) ||
+      (point === 'intent' && world.systems.missions?.state.l2?.trappedIds.includes(e.id))
+        ? 'skip'
+        : undefined,
   },
   /** The trapped non-fighting civilians stay human inside the market until the doors open (the firefighter crew is mortal). */
   protects(world, e, how, playing) {

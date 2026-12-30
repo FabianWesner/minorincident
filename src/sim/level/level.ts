@@ -606,6 +606,8 @@ export interface LevelVehiclePolicy {
 export type CivilianPoint =
   /** After the vehicle yield. */
   | 'free'
+  /** Frightened: before he makes up his own mind about the infected (residentIntent.ts); 'skip' keeps him to his orders. */
+  | 'intent'
   /** Before self-defence: a following column (ally or survivor). */
   | 'column';
 /** What the mission does with the civilian: hold its grab clock, run its routine, skip the tick, or run the ally/survivor update. */
