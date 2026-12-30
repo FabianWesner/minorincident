@@ -66,7 +66,10 @@ export function cabinLens(camera: CourierFrame['camera'], cab: Cab) {
     point.set(1, -0.14, 0).applyQuaternion(turn);
     camera.lookAt(point.add(camera.position));
   } else if (!cab.driver) {
-    point.set(0.35, -0.08, 1).applyQuaternion(turn);
+    // A front passenger looks through the windscreen. A coach passenger has a side window.
+    if (cab.kind === 'coach') point.set(0.35, -0.08, 1);
+    else point.set(1, -0.08, 0.12);
+    point.applyQuaternion(turn);
     camera.lookAt(point.add(camera.position));
   }
   camera.updateMatrixWorld();
