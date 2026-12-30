@@ -1,8 +1,8 @@
 { "name": "mega",
   "body": {"base": "giant", "top": 258, "head": 37, "eye": 8.8, "shape": {"shoulders": 1.3, "waist": 1.06, "along": 1}},
-  "face": {"base": "alpha", "set": {"jaw": 0.8, "chin": 0.8, "scowl": 0.8, "deep": 1, "ridge": 1, "brow": -1, "lids": -0.1, "smile": 0.5, "tusks": 1}},
+  "face": {"base": "alpha", "set": {"jaw": 0.4, "scowl": 0.8, "deep": 1, "ridge": 1, "brow": -1, "lids": -0.1, "smile": 0.5, "tusks": 1}},
   "hair": {"style": "mane", "tones": ["#3a3430", "#8d8374", "#d8ccb4"], "beard": "full", "brows": "bushy"},
-  "outfit": [["top", {"cut": "tee", "torn": 0, "color": "#6d6a4c"}], ["vest", {"cut": "pouches", "color": "#45443a", "torn": 0.3, "mats": {"cloth_pack": {"color": "#7d6c4a"}, "cloth_web": {"color": "#5a5138"}}}], ["trousers", {"cut": "heavy", "torn": 0.6, "seed": 42, "mats": {"cloth_canvas": {"cloth": "drill", "color": "#4d5138"}}}], ["belt", {"cut": "web", "color": "#3f3d2c"}], ["shoes", {"cut": "boot", "mats": {"leather_boot": {"cloth": "leather_worn", "color": "#4a3527"}, "leather_boot2": {"cloth": "leather_worn", "color": "#36271e"}, "cloth_bootlace": {"color": "#57493a"}}}]],
+  "outfit": [["top", {"cut": "tee", "torn": 0, "neckband": {"along": 1}, "color": "#6d6a4c"}], ["vest", {"cut": "pouches", "color": "#45443a", "torn": 0.3, "mats": {"cloth_pack": {"color": "#7d6c4a"}, "cloth_web": {"color": "#5a5138"}}}], ["trousers", {"cut": "field", "color": "#4d5138", "torn": 0.6, "seed": 42}], ["belt", {"cut": "web", "color": "#3f3d2c"}], ["shoes", {"cut": "boot", "mats": {"leather_boot": {"cloth": "leather_worn", "color": "#4a3527"}, "leather_boot2": {"cloth": "leather_worn", "color": "#36271e"}, "cloth_bootlace": {"color": "#57493a"}}}]],
   "wear": {"dirt": 0.6, "worn": 0.8},
   "motion": {"sheet": "giant", "persona": "sour", "kg": 620, "voice": "man-1", "traits": ["heavy", "undead", "one-handed"], "speed": {"walk": 1.2, "run": 3, "accel": 4, "brake": 5, "turn": 2.6, "rise": 3.4}},
   "infected": {"amount": 0.9, "seed": 23, "born": true, "veins": 0.8} }
