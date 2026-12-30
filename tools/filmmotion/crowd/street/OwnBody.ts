@@ -39,12 +39,21 @@ export class OwnBody {
 
   private keep(f: Figure, tick: number) {
     if (tick === this.tick) return;
-    const fresh = tick < this.tick || tick - this.tick > 5;
+    const ticks = tick - this.tick, fresh = ticks < 0 || ticks > 5;
     this.tick = tick;
     const p = this.was;
     this.was = this.now; this.now = p;
     p.turns.set(f.drawn); p.local.set(f.skin.local); p.yaw = f.intent.yaw;
     f.skin.hip.forEach((x, k) => (p.hip[k] = x));
+    const last = 1 - 1 / ticks;
+    if (!fresh && last) {
+      // Two ticks in one picture: what was is one tick ago, not two.
+      const { was } = this, q: number[] = [];
+      for (const k of ['turns', 'local'] as const)
+        for (let j = 0; j < was[k].length; j += 4) was[k].set(qslerp(q, was[k].subarray(j, j + 4), p[k].subarray(j, j + 4), last), j);
+      was.hip.forEach((x, k) => (was.hip[k] = mix(x, p.hip[k], last)));
+      was.yaw += wrap(p.yaw - was.yaw) * last;
+    }
     if (fresh) { this.was.turns.set(p.turns); this.was.local.set(p.local); this.was.yaw = p.yaw; p.hip.forEach((x, k) => (this.was.hip[k] = x)); }
   }
 
