@@ -1,5 +1,5 @@
 import { vulnerable } from '../targeting/vulnerable';
-import { meleeProp, residentStep } from './residentIntent';
+import { hideAway, meleeProp, residentStep } from './residentIntent';
 import { CivilianSteps } from './CivilianSteps';
 import { ThreatScan } from './ThreatScan';
 export type { Refuge, RefugeApproach } from './types';
@@ -291,7 +291,7 @@ export class Outbreak {
       if (onBeat(keyed(e), tick, 6) || this.heard.length) this.perceive(e);
       if (c.state === 'calm' && this.gunfire.length && onBeat(keyed(e), tick, 6, 3)) this.hearGunfire(e);
       const acting = (c.state === 'alarmed' || c.state === 'flee') && residentStep(world, e);
-      if (e.mind?.intent === 'hide' && e.mind.since === tick && !c.panic.haven) this.hideAway(e);
+      if (e.mind?.intent === 'hide' && e.mind.since === tick && !c.panic.haven) hideAway(this.world, e);
       if (!acting && c.state === 'calm') this.routine(e);
       else if (!acting && c.state === 'alarmed') {
         this.face(e, c.threat, 0.2);
@@ -565,23 +565,8 @@ export class Outbreak {
     this.dropProp(e);
     // Hide nearby rather than run for the map edge: a few metres away from what is being shot at, then crouch there. They stay in
     // the fight's world (still biteable), which keeps the war's victims around the player (balance).
-    this.hideAway(e);
+    hideAway(this.world, e);
     this.state(e, 'alarmed', c.panic!.startleTicks);
-  }
-  private hideAway(e: EntitySnapshot): void {
-    const c = e.civilian!;
-    const dx = e.transform.x - c.threat.x,
-      dz = e.transform.z - c.threat.z,
-      d = dHypot(dx, dz) || 1,
-      nav = this.world.systems.infected!.nav;
-    for (const r of [civ.hideM, civ.hideM * 0.6, civ.hideM * 0.3]) {
-      const x = e.transform.x + (dx / d) * r,
-        z = e.transform.z + (dz / d) * r;
-      if (nav.clear(x, z, 0.35) && nav.visible(e.transform, { x, z }, 0.3)) {
-        c.panic!.haven = { route: [], leg: 0, x, z, cower: { x: c.threat.x, z: c.threat.z } };
-        break;
-      }
-    }
   }
   private sees(a: Vec2, b: Vec2, ignoreId: number): boolean {
     // Gates and the car-wash curtain block pedestrian sight too.

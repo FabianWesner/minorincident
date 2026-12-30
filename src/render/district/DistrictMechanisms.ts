@@ -7,6 +7,14 @@ import { spinNodes } from '../../data/spinNodes';
 import { buildingDoors, doorwayOf, doorZone, doorSwingS } from '../../data/buildingDoors';
 import type { Materials } from '../Materials';
 import type { DistrictParts, LodBatch } from './DistrictBuild';
+import type { EntitySnapshot } from '../../sim/world/types';
+
+/** Living, shown people (courier, pedestrians, story actors, infected) for the automatic street doors. */
+export function* doorBodies(entities: Iterable<EntitySnapshot>): Generator<{ x: number; z: number }> {
+  for (const e of entities)
+    // An actor waiting for a free spot still walks through the door in the picture.
+    if (!(e.pendingAdmission ? e.pendingAdmission.hidden : e.hidden) && e.health.current > 0 && (e.id === 1 || e.civilian || e.infected)) yield e.transform;
+}
 export class DistrictMechanisms {
   constructor(
     private readonly parts: DistrictParts,

@@ -1,9 +1,10 @@
 import { beginSwing } from './swing';
 import { onBeat } from '../../core/agent';
-import { dAtan2 } from '../../core/deterministicMath';
+import { dAtan2, dHypot } from '../../core/deterministicMath';
 import { isLiveInfected } from '../../core/liveInfected';
 import { dist } from '../../core/maths';
 import { action } from '../../data/actions/catalog';
+import { campaignTuning } from '../../data/campaignTuning';
 import { ordinaryZombie } from '../../data/infected';
 import { characterOf } from '../character/character';
 import { choose, feel, responseScores } from '../character/decisions';
@@ -193,4 +194,22 @@ export function residentStep(w: SimWorld, e: EntitySnapshot): boolean {
     beginSwing(w, e, target, m, hit.windup, hit.cooldown, weapon);
   }
   return true;
+}
+
+/** A few metres away from the threat, then crouch there facing it. Without a clear spot the plan stays as it was. */
+export function hideAway(world: SimWorld, e: EntitySnapshot): void {
+  const c = e.civilian!,
+    { hideM } = campaignTuning.civilians;
+  const dx = e.transform.x - c.threat.x,
+    dz = e.transform.z - c.threat.z,
+    d = dHypot(dx, dz) || 1,
+    nav = world.systems.infected!.nav;
+  for (const r of [hideM, hideM * 0.6, hideM * 0.3]) {
+    const x = e.transform.x + (dx / d) * r,
+      z = e.transform.z + (dz / d) * r;
+    if (nav.clear(x, z, 0.35) && nav.visible(e.transform, { x, z }, 0.3)) {
+      c.panic!.haven = { route: [], leg: 0, x, z, cower: { x: c.threat.x, z: c.threat.z } };
+      break;
+    }
+  }
 }
