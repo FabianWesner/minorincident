@@ -1,4 +1,5 @@
-import { Color, Vector3 } from 'three';
+import { viewProbes } from '../../../presentation/ViewQa';
+import { Color, Mesh, Vector3 } from 'three';
 import { lightPalette, type LightToken } from '../../../data/lights';
 import { float } from 'three/tsl';
 import { TICKS_PER_SECOND } from '../../../core/maths';
@@ -121,10 +122,14 @@ export class RuinedCity extends DistrictDressing {
     }
   }
   private backdrop(low: boolean) {
-    const panorama = paint(low ? 1536 : 3072, low ? 384 : 768, fireSky);
+    const street = __QA_HOOKS__ && !!viewProbes.figures && !!this.view.view.perspective;
+    const panorama = paint(low ? 1536 : 3072, low ? 384 : 768, c => fireSky(c, street));
     this.sign(panorama, 219, 17, -31, 180, 48, 0, 'whole');
     this.sign(panorama, 12, 16, -85, 251, 48, 0, 'whole');
     this.sign(panorama, -106, 16, 6, 188, 48, inland, 'whole');
+    if (street) this.object.traverse(o => {
+      if (o instanceof Mesh) o.material.transparent = true;
+    });
   }
   private destruction(low: boolean, height: (x: number, z: number) => number) {
     for (const [i, [x, z]] of l7StreetDamage.entries()) {
