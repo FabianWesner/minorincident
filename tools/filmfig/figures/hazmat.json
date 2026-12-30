@@ -1,5 +1,5 @@
 { "name": "hazmat",
-  "body": { "base": "man-square", "top": 170, "head": 26.5, "eye": 6.8, "shape": { "shoulders": 0.92, "waist": 0.88, "hips": 0.9 } },
+  "body": { "base": "man-square", "top": 163, "head": 26.5, "eye": 6.8, "shape": { "shoulders": 0.92, "waist": 0.88, "hips": 0.9, "legs": 1.22 } },
   "face": { "base": "man", "skin": "pale-2", "eyes": "grey-blue", "teeth": "even", "set": { "jaw": 0.6, "nose": 0.4, "age": 1.0, "stubble": 1 } },
   "hair": { "style": "bald-ring", "tones": "grey", "brows": "thick" },
   "outfit": [ ["trousers", { "cut": "hazmat", "color": "#f0bf10", "torn": 0.3, "ease": 1.06 }], ["sweater", { "cut": "hazmat", "color": "#f0bf10", "torn": 0.3, "ease": 1.0 }],
