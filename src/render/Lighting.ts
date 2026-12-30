@@ -166,6 +166,8 @@ export class Lighting {
   readonly headlampOn = uniform(0).setGroup(renderGroup);
   /** Dim emergency fill (albedo x colour) so no walkable surface reads pure black outside the headlamp cone. */
   readonly undergroundFill = uniform(new Color(0.05, 0.065, 0.08)).setGroup(renderGroup);
+  /** Street cameras under the ground: what stands about her keeps a little night light, further off it stays black. 0 for the view from above. */
+  readonly nightSight = uniform(0).setGroup(renderGroup);
   readonly headlampAim = uniform(new Vector2(1, 0)).setGroup(renderGroup);
   readonly hero = uniform(new Vector3(0, -100, 0));
   readonly rim = uniform(0);
