@@ -719,6 +719,7 @@ export class Figure {
       const w = ease(0, 0.9, this.since);
       this.control = Math.max(0.05, w);
       if (this.since > 0.1) [4, 7, 10, 13, 0].forEach((b, k) => (this.arms.roots[k] = Array.from(this.joint.subarray(b * 3, b * 3 + 3))));
+      for (const a of [0, 1]) this.arms.ankles[a] = Array.from(this.joint.subarray(B.foot[a] * 3, B.foot[a] * 3 + 3));
       for (const a of [0, 1]) this.arms.high[a] = this.joint[B.hand[a] * 3 + 1];
       for (const a of [0, 1]) this.arms.tipped[a] = this.arms.hands[a].swing || this.since < 1.6 ? 0 : this.joint[B.hand[a] * 3 + 1] - this.arms.hands[a].at[1] - this.arms.palm[a];
       this.arms.chest = Math.asin(clamp(1 - 2 * (this.drawn[8] ** 2 + this.drawn[10] ** 2), -1, 1));

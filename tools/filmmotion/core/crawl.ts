@@ -33,6 +33,9 @@ export class Crawl {
   readonly tipped = [0, 0];
   /** Height of each wrist as last drawn: the arm comes up behind its plan, and waits below a step rather than reach into it. */
   readonly high = [0, 0];
+  /** Each ankle as last drawn, and how long a foot that has landed has waited for it: it comes up behind its plan as well. */
+  readonly ankles: number[][] = [];
+  private readonly comes = [0, 0];
   /** How high wrist and ankle are when palm or the inner edge of the foot lie on the ground. */
   readonly palm: number[];
   private readonly edge: number[];
@@ -237,7 +240,10 @@ export class Crawl {
         if (last && Math.abs(last[1] - f.to[1]) > 0.03) for (let c = 0; c < 3; c++) f.to[c] = last[c];
         for (let c = 0; c < 3; c++) f.at[c] = mix(f.from[c], f.to[c], k);
         f.at[1] = Math.max(f.at[1], this.world.top(f.at[0], f.at[2], f.at[1] + 0.3)) + Math.sin(Math.PI * f.u) * 0.04 * leg;
-        if (f.u >= 1) f.swing = false;
+        // It bears once it is there, or it would slide the last bit.
+        const foot = this.ankles[a], far = f.u >= 1 && foot ? Math.hypot(foot[0] - f.at[0], foot[2] - f.at[2]) : 0;
+        this.comes[a] = far > 0.02 * leg ? this.comes[a] + dt : 0;
+        if (f.u >= 1 && (!this.comes[a] || this.comes[a] > 0.2)) (f.swing = false), (this.comes[a] = 0);
       }
       p[l + L.free] = 0;
       for (let c = 0; c < 3; c++) p[l + L.ankle + c] = f.at[c];
