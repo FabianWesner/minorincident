@@ -68,7 +68,7 @@ function called(e: EntitySnapshot, asked: string[]) {
   return calls.get(e.id) ?? of[e.id % of.length];
 }
 let from: Street | undefined;
-const person = (e: EntitySnapshot) => (e.infected || e.civilian) && !(e.companion || e.escort || e.civilian?.pet || e.civilian?.enclosureAnimal || animal.test(e.archetype ?? ''));
+export const person = (e: EntitySnapshot) => (e.infected || e.civilian) && !(e.companion || e.escort || e.civilian?.pet || e.civilian?.enclosureAnimal || animal.test(e.archetype ?? ''));
 /** One of the first figures. */
 function standIn(e: EntitySnapshot): string | undefined {
   if (!(e.infected || e.civilian) || e.companion || e.escort || e.civilian?.pet || e.civilian?.enclosureAnimal || animal.test(e.archetype ?? '')) return;

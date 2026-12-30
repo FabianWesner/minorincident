@@ -45,7 +45,7 @@ import { FollowThrough } from './followThrough';
 import { Touches } from './touches';
 import { markOf, measures, running } from '../../../filmpack/fitted';
 import { schedule } from './schedule';
-import { filmed, lookOf, worn } from './who';
+import { filmed, lookOf, person, worn } from './who';
 import { Riders } from './riders';
 import { nearby } from '../../../filmlab/thin';
 import { Near } from '../../../filmpack/near';
@@ -346,7 +346,7 @@ export class Film {
     if (casting?.strict && casting.table && this.world.level && !places) {
       const opening = new Set<string>();
       for (const e of this.world.entities.iterate()) {
-        if (e.infected || e.civilian) opening.add(lookOf(e));
+        if (person(e)) opening.add(lookOf(e));
       }
       this.order = schedule(this.world.level.id, cast, casting.table, opening);
       cast = this.order.first;
