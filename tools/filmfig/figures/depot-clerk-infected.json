@@ -1,3 +1,4 @@
 { "name": "depot-clerk-infected",
   "from": "depot-clerk",
+  "change": { "top": { "torn": 0.4, "seed": 65 } },
   "infected": {"amount": 1, "seed": 6, "sign": "leg left"} }

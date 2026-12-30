@@ -155,17 +155,35 @@ export class CourierGroundContacts {
     worldReady = false,
     travel?: { x: number; z: number },
   ): void {
-    this.time += dt;
-    const c = this.beginFrame(phase, stride, run, weight, speed, dt, style, worldReady, travel);
+    // Between two pictures far apart a crowd figure takes the steps on its way: with one look at the end the feet land late, both behind the body.
+    const looks = style?.maxSwing && stride > 0 && speed > 0.06 ? Math.max(1, Math.min(6, Math.ceil(dt * 30 - 0.1))) : 1,
+      heading = this.heading;
+    for (let i = looks - 1; i > 0; i--) {
+      const way = (speed * dt * i) / looks;
+      const c = this.beginFrame((((phase - way / stride) % 1) + 1) % 1, stride, run, weight, speed, dt / looks, style, worldReady, travel);
+      c.yawRate = heading === undefined ? 0 : wrap(c.heading - heading) / dt;
+      this.origin.sub(this.back.copy(this.forward).multiplyScalar(way));
+      this.moveFeet(c);
+    }
+    this.back.set(0, 0, 0);
+    const c = this.beginFrame(phase, stride, run, weight, speed, dt / looks, style, worldReady, travel);
+    if (looks > 1) c.yawRate = heading === undefined ? 0 : wrap(c.heading - heading) / dt;
+    this.moveFeet(c);
+    c.dt = dt;
+    this.settlePelvis(c);
+    this.solveLegs(c);
+    this.liftSunkSoles(c);
+  }
+  /** How far the body was behind where the picture has it, for the looks between two pictures. */
+  private readonly back = new Vector3();
+  private moveFeet(c: FrameState): void {
+    this.time += c.dt;
     this.catchUpPlants(c);
     // A stop mid-swing finishes as a short timed step.
     if (c.stopped) this.finishStoppedSwings(c);
     this.releaseGait(c);
     this.takeTimedSteps(c);
     this.advanceFeet(c);
-    this.settlePelvis(c);
-    this.solveLegs(c);
-    this.liftSunkSoles(c);
   }
   /** Frame decomposition, heading, gait state and the per-frame gait constants. */
   private beginFrame(
@@ -215,7 +233,7 @@ export class CourierGroundContacts {
     return c;
   }
   private kneeNow(c: FrameState, foot: Foot): number {
-    return kneeOf(c, foot, this.joint.setFromMatrixPosition(foot.ik.upper.matrixWorld).distanceTo(foot.target));
+    return kneeOf(c, foot, this.joint.setFromMatrixPosition(foot.ik.upper.matrixWorld).sub(this.back).distanceTo(foot.target));
   }
   private drag(c: FrameState, foot: Foot): number {
     return c.style?.drag && this.feet.indexOf(foot) === c.style.dragFoot ? c.style.drag : 0;
@@ -347,7 +365,7 @@ export class CourierGroundContacts {
       const stretched =
         moving &&
         foot.locked &&
-        Math.hypot(foot.planted.x - this.joint.setFromMatrixPosition(foot.ik.upper.matrixWorld).x, foot.planted.z - this.joint.z) >
+        Math.hypot(foot.planted.x - this.joint.setFromMatrixPosition(foot.ik.upper.matrixWorld).sub(this.back).x, foot.planted.z - this.joint.z) >
           reach * 0.68;
       // A foot that landed early (maxSwing) waits for its next stance window instead of releasing again at once.
       if (foot.hold && (p <= stance || !moving)) foot.hold = false;
