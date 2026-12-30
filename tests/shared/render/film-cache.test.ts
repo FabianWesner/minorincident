@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { identity, prune, read, remember } from '../../../tools/filmpack/cache';
 
 it('removes earlier formats and makes space for a replacement without counting it twice', () => {
@@ -10,4 +10,33 @@ it('keys prepared geometry by bytes and remains usable without storage', async (
   expect(await identity(new Uint8Array([0]).buffer)).not.toEqual(await identity(new Uint8Array([1]).buffer));
   await remember('figure', {}, 10);
   expect(await read('missing')).toBeUndefined();
+});
+
+it('a new database needs no read transactions for untouched keys', async () => {
+  vi.resetModules();
+  const transaction = vi.fn();
+  const request = {
+    result: { createObjectStore: vi.fn(), transaction },
+    onupgradeneeded: () => {},
+    onsuccess: () => {},
+  };
+  vi.stubGlobal('indexedDB', {
+    open() {
+      queueMicrotask(() => {
+        request.onupgradeneeded();
+        request.onsuccess();
+      });
+      return request;
+    },
+  });
+  try {
+    const cache = await import('../../../tools/filmpack/cache');
+    expect(await cache.read('first')).toBeUndefined();
+    expect(await cache.read('second')).toBeUndefined();
+    expect(transaction).not.toHaveBeenCalled();
+    expect(cache.reuse.misses).toBe(2);
+  } finally {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  }
 });

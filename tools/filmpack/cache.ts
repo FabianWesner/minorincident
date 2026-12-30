@@ -4,6 +4,10 @@ const version = 'film-2';
 const limit = 320 * 1024 * 1024;
 type Entry = { key: string; bytes: number; time: number; version: string };
 let db: Promise<IDBDatabase | undefined> | undefined;
+// Only the page that created the empty database can predict a miss
+// without queuing a read behind the previous body's writes. Other tabs can
+// add entries concurrently, so a missed opportunity still falls back to conversion.
+let writtenHere: Set<string> | undefined;
 export const reuse = { hits: 0, misses: 0, writes: 0, errors: 0 };
 
 export async function identity(bytes: ArrayBuffer) {
@@ -19,6 +23,7 @@ function database() {
   return (db ??= new Promise<IDBDatabase>((resolve, reject) => {
     const req = indexedDB.open('film-prepared', 1);
     req.onupgradeneeded = () => {
+      writtenHere = new Set();
       req.result.createObjectStore('values');
       req.result.createObjectStore('sizes', { keyPath: 'key' });
     };
@@ -37,6 +42,10 @@ function database() {
 export async function read<T>(key: string): Promise<T | undefined> {
   const store = await database();
   if (!store) return;
+  if (writtenHere && !writtenHere.has(key)) {
+    reuse.misses++;
+    return;
+  }
   try {
     return await new Promise<T | undefined>((resolve, reject) => {
       const req = store
@@ -73,6 +82,7 @@ export async function remember(key: string, value: unknown, bytes: number) {
   if (!store) return;
   try {
     const tx = store.transaction(['sizes', 'values'], 'readwrite');
+    writtenHere?.add(key);
     const sizes = tx.objectStore('sizes'),
       values = tx.objectStore('values');
     const next = { key: version + key, bytes, time: Date.now(), version };
