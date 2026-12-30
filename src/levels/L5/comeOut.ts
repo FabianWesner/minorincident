@@ -7,8 +7,9 @@ import { actorRadius } from '../../sim/world/SolidRegistry';
 import type { EntitySnapshot } from '../../sim/world/types';
 
 type Point = { x: number; z: number };
-/** They hurry to whoever called them. */
-const paceMs = 2.2;
+/** They hurry to whoever called them, and run where it is far. */
+const paceMs = 2.2,
+  runMs = 3.4;
 
 /** The front door of the building somebody hides in, if it opens. */
 function doorOf(world: SimWorld, hide: Point, out: Point) {
@@ -28,8 +29,20 @@ function doorOf(world: SimWorld, hide: Point, out: Point) {
     }
   return way && { way, sill };
 }
-/** A survivor leaves his hiding place on his own feet: through the front door, or round from behind the wreck he sat in. */
-export function comeOut(world: SimWorld, e: EntitySnapshot, hide: Point, out: Point): void {
+/** A survivor leaves his hiding place on his own feet: through the front door, `round` the house from its back, or from behind the wreck he sat in. */
+export function comeOut(world: SimWorld, e: EntitySnapshot, hide: Point, out: Point, round?: readonly (readonly [number, number])[]): void {
+  if (round) {
+    const [from, ...path] = [...round.map(([x, z]) => ({ x, z })), out],
+      d = dHypot(path[0].x - from.x, path[0].z - from.z);
+    Object.assign(e.transform, from);
+    sendOut(
+      world,
+      e,
+      { ...from, nx: (path[0].x - from.x) / d, nz: (path[0].z - from.z) / d, half: 0.5, depth: 0 },
+      { at: world.tick, path, speed: runMs },
+    );
+    return;
+  }
   const door = doorOf(world, hide, out),
     { tick } = world;
   if (door) {
