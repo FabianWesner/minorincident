@@ -110,6 +110,20 @@ export function signBadge(site: Site) {
 
 // The original three-metre opening lies between the two inner posts.
 export const gateAxis = 1.638;
+export const gateSite = { x: 66, z: -10.9 };
+/** Whether a line of sight passes the bars beside the opening, or those along the yard. */
+export function throughBars(a: { x: number; z: number }, b: { x: number; z: number }): boolean {
+  const ax = a.x - gateSite.x,
+    az = a.z - gateSite.z,
+    bx = b.x - gateSite.x,
+    bz = b.z - gateSite.z;
+  if (az * bz < 0) {
+    const x = Math.abs(ax + ((bx - ax) * az) / (az - bz));
+    if (x > gateAxis - 0.2 && x < 7.6) return true;
+  }
+  for (const side of [-7.5, 7.5]) if ((ax - side) * (bx - side) < 0 && az + ((bz - az) * (side - ax)) / (bx - ax) < 0) return true;
+  return false;
+}
 function upright(s: Sculpt, x: number, width: number, compact: boolean) {
   s.box(teal, [x, 0.962, 0], [width, 1.923, width], compact ? 0 : 0.022);
   s.box('#485567', [x, 0.123, 0], [width + 0.036, 0.246, width + 0.037], 0.014);

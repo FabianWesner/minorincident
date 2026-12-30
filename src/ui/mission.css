@@ -139,3 +139,5 @@ body .mission-ui.is-street:not(.is-film) .mission-subtitle {
   left:auto; right:2%; bottom:31%; max-width:32%; transform:none;
   padding:8px 12px; font-size:clamp(13px,1.3vw,18px);
 }
+/* She stands on the right, or it is her hands and weapon. */
+body .mission-ui.is-street.is-left:not(.is-film) .mission-subtitle { left:2%; right:auto; }

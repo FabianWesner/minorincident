@@ -124,6 +124,8 @@ export class View {
   /** The lens stands among the scenery at her height: no lifted roofs, no holes in walls, the light reaches down the street. */
   heroLevel = false;
   streetPreview = false;
+  /** In the street she, or in her eyes her hands, are on the right of the picture: what is said stands on the left. */
+  talkLeft = false;
   /** The level shows her own eyes instead of the view from above; the camera key only adds the view from behind. */
   ownEyes = false;
   /** Solid trim outside the district's navigation and roof meshes. */

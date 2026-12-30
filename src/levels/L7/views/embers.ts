@@ -65,9 +65,20 @@ export function lostProperty(x: number, z: number, low: boolean) {
   return s;
 }
 
+/** Fades what is painted so far: from nothing at the first stop to all of it at the last. */
+function clear(c: Ink, to: [number, number], stops: [number, number][]) {
+  const fade = c.createLinearGradient(0, 0, ...to);
+  for (const [at, alpha] of stops) fade.addColorStop(at, `rgba(0,0,0,${alpha})`);
+  c.globalCompositeOperation = 'destination-out';
+  c.fillStyle = fade;
+  c.fillRect(0, 0, 200, 48);
+  c.globalCompositeOperation = 'source-over';
+}
+
 /** Looking beyond the edge blocks, a dark waterfront and the burning
- * streets behind it. The backdrop stays outside the playable boundary. */
-export function fireSky(c: Ink) {
+ * streets behind it. The backdrop stays outside the playable boundary. `street`: it stands before the drawn sky of the street
+ * views, so its own sky clears upwards and its ends to the side. */
+export function fireSky(c: Ink, street = false) {
   const rng = new Rng(8, 'windows');
   c.scale(c.canvas.width / 200, c.canvas.height / 48);
   const air = c.createLinearGradient(0, 0, 0, 48);
@@ -88,6 +99,7 @@ export function fireSky(c: Ink) {
     c.fillStyle = flare;
     c.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
+  if (street) clear(c, [0, 48], [[0.1, 1], [0.7, 0]]);
   for (let layer = 0; layer < 3; layer++) {
     const wall = ['#43263c', '#2b1d32', '#19172d'][layer];
     let x = -2;
@@ -111,4 +123,5 @@ export function fireSky(c: Ink) {
       x += w - 0.093;
     }
   }
+  if (street) clear(c, [200, 0], [[0, 1], [0.08, 0], [0.92, 0], [1, 1]]);
 }

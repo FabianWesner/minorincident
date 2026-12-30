@@ -24,6 +24,8 @@ import { World } from '../../core/world';
 import { armoury, Doll, files, lights, readAhead, specks } from '../../page/doll';
 import { sleeves } from '../../page/sleeves';
 import type { Stock } from '../../page/stock';
+import { assaultOf } from './assault';
+import { type Prey, preyOf } from './attacks';
 import { Beside } from './beside';
 import { remembered } from './ground';
 import { guns, Hands } from './guns';
@@ -32,6 +34,7 @@ import { Moves, type One as Moved } from './moves';
 import { casting, film as kinds, eyes } from './given';
 import { Solids } from './solids';
 import { endsOf, mirror, play } from './tape';
+import { Touches } from './touches';
 import { filmed, worn } from './who';
 import { nearby } from '../../../filmlab/thin';
 import { Near } from '../../../filmpack/near';
@@ -230,6 +233,8 @@ export class Film {
     // In a level of the game whoever falls comes to rest against its walls and cars.
     if (casting?.strict) this.moves.solids = new Solids(world, this.ground).put;
     if (apart) (this.beside = new Beside(world, this.land)), (this.moves.mine = o => o.e.id === 1);
+    this.moves.asks = e => assaultOf(world, e);
+    this.touches = new Touches(world, id => this.all.get(id)?.d.figure);
     this.stopHits = world.events.on('combat.hit', s => {
       if (s.type !== 'combat.hit') return;
       if (s.targetId === 1 && world.entities.get(s.sourceId)?.infected) {
@@ -295,6 +300,7 @@ export class Film {
       // Where a hand finds hold to get up from the back is searched once for each build of body.
       planRise(stock.skeleton, new World(), [0, 0.12, 0], [0, 0.12, 0.3], [0, 1, 0], 1.4, 1, 0);
       this.stocks.set(who, stock);
+      if (this.beside && who === 'heroine') this.beside.skin = { rind: stock.skeleton.rind, height: stock.skeleton.height };
       if (this.beside && who !== 'heroine') {
         const d = new Doll(lit, stock, who, this.ground);
         await this.beside.learn({ who, motion: kinds[who].motion, skeleton: stock.skeleton, spec: d.shown.spec, rich: d.shown.life.face.rich, load: (stock.model.meshes as Mesh[]).filter(m => isLoad(m.name)).flatMap(m => [...(m.userData.rest as Float32Array)]), thing: stock.carried?.cloud });
@@ -330,11 +336,14 @@ export class Film {
   private tell(n: number, eye: number[], scale: number, all: boolean, alpha: number) {
     const beside = this.beside!, X = this.all.get(1)?.d.figure.body.X, drawn = beside.alpha;
     if (beside.broken) return this.home(), 1;
+    const hers = new Float64Array(160), me = X && (this.me = preyOf(this.all.get(1)!.d.figure, this.me));
+    if (me) hers.set(X!), hers.set(me.at, 48), hers.set(me.turn, 96);
     const planes = new Float64Array(24), { view } = this.crowd as unknown as { view: { planes: { normal: Vector3; constant: number }[] } };
     view.planes.forEach(({ normal: v, constant }, i) => planes.set([v.x, v.y, v.z, constant], i * 4));
-    beside.tell({ entry: this.moves.entry, n, eye, scale, pictures: this.pictures, large: this.moves.large, planes, her: X ? Float64Array.from(X) : new Float64Array(48), patience: this.patience, all }, [...this.all.values()], alpha);
+    beside.tell({ entry: this.moves.entry, n, eye, scale, pictures: this.pictures, large: this.moves.large, planes, her: hers, patience: this.patience, all }, [...this.all.values()], alpha);
     return drawn;
   }
+  private me?: Prey;
   /** What has come from the worker since the last picture. */
   private take() {
     for (const m of this.beside!.back()) {
@@ -350,6 +359,8 @@ export class Film {
     this.moves.mine = () => true;
     for (const id of [...this.all.keys()]) this.leave(id);
   }
+  /** Who has whom in his hands or teeth (core/touch.ts). */
+  readonly touches: Touches;
   private readonly stopShots: () => void;
   private readonly fists = new Fists();
   private readonly answers = new Answers();
@@ -542,7 +553,7 @@ export class Film {
     r.setRenderTarget(was);
   }
   dispose() {
-    this.stopShots(); this.stopHers(); this.stopHits();
+    this.stopShots(); this.stopHers(); this.stopHits(); this.touches.dispose();
     for (const id of [...this.all.keys()]) this.leave(id);
     for (const d of this.extras.splice(0)) d.dispose();
     this.beside?.dispose();
