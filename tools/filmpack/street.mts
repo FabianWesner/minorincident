@@ -203,8 +203,8 @@ try {
       for (const [way, all] of Object.entries(film.crowd.batches)) {
         let corners = 0, index = 0;
         for (const { geometry: g } of all.values()) {
-          for (const a of Object.values(g.attributes)) { const x = a.data?.array ?? a.array!; if (!seen.has(x)) seen.add(x), (corners += x.byteLength); }
-          if (!seen.has(g.index.array)) seen.add(g.index.array), (index += g.index.array.byteLength);
+          for (const a of Object.values(g.attributes)) { const x = a.data?.array ?? a.array!; if (!seen.has(x)) { seen.add(x); corners += x.byteLength; } }
+          if (!seen.has(g.index.array)) { seen.add(g.index.array); index += g.index.array.byteLength; }
         }
         out[way] = { shapes: all.size, corners: +(corners / 1e6).toFixed(1), index: +(index / 1e6).toFixed(1) };
       }

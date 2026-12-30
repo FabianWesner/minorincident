@@ -1,7 +1,7 @@
 // A figure's file in another size: everything in metres times `k`, so that motion, shadows and cuts know nothing but the new size.
 import { existsSync, readFileSync } from 'node:fs';
 import { alphaHeightRatio, civilianHeight, figureHeightRatio, heroineStandingHeight } from '../../../../src/render/npc/figureHeight';
-import table from '../../../../src/render/characters/film/figureTable.json';
+import table from '../../../../src/render/characters/film/figureTable.json' with { type: 'json' };
 import { pixar } from '../../../filmlab/root';
 
 /**
@@ -74,12 +74,12 @@ export function resize(from: Buffer, k: number, broad?: Broad) {
         const at = start + c * stride + first * 4;
         for (let w = 0; w < 3; w++) v[w] = bin.readFloatLE(at + w * 4);
         move(v);
-        for (let w = 0; w < 3; w++) bin.writeFloatLE(v[w], at + w * 4), (low[w] = Math.min(low[w], v[w])), (high[w] = Math.max(high[w], v[w]));
+        for (let w = 0; w < 3; w++) { bin.writeFloatLE(v[w], at + w * 4); low[w] = Math.min(low[w], v[w]); high[w] = Math.max(high[w], v[w]); }
       }
     };
     if (a.bufferView !== undefined) run(a.bufferView, a.byteOffset ?? 0, a.count);
     if (a.sparse) run(a.sparse.values.bufferView, a.sparse.values.byteOffset ?? 0, a.sparse.count);
-    if (width === 3 && a.min) (a.min = low.map(x => (a.sparse ? Math.min(0, x) : x))), (a.max = high.map(x => (a.sparse ? Math.max(0, x) : x)));
+    if (width === 3 && a.min) { a.min = low.map(x => (a.sparse ? Math.min(0, x) : x)); a.max = high.map(x => (a.sparse ? Math.max(0, x) : x)); }
   };
   const place = (v: number[]) => { const w = across(v[1]); v[0] *= w; v[1] *= k; v[2] *= w; };
   for (const p of parts(j)) {

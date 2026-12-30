@@ -3,6 +3,7 @@
 // Every hundred ticks the nearest infected with both legs loses one, now and then both: the moment itself has too few of them. The nearest resident and infected on their feet are knocked down for as short a time as the game ever does.
 // `const legs = 0` for the moment as recorded.
 //   GPU=short node --import tsx tools/filmqa/street.mts tools/filmmotion/crowd/street/apart.js OUT at=ADDRESS     (ADDRESS: crowd.mts ... serve)
+const { film, __SS__: a } = window;
 const most = 0.5, ticks = 1500, legs = 100, apart = new Map(), legless = new Map(), ways = {}, all = [];
 const begun = a.tick();
 let bodies = 0;
@@ -11,14 +12,14 @@ for (let k = 0; k < ticks; k++) {
   if (legs && k % legs === 20) {
     const me = a.getEntity(1).transform, near = o => Math.hypot(o.e.transform.x - me.x, o.e.transform.z - me.z);
     const o = [...film.all.values()].filter(o => o.e.infected && o.e.health.current > 0 && !o.e.body?.missing.length && !o.d.figure.sheet.heavy && !o.out).sort((x, y) => near(x) - near(y))[0], both = k % (4 * legs) === 20, parts = [['shinL'], ['legR'], ['shinR'], ['legL']][Math.floor(k / legs) % 4];
-    if (o) (o.e.body = { v: 1, missing: both ? ['shinL', 'legR'] : parts, wounds: [] }), (o.e.infected.legLost = both), both && (o.e.combat.staggerUntil = a.tick() + 87);
+    if (o) { o.e.body = { v: 1, missing: both ? ['shinL', 'legR'] : parts, wounds: [] }; o.e.infected.legLost = both; if (both) o.e.combat.staggerUntil = a.tick() + 87; }
   }
   if (legs && k % legs === 60) {
     const me = a.getEntity(1).transform, now = a.tick(), near = o => Math.hypot(o.e.transform.x - me.x, o.e.transform.z - me.z);
     const next = is => [...film.all.values()].filter(o => o.e.id !== 1 && o.e.health.current > 0 && !o.out && o.d.figure.mode === 'up' && is(o.e)).sort((x, y) => near(x) - near(y))[0]?.e;
     const r = next(e => e.civilian && !e.infected && !/down|grabbed|rising/.test(e.civilian.state)), z = next(e => e.infected && !e.body?.missing.length);
     if (r) r.civilian.knockedUntil = r.combat.staggerUntil = now + 90;
-    if (z) (z.combat.staggerUntil = now + 54), (z.combat.reaction = { index: 0, started: now, until: now + 54, direction: { x: 1, z: 0 }, from: { ...z.transform }, to: { ...z.transform }, heavy: true });
+    if (z) { z.combat.staggerUntil = now + 54; z.combat.reaction = { index: 0, started: now, until: now + 54, direction: { x: 1, z: 0 }, from: { ...z.transform }, to: { ...z.transform }, heavy: true }; }
   }
   await qa.go(1);
   for (const [id, o] of film.all) {
@@ -47,7 +48,7 @@ for (let k = 0; k < ticks; k++) {
     if (far <= most) continue;
     const s = apart.get(id) ?? apart.set(id, { who: o.who, from: a.tick(), ticks: 0, worst: 0, modes: {} }).get(id);
     s.ticks++; s.to = a.tick(); s.modes[f.mode] = (s.modes[f.mode] ?? 0) + 1;
-    if (far > s.worst) (s.worst = +far.toFixed(2)), (s.at = a.tick()), (s.does = e.infected?.state ?? e.civilian?.state);
+    if (far > s.worst) { s.worst = +far.toFixed(2); s.at = a.tick(); s.does = e.infected?.state ?? e.civilian?.state; }
   }
 }
 const middle = v => { v.sort((x, y) => x - y); return { n: v.length, half: +v[v.length >> 1].toFixed(3), p99: +v[Math.floor(v.length * 0.99)].toFixed(2), worst: +v[v.length - 1].toFixed(2) }; };

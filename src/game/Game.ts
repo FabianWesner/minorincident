@@ -19,7 +19,7 @@ import {
   type CampaignSettings,
   type ProgressionPreset,
 } from '../sim/progression/Campaign';
-import { heldAction } from '../sim/progression/selection';
+import { heldAction } from '../sim/combat/Loadout';
 import { applyCampaign } from '../sim/progression/apply';
 import { resetCampaignStoryForReplay } from '../sim/progression/Campaign';
 import { SaveStore } from '../sim/progression/Save';

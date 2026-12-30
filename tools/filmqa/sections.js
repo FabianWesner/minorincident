@@ -355,7 +355,7 @@
       for (let k = 0; k < 16; k++) { for (let t = 0; t < 12; t++) { ticks(1); lab.frame(0); const p = hands.map(h => { const q = at(h); return [h, q.x + lab.eye.to.x, q.y, q.z + lab.eye.to.z]; }); for (const [h, , y] of p) low[h] = Math.min(low[h], y); track.push(p); } await shot(`${name} ${((k + 1) * 0.2).toFixed(1)}`, side, false); gaps.push(qa.gaps(lab.me)); }
       // A hand within 2 cm of its lowest height bears; one tick with a bearing hand that hardly moves (under 5 cm/s) counts as held.
       let bears = 0, held = 0, slid = 0;
-      for (let t = 1; t < track.length; t++) { const on = track[t].map((p, i) => [p, track[t - 1][i]]).filter(([p, q]) => p[2] < low[p[0]] + 0.02 && q[2] < low[p[0]] + 0.02).map(([p, q]) => Math.hypot(p[1] - q[1], p[3] - q[3]) * 60); if (on.length) { bears++; const v = Math.min(...on); v < 0.05 ? held++ : (slid += v / 60); } }
+      for (let t = 1; t < track.length; t++) { const on = track[t].map((p, i) => [p, track[t - 1][i]]).filter(([p, q]) => p[2] < low[p[0]] + 0.02 && q[2] < low[p[0]] + 0.02).map(([p, q]) => Math.hypot(p[1] - q[1], p[3] - q[3]) * 60); if (on.length) { bears++; const v = Math.min(...on); if (v < 0.05) held++; else slid += v / 60; } }
       qa.notes.push({ at: 'crawl ' + name, metres: +Math.hypot(i.x - from[0], i.z - from[1]).toFixed(2), mode: lab.me.figure.mode, bearsPercent: Math.round((bears / track.length) * 100), heldPercent: Math.round((held / track.length) * 100), slidCm: Math.round(slid * 100),
         // mm above the ground: the lower hand in each picture, and the lowest part of the whole figure
         lowerHand: gaps.map(x => Math.min(...hands.map(h => x[h] ?? 999))), lowest: gaps.map(x => Object.entries(x).sort((a, b) => a[1] - b[1])[0].join(' ')) });
@@ -450,11 +450,11 @@
     const begin = async i => { await qa.who(who, undefined, { x: 1.6 - i * 0.12, z: -0.5, yaw: Math.PI / 2 }); secs(0.3); lab.me.puppet.goal = { x: 9, z: -0.5, run: true }; };
     for (let i = 0; i < 6; i++) {
       await begin(i); let worst = 0, when = 0, over = 0; const flat = [];
-      for (let t = 0; t < 180; t++) { ticks(1); const l = lean(); flat.push(l); if (l > worst) (worst = l), (when = t); if (l > 60) over++; }
+      for (let t = 0; t < 180; t++) { ticks(1); const l = lean(); flat.push(l); if (l > worst) { worst = l; when = t; } if (l > 60) over++; }
       const usual = flat.slice(130).sort((a, b) => a - b)[25];
       qa.notes.push({ at: `start ${i}`, lean: Math.round(worst), when: +(when / 60).toFixed(2), over60: over, usual: Math.round(usual), mode: lab.me.figure.mode });
       await begin(i); let t = -1;
-      for (const d of [-6, 0, 6, 12]) { while (t < when + d) ticks(1), t++; await shot(`${i}: ${(t / 60).toFixed(2)} s ${Math.round(lean())} deg`, { at: [lab.me.figure.intent.x, -0.5, Math.max(0.9, H() * 0.55)], abs: 0, el: 10, tall: Math.max(2.4, H() * 1.5) }); }
+      for (const d of [-6, 0, 6, 12]) { while (t < when + d) { ticks(1); t++; } await shot(`${i}: ${(t / 60).toFixed(2)} s ${Math.round(lean())} deg`, { at: [lab.me.figure.intent.x, -0.5, Math.max(0.9, H() * 0.55)], abs: 0, el: 10, tall: Math.max(2.4, H() * 1.5) }); }
     }
   });
   // A blow at the distance the page itself puts an opponent: does it land?
@@ -500,7 +500,7 @@
     const parts = { chest: 0.45, torso: 0.45, head: 0.6, armL: 0.8, armR: 0.8, foreArmL: 1.2, foreArmR: 1.2, kneeL: 0.8, kneeR: 0.8 };
     const measure = async (foe, gap, n) => {
       await qa.who(who, foe, { gap }); if (/hand|Over/.test(n ?? '')) await press('Bat'); if (n === 'Shoot') { await press('Pistol'); await press('Shoot'); } secs(0.5);
-      const f = lab.foe.figure, ids = Object.keys(parts).map(j => [j, f.s.joints.indexOf(j)]).filter(([, i]) => i >= 0), was = {}, top = {}; let when = 0, mode = ''; for (const [j, i] of ids) (was[j] = f.skin.place[i].slice()), (top[j] = 0); if (n && n !== 'no blow') await press(n);
+      const f = lab.foe.figure, ids = Object.keys(parts).map(j => [j, f.s.joints.indexOf(j)]).filter(([, i]) => i >= 0), was = {}, top = {}; let when = 0, mode = ''; for (const [j, i] of ids) { was[j] = f.skin.place[i].slice(); top[j] = 0; } if (n && n !== 'no blow') await press(n);
       for (let k = 0; k < 130; k++) { ticks(1); for (const [j, i] of ids) { const c = f.skin.place[i], v = Math.hypot(c[0] - was[j][0], c[2] - was[j][2]) * 60; if (v > top[j]) { top[j] = v; if (j === 'chest') when = k / 60; } was[j] = c.slice(); } if (f.mode !== 'up') mode = 'falls'; }
       return { top, when, mode };
     };
@@ -549,7 +549,7 @@
   });
   // Does the page itself move the face: blinks, expression, eyes, hair.
   add('checks', 'faces-live', async who => {
-    await settle(who); const d = lab.me, seen = {}, first = {}; let hair = 0; const eye = d.model.bone('eyeL'), chain = d.model.bone('pony2') ?? d.model.bone('hair2') ?? d.model.bone('pony1'), rest = chain?.quaternion.clone(); let turn = 0; const e0 = eye?.quaternion.clone();
+    await settle(who); const d = lab.me, seen = {}; let hair = 0; const eye = d.model.bone('eyeL'), chain = d.model.bone('pony2') ?? d.model.bone('hair2') ?? d.model.bone('pony1'), rest = chain?.quaternion.clone(); let turn = 0; const e0 = eye?.quaternion.clone();
     const watch = () => { for (const m of d.model.meshes) for (const [n, i] of Object.entries(m.morphTargetDictionary ?? {})) seen[n] = Math.max(seen[n] ?? 0, Math.abs(m.morphTargetInfluences[i])); if (eye) turn = Math.max(turn, eye.quaternion.angleTo(e0)); if (chain) hair = Math.max(hair, chain.quaternion.angleTo(rest)); };
     for (let k = 0; k < 120; k++) { ticks(6); watch(); }
     const idle = { ...seen }, parts = {}; for (const [n, go] of [['shot', () => press('Belly', 'Shots and falls')], ['roar', () => press('Roar')], ['push', () => lab.me.puppet.shove?.(0, -1, 2)]]) { for (const s in seen) seen[s] = 0; await go(); for (let k = 0; k < 20; k++) { ticks(3); watch(); } parts[n] = Object.entries(seen).filter(([, v]) => v > 0.15).map(([s, v]) => `${s} ${v.toFixed(1)}`); }

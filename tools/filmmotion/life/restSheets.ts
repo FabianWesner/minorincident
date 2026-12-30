@@ -25,13 +25,13 @@ if (what === 'things') {
     mkdirSync(temp, { recursive: true });
     const tints: Record<string, number[]> = { coffee: [1.2, 1.1, 0.7, 1], phone: [0.1, 0.1, 0.3, 1], bag: [0.8, 0.5, 0.2, 1], parcel: [0.8, 0.4, 0.2, 1], 'watering-can': [0.3, 0.8, 0.7, 1], cane: [0.4, 0.2, 0.1, 1] };
     for (const [n, thing] of things.entries()) if (!process.argv[4] || process.argv[4].includes(thing)) for (const talks of thing === 'phone' ? [false, true] : [false]) {
-      const portrait = new Portrait(find(name).file, temp), mesh = props.children.find(m => (m as InstancedMesh).geometry && (props as unknown as { meshes: Map<string, unknown> }).meshes.get(thing) === m) as InstancedMesh, g = mesh.geometry;
+      const portrait = new Portrait(find(name).file, temp), mesh = props.children.find(m => (m as InstancedMesh).geometry && props.meshes.get(thing) === m) as InstancedMesh, g = mesh.geometry;
       const at = g.index ? g.index.array : Array.from({ length: g.getAttribute('position').count }, (_, i) => i), joint = portrait.add(g.getAttribute('position').array, at, tints[thing]);
       const o = new Scene(name), line: Row = [], f = o.body.figure, c = o.me.civilian!;
       for (let k = 1; k <= 520; k++) {
         c.scheduleStep = 0; c.activityUntil = 9999; c.activityStarted = 100;
         c.schedule = [{ activity: talks ? 'chat' : thing === 'watering-can' ? 'water' : 'stand', anchor: '', target: { x: o.me.transform.x, z: o.me.transform.z }, ticks: 1, facing: { x: 0, z: 0.8 }, prop: thing }];
-        if (k > 400) o.me.transform.z += 1.2 / 60, (c.schedule[0].activity = 'walk');
+        if (k > 400) { o.me.transform.z += 1.2 / 60; c.schedule[0].activity = 'walk'; }
         o.tick({});
         const game = line.length % 2 === 1;
         if (![130, 131, 145, 150, 159, 160, 330, 331, 450, 470].includes(k)) continue;
@@ -65,7 +65,7 @@ if (what === 'alarm') {
       if (k >= 200) {
         c.state = 'flee' as never; c.schedule = undefined;
         me.feelings = { fear: 0.6, anger: 0.2, resolve: 0.3, at: k } as never;
-        if (part === 'sit') me.mind = { intent: 'flee', since: 200, target: 100 }, k > 206 && (me.transform.z += 3.4 / 60);
+        if (part === 'sit') { me.mind = { intent: 'flee', since: 200, target: 100 }; if (k > 206) me.transform.z += 3.4 / 60; }
         else {
           me.mind = { intent: 'help', since: 200, target: 100, strikeTarget: 100, strikeAt: k < 226 ? 226 : k > 250 && k < 270 ? 270 : undefined };
           if (k === 200) o.add(100, 'infected', 0, 0.95, { infected: { state: 'bite' } });
@@ -94,7 +94,7 @@ if (what === 'climb') {
       // As sim/vehicles/Boarding.ts does it: 24 ticks from the run to the door, 0.65 m up.
       const t = Math.max(0, Math.min(1, (k - 60) / 24)), w = t * t * (3 - 2 * t);
       if (k < 60) me.transform.z += 3 / 60;
-      else (me.transform.z = 3 + 0.7 * w), (me.transform.y = 0.7 + 0.65 * w), (c.story = { clip: 'npc-sit-down', start: 60 } as never), (me.passengerOf = 9);
+      else { me.transform.z = 3 + 0.7 * w; me.transform.y = 0.7 + 0.65 * w; c.story = { clip: 'npc-sit-down', start: 60 } as never; me.passengerOf = 9; }
       if (t === 1 && k > 86) break;
       o.tick({});
       if (k >= 58 && (k - 58) % 4 === 0) line.push({ img: portrait.draw(poseOf(o.body.figure, o.body.shown.life), { azimuth: side, elevation: side > 2 ? 0.7 : 0.1, tall: 2.6, center: [0, 1.05, 3.4], w: 200, h: 270 }), w: 200, h: 270, label: `${k} ${o.moves.all.get(40)!.rest?.rise?.toFixed(2) ?? ''}` });

@@ -139,6 +139,12 @@ export class View {
   streetHour = 0;
   /** A level-specific reveal or closing shot owns the camera. */
   streetCutaway = false;
+  /** What a level tells the street cameras each frame: the metres behind her in low rooms (0 in the open), and the hour of a changing sky. */
+  setStreet(room: number, hour = 0): void {
+    if (!this.streetPreview) return;
+    this.streetRoom = room;
+    this.streetHour = hour;
+  }
   get streetLevel(): boolean { return this.streetPreview && this.heroLevel; }
   /** Her body would fill the picture. */
   hideBody = false;
@@ -153,7 +159,13 @@ export class View {
   get showingFilm() {
     return !!this.filmOverlay || this.filmFallback;
   }
+  /** A film scene runs this frame. Without a shot (no free place for the lens) it plays in the view from above. */
+  film(shot: import('./shots').Shots | undefined): void {
+    this.filmShot = shot;
+    this.filmFallback = !shot;
+  }
   endShot(glide: boolean): void {
+    this.filmFallback = false;
     if (glide && this.filmShot) {
       this.returning = {
         shot: this.filmShot,

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import type { Character } from '../cast';
 import { rig } from '../life/rig';
 import { find } from '../recipes';
-import list from './list.json';
+import list from './list.json' with { type: 'json' };
 
 export const art = '/Users/wesner/Workspace/mi-pixar/', ready = art + 'play-src/';
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -31,12 +31,12 @@ export function model(who: Character) {
   for (const [name, { name: other, ...extras }] of Object.entries(set)) {
     const found = json.materials.filter(m => new RegExp(`^(${name})$`).test(m.name));
     if (!found.length) throw Error(`${file} has no material ${name}`);
-    for (const m of found) (m.extras = { ...m.extras, ...extras }), other && (m.name = other as string);
+    for (const m of found) { m.extras = { ...m.extras, ...extras }; if (other) m.name = other as string; }
   }
   // Blender writes slots whose picture is missing: the loader fails on them.
   const strip = (o: Record<string, unknown>) => {
     for (const [k, v] of Object.entries(o)) {
-      if (k.endsWith('Texture') && !hasPicture(json.textures?.[(v as { index: number }).index])) delete o[k], console.warn(who, file, 'no picture for', k);
+      if (k.endsWith('Texture') && !hasPicture(json.textures?.[(v as { index: number }).index])) { delete o[k]; console.warn(who, file, 'no picture for', k); }
       else if (v && typeof v === 'object') strip(v as Record<string, unknown>);
     }
   };

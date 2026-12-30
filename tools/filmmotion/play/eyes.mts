@@ -19,5 +19,5 @@ try {
   await page.waitForFunction(() => 'ready' in window, undefined, { timeout: 60000 });
   const press = (name: string) => page.getByRole('button', { name, exact: true }).first().click();
   await press(who); await page.waitForTimeout(3000); await press('Portrait'); await page.waitForTimeout(1400); await press('Hide');
-  for (const l of ['Day', 'Studio', 'Night']) await press(l), await page.waitForTimeout(700), await page.screenshot({ path: out.replace('.jpg', `-${l}.jpg`), type: 'jpeg', quality: 90 });
+  for (const l of ['Day', 'Studio', 'Night']) { await press(l); await page.waitForTimeout(700); await page.screenshot({ path: out.replace('.jpg', `-${l}.jpg`), type: 'jpeg', quality: 90 }); }
 } finally { await b.close(); server.close(); }

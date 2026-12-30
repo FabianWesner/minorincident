@@ -249,7 +249,7 @@ export class Stage {
     const { renderer, scene, camera, light } = this;
     this.alone(root, one, () => {
       const draw = (material, target, c) => this.plainly(material, one, () => (renderer.setRenderTarget(target), renderer.render(scene, c)));
-      if (part < 2) draw(this.depthOnly, light.key.target, light.key.camera), draw(this.depthOnly, light.rim.target, light.rim.camera);
+      if (part < 2) { draw(this.depthOnly, light.key.target, light.key.camera); draw(this.depthOnly, light.rim.target, light.rim.camera); }
       if (!part || part === 2) draw(this.normals, this.pre, camera);
       if (!part || part === 3) draw(null, this.hdr, camera);
       renderer.setRenderTarget(null);

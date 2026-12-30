@@ -5,7 +5,7 @@
 // Three things hold a body: `muscle` turns it against its parent, `hold` keeps it at its planned place in the world (balance,
 // feet on the ground), and gravity, contacts and hands pull at it. Undisturbed, the body rides exactly on the plan, because the
 // plan's own acceleration is handed on; what is pushed out of place comes back at the pace of its muscle.
-import { clamp, mix, qmul, qrot, type Vec, qslerp } from './math';
+import { clamp, mix, qmul, qrot, type Vec } from './math';
 import { B, closed, easy, grasp, limits, N, parentOf, type Skeleton } from './skeleton';
 import type { World } from './world';
 
@@ -134,7 +134,7 @@ export class Body {
       this.iI[b] = 1 / s.inertia[b];
       this.Q[b * 4 + 3] = this.TQ[b * 4 + 3] = 1;
       for (let i = 0; i < s.points[b].length; i += 3) this.reach[b] = Math.max(this.reach[b], Math.hypot(s.points[b][i], s.points[b][i + 1], s.points[b][i + 2]));
-      if (b) for (let k = 0; k < 3; k++) (this.ra[b * 3 + k] = s.offset[b][k] - s.com[parentOf[b]][k]), (this.rb[b * 3 + k] = -s.com[b][k]);
+      if (b) for (let k = 0; k < 3; k++) { this.ra[b * 3 + k] = s.offset[b][k] - s.com[parentOf[b]][k]; this.rb[b * 3 + k] = -s.com[b][k]; }
     }
   }
   /**
@@ -159,16 +159,16 @@ export class Body {
     // A dead arm rolls no further than its sleeve bears, unless its hand would hang in the air.
     if (dead) for (const b of B.arm) for (const i of [4, 5]) this.lim[b][i] = mix(limits[b][i], easy[b][i] * 0.88, k * (1 - this.free[b === 4 ? 0 : 1]));
     // No muscle holds a dead arm back from lying across the chest.
-    if (dead) this.lim[4][2] = Math.min(this.lim[4][2], limits[4][2] - 0.3 * k), this.lim[7][3] = Math.max(this.lim[7][3], limits[7][3] + 0.3 * k);
-    for (const f of [12, 15]) (this.lim[f][1] = limits[f][1] + 0.4 * k), (this.lim[f][0] = mix(limits[f][0], 0.15, rest));
+    if (dead) { this.lim[4][2] = Math.min(this.lim[4][2], limits[4][2] - 0.3 * k); this.lim[7][3] = Math.max(this.lim[7][3], limits[7][3] + 0.3 * k); }
+    for (const f of [12, 15]) { this.lim[f][1] = limits[f][1] + 0.4 * k; this.lim[f][0] = mix(limits[f][0], 0.15, rest); }
     this.cone = dead ? mix(1.4, 0.6, k) : Infinity;
     for (let i = 0; i < 6; i++) this.lim[3][i] = dead ? limits[3][i] + (Math.sign(limits[3][i]) * Math.min(Math.abs(limits[3][i]), i < 4 ? neck : neck * 1.9) - limits[3][i]) * k : limits[3][i];
-    if (dead && rest > 0) this.follow(rest);
+    if (dead && rest > 0) this.follow();
   }
   /**
    * Limits that close on a dead body follow it down, they never push: it stays as far out as it lies and cannot go back.
    */
-  private follow(rest: number) {
+  private follow() {
     for (const b of [1, 2, 4, 7, 10, 12, 13, 15]) {
       const m = this.lim[b], own = this.bend(b);
       for (let c = 0; c < 3; c++) {
@@ -241,7 +241,7 @@ export class Body {
         const o = b * 3, r = b * 4, slow = 1 - this.drag * h;
         V[o] = V[o] * slow + this.guide[0] * h; V[o + 2] = V[o + 2] * slow + this.guide[2] * h;
         V[o + 1] = V[o + 1] * slow + (this.guide[1] - this.gravity * (1 - this.light[b])) * h;
-        for (let k = 0; k < 3; k++) (Xp[o + k] = X[o + k]), (X[o + k] += V[o + k] * h);
+        for (let k = 0; k < 3; k++) { Xp[o + k] = X[o + k]; X[o + k] += V[o + k] * h; }
         Qp[r] = Q[r]; Qp[r + 1] = Q[r + 1]; Qp[r + 2] = Q[r + 2]; Qp[r + 3] = Q[r + 3];
         this.turn(b, W[o] * h, W[o + 1] * h, W[o + 2] * h);
       }
@@ -262,7 +262,7 @@ export class Body {
           const w = 6.2832 * this.holdPlace[b], most = this.holdForce[b] * h2 * im[b], k = 1 / (1 + 1 / (w * w * h2));
           let dx = (TX[o] - TV[o] * left - X[o]) * k, dy = (TX[o + 1] - TV[o + 1] * left - X[o + 1]) * k, dz = (TX[o + 2] - TV[o + 2] * left - X[o + 2]) * k;
           const l = Math.sqrt(dx * dx + dy * dy + dz * dz);
-          if (l > most) (dx *= most / l), (dy *= most / l), (dz *= most / l);
+          if (l > most) { dx *= most / l; dy *= most / l; dz *= most / l; }
           X[o] += dx; X[o + 1] += dy; X[o + 2] += dz;
         }
         if (!b) continue;
@@ -295,7 +295,7 @@ export class Body {
       for (const o of this.others) this.meet(o, h);
       this.contacts(h, near);
       // The ground pushes a heavy head, but breaks no neck.
-      if (this.cone < 1.4 && alive[B.head]) this.limit(B.head, B.chest, iI[B.chest], iI[B.head], 0.5), this.join(B.head, B.chest, ra, rb);
+      if (this.cone < 1.4 && alive[B.head]) { this.limit(B.head, B.chest, iI[B.chest], iI[B.head], 0.5); this.join(B.head, B.chest, ra, rb); }
       const ih = 1 / h;
       for (let b = 0; b < N; b++) {
         if (!alive[b]) continue;
@@ -307,7 +307,7 @@ export class Body {
         if (this.hush < Infinity) {
           // The push of a limit or of the ground moves a body at rest on, but it does not set it flying.
           const v = Math.sqrt(V[o] * V[o] + V[o + 1] * V[o + 1] + V[o + 2] * V[o + 2]), w = Math.sqrt(W[o] * W[o] + W[o + 1] * W[o + 1] + W[o + 2] * W[o + 2]), f = Math.min(1, (this.hush * this.s.height) / (v || 1)), g = Math.min(1, (this.hush * 3) / (w || 1));
-          for (let k = 0; k < 3; k++) (V[o + k] *= f), (W[o + k] *= g);
+          for (let k = 0; k < 3; k++) { V[o + k] *= f; W[o + k] *= g; }
           // Nor does its trunk get up again on that.
           if (b < 3 && this.hush < 2) V[o + 1] = Math.min(V[o + 1], 0.02 * this.s.height);
         }
@@ -318,7 +318,7 @@ export class Body {
       }
       if (this.spent > 0) {
         const f = Math.exp(-this.spent * h);
-        for (let i = 0; i < V.length; i++) (V[i] *= f), (W[i] *= f);
+        for (let i = 0; i < V.length; i++) { V[i] *= f; W[i] *= f; }
       }
       // Damping: towards the speed of the plan, solved without overshoot.
       for (let b = 0; b < N; b++) {
@@ -332,7 +332,7 @@ export class Body {
           const k = (1 - Math.exp(-2 * 6.2832 * this.holdPlace[b] * h)), most = this.holdForce[b] * h * im[b];
           let dx = (TV[o] - V[o]) * k, dy = (TV[o + 1] - V[o + 1]) * k, dz = (TV[o + 2] - V[o + 2]) * k;
           const l = Math.sqrt(dx * dx + dy * dy + dz * dz);
-          if (l > most) (dx *= most / l), (dy *= most / l), (dz *= most / l);
+          if (l > most) { dx *= most / l; dy *= most / l; dz *= most / l; }
           V[o] += dx; V[o + 1] += dy; V[o + 2] += dz;
         }
         if (!b) continue;
@@ -352,7 +352,7 @@ export class Body {
   bend(b: number, Q: Vec = this.Q, out: number[] = this.angles) {
     const p = parentOf[b] * 4, r = b * 4, ax = -Q[p], ay = -Q[p + 1], az = -Q[p + 2], aw = Q[p + 3], bx = Q[r], by = Q[r + 1], bz = Q[r + 2], bw = Q[r + 3];
     let x = aw * bx + ax * bw + ay * bz - az * by, y = aw * by - ax * bz + ay * bw + az * bx, z = aw * bz + ax * by - ay * bx + az * bw, w = aw * bw - ax * bx - ay * by - az * bz;
-    if (w < 0) (x = -x), (y = -y), (z = -z), (w = -w);
+    if (w < 0) { x = -x; y = -y; z = -z; w = -w; }
     // turn = swing * twist about Y
     const l = Math.sqrt(y * y + w * w);
     if (l < 1e-6) return (out[0] = Math.PI * x), (out[1] = Math.PI * z), (out[2] = 0), out;
@@ -366,7 +366,7 @@ export class Body {
     let x = clamp(a[0], m[0], m[1]), z = clamp(a[1], m[2], m[3]);
     // What is drawn may go a little further than the body, no more.
     const c = this.cone + 0.08, far = Math.sqrt(x * x + z * z);
-    if (b === B.head && far > c) (x *= c / far), (z *= c / far);
+    if (b === B.head && far > c) { x *= c / far; z *= c / far; }
     if (x === a[0] && z === a[1] && t === a[2]) return;
     this.set(b, Q, x, z, t);
   }
@@ -507,7 +507,7 @@ export class Body {
         if (l2 >= need * need || l2 < 1e-9) continue;
         const l = Math.sqrt(l2), out = Math.min((need - l) * Math.max(0.6, share), 2.5 * h) / l;
         // Standing on each other is no way out: mostly sideways.
-        for (const i of a === b ? [a] : [a, b]) (X[i * 3] += x * out), (X[i * 3 + 1] += y * out * 0.4), (X[i * 3 + 2] += z * out);
+        for (const i of a === b ? [a] : [a, b]) { X[i * 3] += x * out; X[i * 3 + 1] += y * out * 0.4; X[i * 3 + 2] += z * out; }
       }
     }
   }
@@ -591,14 +591,14 @@ export class Body {
         this.touch[b] += j / h;
         this.touching[b] = 1;
         // Pushed further than the note holds: all that follow are looked at, and next time it is made anew.
-        if (!near && this.moved(b) > slack) (all = true), (this.wide[b] = Infinity);
+        if (!near && this.moved(b) > slack) { all = true; this.wide[b] = Infinity; }
       }
     }
   }
   /** Hand i touches with its fingers as they are drawn, closed by `curl`, and its arm with all the skin the eye sees. */
   finger(i: number, curl: number) {
     const b = B.hand[i], hand = this.s.hands[i], com = this.s.com[b];
-    if (this.curled[i] < 0) for (const a of [B.arm[i], B.fore[i]]) (this.pointsOf[a] = flesh(this.s, a, this.s.shell[a]).map((x, k) => x - this.s.com[a][k % 3])), (this.wide[a] = Infinity);
+    if (this.curled[i] < 0) for (const a of [B.arm[i], B.fore[i]]) { this.pointsOf[a] = flesh(this.s, a, this.s.shell[a]).map((x, k) => x - this.s.com[a][k % 3]); this.wide[a] = Infinity; }
     if (Math.abs(curl - this.curled[i]) < 0.01 || !hand.skin.length) return;
     this.curled[i] = curl;
     const P = closed(hand, curl).subarray(0, hand.few * 3);
@@ -611,7 +611,7 @@ export class Body {
   over(b: number, skin?: ArrayLike<number>) {
     const o = b * 3, com = this.s.com[b], P = skin ? Array.from(skin, (x, k) => x - com[k % 3]) : this.pointsOf[b], r = [0, 0, 0], ground = this.world.top(this.X[o], this.X[o + 2], this.X[o + 1]);
     let low = Infinity;
-    for (let i = 0; i < P.length; i += 3) this.arm(b, P, i, r), (low = Math.min(low, this.X[o + 1] + r[1] - ground));
+    for (let i = 0; i < P.length; i += 3) { this.arm(b, P, i, r); low = Math.min(low, this.X[o + 1] + r[1] - ground); }
     return low;
   }
   /** Speed of its quickest part. */
@@ -629,7 +629,7 @@ export class Body {
       let v = this.V[o] ** 2 + this.V[o + 1] ** 2 + this.V[o + 2] ** 2, w = this.W[o] ** 2 + this.W[o + 1] ** 2 + this.W[o + 2] ** 2;
       if (!(v < 900) || !(w < 3600)) {
         const k = Math.min(1, 30 / Math.sqrt(v || 1), 60 / Math.sqrt(w || 1));
-        for (let i = 0; i < 3; i++) (this.V[o + i] *= k), (this.W[o + i] *= k);
+        for (let i = 0; i < 3; i++) { this.V[o + i] *= k; this.W[o + i] *= k; }
         v = w = 900;
       }
       fast = Math.max(fast, v, w * 0.02);

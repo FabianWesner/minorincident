@@ -87,12 +87,14 @@ export async function hold(kind: Kind = 'normal') {
     who: process.env.GPU_NAME ?? process.argv.slice(1, 5).map(a => basename(a)).join(' ').slice(0, 90),
   };
   const mine = `${String(me.since).padStart(15, '0')}-${process.pid}-${Math.random().toString(36).slice(2, 7)}.json`;
-  let ino = 0, worker: Worker | undefined, ended = false;
+  // Whoever is stopped while still waiting has no thread yet.
+  const helper: { worker?: Worker } = {};
+  let ino = 0, ended = false;
   const release = () => {
     if (ended) return;
     ended = true;
     quiet(() => unlinkSync(queue + mine));
-    void worker?.terminate();
+    void helper.worker?.terminate();
     if (ino && folder()?.ino === ino) quiet(() => rmdirSync(lock));
   };
   process.on('exit', release);
@@ -112,14 +114,14 @@ export async function hold(kind: Kind = 'normal') {
     }
     const text = `${h?.ino ?? 0} ${place}`;
     if (h && (text !== told || Date.now() - when > 60_000)) {
-      if (Date.now() - me.since > 400) console.error(`waiting for the GPU, number ${place + 1} of ${all.length}${me.kind === 'normal' ? '' : ` (${me.kind})`}. Now: ${words(h)}`), (told = text), (when = Date.now());
+      if (Date.now() - me.since > 400) { console.error(`waiting for the GPU, number ${place + 1} of ${all.length}${me.kind === 'normal' ? '' : ` (${me.kind})`}. Now: ${words(h)}`); told = text; when = Date.now(); }
     }
   }
   quiet(() => unlinkSync(queue + mine));
   // Keeps the lock fresh from a thread of its own: a script that is busy for minutes must not lose it to the old code.
-  worker = new Worker(`const { statSync, utimesSync } = require('node:fs'), { workerData: d } = require('node:worker_threads');
+  helper.worker = new Worker(`const { statSync, utimesSync } = require('node:fs'), { workerData: d } = require('node:worker_threads');
     setInterval(() => { try { if (statSync(d.lock).ino === d.ino) utimesSync(d.lock, new Date(), new Date()); } catch {} }, d.beat);`, { eval: true, execArgv: [], workerData: { lock, ino, beat } });
-  worker.unref();
+  helper.worker.unref();
   return release;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

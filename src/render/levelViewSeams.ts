@@ -41,6 +41,7 @@ export const levelViewSeams = {
   'src/render/LightField.ts:FieldLight.facadeZ': { dispatch: 'level', levels: ['L6'], reason: 'Battery lights need a wall-facing cutoff behind the camp.' },
   'src/render/LightField.ts:FieldLight.x': { dispatch: 'level', levels: ['L7'], reason: 'The evacuation searchlight sweeps its pool along the x axis.' },
   'src/render/LightField.ts:FieldLight.z': { dispatch: 'level', levels: ['L7'], reason: 'The evacuation searchlight sweeps its pool along the z axis.' },
+  'src/render/View.ts:View.streetCutaway': { dispatch: 'level', levels: ['L10'], reason: 'The reveal of the Mega and the closing shot take the picture from the street cameras.' },
   'src/render/View.ts:View.simPointer': { dispatch: 'level', levels: ['L9'], reason: 'The first-person cab steers on the follow rig plane while the vehicle is controllable.' },
   'src/render/View.ts:View.eye': { dispatch: 'level', levels: ['L6'], reason: 'Eye direction aligns the display, controls and lamp.' },
   'src/render/View.ts:View.playLens': { dispatch: 'level', levels: ['L6', 'L9'], reason: 'Eye and cab views can steer the display lens independently of the spawn director.' },
@@ -48,6 +49,8 @@ export const levelViewSeams = {
   'src/render/levelView.ts:LevelView.lighting': { dispatch: 'level', levels: ['L1', 'L10', 'L2', 'L3', 'L4', 'L5', 'L7', 'L8', 'L9'], reason: 'Morning bounce, rescue haze, the cure grade, lifting afternoon haze, siege light, dust, moonlight and driving haze follow the final weather write.' },
   'src/render/characters/motion/briefingPose.ts:Greeting.seconds': { dispatch: 'level', levels: ['L1'], reason: 'The greeting uses display time while the briefing holds the simulation.' },
   'src/render/characters/motion/startle.ts:Noise.tick': { dispatch: 'level', levels: ['L1'], reason: 'Elapsed ticks align the companion reaction with the blast.' },
+  'src/render/characters/emotion/field.ts:EmotionField.speakingToCourier': { dispatch: 'level', levels: ['L1'], reason: 'In the two parcel scenes the clerk and the technician look at the courier while they speak.' },
+  'src/render/npc/RoutineProps.ts:StagedPose.waveAt': { dispatch: 'level', levels: ['L1'], reason: 'The depot clerk waves from the tick at which his farewell in the parcel scene starts.' },
   'src/render/npc/NpcView.ts:NpcView.noise': { dispatch: 'level', levels: ['L1'], reason: 'The companion turns to face the sound of the blast.' },
   'src/render/npc/NpcView.ts:NpcView.greeting': { dispatch: 'level', levels: ['L1'], reason: 'The bench actors share the briefing gesture clock.' },
   'src/render/npc/NpcView.ts:NpcView.parcel': { dispatch: 'level', levels: ['L1'], reason: 'The companion tracks the handover while the courier steps back.' },
@@ -370,6 +373,7 @@ export const levelViewSeams = {
     reason:
       'L10 supplies CrowdViewConfig.runnerGait: Runner gait: lurch scale and the body lean limit while moving (degrees); undefined = the default gait.',
   },
+  'src/presentation/levelViewConfig.ts:CrowdViewConfig.filmModels': { dispatch: 'level', levels: ['L1'], reason: 'The parcel scene cuts straight to the depot clerk in close-up, so his close tier is loaded before play.' },
   'src/presentation/levelViewConfig.ts:CrowdViewConfig.stagedModels': {
     dispatch: 'level', levels: ['L1'],
     reason: 'L1 supplies CrowdViewConfig.stagedModels: Civilian models the staged loading card prepares besides the nearby ones.',
@@ -594,7 +598,7 @@ export const levelViewSeams = {
     reason: 'The driver can see the same scene through a rear camera while steering with the main view.',
   },
   'src/render/levelView.ts:LevelView.camera': {
-    dispatch: 'level', levels: ['L1', 'L2', 'L3', 'L5', 'L6', 'L8', 'L9', 'L10'],
+    dispatch: 'level', levels: ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L8', 'L9', 'L10'],
     reason: 'Each view places its display camera around the current player or ride.',
   },
   'src/render/levelView.ts:LevelView.courierOccluded': {

@@ -50,7 +50,7 @@ for (const n of names) for (const who of people) {
     const g = f.weapon;
     if (g && t > 0.5) {
       const palm = (i: number) => { const j = s.joints.indexOf(i ? 'handR' : 'handL'), o = B.hand[i] * 4, p = qrot([0, 0, 0], f.drawn.subarray(o, o + 4), s.grip[i]); return p.map((x, k) => x + f.skin.place[j][k]); };
-      const note = (what: keyof typeof worst, v: number) => { if (v > worst[what]) (worst[what] = v), (when[what] = t); };
+      const note = (what: keyof typeof worst, v: number) => { if (v > worst[what]) { worst[what] = v; when[what] = t; } };
       if (f.hold && f.hold.on === 1) {
         const [near, end, under] = g.fore!, l = palm(0), d = (x: number) => Math.hypot(...onWeapon(f, [x, under, 0]).map((v, c) => v - l[c]));
         if (!f.hold.reloading) note('left', Math.min(...[0, 0.25, 0.5, 0.75, 1].map(u => d(near - (g.pump ?? 0) + (end - near + (g.pump ?? 0)) * u))));

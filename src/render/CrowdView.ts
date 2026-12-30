@@ -647,7 +647,7 @@ export class CrowdView extends CrowdState {
     this.ashBones = grow(this.ashBones);
   }
   private readonly shadowDiameterM = 1.2;
-  private shadowHeight(x: number, z: number) {
+  protected shadowHeight(x: number, z: number) {
     const h = this.street?.(x, z);
     return h == null ? (this.world.systems.districts?.groundHeight(x, z) ?? 0) + 0.018 : h + 0.006;
   }

@@ -63,8 +63,7 @@ export class ParcelShots {
       this.meet.z = annex ? state.hz : beat.mz;
       const dx = beat.mx - player.transform.x;
       this.table = annex ? delivery : Math.abs(dx) > Math.abs(beat.mz - player.transform.z) ? across : pickup;
-      this.shots.barred = annex ? throughBars : undefined;
-      this.shots.reset(this.table === across && dx < 0 ? -1 : 1);
+      this.shots.reset(this.table === across && dx < 0 ? -1 : 1, annex ? throughBars : undefined);
       this.walk = Math.round((routeLength((annex ? state.techRoute : state.clerkRoute) ?? []) * 60) / 1.6);
       this.skipped = false;
       window.addEventListener('keydown', this.skip);
@@ -94,8 +93,7 @@ export class ParcelShots {
     this.shots.concerned = annex;
     if (!annex) this.coldLid((t - contact) / 60);
     emotionField(world).speakingToCourier = true;
-    view.filmShot = this.shots.frame(this.host, p, this.meet, p.y - feetOffset, this.table[i], progress);
-    view.filmFallback = !view.filmShot;
+    view.film(this.shots.frame(this.host, p, this.meet, p.y - feetOffset, this.table[i], progress));
     if (view.filmShot && state.say) view.filmLine.say(state.say, world.tick);
   }
   // A short puff of condensation rides the lid as she takes the weight.
@@ -121,7 +119,6 @@ export class ParcelShots {
     window.removeEventListener('keydown', this.skip);
     window.removeEventListener('pointerdown', this.skip);
     emotionField(this.host.world).speakingToCourier = false;
-    this.host.view.filmFallback = false;
     this.host.view.endShot(glide);
     if (this.mist) {
       this.mist.removeFromParent();

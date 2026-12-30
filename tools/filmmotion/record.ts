@@ -21,7 +21,7 @@ const note = (h: ReturnType<typeof createHash>, f: Figure) => {
 };
 const run = (name: string, seconds: number, figures: Figure[], step: (k: number) => void) => {
   const h = createHash('sha1');
-  for (let k = 0; k < seconds * 60; k++) (step(k), figures.forEach(f => note(h, f)));
+  for (let k = 0; k < seconds * 60; k++) { step(k); figures.forEach(f => note(h, f)); }
   out[name] = h.digest('hex');
 };
 const stairs = () => [0, 1, 2, 3].reduce((w, i) => w.add({ x: 4.2 + i * 0.32, y: 0.08 * (i + 1), z: -0.5, hx: 1.6, hy: 0.08 * (i + 1), hz: 1.1, yaw: 0 }), new World());
@@ -49,7 +49,7 @@ for (const w of who) {
     const r = doll(w), Y = r.f.body.X;
     run(`${w} pulled at ${b}`, 5, [r.f], k => {
       if (k === 20) r.grab(b, [0, 0, 0], [Y[b * 3], Y[b * 3 + 1], Y[b * 3 + 2]]);
-      if (k > 20 && k < 120) (r.hand[0] += 0.012), (r.hand[1] += 0.004);
+      if (k > 20 && k < 120) { r.hand[0] += 0.012; r.hand[1] += 0.004; }
       if (k === 120) r.release();
       r.tick(dt);
     });
@@ -71,7 +71,7 @@ for (const w of who) {
   }
 }
 const n = Object.keys(out).length;
-if (process.argv[2] === 'write' || !existsSync(file)) writeFileSync(process.argv[3] ?? file, JSON.stringify(out, null, 1)), console.warn(`${n} scenes recorded`);
+if (process.argv[2] === 'write' || !existsSync(file)) { writeFileSync(process.argv[3] ?? file, JSON.stringify(out, null, 1)); console.warn(`${n} scenes recorded`); }
 else {
   const old = JSON.parse(readFileSync(file, 'utf8')) as Record<string, string>, other = Object.keys(old).filter(k => old[k] !== out[k]);
   console.warn(other.length ? `${other.length} of ${n} DIFFER: ${other.slice(0, 20).join(', ')}` : `all ${n} scenes identical`);

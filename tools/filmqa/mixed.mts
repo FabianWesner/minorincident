@@ -84,8 +84,8 @@ Finish everything before anybody decodes it.
   for (const c of all.filter(c => c.twin && c.figure === fresh && c.stop)) read.push(`${c.sheet} new, second time: ${c.stop}`);
   console.log(`\nsame person: ${said.samePerson}: ${said.samePersonWhy}`); if (said.samePerson === 'yes') faults.push('reads as the same person as the standard'); else if (said.samePerson === 'partly') read.push('same person: partly');
   for (const r of read) console.log('READ ' + r);
-  if (!sure) console.log('JUDGE UNRELIABLE: another judge, this round does not count'), (process.exitCode = 3);
-  else if (faults.length) console.log('NOT PASSED: ' + faults.join('; ')), (process.exitCode = 1);
-  else if (read.length) console.log('OPEN: the scores are fine, the lines marked READ decide. A stop remark only the new figure has means NOT PASSED.'), (process.exitCode = 2);
+  if (!sure) { console.log('JUDGE UNRELIABLE: another judge, this round does not count'); process.exitCode = 3; }
+  else if (faults.length) { console.log('NOT PASSED: ' + faults.join('; ')); process.exitCode = 1; }
+  else if (read.length) { console.log('OPEN: the scores are fine, the lines marked READ decide. A stop remark only the new figure has means NOT PASSED.'); process.exitCode = 2; }
   else console.log(part ? `PASS for ${part} only: passed when look and movement are both through` : 'PASS');
 } else throw Error('make or decode');

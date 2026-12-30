@@ -83,7 +83,7 @@ export class Skinning {
         qmul(q, q, qaxis(r, 0, 0, 1, closing(f, curl[f.side > 0 ? 0 : 1])));
       }
       qmul(w, q, s.toStand[j]);
-      if (up < 0) (place[j][0] = 0), (place[j][1] = 0), (place[j][2] = 0), (w[0] = w[1] = w[2] = 0), (w[3] = 1);
+      if (up < 0) { place[j][0] = 0; place[j][1] = 0; place[j][2] = 0; w[0] = w[1] = w[2] = 0; w[3] = 1; }
       else if (s.joints[j] === 'hip') for (let k = 0; k < 3; k++) place[j][k] = this.hip[k] = hip[k];
       else {
         for (let k = 0; k < 3; k++) v[k] = s.bind[j][k] - s.bind[up][k];

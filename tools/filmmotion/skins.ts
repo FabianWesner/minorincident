@@ -30,7 +30,7 @@ function inside(p: number[], hers: Mesh[]) {
 export function gap(points: number[][], hers: Mesh[]) {
   if (!points.length) return 9;
   const lo = [9e9, 9e9, 9e9], hi = [-9e9, -9e9, -9e9], near = 0.25, tri: number[][] = [];
-  for (const p of points) for (let k = 0; k < 3; k++) (lo[k] = Math.min(lo[k], p[k] - near)), (hi[k] = Math.max(hi[k], p[k] + near));
+  for (const p of points) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k] - near); hi[k] = Math.max(hi[k], p[k] + near); }
   for (const { at, index, from } of hers) if (!/^(hair|lash|brow)/.test(from.material)) for (let i = 0; i < index.length; i += 3) {
     const [a, b, c] = [index[i] * 3, index[i + 1] * 3, index[i + 2] * 3];
     if ([0, 1, 2].every(k => Math.max(at[a + k], at[b + k], at[c + k]) > lo[k] && Math.min(at[a + k], at[b + k], at[c + k]) < hi[k])) tri.push([at[a], at[a + 1], at[a + 2], at[b], at[b + 1], at[b + 2], at[c], at[c + 1], at[c + 2]]);
@@ -54,7 +54,7 @@ export function gap(points: number[][], hers: Mesh[]) {
       if (s + r > 1) { const q = s + r; s /= q; r /= q; }
       const d = Math.hypot(p[0] - t[0] - u[0] * s - v[0] * r, p[1] - t[1] - u[1] * s - v[1] * r, p[2] - t[2] - u[2] * s - v[2] * r);
       // On an edge the face that looks at it more squarely says on which side it is.
-      if (d < best - 1e-5 || (d < best + 1e-5 && Math.abs(h) > square)) (best = d), (square = Math.abs(h)), (side = h < 0 ? -1 : 1);
+      if (d < best - 1e-5 || (d < best + 1e-5 && Math.abs(h) > square)) { best = d; square = Math.abs(h); side = h < 0 ? -1 : 1; }
     }
     if (best > 0.15) continue;
     // Pockets, straps and folds have two sides: whether a point is in her the whole of her says, below.

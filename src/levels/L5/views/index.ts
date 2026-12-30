@@ -60,7 +60,7 @@ class MetroFinaleCamera implements LevelView {
   camera({ player, seconds, companionId }: LevelCameraFrame): void {
     const { world, view } = this.host;
     const metro = world.systems.missions?.state.l5;
-    if (view.streetPreview) view.streetRoom = metro?.phase === 'cellar' || metro?.metroAt ? smallRoom : 0;
+    view.setStreet(metro?.phase === 'cellar' || metro?.metroAt ? smallRoom : 0);
     const door = metro?.metroAt ? world.systems.missions?.def.anchors['l5-metro-shutter'] : undefined;
     if (!door || !metro) {
       if (this.focus) {

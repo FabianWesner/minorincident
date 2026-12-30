@@ -20,7 +20,7 @@ export function hold(file: string, out: string, { P, W, T, root }: ReturnType<ty
     const pos = field(p.attributes.POSITION), jo = field(p.attributes.JOINTS_0), we = field(p.attributes.WEIGHTS_0);
     for (let i = 0; i < pos.n; i++) {
       const w = change.get(key([pos.get(i, 0), pos.get(i, 1), pos.get(i, 2)])); if (!w) continue; const x = [0, 1, 2, 3].map(k => w[k]?.[1] ?? 0), whole = we.full ? x.map(v => Math.round(v * we.full)) : x; if (we.full) whole[0] += we.full - whole.reduce((a, b) => a + b, 0);
-      for (let k = 0; k < 4; k++) jo.set(i, k, w[k]?.[0] ?? 0), we.set(i, k, whole[k]);
+      for (let k = 0; k < 4; k++) { jo.set(i, k, w[k]?.[0] ?? 0); we.set(i, k, whole[k]); }
     }
   }
   writeFileSync(out, raw); return `${whole} points came out and move with the cloth above them now, ${change.size - whole} beside them partly: ${out}`;

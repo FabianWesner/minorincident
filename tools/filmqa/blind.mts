@@ -84,12 +84,12 @@ Finish all cases before anybody decodes them.
       const was = mean(k.map(c => c.was)), now = mean(k.map(c => c.now)), lower = now < was; ok &&= !lower;
       console.log(`${figure} ${kind}: old ${f(was)}, rebuilt ${f(now)}; rebuilt better ${k.filter(c => c.wins).length}, equal ${k.filter(c => !c.wins && !c.loses).length}, worse ${k.filter(c => c.loses).length}${lower ? '   LOWER' : ''}`);
     }
-    for (const c of own.filter(c => c.stops || c.was - c.now >= 5)) (ok = false), console.log(`   ${c.sheet} (${c.id}): ${c.was} to ${c.now}${c.stops ? ', new defect the PO would stop at' : ''}: ${c.why}`);
+    for (const c of own.filter(c => c.stops || c.was - c.now >= 5)) { ok = false; console.log(`   ${c.sheet} (${c.id}): ${c.was} to ${c.now}${c.stops ? ', new defect the PO would stop at' : ''}: ${c.why}`); }
   }
   // `both` may hide a new defect beside an old one: that needs a reader, not a script.
   const open = Object.entries(cases).filter(([id, c]) => c.X !== c.Y && answers[id].stop === 'both');
   for (const [id, c] of open) console.log(`   READ ${c.sheet} (${id}, rebuilt is ${c.X === 'new' ? 'X' : 'Y'}), both sides stopped: ${answers[id].why}`);
-  if (ok && open.length) console.log('OPEN: no fault in the scores, but the lines marked READ decide. A defect only the rebuilt figure has means NOT PASSED.'), process.exit(2);
+  if (ok && open.length) { console.log('OPEN: no fault in the scores, but the lines marked READ decide. A defect only the rebuilt figure has means NOT PASSED.'); process.exit(2); }
   console.log(ok ? 'PASS: the rebuilt figures are equal or better' : 'NOT PASSED: the old figures stay in use');
   process.exitCode = ok ? 0 : 1;
 } else throw Error('make or decode');

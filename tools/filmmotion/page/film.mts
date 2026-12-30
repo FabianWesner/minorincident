@@ -34,7 +34,7 @@ try {
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', `${temp}/${name}%04d.jpg`, '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '30', '-pix_fmt', 'yuv420p', base + '.webm']);
     console.warn(base + '.webm');
   }
-  if (errors.length) console.warn('ERRORS:\n' + [...new Set(errors)].join('\n').slice(0, 3000)), (process.exitCode = 1);
+  if (errors.length) { console.warn('ERRORS:\n' + [...new Set(errors)].join('\n').slice(0, 3000)); process.exitCode = 1; }
 } finally {
   await b.close();
   close();

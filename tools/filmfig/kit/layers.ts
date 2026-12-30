@@ -34,7 +34,7 @@ for (const file of arg.filter(a => !a.startsWith('--'))) {
     }
     for (let i = 0; i < m.index.length; i += 3) { const t = [id[m.index[i]], id[m.index[i + 1]], id[m.index[i + 2]]] as V; if (new Set(t).size === 3) T.push(t); }
   }
-  const up = P.map((_, i) => i), root = (i: number): number => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }; for (const [a, b, c] of T) (up[root(a)] = root(b)), (up[root(b)] = root(c));
+  const up = P.map((_, i) => i), root = (i: number): number => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }; for (const [a, b, c] of T) { up[root(a)] = root(b); up[root(b)] = root(c); }
   const height = Math.max(...P.map(p => p[1])), s = skeletonOf(g, sheetOf(who).kg), unit = height / 1.4, px = .0015 * unit, comp = P.map((_, i) => root(i)), N = Math.round(.5 * height / px);
   const area = new Map<number, number>(); for (const t of T) { const [a, b, c] = t.map(i => P[i]); area.set(comp[t[0]], (area.get(comp[t[0]]) ?? 0) + Math.hypot(...cross(sub(b, a), sub(c, a))) * 5e3); } // cm2 of every piece
   const thread = T.map(t => cloth[t[0]] && area.get(comp[t[0]])! < 4 * unit * unit); // the threads of a torn edge are not drawn: below a hem the skin is open then, in a hole it has cloth all around it
@@ -63,7 +63,7 @@ for (const file of arg.filter(a => !a.startsWith('--'))) {
   let cut: { at: V; way: V } | undefined;
   // and the open throat, with the chin out of the way: the tip of a V
   const goes = (i: number) => W[i].reduce((q, [b, w]) => q + (/^(head|jaw)/.test(g.joints[b]) ? w : 0), 0), inCut = (p: V) => { const w = sub(p, cut!.at), a = dot(w, cut!.way); return a > -.02 * unit && a < .1 * unit && Math.hypot(...w.map((v, e) => v - a * cut!.way[e])) < .01 * unit; };
-  let open = (_: V) => false; const opened = () => { open = throat(P, T, T.map((t, k) => (hair[t[0]] || thread[k] ? 'other' : cloth[t[0]] ? 'cloth' : 'skin')), goes, g.bind[g.joints.indexOf('neck')] as V, height, cut && inCut); };
+  let open: (at: V) => boolean = () => false; const opened = () => { open = throat(P, T, T.map((t, k) => (hair[t[0]] || thread[k] ? 'other' : cloth[t[0]] ? 'cloth' : 'skin')), goes, g.bind[g.joints.indexOf('neck')] as V, height, cut && inCut); };
   // the two nearest layers of different pieces for every point of the picture
   const z1 = new Float32Array(N * N), z2 = new Float32Array(N * N), k1 = new Int32Array(N * N), k2 = new Int32Array(N * N);
   const draw = (Q: V[], o: V, d: V) => {
@@ -76,8 +76,8 @@ for (const file of arg.filter(a => !a.startsWith('--'))) {
         const b = ((x - q[0][0]) * (q[2][1] - q[0][1]) - (q[2][0] - q[0][0]) * (y - q[0][1])) / D, c = ((q[1][0] - q[0][0]) * (y - q[0][1]) - (x - q[0][0]) * (q[1][1] - q[0][1])) / D; if (b < 0 || c < 0 || b + c > 1) continue;
         if (cut && cloth[T[k][0]]) { const w = sub([0, 1, 2].map(e => P[T[k][0]][e] * (1 - b - c) + P[T[k][1]][e] * b + P[T[k][2]][e] * c) as V, cut.at), a = dot(w, cut.way); if (a > -.02 * unit && a < .1 * unit && Math.hypot(...w.map((v, e) => v - a * cut!.way[e])) < .01 * unit) continue; }
         const z = q[0][2] * (1 - b - c) + q[1][2] * b + q[2][2] * c, i = y * N + x, me = comp[T[k][0]];
-        if (z > z1[i]) { if (k1[i] < 0 || comp[T[k1[i]][0]] !== me) (z2[i] = z1[i]), (k2[i] = k1[i]); (z1[i] = z), (k1[i] = k), (ux[i] = b), (vx[i] = c); }
-        else if (z > z2[i] && comp[T[k1[i]][0]] !== me) (z2[i] = z), (k2[i] = k);
+        if (z > z1[i]) { if (k1[i] < 0 || comp[T[k1[i]][0]] !== me) { z2[i] = z1[i]; k2[i] = k1[i]; } z1[i] = z; k1[i] = k; ux[i] = b; vx[i] = c; }
+        else if (z > z2[i] && comp[T[k1[i]][0]] !== me) { z2[i] = z; k2[i] = k; }
       }
     }
   };
@@ -85,8 +85,8 @@ for (const file of arg.filter(a => !a.startsWith('--'))) {
   const isSkin = (i: number) => k1[i] >= 0 && !cloth[T[k1[i]][0]] && !hair[T[k1[i]][0]];
   const join = (where: string) => {
     for (const d of views) {
-      draw(P, centre(P, where), d); const on = new Uint8Array(N * N), l: number[] = []; for (let i = 0; i < N * N; i++) if (isSkin(i) && face[k1[i]]) (on[i] = 1), l.push(i);
-      while (l.length) { const i = l.pop()!, x = i % N; joined.add(key3(rest(i)).join()); for (const q of [x ? i - 1 : -1, x < N - 1 ? i + 1 : -1, i - N, i + N]) if (q >= 0 && q < N * N && !on[q] && isSkin(q) && Math.abs(z1[q] - z1[i]) < .006 * unit) (on[q] = 1), l.push(q); }
+      draw(P, centre(P, where), d); const on = new Uint8Array(N * N), l: number[] = []; for (let i = 0; i < N * N; i++) if (isSkin(i) && face[k1[i]]) { on[i] = 1; l.push(i); }
+      while (l.length) { const i = l.pop()!, x = i % N; joined.add(key3(rest(i)).join()); for (const q of [x ? i - 1 : -1, x < N - 1 ? i + 1 : -1, i - N, i + N]) if (q >= 0 && q < N * N && !on[q] && isSkin(q) && Math.abs(z1[q] - z1[i]) < .006 * unit) { on[q] = 1; l.push(q); } }
     }
   };
   const look = (Q: V[], where: string, name: string, still: boolean) => {
@@ -116,8 +116,8 @@ for (const file of arg.filter(a => !a.startsWith('--'))) {
     const seen = new Uint8Array(N * N); let sum = 0, at = -1; const all: number[] = [];
     for (let i = 0; i < N * N; i++) {
       if (!m[i] || seen[i]) continue; const l = [i]; seen[i] = 1; let edge = false, rim = 0, sewn = 0;
-      for (let e = 0; e < l.length; e++) { const p = l[e], x = p % N, y = (p - x) / N; if (kind === 'skin' && Math.min(x, y, N - 1 - x, N - 1 - y) < 8) edge = true; /* a hand cut off by the picture looks like skin inside its cuff */ if (!x || !y || x === N - 1 || y === N - 1) { edge = true; continue; } for (const q of [p - 1, p + 1, p - N, p + N]) { if (m[q] && !seen[q]) (seen[q] = 1), l.push(q); if (kind === 'skin' && !m[q]) { if (k1[q] < 0) edge = true; else rim++, (sewn += +cloth[T[k1[q]][0]]); } } }
-      const cm2 = l.length * px * px * 1e4 / unit / unit; if (kind === 'skin' && (edge || sewn < .8 * rim)) continue; if (cm2 < .06 || cm2 > largest) continue; if (kind === 'skin') sum += cm2; else if (cm2 > sum) (sum = cm2), (at = i); if (at < 0) at = i; all.push(...l);
+      for (let e = 0; e < l.length; e++) { const p = l[e], x = p % N, y = (p - x) / N; if (kind === 'skin' && Math.min(x, y, N - 1 - x, N - 1 - y) < 8) edge = true; /* a hand cut off by the picture looks like skin inside its cuff */ if (!x || !y || x === N - 1 || y === N - 1) { edge = true; continue; } for (const q of [p - 1, p + 1, p - N, p + N]) { if (m[q] && !seen[q]) { seen[q] = 1; l.push(q); } if (kind === 'skin' && !m[q]) { if (k1[q] < 0) edge = true; else { rim++; sewn += +cloth[T[k1[q]][0]]; } } } }
+      const cm2 = l.length * px * px * 1e4 / unit / unit; if (kind === 'skin' && (edge || sewn < .8 * rim)) continue; if (cm2 < .06 || cm2 > largest) continue; if (kind === 'skin') sum += cm2; else if (cm2 > sum) { sum = cm2; at = i; } if (at < 0) at = i; all.push(...l);
     }
     const w = worst[kind]; if (sum > .2) w.many++; if (sum > w.cm2) { w.cm2 = sum; w.when = name; w.at = P[T[k1[at]][0]]; if (pictures) { const b = new Uint8Array(N * N * 3), on = new Set(all); for (let i = 0; i < N * N; i++) { const k = k1[i]; if (k < 0) continue; const c = comp[T[k][0]] % 97, j = (N - 1 - Math.floor(i / N)) * N + i % N; b.set(on.has(i) ? [255, 0, 0] : hair[T[k][0]] ? [70, 45, 30] : cloth[T[k][0]] ? [60 + c, 110 + ((c * 7) % 80), 150] : [225, 170, 140], j * 3); } w.pic = b; } }
   };
@@ -152,7 +152,7 @@ for (const file of arg.filter(a => !a.startsWith('--'))) {
       place = f.skin.place as V[]; for (const n of ['armL', 'armR']) look(Q, n, `${name} ${t.toFixed(1)} s`, false);
     }
   }
-  if (gap && worst.skin.cm2 <= most) (missed++, console.log(`${who}: the hole was NOT found, ${worst.skin.cm2.toFixed(1)} cm2`));
+  if (gap && worst.skin.cm2 <= most) { missed++; console.log(`${who}: the hole was NOT found, ${worst.skin.cm2.toFixed(1)} cm2`); }
   for (const kind of ['cloth', 'skin'] as const) {
     const w = worst[kind], hard = kind === 'skin' && w.cm2 > most; bad += +hard; if (w.cm2 < (kind === 'cloth' ? 1 : .1)) continue;
     console.log(`${hard ? 'BAD  ' : ''}${who}: ${kind === 'cloth' ? 'one cloth pokes through its neighbour (look)' : 'skin shows between two pieces of cloth at rest'}, ${w.cm2.toFixed(1)} cm2 in ${w.when}, ${w.many} views; at ${w.at.map(v => (v * 100).toFixed(0)).join(' ')} cm`);

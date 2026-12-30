@@ -81,7 +81,7 @@ export function strip(file: string, casts: { glb: Glb; shots: Shot[] }[], world:
         const x = b.hx * (i & 1 ? 1 : -1), y = b.hy * (i & 2 ? 1 : -1), q = b.hz * (i & 4 ? 1 : -1);
         return [b.x + x * k + q * s, b.y + y, b.z - x * s + q * k];
       };
-      for (const [p, q, r, t] of [[2, 6, 7, 3], [1, 3, 7, 5], [0, 4, 6, 2], [4, 5, 7, 6], [0, 2, 3, 1]]) face(v(p), v(q), v(r), [165, 150, 130]), face(v(p), v(r), v(t), [165, 150, 130]);
+      for (const [p, q, r, t] of [[2, 6, 7, 3], [1, 3, 7, 5], [0, 4, 6, 2], [4, 5, 7, 6], [0, 2, 3, 1]]) { face(v(p), v(q), v(r), [165, 150, 130]); face(v(p), v(r), v(t), [165, 150, 130]); }
     }
     for (const { glb, shots } of casts) {
       const shot = shots[f];
@@ -103,7 +103,7 @@ export function strip(file: string, casts: { glb: Glb; shots: Shot[] }[], world:
       for (const { from, to, r } of shot.prop ?? []) {
         const d = to.map((v, k) => v - from[k]), l = Math.hypot(...d), u = Math.abs(d[1]) < l * 0.9 ? [d[2] / l, 0, -d[0] / l] : [1, 0, 0], t = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]].map(v => v / l);
         const ring = (p: number[], k: number, e: number) => p.map((v, i) => v + (u[i] * Math.cos((k * Math.PI) / 3) + t[i] * Math.sin((k * Math.PI) / 3)) * e);
-        for (let k = 0; k < 6; k++) face(ring(from, k, r * 0.6), ring(to, k + 1, r), ring(to, k, r), [205, 140, 70]), face(ring(from, k, r * 0.6), ring(from, k + 1, r * 0.6), ring(to, k + 1, r), [205, 140, 70]);
+        for (let k = 0; k < 6; k++) { face(ring(from, k, r * 0.6), ring(to, k + 1, r), ring(to, k, r), [205, 140, 70]); face(ring(from, k, r * 0.6), ring(from, k + 1, r * 0.6), ring(to, k + 1, r), [205, 140, 70]); }
       }
       for (const { at, colour } of shot.solid ?? []) face(at[0], at[1], at[2], colour);
       if (shot.mark) {

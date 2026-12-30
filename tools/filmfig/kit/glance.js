@@ -1,4 +1,5 @@
 // ten people at game distance, healthy and infected mixed: globalThis.pick = [healthy, infected], globalThis.seed
+const { lab } = window;
 const secs = t => { for (let i = 0; i < Math.round(t * 60); i++) lab.me.tick(1 / 60); };
 let s = globalThis.seed; const dice = () => (s = (s * 16807) % 2147483647) / 2147483647; const row = [0, 0, 0, 0, 0, 1, 1, 1, 1, 1]; for (let i = 9; i > 0; i--) { const j = Math.floor(dice() * (i + 1)); [row[i], row[j]] = [row[j], row[i]]; }
 qa.open(globalThis.title, 10, 1, 150, 190); [...document.querySelectorAll('#light button')].find(b => b.textContent === globalThis.lamp).click(); secs(.2);

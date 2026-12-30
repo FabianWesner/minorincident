@@ -236,11 +236,11 @@ function row(k: Key, mirror: boolean) {
   r.set((mirror ? k.rf : k.lf) ?? [0, 0, 0, 0], FEET[0]); r.set((mirror ? k.lf : k.rf) ?? [0, 0, 0, 0], FEET[1]);
   const put = (o: number, a?: Arm) => {
     if (!a) return;
-    if (a.on) r[{ cuff: CUFF, thigh: THIGH, belly: BELLY, crown: CROWN }[a.on] + (o === ARM[0] ? 0 : 1)] = 1, r[o + REACH] = 1, r.set(a.pole ?? [0.6, -0.8, -0.2], o + 13);
+    if (a.on) { r[{ cuff: CUFF, thigh: THIGH, belly: BELLY, crown: CROWN }[a.on] + (o === ARM[0] ? 0 : 1)] = 1; r[o + REACH] = 1; r.set(a.pole ?? [0.6, -0.8, -0.2], o + 13); }
     r[o + W] = a.w ?? 1;
     angles.forEach((n, i) => (r[o + 1 + i] = a[n] ?? (n === 'elbow' ? 0.3 : n === 'curl' ? 0.35 : n === 'roll' ? -0.3 : 0)));
     r[o + 8] = a.shrug ?? 0;
-    if (a.to) r[o + REACH] = 1, r.set(a.to, o + 10), r.set(a.pole ?? [0.6, -0.8, -0.2], o + 13);
+    if (a.to) { r[o + REACH] = 1; r.set(a.to, o + 10); r.set(a.pole ?? [0.6, -0.8, -0.2], o + 13); }
   };
   put(ARM[0], mirror ? k.r : k.l); put(ARM[1], mirror ? k.l : k.r);
   return r;
@@ -267,7 +267,7 @@ export function onHead(o: number[], at: Solved, a: number, top: number) {
  * The place is the highest one that short arms reach within the limits of their shoulders. Writes the wrist to `o` and how the hand lies to `lie`.
  */
 function onEar(o: number[], lie: number[], at: Solved, a: number) {
-  const { s } = at, h = B.head, P = s.shell[h], palm = s.radius[B.hand[a]], root = at.at[h], sg = a ? -1 : 1, box = [0, 1, 2].map(c => { let low = 9, high = -9; for (let i = c; i < P.length; i += 3) (low = Math.min(low, P[i])), (high = Math.max(high, P[i])); return [(low + high) / 2, ((high - low) / 2) * 0.94]; });
+  const { s } = at, h = B.head, P = s.shell[h], palm = s.radius[B.hand[a]], root = at.at[h], sg = a ? -1 : 1, box = [0, 1, 2].map(c => { let low = 9, high = -9; for (let i = c; i < P.length; i += 3) { low = Math.min(low, P[i]); high = Math.max(high, P[i]); } return [(low + high) / 2, ((high - low) / 2) * 0.94]; });
   // On the outline: the place, straight out of it, and up along it.
   const d = [sg * 0.77, -0.3, 0.64], r = 1 / Math.hypot(...d.map((x, c) => x / box[c][1])), on = d.map((x, c) => box[c][0] + x * r), n = d.map((x, c) => (x * r) / box[c][1] ** 2), nl = Math.hypot(...n), out = n.map(x => x / nl);
   const along = out[1], t = [-out[0] * along, 1 - along * along, -out[2] * along], tl = Math.hypot(...t), rise = t.map(x => x / tl);
@@ -283,7 +283,7 @@ export class Habit {
   private at: number[] = [];
   private rows: Float64Array[] = [];
   private slope: Float64Array[] = [];
-  private readonly now = new Float64Array(SIZE);
+  readonly now = new Float64Array(SIZE);
   private strength = 0;
   /** Has it both hands free? */
   start(name: HabitName, mirror: boolean, pace = 1) {
@@ -333,7 +333,7 @@ export class Habit {
     if (!this.name) return;
     const k = this.now, s = this.strength, sn = Math.sin(yaw), cs = Math.cos(yaw);
     p[P.hip] += (cs * k[0] + sn * k[2]) * leg * s; p[P.hip + 1] += k[1] * leg * s; p[P.hip + 2] += (cs * k[2] - sn * k[0]) * leg * s;
-    for (let c = 0; c < 3; c++) (p[P.yaw + c] += k[3 + c] * s), (p[P.belly + c] += k[6 + c] * 0.45 * s), (p[P.chest + c] += k[6 + c] * 0.55 * s), (p[P.head + c] += k[9 + c] * s);
+    for (let c = 0; c < 3; c++) { p[P.yaw + c] += k[3 + c] * s; p[P.belly + c] += k[6 + c] * 0.45 * s; p[P.chest + c] += k[6 + c] * 0.55 * s; p[P.head + c] += k[9 + c] * s; }
     for (const a of [0, 1]) {
       const o = P.arm[a], r = ARM[a], side = a ? -1 : 1, free = a ? 1 - busy : 1, w = clamp(k[r], 0, 1) * s * free;
       p[o + A.shrug] += k[r + 8] * s * free;

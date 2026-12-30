@@ -35,7 +35,7 @@ for (const who of process.argv.slice(2)) for (const name of ['things-shield', 't
         now.set(name, (now.get(name) ?? 0) + 1);
       }
     }
-    for (const [n, v] of now) { const a = all.get(n) ?? { most: 0, when: 0, ticks: 0 }; all.set(n, a); if (v > a.most) (a.most = v), (a.when = k / 60); a.ticks += v > 3 ? 3 : 0; }
+    for (const [n, v] of now) { const a = all.get(n) ?? { most: 0, when: 0, ticks: 0 }; all.set(n, a); if (v > a.most) { a.most = v; a.when = k / 60; } a.ticks += v > 3 ? 3 : 0; }
   }
   console.log(`${who} ${name}: ` + ([...all].filter(([, a]) => a.most > 3).sort((a, b) => b[1].most - a[1].most).map(([n, a]) => `${n} ${a.most} points at ${a.when.toFixed(2)} s, for ${(a.ticks / 60).toFixed(2)} s`).join('; ') || 'nothing goes through the plate'));
 }

@@ -534,6 +534,12 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/sim/npc/walkOut.ts:WalkOut.path': 'Places on the way out that the common walk out leads along.',
   'src/sim/npc/walkOut.ts:WalkOut.speed': 'Pace of the common walk out.',
   'src/sim/world/solidTypes.ts:Point.yaw': 'Authored point rotation used by common oriented geometry.',
+  'src/render/game/Horizon.ts:SkyPalette.zenith': 'Colour overhead, first stop of the gradient the common street sky is painted with.',
+  'src/render/game/Horizon.ts:SkyPalette.horizon': 'Colour low over the roofs, last stop of the gradient the common street sky is painted with.',
+  'src/render/game/Horizon.ts:SkyPalette.cloud': 'Colour and strength of the clouds painted into the common street sky.',
+  'src/render/game/Horizon.ts:SkyPalette.hills': 'Colour of the far hill line painted into the common street sky.',
+  'src/render/game/Horizon.ts:SkyPalette.town': 'Colour of the far house line painted into the common street sky.',
+  'src/render/game/Horizon.ts:SkyPalette.trees': 'Colour of the far tree line painted into the common street sky.',
   'src/render/shots.ts:Shot.frame': 'Placing of one authored picture of a scene, consumed by the common shot camera.',
   'src/render/shots.ts:Shot.size': 'Kind of one authored picture of a scene, consumed by the common shot camera.',
   'src/core/InputFrame.ts:InputFrame.brake':

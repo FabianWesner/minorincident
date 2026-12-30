@@ -4,7 +4,7 @@ qa.view = undefined; lab.run(true);
 let h = 77; const luck = () => { h = Math.imul(h ^ (h >>> 15), 2246822519) + 0x9e3779b9 >>> 0; return h / 4294967296; }, pick = a => a[Math.floor(luck() * a.length)], pause = ms => new Promise(r => setTimeout(r, ms));
 const screen = document.querySelector('canvas'), c = Object.assign(document.createElement('canvas'), { width: 160, height: 150 }), g = c.getContext('2d', { willReadFrequently: true });
 const hidden = [], faults = [], click = (n, t) => qa.press(n, t); let visits = 0, clicks = 0, worst = 0, last = performance.now(), busy = true;
-const beat = () => { const n = performance.now(); worst = Math.max(worst, n - last); last = n; busy && requestAnimationFrame(beat); }; requestAnimationFrame(beat);
+const beat = () => { const n = performance.now(); worst = Math.max(worst, n - last); last = n; if (busy) requestAnimationFrame(beat); }; requestAnimationFrame(beat);
 const sound = d => !d || d.figure.skin.place.every(p => p.every(v => Math.abs(v) < 60));
 const look = async () => { await new Promise(r => requestAnimationFrame(r)); lab.frame(0); g.drawImage(screen, 0, 0, 160, 150); return g.getImageData(0, 0, 160, 150).data.slice(); };
 const seen = async () => { const a = await look(); lab.me.root.visible = false; const z = await look(); lab.me.root.visible = true; let d = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - z[i]) + Math.abs(a[i + 1] - z[i + 1]) + Math.abs(a[i + 2] - z[i + 2]) > 24) d++; return d; };

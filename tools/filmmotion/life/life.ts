@@ -98,14 +98,14 @@ export class Life {
       said.dt = slow ? dt * 4 : dt; said.up = f.mode === 'up'; said.fallen = f.mode === 'fall'; said.rising = f.mode === 'rise' || f.mode === 'crawl'; said.crawls = f.mode === 'crawl'; said.heave = said.crawls ? f.arms.heave : 0; said.since = f.since; said.dead = f.dead;
       said.scared = i.scared; said.tired = i.tired; said.pain = feel.pain; said.ache = this.ache; said.effort = feel.effort; said.stagger = feel.stagger; said.winded = f.gait.winded; said.pant = f.gait.habit.name === 'pant' ? f.gait.habit.t : -1; said.speed = f.mode === 'up' ? Math.sqrt(i.vx * i.vx + i.vz * i.vz) : 0;
       const does = f.mode === 'up' ? actor : f.mode === 'crawl' ? f.low : undefined, act = does?.name ?? '';
-      said.act = mien[act] ?? act; if (does) (said.t = does.t), (said.hit = does.hitAt);
+      said.act = mien[act] ?? act; if (does) { said.t = does.t; said.hit = does.hitAt; }
       // The head as it is drawn: with what the face itself turned it by last time, or the eyes would add that once more and look past the place.
       said.head = qmul(this.own, h, this.added); said.eye = this.eye; said.watch = look;
       said.threat = this.threat ?? this.alarmed(said.dt, look, p) * (look ? 1 - ease(1.6, 4.5, Math.hypot(look[0] - p[0], look[2] - p[2])) : 0);
       said.voice = f.repose?.voice; said.asleep = f.repose?.asleep;
       const m = (said.mood = this.mood);
       // A game's blow may reach the face only as lost health.
-      if (m) (said.threat = m.fear), said.unharmed || (said.pain = Math.max(said.pain, m.pain));
+      if (m) { said.threat = m.fear; if (!said.unharmed) said.pain = Math.max(said.pain, m.pain); }
       face.step(said);
     }
     if (alive[B.head]) {

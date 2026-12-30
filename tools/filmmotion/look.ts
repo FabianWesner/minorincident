@@ -29,7 +29,7 @@ for (const name of a[0].split(',')) {
     const t = k * dt;
     c.act(f, t, dt);
     f.tick(dt);
-    if (t + 1e-6 >= t0 + (next * (t1 - t0)) / Math.max(1, n - 1)) shots.push(shotOf(f.skin, `${name} ${t.toFixed(2)}`, props(f))), next++;
+    if (t + 1e-6 >= t0 + (next * (t1 - t0)) / Math.max(1, n - 1)) { shots.push(shotOf(f.skin, `${name} ${t.toFixed(2)}`, props(f))); next++; }
   }
   strip(`${pixar}/motion/quick/${who}-${name}${tag}.jpg`, [{ glb, shots }], world, { azimuth: az, tall: tall || s.height * 1.22, w, h: Math.round(w * 1.15), columns: Number(cols), ...(c.view ?? {}) });
 }

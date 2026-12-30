@@ -61,7 +61,7 @@ function spot(prey: Prey, plan: Plan, from: ArrayLike<number>, h: number, seed: 
       const elbow = place(prey, B.fore[i]), hand = place(prey, B.hand[i]);
       let u = 0.22;
       through = mix(arms[i], elbow, u);
-      while (level && u < 1.6 && through[1] > level) (u += 0.06), (through = u < 1 ? mix(arms[i], elbow, u) : mix(elbow, hand, u - 1));
+      while (level && u < 1.6 && through[1] > level) { u += 0.06; through = u < 1 ? mix(arms[i], elbow, u) : mix(elbow, hand, u - 1); }
       on = [B.chest, B.arm[i], B.fore[i]]; lay(0, -0.35);
     }
   } else switch (plan.kind) {
@@ -269,7 +269,7 @@ export class Attack {
   }
   /** Keeps the skins together: how far the palm's middle and the mouth stay off hers follows from the hand and the face as they are turned. */
   private gap() {
-    const { f, palms, prey, gaps, ways, mouth } = this, p = [0, 0, 0];
+    const { f, palms, prey, gaps, mouth } = this, p = [0, 0, 0];
     if (!this.landed && this.due > 14) return;
     for (const h of [0, 1]) {
       const at = palms[h];
@@ -300,7 +300,7 @@ export class Attack {
       if (most < soft) return;
       // Back towards him, level: that is the way it came.
       const w = ways[h], l = Math.hypot(w[0], w[2]);
-      if (l > 0.3) (at[0] -= (w[0] / l) * most), (at[2] -= (w[2] / l) * most); else at[1] += most;
+      if (l > 0.3) { at[0] -= (w[0] / l) * most; at[2] -= (w[2] / l) * most; } else at[1] += most;
     }
   };
 }
