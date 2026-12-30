@@ -9,7 +9,11 @@ import { Double, register, Scene } from './life/scene';
 import { type BufferGeometry, InstancedMesh, Matrix4, Vector3 } from 'three/webgpu';
 import { RoutineProps } from '../../src/render/npc/RoutineProps';
 import { Held } from './crowd/street/things';
-import { poseOf } from './life/portrait';
+import { poseOf, Portrait } from './life/portrait';
+import { find } from './recipes';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 type Say = (ok: boolean, text: string) => void;
 const up = Math.PI / 2, cm = (x: number) => (x * 100).toFixed(1);
@@ -84,6 +88,20 @@ export function checkCalm(names: string[], say: Say) {
     const h = there.body.figure.skin.hip;
     say(Math.hypot(h[0], h[2]) < 0.06 && h[1] < 0.31 + 0.25, `${name} first seen on a seat: hip ${cm(Math.hypot(h[0], h[2]))} cm beside it, ${cm(h[1])} cm high`);
   }
+  // Whoever lies on a cot lies on it with the own seat, back and head, by the points of the clothes themselves.
+  const temp = mkdtempSync(join(tmpdir(), 'calm-'));
+  for (const name of names) {
+    const o = new Scene(name), top = 0.96;
+    o.me.civilian!.story = { clip: 'death-side', start: 0 } as never;
+    (o.props.stagedPoses as Map<number, object>).set(40, { x: 0, y: top + 0.7, z: 0, yaw: -up });
+    for (let k = 0; k < 400; k++) o.tick({});
+    const f = o.body.figure, picture = new Portrait(find(name).file, temp), pose = poseOf(f, o.body.shown.life), bare = picture.points(pose), hairy = picture.points(pose, true);
+    const over = (of: typeof bare, ...js: string[]) => { const ys = js.flatMap(j => of.get(f.s.joints.indexOf(j)) ?? []).map(p => p[1] - top).sort((a, b) => a - b); return ys[Math.floor(ys.length * 0.02)]; };
+    const seat = over(bare, 'hip', 'torso'), blades = over(bare, 'chest'), head = over(bare, 'head'), hair = Math.min(head, over(hairy, 'head')), heels = over(bare, 'footL', 'footR');
+    // A skirt lies through the cloth, and the cot is soft.
+    say(seat < 0.03 && seat > -0.07 && Math.abs(blades) < 0.03 && head > 0.01 && hair < 0.1 && heels > -0.06 && heels < 0.02, `${name} lies: seat ${cm(seat)}, shoulders ${cm(blades)}, head ${cm(head)}, with its hair ${cm(hair)} (pillow 8), heels ${cm(heels)} cm over the cot`);
+  }
+  rmSync(temp, { recursive: true });
   // What somebody holds is in the grip and not in the body, standing, drinking, pouring and walking.
   const props = new RoutineProps(), held = new Held(), m = new Matrix4(), v = new Vector3();
   for (const name of names) for (const thing of things) {

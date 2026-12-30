@@ -2,6 +2,7 @@
 // body, measured in its own arms and laid on its own skin, and goes there softly from wherever it is. Whoever comes from one thing to the next so never jumps.
 import { clamp, cross, ease, follow, mix, qbasis, qeuler, qmul, qrel, qrot, qslerp, wander, wrap, type Vec } from './math';
 import { A, L, P, Solved, type Pose } from './pose';
+import { bedOf, type Bed } from './bed';
 import { B, type Skeleton } from './skeleton';
 import { deep, type Drawn } from './surface';
 import type { Gait, Intent } from './gait';
@@ -32,6 +33,8 @@ export type Rest = {
 export const things = ['coffee', 'phone', 'bag', 'watering-can', 'parcel', 'cane'] as const;
 /** In which hand somebody has his cup: 0 the left. */
 export const cupHand = (seed: number) => seed % 2;
+/** How high the pillow of a bed is, under the weight of a head. */
+const cushion = 0.07;
 /** How far a cup is tipped, by how far it is up. */
 export const sipTilt = (lift: number) => 0.55 * ease(0.72, 1, lift);
 type Goal = {
@@ -74,6 +77,7 @@ export class Repose {
   private readonly small = new Float64Array(6);
   private readonly wish = new Float64Array(6);
   private t = 0;
+  private bed?: Bed;
   private readonly solve: Solved;
   private readonly odd: number;
   private readonly long: number;
@@ -458,15 +462,15 @@ export class Repose {
   }
   /** From sitting on it to lying there: the trunk goes back while the legs come up, one after the other; one knee stays up with some. */
   private stretch(p: Pose, i: Intent) {
-    const { s, flat } = this, k = ease(0, 0.85, flat), sn = Math.sin(i.yaw), cs = Math.cos(i.yaw), hip = P.hip, breath = 0.012 * Math.sin(this.t * 1.5 + this.odd);
-    p[P.pitch] = mix(p[P.pitch], -1.52, k); p[P.belly] = mix(p[P.belly], 0.06, k) + breath; p[P.chest] = mix(p[P.chest], 0.02, k) - breath;
-    p[P.head] = mix(p[P.head], 0.25 * (hash(this.odd, 21) - 0.5), k); p[P.head + 1] = mix(p[P.head + 1], 0.12, k); p[P.head + 2] = mix(p[P.head + 2], 0, k); p[P.headFree] = mix(p[P.headFree], 1, k);
-    // The back lies on it, and the hips are where they were.
-    const top = this.seat[1], back = Math.max(s.radius[B.hip], s.radius[B.chest]) * 0.92;
-    p[hip + 1] = mix(p[hip + 1], top + back, k);
+    const { s, flat } = this, k = ease(0, 0.85, flat), sn = Math.sin(i.yaw), cs = Math.cos(i.yaw), hip = P.hip, breath = 0.012 * Math.sin(this.t * 1.5 + this.odd), bed = (this.bed ??= bedOf(s));
+    p[P.pitch] = mix(p[P.pitch], -Math.PI / 2 - bed.tilt, k); p[P.belly] = mix(p[P.belly], 0, k) + breath; p[P.chest] = mix(p[P.chest], 0, k) - breath;
+    p[P.head] = mix(p[P.head], 0.25 * (hash(this.odd, 21) - 0.5), k); p[P.head + 1] = mix(p[P.head + 1], bed.nod(cushion), k); p[P.head + 2] = mix(p[P.head + 2], 0, k); p[P.headFree] = mix(p[P.headFree], 1, k);
+    // Seat and shoulder blades lie on it, and the hips are where they were.
+    const top = this.seat[1];
+    p[hip + 1] = mix(p[hip + 1], top + bed.hip, k);
     for (const a of [0, 1]) {
       const o = P.leg[a], sg = a ? -1 : 1, up = ease(0.12 + 0.2 * a, 0.75 + 0.25 * a, flat), bent = a === this.odd % 2 && hash(this.odd, 22) < 0.45 ? 0.24 : 0.02, x = sg * s.hipSide * (1.25 + 0.3 * hash(this.odd, 23 + a)), long = (s.thigh + s.shin) * (1 - bent);
-      const to = [p[hip] + sn * long + cs * x, top + (bent > 0.1 ? s.ankle : 0.055), p[hip + 2] + cs * long - sn * x], arc = 0.16 * Math.sin(Math.PI * up);
+      const to = [p[hip] + sn * long + cs * x, top + (bent > 0.1 ? s.ankle : s.rear - 0.025), p[hip + 2] + cs * long - sn * x], arc = 0.16 * Math.sin(Math.PI * up);
       for (let n = 0; n < 3; n++) p[o + L.ankle + n] = mix(p[o + L.ankle + n], to[n], up) + (n === 1 ? arc : 0);
       // Toes up, a little outward; the knee looks at the ceiling. A foot below a bent knee stands on its sole.
       qeuler(q, i.yaw + sg * 0.2, bent > 0.1 ? 0 : -1.25, 0);
