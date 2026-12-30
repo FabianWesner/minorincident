@@ -1,3 +1,4 @@
+import { carrierRim } from './carrierRim';
 import type { Materials } from '../Materials';
 import { RearHatches } from './rearHatch';
 import { presentationOf } from '../../presentation/levelPresentation';
@@ -22,13 +23,14 @@ export const chassisWheels: readonly (readonly [name: string, physics: number, t
   ['wheelMR', 3, true],
 ];
 export class VehicleChassis {
+  private rim?: ReturnType<typeof carrierRim>;
   readonly wreck = new WreckEffect();
   private readonly tyreContacts = new Map<string, Vector3[]>();
   private readonly contact = new Vector3();
   private readonly hatches: RearHatches;
   constructor(
     private readonly world: SimWorld,
-    materials: Materials,
+    private readonly materials: Materials,
   ) {
     this.hatches = new RearHatches(world, materials);
   }
@@ -47,6 +49,7 @@ export class VehicleChassis {
   }
   clear(): void {
     this.tyreContacts.clear();
+    this.rim?.dispose();
   }
   /** Drawn wheel pivots of a shell (asset contract) with the physics wheel each one follows. */
   carWheels(model: Object3D, def: VehicleDef, contactPrefix: string): Record['wheels'] {
@@ -91,11 +94,18 @@ export class VehicleChassis {
     record.model.rotation.x = feel.restRoll + feel.roll;
     record.model.rotation.z = feel.restPitch + feel.pitch;
   }
-  poseWheels(record: Record, body: Car['physics'], alpha: number): void {
+  poseWheels(record: Record, body: Car['physics'], alpha: number, street = false): void {
     for (let i = 0; i < record.wheels.length; i++) {
       const wheel = record.wheels[i],
         physics = body.wheels[wheel.physics],
         previous = body.previousWheels[wheel.physics];
+      if (__QA_HOOKS__ && street && record.lod === 'lod0' && body.def.armoured && !record.decay && !wheel.rim) {
+        this.rim ??= carrierRim();
+        wheel.rim = new Mesh(this.rim, this.materials.fromVertexColors('carrier-rim'));
+        wheel.rim.rotation.x = Math.sign(wheel.node.position.z) * Math.PI / 2;
+        wheel.node.add(wheel.rim);
+      }
+      if (wheel.rim) wheel.rim.visible = street;
       wheel.node.rotation.y = wheel.steer + lerp(previous.steer, physics.steer, alpha);
       // Pivots face +X with the axle on Z: rolling forward turns them clockwise seen from +Z (negative angle).
       wheel.node.rotation.z = wheel.spin - lerp(previous.rotation, physics.rotation, alpha);

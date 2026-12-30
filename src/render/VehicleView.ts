@@ -439,7 +439,7 @@ export class VehicleView extends Group {
       const bump = this.bumps.pose(id);
       record.model.rotation.z = record.feel.restPitch + record.feel.pitch + (bump?.pitch ?? 0);
       if (bump) record.parent.position.y += bump.lift;
-      this.chassis.poseWheels(record, body, alpha);
+      this.chassis.poseWheels(record, body, alpha, this.view.streetLevel);
       // Rapier drives on the flat y = 0 plane while the district draws its roads 5 cm above it (and kerbs, paint, paving
       // higher): rest the car on the drawn ground, each wheel on its own spot.
       // A scripted fall already supplies world height. Ground settling would pull the hull
