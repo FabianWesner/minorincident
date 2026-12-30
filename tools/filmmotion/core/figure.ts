@@ -1279,6 +1279,8 @@ export class Figure {
     if (this.mode === 'up' && this.wide > 0) this.handOver();
     this.catchUp(dt);
     if (this.mode === 'fall' && !this.dead && this.since > 0.5 && this.fallTo[0] < -0.5) this.rid(ease(0.5, 0.85, this.since));
+    // The first moments of getting up go on from there, or the hand would dip into the ground once more before it is taken along.
+    else if (this.mode === 'rise' && this.fallTo[0] < -0.5 && this.since < 0.4) this.rid(1 - ease(0.15, 0.4, this.since)), this.unhurried(true);
     this.before.set(shown);
     if (this.body.hush < Infinity) this.ebb(dt); else this.ebbs = false;
     this.look(dt);
@@ -1541,28 +1543,65 @@ export class Figure {
       const b = B.arm[i], e = b + 2;
       if (![b, b + 1, e].every(j => this.body.alive[j])) continue;
       for (const j of [b, b + 1, e]) this.place(j);
-      const gap = this.gap(e) + this.hidden(i), x = joint[e * 3] - joint[b * 3], z = joint[e * 3 + 2] - joint[b * 3 + 2], l = Math.hypot(x, z);
+      const gap = fall ? this.gap(e, closed(this.s.palms[i], this.fingers[i])) : this.gap(e) + this.hidden(i), x = joint[e * 3] - joint[b * 3], z = joint[e * 3 + 2] - joint[b * 3 + 2], l = Math.hypot(x, z);
+      // Getting up, an arm that is out of the ground has its own pace.
+      if (fall && gap > -0.003 && this.mode === 'rise') continue;
       if (fall) {
         // On the back a bent wrist can carry the fingers through the ground. Lift the arm as one
         // and ease off where its shoulder would run out of room.
-        const o = shown.subarray(b * 4, b * 4 + 4), wasArm = o.slice(), m = limits[b];
+        const o = shown.subarray(b * 4, b * 4 + 4), wasArm = o.slice(), rises = this.mode === 'rise', m = rises ? easy[b].map((x, k) => mix(limits[b][k], x, ease(0, 0.15, this.since))) : limits[b];
         const wanted = l > 0 ? clamp((-gap - 0.003) / (l + 0.04), 0, 0.28) * fall : 0;
         qmul(o, qaxis(q, -z / (l || 1), 0, x / (l || 1), wanted), o);
-        const [u, v, t] = this.body.bend(b, shown);
-        const excess = Math.max(m[0] - u, u - m[1], m[2] - v, v - m[3], m[4] - t, t - m[5]);
+        const [u, side, t] = this.body.bend(b, shown);
+        const excess = Math.max(m[0] - u, u - m[1], m[2] - side, side - m[3], m[4] - t, t - m[5]);
         if (excess > 0) {
           qmul(o, qaxis(q, -z / (l || 1), 0, x / (l || 1), wanted * (1 - ease(0, 0.2, excess))), wasArm);
           const [a, c, d] = this.body.bend(b, shown);
           this.body.set(b, shown, clamp(a, m[0], m[1]), clamp(c, m[2], m[3]), clamp(d, m[4], m[5]));
+        }
+        // A nearly overhead arm can only move sideways at its roll stop.
+        // Project the lift onto the shoulder angles still free to move.
+        if (gap < -0.003) {
+          const lower = shown.slice((b + 1) * 4, (e + 1) * 4), palm = closed(this.s.palms[i], this.fingers[i]);
+          const height = () => {
+            qmul(q, o, qconj([0, 0, 0, 1], wasArm));
+            for (const j of [b + 1, e]) qmul(shown.subarray(j * 4, j * 4 + 4), q, lower.subarray((j - b - 1) * 4));
+            this.place(b + 1); this.place(e);
+            return this.gap(e, palm);
+          };
+          const angles = this.body.bend(b, shown).slice(), start = angles.slice();
+          const turn = () => this.body.set(b, shown, angles[0], angles[1], angles[2]);
+          for (let step = 0; step < 4; step++) {
+            const y = height();
+            if (y >= 0.007) break;
+            const slope = angles.map((x, k) => {
+              angles[k] = x + 0.005; turn();
+              const d = (height() - y) / 0.005;
+              angles[k] = x;
+              return d * ease(0, 0.08, d > 0 ? m[2 * k + 1] - x : x - m[2 * k]);
+            });
+            const by = (0.009 - y) * fall / (0.002 + slope.reduce((a, x) => a + x * x, 0));
+            for (let k = 0; k < 3; k++) angles[k] = clamp(angles[k] + clamp(slope[k] * by, -0.18, 0.18), Math.max(start[k] - 0.56, m[2 * k]), Math.min(start[k] + 0.56, m[2 * k + 1]));
+            turn();
+          }
+          shown.set(lower, (b + 1) * 4);
         }
         // Follow the chest on the way out of contact too, so the wrist cannot snap back.
         const parent = parentOf[b] * 4;
         const previous = qrel([0, 0, 0, 1], this.before.subarray(parent, parent + 4), this.before.subarray(b * 4, b * 4 + 4));
         qmul(previous, shown.subarray(parent, parent + 4), previous);
         const far = 2 * Math.acos(Math.min(1, Math.abs(o.reduce((n, x, k) => n + x * previous[k], 0))));
-        if (far > 0.18) qslerp(o, previous, o, 0.18 / far);
+        const pace = rises ? 0.38 : 0.18;
+        if (far > pace) {
+          qslerp(o, previous, o, pace / far);
+          const [a, c, d] = this.body.bend(b, shown);
+          if (a > m[1] && Math.hypot(a, c) < 2.6) this.body.set(b, shown, m[1], c, d);
+        }
         qmul(q, o, qconj([0, 0, 0, 1], wasArm));
         for (const j of [b + 1, e]) { const r = shown.subarray(j * 4, j * 4 + 4); qmul(r, q, r); }
+        // What bounded the arm before may have left the wrist a little past its end.
+        if (rises) { const l = limits[e], own = this.body.bend(e, shown), c = own.map((x, k) => clamp(x, l[k * 2], l[k * 2 + 1])); if (c.some((x, k) => x !== own[k])) this.body.set(e, shown, c[0], c[1], c[2]); }
+        if (rises) for (const j of [b, b + 1, e]) was.set(shown.subarray(j * 4, j * 4 + 4), j * 8);
         continue;
       }
       if (gap > -0.008 || l < 1e-3) continue;
@@ -1658,8 +1697,8 @@ export class Figure {
   private nape = 0;
   private readonly nod = [0, 0];
   /** How far the lowest skin point of b is above the ground (below it: negative); `v` is the way there. */
-  private gap(b: number) {
-    const P = this.shell[b], Q = this.shown, o = b * 4, J = this.joint, jx = J[b * 3], jy = J[b * 3 + 1], jz = J[b * 3 + 2], qx = Q[o], qy = Q[o + 1], qz = Q[o + 2], qw = Q[o + 3];
+  private gap(b: number, P = this.shell[b]) {
+    const Q = this.shown, o = b * 4, J = this.joint, jx = J[b * 3], jy = J[b * 3 + 1], jz = J[b * 3 + 2], qx = Q[o], qy = Q[o + 1], qz = Q[o + 2], qw = Q[o + 3];
     let least = Infinity;
     for (let i = 0; i < P.length; i += 3) {
       const x = P[i], y = P[i + 1], z = P[i + 2], tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x), wx = x + qw * tx + qy * tz - qz * ty, wy = y + qw * ty + qz * tx - qx * tz, wz = z + qw * tz + qx * ty - qy * tx;
