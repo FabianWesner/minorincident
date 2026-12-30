@@ -1,10 +1,10 @@
 { "name": "barbecue-infected", "grown": 1,
-  "body": { "base": "stout", "head": 29.5, "eye": 7.4 },
+  "body": { "base": "stout", "head": 29.5, "eye": 7.4, "shape": { "shoulders": 0.94, "waist": 0.79, "hips": 0.98 } },
   "face": { "base": "heavy", "skin": "tan-1", "eyes": "brown", "teeth": "even", "set": { "jaw": 0.4, "cheeks": 0.4, "nose": 0.4, "age": 0.4, "stubble": 1 } },
   "hair": { "style": "receding", "tones": "brown-dark", "beard": "full", "brows": "thick" },
-  "outfit": [ ["top", { "cut": "polo", "color": "#d9c9a4" }], ["trousers", { "cut": "shorts", "color": "#7d6a4c" }],
+  "outfit": [ ["top", { "cut": "polo", "color": "#d9c9a4", "ease": 1.18, "tuck": false }], ["trousers", { "cut": "shorts", "color": "#7d6a4c", "hem": 0.58, "thigh": true }],
               ["apron", { "cut": "bib", "color": "#a8402f", "print": [{ "at": [0, 1.17], "size": 0.24, "text": "GRILL" }] }],
               ["shoes", { "cut": "sandal" }], ["watch", { "cut": "watch" }] ],
   "wear": { "dirt": 0.25, "worn": 0.3 },
-  "infected": { "amount": 1, "seed": 11, "sign": "back" },
+  "infected": { "amount": 0.85, "seed": 11, "sign": "back" },
   "motion": { "sheet": "stout", "persona": "warm", "voice": "man-1" } }
