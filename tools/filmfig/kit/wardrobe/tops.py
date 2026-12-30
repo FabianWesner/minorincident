@@ -149,7 +149,7 @@ def vest(s, D):
         if len(L) < 8: continue
         if np.abs(V[L][:, 0].mean()) > .3 * g:
             line = lines[min(range(len(holes)), key=lambda i: np.linalg.norm(V[holes[i]].mean(0) - V[L].mean(0)))]
-            S.bind(s, V, F, L, D.get('bind', 2.4), D['bind_mat'], 24, line)
+            S.bind(s, V, F, L, D.get('bind', 2.4), D['bind_mat'], 24, line, D.get('one', False))
             rolls.append((s.pieces[-2], s.pieces[-1]))
         else:
             p = V[L]; n = W.normals(V, F)[L]; k = np.linspace(0, len(L), max(24, len(L) // (3 if film else 1)), endpoint=False).astype(int)
@@ -182,12 +182,21 @@ def vest(s, D):
     s.add('trunk', *W.thicken(V, F, -1.2, 1.4), mat); s.hides.append(S.hides(s, None) & (neck(M.P, .12 * g) <= 0))
 
 
+def as_trunk(s):
+    """weights for what lies on the cloth of the trunk: those of the trunk at the nearest place. With weights of their own the tapes of a stiff vest and the vest itself went through each other on a giant whose arms reach forward"""
+    trunk = next(q for q in s.pieces if q.name.split('_')[-1] == 'trunk' and getattr(q, 'layer', s) is s); on = s.on['trunk']
+    return lambda t, piece, near, P: S.weights(t, trunk, near, np.array([on.near(p)[0] for p in P]))
+
+
 def tapes(s, D):
     """reflecting tapes: rings at shares of the way down, and one up each side in front and behind, `up` units off the vest"""
     for q in D['rings']: a = np.linspace(0, TAU, 90, endpoint=False); P, N = follow(s.T.at, a, np.full(90, q), 1.6); P = P + N * (1.4 if D.get('braces') else 0); s.add('tape', *G.tape(s.on['trunk'], P, N, D['width'], 1.1, 6, D.get('up', 1.7) + 1.1 if D.get('braces') else .9, True), D['mat'])
     for front_, top, back in D.get('braces', ()):         # from the ring in front over the shoulder to the ring behind, x in chest widths
         S_, g = s.on['trunk'], s.M.wide; y = float(follow(s.T.at, np.zeros(1), np.array([D['rings'][0]]))[0][0, 2]); d = float(s.M.J['armL'][1]); up = s.T.y0 + .3 * g; Q = [S_.cast((x * g, k * FAR, z), (0, -k, 0)) for k, a, b, r in ((1, front_, top, 1), (-1, top, back, 0)) for q in np.linspace(0, 1, 6) for x, z in [(a + (b - a) * q, (y + (up - y) * q) if r else up + (y - up) * q)]]; Q = Q[:6] + [S_.cast((top * g, d + k * .3 * g, -3 * FAR), (0, 0, 1)) for k in (1, 0, -1)] + Q[6:]; P, N = G.on(S_, [q[0] for q in Q if q], 1.6, 60); P, N = P[1:-1], N[1:-1]
-        for m in (1, -1): s.add('tape', *G.tape(S_, P * [m, 1, 1], N * [m, 1, 1], D['width'], 1.1, 6, D.get('up', 1.7)), D['mat'])
+        for m in (1, -1): s.add('tape', *G.tape(S_, P * [m, 1, 1], N * [m, 1, 1], D['width'], 1.1, 6, D.get('up', 1.7) + (-1.4 if back < 0 and m > 0 else 0)), D['mat'])          # `back` below 0: they cross behind, one over the other
+    if s.D.get('one'):
+        for q in s.pieces:
+            if q.name.split('_')[-1] == 'tape': q.weigh = as_trunk(s)
 
 
 def seams(s, D):
@@ -246,6 +255,8 @@ def show_only(q, o):
         g = o.M.wide; far = 1.6 * (o.D.get('inner', 4.5) - 4.5) + (.14 * g if len(q.F) < 4000 and 'inner' in o.D else 0); rim = .22 * g + far          # rim of the shirt that stays beside the armhole
         if 'rim' in o.D: k = S.step((P[:, 2] - o.edge.low - .6 * o.edge.way) / (.4 * o.edge.way)); rim = o.D['rim'] * g * (1 - k) + rim * k          # narrower at the upper half of the armhole: a shoulder that slumps pushed it out in front. Its lower half keeps its rim, or a gap opens there
         on |= (o.neck(P, .30 * g + far) > 0) | (np.abs(P[:, 0]) > o.edge(P[:, 2]) - rim) & (P[:, 2] < o.edge.low + o.edge.way + .30 * g) & (P[:, 2] > o.edge.low - .15 * g) | (P[:, 2] > np.min(o.T.y1) - .25 * g)      # also round its armholes and at its hem
+    for where, a0, t0, w, h in getattr(o, 'holes', None) or []:          # and behind the holes the garment names
+        if where == 'trunk': on |= np.linalg.norm(P - follow(o.T.at, np.array([a0]), np.array([t0]), 1.)[0][0], axis=1) < (2. * max(w, h) + .25) * g
     keep = [i for i, f in enumerate(q.F) if on[list(f)].all()]; uv = getattr(q.F, 'uv', None); G = W.Faces([tuple(q.F[i]) for i in keep])
     if uv is not None: c = np.cumsum([0] + [len(f) for f in q.F]); G.uv = np.vstack([uv[c[i]:c[i + 1]] for i in keep]) if keep else uv[:0]
     G.keep = getattr(q.F, 'keep', False); use = sorted({v for f in G for v in f}); ix = {v: i for i, v in enumerate(use)}

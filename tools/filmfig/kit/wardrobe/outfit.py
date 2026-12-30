@@ -92,6 +92,7 @@ def make(piece, table, tailor):
     for m in L['moving']:                                # hem, edges, threads and loose ends swing with the skirt they are sewn to; the waistband stays at the belt
         if m.kind == 'ring': m.more['stiff'] = [q.name for q in s.pieces if q.rule == '@hip' and q.name.startswith('bag_')]          # a bag beside it rides on it as one stiff piece
         if m.kind == 'ring': m.on = (*m.on, *dict.fromkeys(q.name for q in Q if q.rule == 'skirt' and not q.host and not q.name.endswith('band') and q.name not in m.on))
+        if m.kind == 'ring': m.on = (*m.on, *dict.fromkeys(q.name for q in Q if q.name.endswith('frayhem') and q.name[:-7] + 'trunk' in m.on and q.name not in m.on))          # torn threads swing with the jacket's hem they hang from: left to the rig, a third of them stayed at the hip
         if m.kind == 'ring':
             # The trousers are a separate line, even under a dress. Keep their button and loops with their band.
             belt = [q.name for q in s.pieces if q.name in ('band', 'button_waist', 'loop') and q.rule == 'leg']

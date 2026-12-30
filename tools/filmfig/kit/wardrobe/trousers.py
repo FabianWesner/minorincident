@@ -240,10 +240,13 @@ def leg(s, P, near=None):
         else: own = np.maximum(own, low) if left else np.minimum(own, 1 - low)
     r = np.minimum(r * (1 + .35 * np.exp(-(P[:, 0] / (.40 * M.wide)) ** 2) * (1 - step((P[:, 2] - c - .02 * M.wide) / (.45 * M.wide))) * step((M.J['legL'][1] - P[:, 1]) / (.3 * M.wide) + .5)), 1)      # behind, the middle follows the thighs a little earlier, so the cloth spans from one half of the seat to the other
     if near is not None and getattr(s, 'legD', {}).get('thigh'): f = 0 * f          # trouser legs that end above the knee go with the thigh alone
+    seam = np.exp(-(P[:, 0] / (.08 * M.wide)) ** 2) * step((P[:, 1] - M.J['legL'][1]) / (.3 * M.wide)) * (1 - step((r - .06) / .08))          # where the pull of the thighs begins, the middle seam in front is left to the pelvis: only four joints fit on a point, the fifth was one of two equal shares of the legs, and the halves of the seam parted by 7 mm (alpha-suit, running)
     for k, w in (('L', own), ('R', 1 - own)): V['leg' + k] = r * w * (1 - f); V['shin' + k] = r * w * f * (1 - h); V['foot' + k] = r * w * f * h
     if near is None: V['hip'] = 1 - r
     else:
-        for j, w in field(s, near)(P).items(): V[j] = V.get(j, 0) + w * (1 - r)
+        for j, w in field(s, near)(P).items():
+            if j.startswith('leg'): V['hip'] = V.get('hip', 0) + w * (1 - r) * seam; w = w * (1 - seam)
+            V[j] = V.get(j, 0) + w * (1 - r)
     return V
 
 
