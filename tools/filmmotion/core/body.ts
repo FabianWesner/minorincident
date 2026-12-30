@@ -612,9 +612,10 @@ export class Body {
   private readonly curled = [-1, -1];
   /** Height of the skin of b over what is below it. */
   over(b: number, skin?: ArrayLike<number>) {
-    const o = b * 3, com = this.s.com[b], P = skin ? Array.from(skin, (x, k) => x - com[k % 3]) : this.pointsOf[b], r = [0, 0, 0], ground = this.world.top(this.X[o], this.X[o + 2], this.X[o + 1]);
+    const { X, Q } = this, o = b * 3, w4 = b * 4, P = skin ?? this.pointsOf[b], [cx, cy, cz] = skin ? this.s.com[b] : [0, 0, 0], ux = Q[w4], uy = Q[w4 + 1], uz = Q[w4 + 2], uw = Q[w4 + 3], ground = this.world.top(X[o], X[o + 2], X[o + 1]);
     let low = Infinity;
-    for (let i = 0; i < P.length; i += 3) { this.arm(b, P, i, r); low = Math.min(low, this.X[o + 1] + r[1] - ground); }
+    // `arm`, written out: every point of a dead hand, in every tick.
+    for (let i = 0; i < P.length; i += 3) { const px = P[i] - cx, py = P[i + 1] - cy, pz = P[i + 2] - cz, tx = 2 * (uy * pz - uz * py), ty = 2 * (uz * px - ux * pz), tz = 2 * (ux * py - uy * px); low = Math.min(low, X[o + 1] + (py + uw * ty + uz * tx - ux * tz) - ground); }
     return low;
   }
   /** Speed of its quickest part. */
