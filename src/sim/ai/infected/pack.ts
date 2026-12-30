@@ -1,3 +1,4 @@
+import { mourn } from './packIntent';
 import { personal, sideOf } from '../../../core/agent';
 import { dAtan2, dCos, dHypot, dSin } from '../../../core/deterministicMath';
 import { moveAgent } from '../../locomotion/AgentMotion';
@@ -16,18 +17,10 @@ export function witnessFall(sys: BodiesContext, fallen: EntitySnapshot) {
   for (const id of neighbours) {
     const other = world.entities.get(id),
       b = other?.infected;
-    if (
-      !other ||
-      !b ||
-      b.state !== 'chase' ||
-      other.health.current <= 0 ||
-      !ordinaryZombie(other) ||
-      b.specialAttack ||
-      tick < (b.tactic?.until ?? -90) + 90 ||
-      personal(keyed(other), keyed(fallen).key) > 0.42
-    )
-      continue;
+    if (!other || !b || b.state !== 'chase' || other.health.current <= 0 || !ordinaryZombie(other) || b.specialAttack) continue;
     if (world.systems.combat!.query.visible(other.transform, fallen.transform)) {
+      if (b.human?.targetId === 1) mourn(other, tick);
+      if (tick < (b.tactic?.until ?? -90) + 90 || personal(keyed(other), keyed(fallen).key) > 0.42) continue;
       b.tactic = { kind: 'recoil', until: tick + 9 };
       b.cooldown = Math.max(b.cooldown, tick + 9);
     }

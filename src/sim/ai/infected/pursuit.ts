@@ -97,6 +97,7 @@ export function ringAim(
   from: { x: number; z: number },
   to: { x: number; z: number },
   maxTan: number = ring.maxTan,
+  bearing?: number,
 ): { x: number; z: number } {
   const dx = from.x - to.x,
     dz = from.z - to.z,
@@ -106,7 +107,7 @@ export function ringAim(
     ringPoint.z = to.z;
     return ringPoint;
   }
-  const slot = ringSlot(agent),
+  const slot = bearing ?? ringSlot(agent),
     sx = dCos(slot),
     sz = dSin(slot),
     ux = dx / distance,
