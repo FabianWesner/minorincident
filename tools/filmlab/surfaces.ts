@@ -38,6 +38,25 @@ const defaults: Record<string, [number, number, number]> = {
 export type Maps = { /** The shared grain, for a packed figure (filmpack). */ fleck?: unknown; /** Which area a corner belongs to (crowd.ts), and the way from the colour of the picture to what the figure wears there. */ area?: () => unknown; wear?: (area: unknown) => unknown; /** Its corners know the way of the hair. */ grain?: boolean; /** For figures a hand high in the picture: one shader for all classes, see `distant`; 2: half as large again. */ far?: 0 | 1 | 2; /** Factor on the painted roughness, may exceed 1. */ roughen?: number; /** A sick eye, 0 to 1: red threads in the white, a milky veil over iris and pupil. */ veins?: number; cloud?: number; map?; normalMap?; ormMap?; color?: Color; vertexColors?: boolean; /** Bump taken from the painted colour, metres. */ paintBump?: number; /** Bright red paint shines (the game's painted zombie eyes). */ glow?: boolean; /** Colour from a node instead of a picture. */ paintNode?; /** The picture runs along the locks. */ locks?: boolean; /** Hair cards: the picture's alpha cuts the shape (glTF alphaMode MASK). */ cutout?: number; /** The material's own roughness where there is no ORM picture. */ rough?: number; /** Threads: see readWeaves. */ weaves?: string; /** Eyeballs at rest, for the wet line of the lids. */ balls?: Ball[]; /** Eyes: a soft round light instead of the window shape of the lamps. */ round?: boolean; /** Eyes: height of the upper lid over x, per eye: y = a + b x + c x x in eyeball radii. */ lids?: Vector3[]; /** Skin: colour that glowing eyes throw on the lids by night. */ shed?: Color; /** Eyes: light from inside the iris (0 = none). */ eyeGlow?: number; /** Eyes: tint of the white. */ eyeWhite?: Color; /** 0 to 1: how much a hit lights up the figure's own colours for a moment. */ flash?; /** Cloth at toy scale: width of one stitch in metres (denim: of one thread; material extras `knit`). */ knit?: number };
 export type Shared = { light: RigLight; ao: { value }; detail; /** Materials that all figures share. */ kept?: Map; /** Draws equal figures together. */ crowd?: import('./crowd').Crowd };
 
+/** What only one figure's own pictures, colours and places make different: read at each draw from the material that is drawn. So figures whose
+ * materials are otherwise the same share one shader and its node graph, which is a quarter of a second to build (`alike`, Crowd.twin). */
+const mine = (maps: Maps, of: (m: Maps) => unknown) => uniform(of(maps)).onObjectUpdate(({ material }) => of(material.userData.maps ?? maps));
+const picture = (maps: Maps, key: 'map' | 'normalMap' | 'ormMap', at = uv(), level?) => {
+  const t = level === undefined ? texture(maps[key], at) : texture(maps[key], at, level), update = t.update;
+  // Built, a picture calls itself still.
+  Object.defineProperty(t, 'updateType', { get: () => 'object', set() {} });
+  t.update = function ({ material }) { t.value = (material.userData.maps ?? maps)[key]; update.call(t); };
+  return t;
+};
+const varied = ['color', 'roughen', 'shed', 'iris', 'irisColor', 'eyeGlow', 'eyeWhite', 'veins', 'cloud', 'lids', 'balls', 'pupil'];
+/** The same text for all materials that may share a shader. */
+export const alike = (kind: SurfaceClass, maps: Maps) => kind + JSON.stringify(Object.keys(maps).filter(k => k !== 'lamp').sort().map(k => {
+  const x = maps[k];
+  if (!x) return 0;
+  if (x.isTexture) return [k, x.format, x.type, x.colorSpace, k === 'fleck' && x.uuid];
+  return [k, varied.includes(k) ? x.length ?? 1 : typeof x === 'function' ? 1 : x.uuid ?? x];
+}));
+
 /** Karis' fit of the split-sum table. */
 const reflectance = (f0, rough, nv) => {
   const r = vec4(-1, -0.0275, -0.572, 0.022).mul(rough).add(vec4(1, 0.0425, 1.04, -0.04));
@@ -52,8 +71,8 @@ const bump = (n, height) => {
 };
 /** Normal map without stored tangents, so tangents stay free for the hair direction and the axis of the eye. */
 /** Only two parts of a slope are read, the third follows from them: packed pictures have no room for it (filmpack). `more`: finer slopes on top. */
-const mapped = (n, tex, strength = 1, more = vec2(0)) => {
-  const s = texture(tex, uv()).xy.mul(2).sub(1).toVar(), m = vec3(s.add(more), sqrt(max(float(1).sub(dot(s, s)), 0))).toVar(), st = uv();
+const mapped = (n, maps: Maps, strength = 1, more = vec2(0)) => {
+  const s = picture(maps, 'normalMap').xy.mul(2).sub(1).toVar(), m = vec3(s.add(more), sqrt(max(float(1).sub(dot(s, s)), 0))).toVar(), st = uv();
   const q0 = dFdx(positionWorld), q1 = dFdy(positionWorld), s0 = dFdx(st), s1 = dFdy(st);
   const a = cross(q1, n), b = cross(n, q0);
   const t = a.mul(s0.x).add(b.mul(s1.x)).toVar(), k = a.mul(s0.y).add(b.mul(s1.y)).toVar();
@@ -150,12 +169,14 @@ const knitted = size => {
 export function filmMaterial(kind: SurfaceClass, maps: Maps, shared: Shared, size?) {
   const m = new MeshBasicNodeMaterial();
   m.name = 'film_' + kind;
+  m.userData.maps = maps;
+  m.userData.alike = alike(kind, maps);
   m.side = DoubleSide;
   // Life opens and shrinks it per figure: userData.pupilSize.value.
   // Copies of a figure share the material; each eye mesh may carry its own size in userData.pupil.
   const pupil = size ?? uniform(maps.pupil ?? 0.42).onObjectUpdate(({ object }) => object.userData.pupil);
   if (kind === 'eye' || kind === 'emissive') (m.userData.pupilSize = pupil), (m.colorNode = vec4(eyeball(kind, maps, shared, pupil)(), 1));
-  else m.colorNode = vec4(hit((maps.far ? distant : surface)(kind, maps, shared)(), maps), maps.cutout ? texture(maps.map, uv()).a : 1);
+  else m.colorNode = vec4(hit((maps.far ? distant : surface)(kind, maps, shared)(), maps), maps.cutout ? picture(maps, 'map').a : 1);
   // The iris is made by the shader of the eye, no picture has it.
   m.userData.again = (own, plain, wear, flash) => filmMaterial(kind, { ...maps, far: plain && kind !== 'eye' ? plain : maps.far, wear, flash }, shared, own);
   if (maps.cutout) {
@@ -174,8 +195,8 @@ const flip = n => normalize(n).mul(frontFacing.select(1, -1));
 function base(maps: Maps) {
   if (maps.paintNode) return maps.paintNode;
   let c = vec3(1);
-  if (maps.map) c = texture(maps.map, uv()).rgb;
-  if (maps.color) c = c.mul(uniform(maps.color));
+  if (maps.map) c = picture(maps, 'map').rgb;
+  if (maps.color) c = c.mul(mine(maps, m => m.color));
   if (maps.vertexColors) c = c.mul(attribute('color', 'vec3'));
   if (!maps.wear || !maps.area) return c;
   // The picture is so much of the garment's own colour and a rest: folds and wear are more or less of that colour, dirt and prints are the
@@ -203,15 +224,15 @@ const surface = (kind: SurfaceClass, maps: Maps, { light, ao }: Shared) => Fn(()
   const albedo = base(maps).toVar(), painted = maps.wear ? vec3(base({ ...maps, wear: undefined })).toVar() : albedo; // the thread belongs to the colour of the picture, whatever is worn
   const rough = float(maps.rough ?? rough0).toVar(), metal = float(kind === 'metal' ? 1 : 0).toVar(), cavity = float(1).toVar();
   if (maps.ormMap) {
-    const orm = texture(maps.ormMap, uv());
+    const orm = picture(maps, 'ormMap');
     cavity.assign(orm.r);
-    rough.assign((maps.roughen ? orm.g.mul(uniform(maps.roughen)) : orm.g).clamp(0.08, 1));
+    rough.assign((maps.roughen ? orm.g.mul(mine(maps, m => m.roughen)) : orm.g).clamp(0.08, 1));
     metal.assign(orm.b);
   }
   if (kind === 'teeth') rough.assign(max(rough, 0.34)); // enamel in a mouth, not chrome
-  if (maps.normalMap) N.assign(mapped(N, maps.normalMap, maps.silk ? 0.55 : 1, fleck?.xy)); // full depth looks like wood grain on hair close up
+  if (maps.normalMap) N.assign(mapped(N, maps, maps.silk ? 0.55 : 1, fleck?.xy)); // full depth looks like wood grain on hair close up
   if (own) rough.assign(max(rough, teeth.mul(0.34)));
-  if (maps.paintBump) N.assign(bump(N, luminance(texture(maps.map, uv(), 1).rgb).sqrt().mul(maps.paintBump)));
+  if (maps.paintBump) N.assign(bump(N, luminance(picture(maps, 'map', uv(), 1).rgb).sqrt().mul(maps.paintBump)));
   if (fleck) albedo.mulAssign(fleck.z.mul(0.4).add(1));
   if (own && maps.weaves) {
     const t = threads(N, painted, maps.weaves);
@@ -243,18 +264,18 @@ const surface = (kind: SurfaceClass, maps: Maps, { light, ao }: Shared) => Fn(()
     const p = attribute('_rest', 'vec3').mul(900), seen = smoothstep(0.9, 0.25, length(fwidth(p)));
     N.assign(bump(N, mx_noise_float(p).mul(0.00005).mul(seen)));
     // The tear line: a millimetre where the lid touches the ball, per pixel. Per vertex it smeared over whole triangles and polished the bags.
-    const at = attribute('_rest', 'vec3'), wet = float(0).toVar();
+    const at = attribute('_rest', 'vec3'), wet = float(0).toVar(), balls = (maps.balls ?? []).map((_, i) => ({ centre: mine(maps, m => m.balls[i].centre), radius: mine(maps, m => m.balls[i].radius) }));
     near = float(9).toVar();
-    for (const b of maps.balls ?? [])
-      wet.assign(max(wet, smoothstep(1.05, 1.015, length(at.sub(vec3(b.centre.x, b.centre.y, b.centre.z))).div(b.radius)).mul(step(b.centre.z, at.z))));
-    for (const b of maps.shed ? maps.balls ?? [] : []) near.assign(min(near, length(at.sub(vec3(b.centre.x, b.centre.y, b.centre.z))).div(b.radius)));
+    for (const b of balls)
+      wet.assign(max(wet, smoothstep(1.05, 1.015, length(at.sub(b.centre)).div(b.radius)).mul(step(b.centre.z, at.z))));
+    for (const b of maps.shed ? balls : []) near.assign(min(near, length(at.sub(b.centre)).div(b.radius)));
     rough.assign(mix(rough, 0.2, wet));
     albedo.assign(mix(albedo, albedo.mul(vec3(1, 0.84, 0.82)), wet.mul(0.5)));
   }
   // Painted eyes: the only light in a dead face.
   const ember = maps.glow ? smoothstep(0.42, 0.75, albedo.r.sub(max(albedo.g, albedo.b).mul(1.6))).toVar() : null;
   // The glow of the eyes on the face around them, not on the lids: a lid drawn over the ball turned into a red mask.
-  const shed = maps.shed && near ? uniform(maps.shed).mul(exp(near.sub(1).max(0).mul(-3.4))).mul(light.ember.sub(1).max(0)).mul(albedo.mul(0.85).add(0.05)).mul(smoothstep(1.05, 1.35, near)) : null;
+  const shed = maps.shed && near ? mine(maps, m => m.shed).mul(exp(near.sub(1).max(0).mul(-3.4))).mul(light.ember.sub(1).max(0)).mul(albedo.mul(0.85).add(0.05)).mul(smoothstep(1.05, 1.35, near)) : null;
   const done = c => (ember ? c.add(albedo.mul(vec3(1, 0.5, 0.4)).mul(ember).mul(5)) : shed ? c.add(shed) : c);
   // Where the normal turns within a pixel the highlight widens instead of sparkling (Kaplanyan 2016): small figures, thick folds.
   const turnX = dFdx(N), turnY = dFdy(N);
@@ -281,7 +302,7 @@ const surface = (kind: SurfaceClass, maps: Maps, { light, ao }: Shared) => Fn(()
     const p = attribute('_rest', 'vec3');
     // Hair with painted flow has its picture laid out lock by lock, across in x and along in y: strands are columns there.
     const st = uv();
-    const strand = (maps.silk && maps.map ? texture(maps.map, uv()).r.sub(0.69).mul(9).clamp(-1, 1) : maps.locks // the baked sheet knows its strands, noise would cost more
+    const strand = (maps.silk && maps.map ? picture(maps, 'map').r.sub(0.69).mul(9).clamp(-1, 1) : maps.locks // the baked sheet knows its strands, noise would cost more
       ? mx_noise_float(vec2(st.x.mul(620), st.y.mul(5))).mul(0.6).add(mx_noise_float(vec2(st.x.mul(1500), st.y.mul(9).add(7))).mul(0.6))
       : mx_noise_float(vec3(dot(p, vec3(310, 90, 260)), dot(p, vec3(60, 22, -80)), dot(p, vec3(250, 60, -330))))).toVar();
     const seen = maps.silk ? float(1) : maps.locks ? smoothstep(1.1, 0.3, fwidth(st.x).add(fwidth(st.y).mul(0.02)).mul(900)) : smoothstep(0.012, 0.002, length(fwidth(p)));
@@ -377,13 +398,13 @@ const distant = (kind: SurfaceClass, maps: Maps, { light, ao }: Shared) => Fn(()
   const V = normalize(cameraPosition.sub(positionWorld)).toVar(), G = flip(normalWorldGeometry).toVar(), N = G.toVar();
   const albedo = base(maps).toVar(), rough = float(maps.rough ?? defaults[kind]?.[0] ?? 0.5).toVar(), metal = float(+(kind === 'metal')).toVar(), cavity = float(1).toVar();
   if (maps.ormMap) {
-    const orm = texture(maps.ormMap, uv());
+    const orm = picture(maps, 'ormMap');
     cavity.assign(orm.r); metal.assign(orm.b);
-    rough.assign((maps.roughen ? orm.g.mul(uniform(maps.roughen)) : orm.g).clamp(0.08, 1));
+    rough.assign((maps.roughen ? orm.g.mul(mine(maps, m => m.roughen)) : orm.g).clamp(0.08, 1));
   }
-  if (maps.normalMap) N.assign(mapped(N, maps.normalMap));
+  if (maps.normalMap) N.assign(mapped(N, maps));
   // Locks on the strand sheet, with the numbers of `surface`.
-  const silk = maps.map && maps.locks ? maps.silk ?? (own ? 1.3 : 0) : 0, fine = silk ? texture(maps.map, uv()).r.sub(0.69).mul(9).clamp(-1, 1).toVar() : float(0);
+  const silk = maps.map && maps.locks ? maps.silk ?? (own ? 1.3 : 0) : 0, fine = silk ? picture(maps, 'map').r.sub(0.69).mul(9).clamp(-1, 1).toVar() : float(0);
   if (silk) albedo.mulAssign(mix(1, fine.mul(0.05).add(0.87), hair));
   rough.assign(mix(mix(max(rough, teeth.mul(0.34)), 0.55, hair), 0.2, eye));
   const turnX = dFdx(N), turnY = dFdy(N);
@@ -423,8 +444,8 @@ const distant = (kind: SurfaceClass, maps: Maps, { light, ao }: Shared) => Fn(()
   const lamp = albedo.toVar();
   if (own && maps.shed) {
     const night = smoothstep(5, 18, length(cameraPosition.sub(positionWorld))).mul(light.ember.sub(1).max(0)).min(1).toVar();
-    lamp.mulAssign(mix(vec3(1), uniform(maps.shed.clone().multiplyScalar(1 / Math.max(maps.shed.r, maps.shed.g, maps.shed.b, 1e-3))), night.mul(0.9)));
-    out.assign(mix(out, uniform(maps.shed).mul(2), night.mul(0.5).mul(burning)));
+    lamp.mulAssign(mix(vec3(1), mine(maps, m => (m.lamp ??= m.shed.clone().multiplyScalar(1 / Math.max(m.shed.r, m.shed.g, m.shed.b, 1e-3)))), night.mul(0.9)));
+    out.assign(mix(out, mine(maps, m => m.shed).mul(2), night.mul(0.5).mul(burning)));
   }
   if (own || kind === 'emissive') out.addAssign(lamp.mul(light.ember).mul(burning).mul(2));
   return out;
@@ -434,8 +455,9 @@ const distant = (kind: SurfaceClass, maps: Maps, { light, ao }: Shared) => Fn(()
  * The whole eye in one opaque draw: the view ray is followed to an ideal eyeball with a bulging cornea, bent, and lands on
  * an iris that lies deeper. The mesh only gives the outline, so a sphere, a sculpted dish or a separate cornea shell all work.
  */
+const brown = new Color('#7a4a22'), plainWhite = new Color(1, 1, 1), red = new Color(1, 0.05, 0.02);
 const eyeball = (kind: SurfaceClass, maps: Maps, { light, ao }: Shared, pupil: ReturnType<typeof uniform<'float', number>>) => Fn(() => {
-  const iris = uniform(maps.iris ?? 0.5), tint = uniform(maps.irisColor ?? new Color('#7a4a22'));
+  const iris = mine(maps, m => m.iris ?? 0.5), tint = mine(maps, m => m.irisColor ?? brown);
   const V = normalize(cameraPosition.sub(positionWorld)).toVar();
   const o = attribute('_eye', 'vec3').toVar();
   // The skinned X axis and the skinned direction from the centre give back the axes of the posed eye.
@@ -462,7 +484,7 @@ const eyeball = (kind: SurfaceClass, maps: Maps, { light, ao }: Shared, pupil: R
   const Kl = local(light.keyDir), Nw = world(S), Cw = world(C);
   const ks = vec2(light.key.look(positionWorld.add(Nw.mul(0.004)), Nw, 28, 12), 0).toVar(), rs = vec2(light.rim.look(positionWorld.add(Nw.mul(0.004)), Nw, 6, 4), 0).toVar();
   // The upper lid and its lashes throw a soft shadow on the ball. Its edge is measured on the mesh; without one a guess from above serves.
-  const edge = maps.lids?.length === 2 ? mix(uniform(maps.lids[1]), uniform(maps.lids[0]), step(0, attribute('_side', 'float'))).toVar() : null;
+  const edge = maps.lids?.length === 2 ? mix(mine(maps, m => m.lids[1]), mine(maps, m => m.lids[0]), step(0, attribute('_side', 'float'))).toVar() : null;
   const above = edge ? edge.x.add(edge.y.mul(S.x)).add(edge.z.mul(S.x).mul(S.x)).toVar() : null;
   const lid = (edge ? smoothstep(above.add(0.02), above.sub(0.42), S.y) : smoothstep(0.72, 0.18, S.y)).mul(0.62).add(0.38).mul(smoothstep(-1, -0.45, S.y).mul(0.3).add(0.7)); // lids and lashes shade the ball
   const occ = ao.value.mul(lid).toVar();
@@ -470,7 +492,7 @@ const eyeball = (kind: SurfaceClass, maps: Maps, { light, ao }: Shared, pupil: R
 
   // White: warm, redder towards the corners, light travels through it.
   const vein = mx_noise_float(vec3(S.xy.mul(vec2(3, 11)), 2)).abs().oneMinus().pow(9).mul(smoothstep(0.55, 0.95, abs(S.x)));
-  const white = mix(vec3(0.83, 0.8, 0.77), vec3(0.8, 0.52, 0.46), smoothstep(0.55, 1, rho).mul(0.55).add(vein.mul(0.22)).saturate()).mul(uniform(maps.eyeWhite ?? new Color(1, 1, 1)));
+  const white = mix(vec3(0.83, 0.8, 0.77), vec3(0.8, 0.52, 0.46), smoothstep(0.55, 1, rho).mul(0.55).add(vein.mul(0.22)).saturate()).mul(mine(maps, m => m.eyeWhite ?? plainWhite));
   const bloodshot = maps.veins ? Fn(() => {
     // Threads run inwards from the rim, thickest at the corners, and fork by the way they are bent.
     const round = S.xy.div(max(rho, 0.05)), bend = mx_noise_float(vec3(S.xy.mul(5), 7)).mul(0.5);
@@ -478,7 +500,7 @@ const eyeball = (kind: SurfaceClass, maps: Maps, { light, ao }: Shared, pupil: R
     const thread = (n, k) => mx_noise_float(n).abs().oneMinus().pow(k);
     const threads = thread(p, 13).add(thread(p.mul(2.1).add(3.7), 11).mul(0.7)).min(1);
     const reach = smoothstep(iris.mul(1), iris.mul(1).add(0.22), rho).mul(smoothstep(0.1, 0.6, abs(S.x)).mul(0.5).add(0.5));
-    return mix(white, vec3(0.42, 0.03, 0.03), threads.mul(0.95).add(smoothstep(0.75, 1, rho).mul(0.18)).mul(reach).mul(uniform(maps.veins)).saturate());
+    return mix(white, vec3(0.42, 0.03, 0.03), threads.mul(0.95).add(smoothstep(0.75, 1, rho).mul(0.18)).mul(reach).mul(mine(maps, m => m.veins)).saturate());
   })() : white;
   const ball = bloodshot.mul(light.keyColor.mul(wrap(dot(Nw, light.keyDir), vec3(0.5, 0.4, 0.36))).mul(ks.x).mul(mix(lid, 1, 0.45)).add(light.figure(Nw).mul(mix(occ, 1, 0.35)).mul(1.3))).mul(1.12).toVar(); // brighter than life: a gray white looks ill
 
@@ -497,12 +519,12 @@ const eyeball = (kind: SurfaceClass, maps: Maps, { light, ao }: Shared, pupil: R
   const gather = dot(q, Kl.xy.div(max(length(Kl.xy), 0.25))).negate().mul(0.95).add(q.y.mul(-0.35)).add(0.75).clamp(0.1, 2.1);
   const depth = paint.mul(light.keyColor.mul(gather).mul(ks.x.mul(0.8).add(0.2)).mul(max(Kl.z.mul(0.6).add(0.4), 0.1)).mul(lid).add(fill.mul(1.15))).mul(hole).toVar();
   // Milk in front of iris and pupil, thicker in places.
-  const milk = maps.cloud ? mx_noise_float(vec3(q.mul(1.5), 5)).mul(0.9).add(mx_noise_float(vec3(q.mul(4), 9)).mul(0.35)).add(0.5).saturate().mul(uniform(maps.cloud)).mul(0.6).mul(smoothstep(1.1, 0.7, r)).toVar() : null;
+  const milk = maps.cloud ? mx_noise_float(vec3(q.mul(1.5), 5)).mul(0.9).add(mx_noise_float(vec3(q.mul(4), 9)).mul(0.35)).add(0.5).saturate().mul(mine(maps, m => m.cloud)).mul(0.6).mul(smoothstep(1.1, 0.7, r)).toVar() : null;
   if (milk) depth.assign(mix(depth, ball.mul(vec3(0.5, 0.5, 0.46)), milk));
   // From the game's camera an eye is four pixels: by night it needs more to be seen.
   const burn = smoothstep(5, 18, length(cameraPosition.sub(positionWorld))).mul(light.ember.sub(1).max(0)).mul(kind === 'emissive' ? 0.35 : 2.2).add(1).toVar();
   if (kind === 'emissive') {
-    const heat = uniform(maps.color ?? new Color(1, 0.05, 0.02));
+    const heat = mine(maps, m => m.color ?? red);
     const core = exp(rho.mul(rho).mul(-3.2)).mul(front);
     // Lit like a ball and glowing from inside, by night more than by day: in the sun it stays a red eye, not a lamp.
     ball.assign(heat.mul(ball.add(0.12)).mul(0.9).add(heat.mul(core.mul(3.4).add(0.35)).add(vec3(1, 0.42, 0.16).mul(exp(rho.mul(rho).mul(-16)).mul(front).mul(2.2))).mul(light.ember).mul(burn).mul(lid.mul(0.75).add(0.25))));
@@ -512,10 +534,10 @@ const eyeball = (kind: SurfaceClass, maps: Maps, { light, ao }: Shared, pupil: R
   // Dead eyes shine on their own: the iris from inside, a faint blush on the white around it. The lids still shade it.
   // From the side the bent ray misses the iris plane (r > 1) and would find it dark: there the lens itself is red.
   if (maps.eyeGlow) {
-    const glow = uniform(maps.eyeGlow).mul(light.ember).mul(burn);
+    const glow = mine(maps, m => m.eyeGlow).mul(light.ember).mul(burn);
     out.addAssign(tint.mul(glow).mul(mix(exp(rho.mul(-3.2)).mul(front).mul(0.16), smoothstep(1.02, 0.5, r).mul(hole).mul(fibre.mul(0.7).add(0.9)).max(smoothstep(0.95, 1.25, r).mul(2.2)), clear)).mul(lid).mul(milk ? milk.mul(0.6).oneMinus() : 1));
     // Far away by night the white takes the colour too, or three red pixels drown in it.
-    out.assign(mix(out, tint.mul(maps.eyeGlow * 5).mul(front.mul(0.7).add(0.3)), burn.sub(1).mul(0.3).min(0.6).mul(lid)));
+    out.assign(mix(out, tint.mul(mine(maps, m => m.eyeGlow * 5)).mul(front.mul(0.7).add(0.3)), burn.sub(1).mul(0.3).min(0.6).mul(lid)));
   }
   // Tear film: sharp on the cornea, slightly broken on the white.
   const nv = max(dot(Cw, V), 0.02), shine = mix(0.13, 0.035, clear);
@@ -527,9 +549,9 @@ const eyeball = (kind: SurfaceClass, maps: Maps, { light, ao }: Shared, pupil: R
     const Vl = d.negate(), h = iris.mul(pupil.clamp(0.36, 0.5)), sx = Kl.x.mul(2.2).clamp(-0.75, 0.75).mul(h), sy = h.mul(0.8);
     const P = vec3(sx, sy, sqrt(float(1).sub(sx.mul(sx)).sub(sy.mul(sy)))), e = S.sub(P), off = length(e.sub(Vl.mul(dot(e, Vl))));
     // A sick eye is no wet lamp: `cloud`, which the infection sets, makes the disc smaller, wide at the edge, dim and milky.
-    const dull = uniform(Math.min(1, (maps.cloud ?? 0) * 2)), own = iris.mul(0.25).min(0.13).mul(dull.mul(-0.38).add(1)), pixel = max(length(dFdx(S)), length(dFdy(S))), blur = pixel.mul(0.8).max(0.012);
+    const dull = mine(maps, m => Math.min(1, (m.cloud ?? 0) * 2)), spotSize = iris.mul(0.25).min(0.13).mul(dull.mul(-0.38).add(1)), pixel = max(length(dFdx(S)), length(dFdy(S))), blur = pixel.mul(0.8).max(0.012);
     // Smaller than a pixel it would twinkle with every step: it grows to the size of the pixel and pales as its area grows, so that the iris stays dark.
-    const size = own.mul(own).add(blur.mul(blur).mul(1.9)).sqrt(), pale = own.div(size).pow(2);
+    const size = spotSize.mul(spotSize).add(blur.mul(blur).mul(1.9)).sqrt(), pale = spotSize.div(size).pow(2);
     const tone = mix(vec3(luminance(light.keyColor)), light.keyColor, 0.3).max(0.55);
     out.addAssign(light.mirror(r1, float(0.5), float(0), float(0), occ.mul(lid)).mul(pow(nv.oneMinus(), 5).mul(0.6).add(0.03)));
     // A lamp on a wet ball: bright in the middle, dimmer and soft towards the edge. Half of the edge lies outside, so the size stays.
