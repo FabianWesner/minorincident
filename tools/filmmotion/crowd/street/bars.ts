@@ -3,26 +3,20 @@ import { Vector3, type Object3D, type PerspectiveCamera } from 'three';
 import type { RiderContacts } from '../../../../src/render/characters/RiderContacts';
 import { clearEye } from '../../../../src/render/game/eyeClearance';
 import type { SimWorld } from '../../../../src/sim/root/SimWorld';
-import { ease, qaxis, qmul, qrel, wrap } from '../../core/math';
+import { ease, qaxis, qmul, qrel } from '../../core/math';
+import { overNeck } from './lensRoom';
 import { closing, fingerOf, type Skinning } from '../../core/skinning';
 
 const centre = new Vector3(), along = new Vector3(), front = new Vector3();
 
 // Sample the displayed saddle, including the transfer from its parked
 // position. Do not feed this correction back into the steering heading.
-export function bikeLens(camera: PerspectiveCamera, world: SimWorld, bike: RiderContacts) {
+export function bikeLens(camera: PerspectiveCamera, world: SimWorld, neck: number[]) {
   camera.getWorldDirection(along);
-  const pitch = Math.asin(-along.y), yaw = Math.atan2(along.z, along.x);
-  front.set(1, 0, 0).applyQuaternion(bike.orientation);
-  const course = Math.atan2(front.z, front.x);
-  centre.lerpVectors(bike.handL, bike.handR, 0.5);
-  camera.position.copy(centre).addScaledVector(front, -0.256);
-  camera.position.y += 0.364;
+  const heading = Math.atan2(along.z, along.x);
+  // Her own eyes over her neck, wherever the saddle, the bar and the length of her arms put it.
+  overNeck(neck, heading, camera.position);
   clearEye(world, camera.position);
-  const delta = wrap(yaw - course);
-  const heading = course + delta * (0.18 + 0.82 * ease(0.7, 1.8, Math.abs(delta)));
-  const tilt = pitch + 0.14 * ease(0.62, 0.26, pitch);
-  camera.lookAt(centre.set(Math.cos(heading), -Math.tan(tilt), Math.sin(heading)).add(camera.position));
   camera.updateMatrixWorld();
 }
 

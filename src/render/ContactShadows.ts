@@ -1,3 +1,4 @@
+import { viewProbes } from '../presentation/ViewQa';
 import { pickBodies } from './characters/PickBodies';
 import { bracedStance } from './characters/motion/civilianPoses';
 import type { DistrictView } from './DistrictView';
@@ -45,20 +46,32 @@ export function appendBodyContact(
 const actorCapacity = 512;
 const footprintSize = 1.4;
 const flatThreshold = 0.988;
-type ParkedContact = { ref: Object3D; marks: Matrix4[]; origin: readonly [number, number] };
+/** Axles (metres along the vehicle), wheel radius and half the track of the large vehicles. From the street their tyres
+ * seemed to float without a shade; the view from above keeps its look. */
+const largeWheels: Record<string, readonly [axles: readonly number[], radius: number, side: number]> = {
+  'veh.school-bus': [[-2.53, 2.8], 0.56, 1.37],
+  'veh.evac-bus': [[-2.96, 2.38], 0.47, 1.2],
+  'veh.ambulance': [[-1.95, 2.25], 0.52, 1.09],
+  'veh.military-apc': [[-2, -0.7, 0.68, 1.97], 0.61, 1.28],
+};
+type ParkedContact = { ref: Object3D; marks: Matrix4[]; origin: readonly [number, number]; road?: { x: number; y: number; z: number } };
 
 /** Use the same unit quad and upload as the feet. Wheels have four contact
  * points in the vehicle frame plus a broad, soft undercarriage footprint. */
 function parkedContacts(district?: DistrictView | null) {
   const cars: ParkedContact[] = [];
   if (!district) return cars;
-  for (const [asset, traits] of Object.entries(assetViewTraits)) {
-    if (!traits.carProfileM) continue;
-    const [rear, front, r, side] = traits.carProfileM;
+  const wheels = Object.entries(assetViewTraits).flatMap(([asset, { carProfileM: car }]) =>
+    car ? [[asset, [[car[0], car[1]], car[2], car[3]]] as [string, (typeof largeWheels)[string]]] : [],
+  );
+  if (__QA_HOOKS__ && viewProbes.figures) wheels.push(...Object.entries(largeWheels));
+  for (const [asset, [axles, r, side]] of wheels) {
+    const rear = Math.min(...axles),
+      front = Math.max(...axles);
     const footprint = (x: number, z: number, width: number, depth: number, y: number) =>
       new Matrix4().makeScale(width / footprintSize, 1, depth / footprintSize).setPosition(x, y, z);
     const marks = [footprint((front + rear) / 2, 0, front - rear + 3.4, side * 4.52, 0.008)];
-    for (const x of [rear, front]) for (const z of [-side, side]) marks.push(footprint(x, z, r * 3.48, r * 2.52, 0.009));
+    for (const x of axles) for (const z of [-side, side]) marks.push(footprint(x, z, r * 3.48, r * 2.52, 0.009));
     district.eachPlacement(asset, (ref, _groups, _index, origin) => {
       cars.push({ ref, marks, origin });
     });
@@ -126,7 +139,7 @@ export class ContactShadows extends InstancedMesh {
         this.pad(street, courier.node('footR'), 0.104, 0.43);
       }
     }
-    this.addParked();
+    this.addParked(__QA_HOOKS__ && viewProbes.figures ? street : undefined);
     this.visible = this.count > 0;
     if (this.count) {
       this.instanceMatrix.clearUpdateRanges();
@@ -134,14 +147,21 @@ export class ContactShadows extends InstancedMesh {
       this.instanceMatrix.needsUpdate = true;
     }
   }
-  private addParked() {
-    for (const { ref, marks, origin } of this.parked) {
+  private addParked(street?: StreetHeight | null) {
+    for (const car of this.parked) {
+      const { ref, marks, origin } = car;
       const { propEnabled, destructed, occluder } = ref.userData;
       if (propEnabled === false || destructed || occluder || !ref.visible) continue;
       if (this.point.set(0, 1, 0).applyQuaternion(ref.quaternion).y < flatThreshold) continue;
       this.chassis.compose(ref.position, ref.quaternion, ref.scale);
       this.chassis.elements[12] += origin[0];
       this.chassis.elements[14] += origin[1];
+      if (street) {
+        // The drawn road can lie a few centimetres over the wheels' floor, which hides the shade.
+        const { 12: x, 13: y, 14: z } = this.chassis.elements;
+        if (!car.road || Math.abs(car.road.x - x) + Math.abs(car.road.z - z) > 0.02) car.road = { x, z, y: street(x, z) ?? y };
+        this.chassis.elements[13] = Math.max(y, Math.min(car.road.y, y + 0.12));
+      }
       for (const mark of marks) this.setMatrixAt(this.count++, this.transform.multiplyMatrices(this.chassis, mark));
     }
   }

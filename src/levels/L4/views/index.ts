@@ -1,4 +1,5 @@
 /** Level 4 views: the early frame hook (machine-gun prewarm, the courier seated in the bus) and the late district/street views. */
+import { smallRoom } from '../../../render/View';
 import { convoyWake } from './convoyWake';
 import type { LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
 import { Street } from '../../../render/district/StreetPlanting';
@@ -44,7 +45,7 @@ class FullFrameCinematics implements LevelView {
   }
   camera() {
     const { view, world } = this.host;
-    if (view.streetPreview) view.streetRoom = world.systems.missions?.state.l4?.phase === 'cellar';
+    if (view.streetPreview) view.streetRoom = world.systems.missions?.state.l4?.phase === 'cellar' ? smallRoom : 0;
   }
   private readonly phase = { ash: 0, fire: 0 };
   lightRig() {

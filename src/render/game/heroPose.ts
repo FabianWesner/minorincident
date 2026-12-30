@@ -67,8 +67,8 @@ export function freeReach(
 }
 
 /** Retract before the lens reaches a passer-by. The outer band starts the
- * movement while there is still a full head's width of sideways clearance. */
-export function passingReach(world: SimWorld, from: Vector3, direction: Vector3, wanted: number, sideways?: Vector3): number {
+ * movement while there is still a full head's width of sideways clearance. `animals`: only for the big ones of an enclosure. */
+export function passingReach(world: SimWorld, from: Vector3, direction: Vector3, wanted: number, sideways?: Vector3, animals = false): number {
   let shift = 0;
   let reach = wanted;
   for (const e of world.entities.iterate()) {
@@ -79,6 +79,7 @@ export function passingReach(world: SimWorld, from: Vector3, direction: Vector3,
     // The contact circle is at the belly. Include the visible head and rump
     // of long animals when checking the near plane.
     const actor = infectedTraits(e.archetype);
+    if (animals && !actor?.enclosureAnimal) continue;
     const extra = actor?.enclosureAnimal ? Math.max(0, 2 * actor.radius - 0.35) : 0;
     if (Math.abs(dx) > wanted + 1 + extra || Math.abs(dz) > wanted + 1 + extra) continue;
     const dy = e.transform.y + 0.62 - from.y;

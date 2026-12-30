@@ -22,6 +22,7 @@ import { isLoad } from '../../core/carried';
 import { planRise } from '../../core/down';
 import { World } from '../../core/world';
 import { armoury, Doll, files, lights, readAhead, specks } from '../../page/doll';
+import { sleeves } from '../../page/sleeves';
 import type { Stock } from '../../page/stock';
 import { Beside } from './beside';
 import { remembered } from './ground';
@@ -499,6 +500,9 @@ export class Film {
         o.d.concerned = !!view.filmShot?.concerned;
       }
       o.d.crowd(t, crowd, id === 1, id === 1 ? eyes.courier?.contacts(o.d, t) : undefined);
+      // Without a head before her own eyes, but with one in her shadow.
+      if (id === 1 && view.eye) for (const m of o.d.model.meshes)
+        if (m.visible && sleeves(m, o.d.skeleton)?.geometry.index?.count !== m.geometry.index?.count) crowd.add(m, o.d.row, 0, 0, 0, 'shade', o.d.row);
     }
     if (!first) for (const { d } of this.all.values()) if (crowd.prepare(d)) break;
     crowd.end();

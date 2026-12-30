@@ -60,6 +60,8 @@ export interface EntitySnapshot {
   /** Actual fixed-step motion, including collision/avoidance, for NPC locomotion clips. */
   locomotion?: import('../../core/MotionResponse').MotionResponse;
   motion?: { velocity: { x: number; z: number }; speed: number; moving: boolean; distance: number };
+  /** What it feels now (character/character.ts); who it is follows from its look and is not stored. */
+  feelings?: import('../character/character').Feelings;
   civilian?: import('../npc/types').Civilian;
   companion?: import('../npc/types').Companion;
   escort?: import('../npc/types').Escort;
