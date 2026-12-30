@@ -28,6 +28,12 @@ const q = [0, 0, 0, 1], e4 = [0, 0, 0, 1], e = [0, 0, 0], v = [0, 0, 0], w3 = [0
 /** How much of a limb is left when it is cut off, by body. */
 const stays: Record<number, number> = { 4: 0.55, 5: 0.4, 7: 0.55, 8: 0.4, 10: 0.5, 11: 0.35, 13: 0.5, 14: 0.35 };
 export type Mode = 'up' | 'fall' | 'rise' | 'crawl';
+/** An upper arm held straight up reads as bent to the front or, a little further, as far behind the back. Both are the same arm: of the two, the bend nearer to what shoulder `b` can do. */
+const overhead = (a: number[], b: number) => {
+  const far = Math.hypot(a[0], a[1]), k = 1 - (2 * Math.PI) / far, m = limits[b], beyond = (x: number, z: number) => Math.hypot(x - clamp(x, m[0], m[1]), z - clamp(z, m[2], m[3]));
+  if (far > 2 && beyond(a[0] * k, a[1] * k) < beyond(a[0], a[1])) { a[0] *= k; a[1] *= k; }
+  return a;
+};
 export class Figure {
   entry?: { step: EntryStep; now: number };
   private entering = 0;
@@ -1276,7 +1282,7 @@ export class Figure {
         // The bound just above takes back some of its roll. The hand goes with its forearm.
         const palm = b.bend(a + 2, shown).slice();
         if (this.unroll(a)) { b.set(a + 2, shown, palm[0], palm[1], palm[2]); for (const j of [a, a + 1, a + 2]) this.was.set(shown.subarray(j * 4, j * 4 + 4), j * 8); }
-        const c = b.bend(a, shown).slice(), f = b.bend(a + 1, shown).slice(), h = b.bend(a + 2, shown).slice();
+        const c = overhead(b.bend(a, shown).slice(), a), f = b.bend(a + 1, shown).slice(), h = b.bend(a + 2, shown).slice();
         // Out to the side it goes further back than hanging.
         // Whoever lies on it has it further back, and it stays so until the trunk lifts: pushed forward it would go into the ground.
         const end = limits[a][1] + ease(1.4, 1.9, Math.abs(c[1])) + (this.buried[a === B.arm[0] ? 0 : 1] ? 0.4 * (1 - ease(0.03, 0.11, this.way())) : 0);
@@ -2246,7 +2252,7 @@ export class Figure {
   private readonly held = [0, 1, 2, 3].map(() => [0, 0, 0, 1]);
   /** Turns the drawn upper arm b back to what is easy, its forearm with it. Whether it had to. In a fall it may go to the end of its joint; lying, that room narrows, not all at once. */
   private unroll(b: number) {
-    const { shown, body } = this, a = body.bend(b, shown), calm = this.mode === 'fall' ? ease(0.02, 0.35, this.lies) : 1, m = easy[b].map((x, k) => mix(limits[b][k], x, calm)), wide = this.mode === 'rise' ? 1 - ease(0, 0.15, this.since) : 1, x = clamp(a[0], m[0], m[1]), more = this.dead && this.mode === 'fall' ? 0.3 : 0, z = clamp(a[1], m[2] - (b === B.arm[0] ? more : 0), m[3] + (b === B.arm[1] ? more : 0)), t = clamp(a[2], mix(m[4], limits[b][4], wide), mix(m[5], limits[b][5], wide));
+    const { shown, body } = this, a = overhead(body.bend(b, shown), b), calm = this.mode === 'fall' ? ease(0.02, 0.35, this.lies) : 1, m = easy[b].map((x, k) => mix(limits[b][k], x, calm)), wide = this.mode === 'rise' ? 1 - ease(0, 0.15, this.since) : 1, x = clamp(a[0], m[0], m[1]), more = this.dead && this.mode === 'fall' ? 0.3 : 0, z = clamp(a[1], m[2] - (b === B.arm[0] ? more : 0), m[3] + (b === B.arm[1] ? more : 0)), t = clamp(a[2], mix(m[4], limits[b][4], wide), mix(m[5], limits[b][5], wide));
     if (this.mode === 'crawl' || (this.mode === 'fall' && this.lies < 0.02) || Math.abs(x - a[0]) + Math.abs(z - a[1]) + Math.abs(t - a[2]) < 1e-6) return false;
     const c = body.bend(b + 1, shown).slice();
     body.set(b, shown, x, z, t); body.set(b + 1, shown, c[0], c[1], c[2]);
