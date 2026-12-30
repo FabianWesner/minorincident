@@ -34,6 +34,11 @@ CivilianCrowd.prototype.update = function (...all) {
 
 export class CrowdView extends Live {
   private readonly film = new Film(this.world, this, (this.shading as unknown as { lighting: Lighting }).lighting);
+  protected override replacedAsset(asset: string) {
+    const pair = casting?.strict && casting.table?.[asset];
+    if (!pair || !asset.startsWith('inf.')) return false;
+    return !!this.film.chosen?.has(pair.file) && (!pair.turned || this.film.chosen.has(pair.turned));
+  }
   override async init(view?: View) {
     // The game's own crowd has put down whom it can draw before it first waits for a file.
     const old = super.init(view), { definitions } = this as unknown as { definitions: Map<string, { asset: string }> }, table = casting?.strict ? casting.table : undefined;
