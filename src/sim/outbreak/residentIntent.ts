@@ -102,7 +102,10 @@ function decide(w: SimWorld, e: EntitySnapshot) {
     foes <= 2;
   const help = rescue && traits.courage > 0.62 && nearest < 4 && e.health.current > e.health.max * 0.4 && foes <= 2;
   const opening = tick - c.panic!.noticed < 24 && c.state === 'alarmed';
-  if (old && tick - old.since < 24 && !help && (old.intent !== 'attack together' || pair) && old.intent !== 'help') return;
+  // Answer a direct invitation on the next personal beat. Otherwise keep a plan for two beats.
+  const invited = pair && partner?.mind?.intent === 'attack together' && partner.mind.partner === e.id && partner.mind.target === target?.id;
+  const hold = invited && old?.intent === 'flee' ? 12 : 24;
+  if (old && tick - old.since < hold && !help && (old.intent !== 'attack together' || pair) && old.intent !== 'help') return;
   const scores = responseScores(traits, f, opening, help, pair);
   if (nearest < 4 || !opening) scores.hide = -1;
   const intent = choose(keyed(e), scores);

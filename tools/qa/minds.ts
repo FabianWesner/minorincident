@@ -26,7 +26,10 @@ const report = await runLevel(level, 'complete', 1, seconds, 'auto', undefined, 
       const c = characterOf(e);
       const traits = !old || !old.startsWith(name + '/') ? ' traits=' + fmt(c.courage, c.temper, c.company, c.wits, c.expression) : '';
       const other = m?.partner ? world.entities.get(m.partner) : undefined;
-      const group = other ? (other.mind?.partner === e.id ? ' pair=' : ' near=') + other.id : '';
+      const paired = other?.mind?.partner === e.id && (e.infected
+        ? other.mind.target === m?.target
+        : other.mind.intent === m?.intent && (m?.intent === 'flee' || other.mind.target === m?.target));
+      const group = other ? (paired ? ' pair=' : ' near=') + other.id : '';
       console.log(
         `t=${world.tick} #${e.id} ${name}${traits} ${state} ${fmt(f.fear, f.anger, f.resolve)} ${m?.intent ?? '-'} target=${m?.target ?? e.infected?.human?.targetId ?? 0}${group}${m?.strikeAt ? ' swing=' + m.strikeAt : ''}${e.infected?.human?.cueUntil ? ' cue=' + e.infected.human.cueSource : ''}`,
       );

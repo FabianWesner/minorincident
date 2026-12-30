@@ -298,3 +298,20 @@ test('the least confident freeze, quick thinkers flee early, and a solitary neig
   expect(b.civilian!.until).toBeLessThan(18);
   expect(c.mind?.intent).toBe('hide');
 });
+
+test('a direct invitation is answered after one beat while a new escape plan still has priority', async () => {
+  const w = await arena(),
+    a = adult(w, 8.75),
+    b = adult(w, 11.25),
+    z = zombie(w, 10);
+  while (!onBeat(keyed(b), w.tick, 12)) w.tick++;
+  a.mind = { intent: 'attack together', target: z.id, partner: b.id, since: w.tick };
+  b.mind = { intent: 'flee', target: z.id, since: w.tick };
+  feel(a, w.tick, 1, 0.5, false);
+  expect(residentStep(w, b)).toBe(false);
+  expect(b.mind.intent).toBe('flee');
+  w.tick += 12;
+  expect(residentStep(w, b)).toBe(true);
+  expect(b.mind.intent).toBe('attack together');
+  expect(b.mind.strikeTarget).toBe(z.id);
+});
