@@ -146,8 +146,9 @@ export class Attack {
     const { says } = this, nearer = Math.max(this.far - d, 0), over = d - says.reach;
     this.far = d;
     if (this.grips) return Math.max(1, this.until - now);
+    // Seen first in the tick in which the windup ends, `nearer` is endless and `left` 0: that would be no number, and he would vanish.
     // It walks on through the windup, then it leaps; it lands in the tick after the one that has brought it near enough.
-    const left = Math.max(0, this.until - now), rest = over - nearer * left;
+    const left = Math.max(0, this.until - now), rest = left ? over - nearer * left : over;
     if (rest <= 0 || says.last <= this.until || !says.pace) return Math.max(1, left);
     return Math.max(1, Math.min(left + Math.ceil(rest / says.pace) + 1, says.last - now));
   }

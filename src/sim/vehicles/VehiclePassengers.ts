@@ -3,10 +3,13 @@ import { dropPath } from '../steering/route';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { survivor } from '../../data/survivor';
 import { vehicleBoardingTicks } from '../../data/vehicles';
-import { dCos, dSin, dHypot } from '../../core/deterministicMath';
+import { dAtan2, dCos, dSin, dHypot } from '../../core/deterministicMath';
 import type { SimWorld } from '../root/SimWorld';
 import type { Vehicles } from './Vehicles';
 import type { Car, VehiclePassenger } from './types';
+
+/** Behind the door by so much the whole body is in the vehicle. */
+const insideM = 1.25;
 
 export class VehiclePassengers {
   private readonly exitShape = new RAPIER.Capsule(survivor.height / 2 - survivor.radius, survivor.radius);
@@ -168,21 +171,32 @@ export class VehiclePassengers {
       if (entry) this.localPoint(car, entry.x, entry.z);
       else this.localPoint(car, car.physics.def.doorX, (p.side ?? 1) * (car.physics.def.width / 2 + 0.05));
       const door = { ...this.position, y: car.physics.def.stepHeight + (actor.companion ? 0.3 : 0.7), yaw: car.entity.transform.yaw };
+      // One step up at the door and on until the whole body is inside.
+      if (entry) this.localPoint(car, entry.x - Math.sign(entry.x) * insideM, entry.z);
+      else this.localPoint(car, car.physics.def.doorX, (p.side ?? 1) * (car.physics.def.width / 2 - insideM / 2));
+      const inside = { ...this.position, y: door.y + 0.25, yaw: door.yaw };
       // The hidden walk between doorway and seat is still continuous in the authoritative snapshot.
       const toSeat = entering && elapsed > 42,
-        toDoor = !entering && elapsed < 12;
-      const start = toSeat ? door : entering || toDoor ? p.from : door;
-      const target = toSeat ? seated : entering || toDoor ? door : p.to!;
-      const t = Math.max(0, Math.min(1, toSeat ? (elapsed - 42) / 18 : toDoor ? elapsed / 12 : (elapsed - 12) / 30)),
-        weight = t * t * (3 - 2 * t);
+        toDoor = !entering && elapsed < 12,
+        up = entering && elapsed <= 24;
+      const start = toSeat ? inside : up || toDoor ? p.from : door;
+      const target = toSeat ? seated : up || toDoor ? door : entering ? inside : p.to!;
+      const t = Math.max(
+          0,
+          Math.min(1, toSeat ? (elapsed - 42) / 18 : up ? elapsed / 24 : entering ? (elapsed - 24) / 18 : toDoor ? elapsed / 12 : (elapsed - 12) / 30),
+        ),
+        weight = entering && !toSeat ? t : t * t * (3 - 2 * t);
       actor.transform.x = start.x + (target.x - start.x) * weight;
       actor.transform.z = start.z + (target.z - start.z) * weight;
       actor.transform.y = start.y + (target.y - start.y) * weight;
-      actor.transform.yaw = car.entity.transform.yaw + (entering ? Math.PI / 2 : -Math.PI / 2);
+      const dx = target.x - start.x,
+        dz = target.z - start.z;
+      if (entering && dHypot(dx, dz) > 0.05) actor.transform.yaw = -dAtan2(dz, dx);
+      else actor.transform.yaw = car.entity.transform.yaw + (entering ? Math.PI / 2 : -Math.PI / 2);
       actor.hidden = entering ? elapsed >= 42 : elapsed < 12;
       if (c) {
         c.floorY = actor.transform.y - 0.7;
-        c.story = { clip: entering ? 'npc-sit-down' : 'npc-stand-up', start: p.started };
+        c.story = entering ? null : { clip: 'npc-stand-up', start: p.started };
       }
       if (actor.hidden) this.world.spatial.delete(actor.id);
       else this.world.spatial.set(actor.id, actor.transform.x, actor.transform.z);

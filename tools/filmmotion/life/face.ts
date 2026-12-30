@@ -131,6 +131,10 @@ export type Feeling = {
   head: ArrayLike<number>; eye: ArrayLike<number>;
   /** Something worth watching in the world, how near and dangerous (0 to 1). */
   watch?: ArrayLike<number>; threat: number;
+  /** How far what it says opens the mouth, 0 to 1. */
+  voice?: number;
+  /** How far sleep shuts its eyes, 0 to 1. */
+  asleep?: number;
   /** What the situation does to it (moods.ts); without it fear comes from `scared` and `threat` alone. */
   mood?: Mood;
 };
@@ -229,13 +233,18 @@ export class Face {
   }
   private look(f: Feeling) {
     const { p, spot } = this, dt = f.dt;
+    const fixed = f.watch && f.mood?.focus;
+    if (fixed) {
+      this.watching = true;
+      this.hold = 0.4;
+    }
     this.hold -= dt;
     const nervous = this.fright;
     const wasY = this.goY, wasP = this.goP, busy = f.act !== '' && f.effort > 0.15, on = f.watch && (this.watching || busy);
     if (on) for (let k = 0; k < 3; k++) spot[k] = f.watch![k];
     this.seen(f);
     const lost = Math.abs(this.goY) > 0.58 || Math.abs(this.goP) > 0.6;
-    if (this.hold < 0 || (lost && this.hold < p.rest - 0.25)) {
+    if (!fixed && (this.hold < 0 || (lost && this.hold < p.rest - 0.25))) {
       // A new thing to look at: the enemy most of the time, the way ahead when it runs, somewhere else in between.
       const c = this.chance(), fast = clamp(f.speed / 2.5, 0, 1);
       this.watching = !!f.watch && c < 0.72 + 0.2 * f.threat;
@@ -281,7 +290,8 @@ export class Face {
     x[k] += v[k] * dt;
   }
   private watching = false; private back = false;
-  private lids(f: Feeling) {
+  private lids(f: Feeling) { return Math.max(this.blinks(f), f.asleep ?? 0); }
+  private blinks(f: Feeling) {
     const { p } = this, dt = f.dt;
     // Fear stares: it hardly blinks.
     this.next -= dt * (1 - 0.65 * this.fright + 0.4 * f.tired);
@@ -394,6 +404,20 @@ export class Face {
     // Over: the air goes out, the brows drop.
     if (this.relief < 2.6) { const w = ease(0, 0.35, this.relief) * (1 - ease(1.2, 2.6, this.relief)); want[S.open] += 0.35 * w * (1 - ease(0.5, 1.1, this.relief)); want[S.browUp] += 0.5 * w; want[S.smile] += 0.55 * ease(0.8, 1.3, this.relief) * (1 - ease(1.9, 2.6, this.relief)); }
     if (p.undead) this.undead(f);
+    if (mood?.anger !== undefined && f.up && !f.act) {
+      const idle = 1 - ease(0.1, 0.7, f.speed);
+      if (p.undead) {
+        // Lift the nose twice, cock the head, then snap the jaw. The hotter ones jerk even on the move.
+        const phase = (t * (0.85 + 0.42 * mood.anger) + this.phase0 + 2 * (mood.lurk ?? 0)) % 4.7, sniff = Math.max(0, Math.sin(phase * 11)) * +(phase < 1.1);
+        const snap = ease(1.2, 1.5, phase) * (1 - ease(1.5, 1.59, phase));
+        lean[2] += 0.19 * idle * Math.sin(phase * 1.34) * (1 - (mood.lurk ?? 0));
+        lean[1] -= 0.13 * idle * sniff + 0.12 * mood.anger * snap;
+        lean[0] += 0.17 * mood.anger * Math.sin(phase * 16) * snap;
+        want[S.sneer] += 0.3 * sniff * idle;
+        want[S.open] = mix(want[S.open], snap, (0.4 + 0.6 * mood.anger) * ease(1.1, 1.35, phase) * (1 - ease(1.65, 1.95, phase)));
+      } else lean[2] += 0.046 * mood.cower * Math.sin(t * 21);
+      lean[1] += 0.16 * (mood.slow ?? 0);
+    }
     // Small moods of its own, only while it is at ease.
     const ease0 = f.up && f.act === '' && f.speed < 0.4 && calm > 0.6 && f.threat * p.timid < 0.3 && !(mood && Math.max(mood.guard, mood.hunger, mood.rage) > 0.1);
     if (this.moods > 0 && !this.playing && ease0 && this.tense < 0.25 && f.ache < 0.2 && (this.whim -= dt) < 0) {
@@ -434,6 +458,9 @@ export class Face {
     for (let i = 0; i < 3; i++) this.nod(i, (f.up || f.rising ? lean[i] : 0), 11, dt, this.tilting, this.tilt);
 
     if (mood) sober(mood, want);
+    // What it says goes over any face it makes meanwhile.
+    const voice = f.voice ?? 0;
+    if (voice > 0.01) want[S.open] = Math.max(want[S.open], 0.42 * voice), (want[S.press] *= 1 - voice), (want[S.closed] *= 1 - voice);
     // Hurt: from the first moment the whole face is in it, whatever it showed before, and nothing of a smile is left; only a face put on after the blow wins against it. It stays while the wound is held, weaker after a while, then the face is tense for a while.
     const sore = f.unharmed ? 0 : ease(0.1, 0.3, hurts) * mix(1, 0.6, ease(1.5, 4, this.wince));
     this.grip += (sore - this.grip) * follow(sore > this.grip ? 60 : 3, dt);

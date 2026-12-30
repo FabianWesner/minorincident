@@ -1,4 +1,5 @@
 // Adapted from folio-2025 View.js by Bruno Simon (MIT), commit 41046b5.
+import { FilmLine } from './filmLine';
 import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { cameraFraming, rocketZoomLimit } from '../data/cameraFraming';
 import { actionTraits } from '../data/actions/catalog';
@@ -21,6 +22,8 @@ export const feetOffset = 0.72;
 export interface Look {
   readonly heading: number;
   readonly pitch: number;
+  /** 0..1: it looks over a group of people from above, so she is drawn in front of them. */
+  readonly above?: number;
   turn(right: number, down: number): void;
   aimPoint?(): { x: number; z: number };
 }
@@ -141,6 +144,8 @@ export class View {
   hideBody = false;
   filmFallback = false;
   filmShot?: import('./shots').Shots;
+  /** The line said in the film, below the picture until it is read, also when the film is over by then. No bubble says it again. */
+  readonly filmLine = new FilmLine();
   private returning?: { shot: import('./shots').Shots; elapsed: number; position: Vector3; target: Vector3; rotation: Quaternion; fov: number };
   get filmOverlay() {
     return this.filmShot ?? this.returning?.shot;
@@ -245,6 +250,7 @@ export class View {
     this.heroLevel = this.hideBody = false;
     this.filmFallback = false;
     this.filmShot = this.returning = undefined;
+    this.filmLine.clear();
     this.playLens = undefined;
     this.cycleCamera = undefined;
     this.simPointer = false;

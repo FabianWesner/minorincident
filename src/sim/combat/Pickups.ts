@@ -1,3 +1,4 @@
+import { vulnerable } from '../targeting/vulnerable';
 import type { Vec2 } from '../../core/maths';
 import { clearPickupPosition } from '../steering/PickupPlacement';
 import { allyState } from '../npc/types';
@@ -57,6 +58,7 @@ export class Pickups {
     const reachM = this.world.rules.civilians.survivorPickupM;
     if (
       !c?.survivor ||
+      vulnerable(e) ||
       c.survivor.mode !== 'follow' ||
       c.ally ||
       e.hidden ||

@@ -81,7 +81,7 @@ const own = {
       { at: 1, hip: [0, -0.07, 0.1], yaw: 0.1, pitch: 0.14, back: [0.16, 0, 0.06], r: { az: -0.02, rad: 0.85, h: 0.1, dir: [0, 0.1], pole: [-1.4, -1.35] }, l: 'two' },
       { at: 1.14, hip: [0, -0.17, 0.1], yaw: 0.14, pitch: 0.36, back: [0.66, 0, 0.12], r: { az: 0.05, rad: 0.78, h: -0.45, dir: [0, -0.35], pole: [-1.4, -1.3] }, l: 'two' },
       { at: 1.4, hip: [0, -0.16, 0.09], yaw: 0.14, pitch: 0.34, back: [0.6, 0, 0.12], r: { az: 0.05, rad: 0.75, h: -0.48, dir: [0, -0.4], pole: [-1.4, -1.3] }, l: 'two' },
-      { at: 1.68, hip: [0, -0.06, 0.03], yaw: 0.05, pitch: 0.1, back: [0.24, 0, 0.04], r: { az: -0.1, rad: 0.6, h: -0.62, dir: [0, -0.5], pole: [-1.4, -1.2] }, l: 'two' },
+      { at: 1.68, hip: [0, -0.06, 0.03], yaw: 0.05, pitch: 0.1, back: [0.24, 0, 0.04], r: { az: -0.4, rad: 0.6, h: -0.62, dir: [-0.7, -0.5], pole: [-1.4, -1.2] }, l: 'two' },
       { at: 2 },
     ],
   },
@@ -101,6 +101,29 @@ const own = {
       { at: 1, hip: [0, -0.07, 0.12], pitch: 0.24, back: [0.2, 0, 0], ...both({ az: 0.26, rad: 0.97, h: 0, dir: [0, 0], pole: [1.4, -1] }) },
       { at: 1.2, hip: [0, -0.07, 0.14], pitch: 0.3, back: [0.24, 0, 0], ...both({ az: 0.3, rad: 0.98, h: 0.02, dir: [0, 0], pole: [1.4, -1] }) },
       { at: 1.42, hip: [0, -0.06, 0.12], pitch: 0.24, back: [0.2, 0, 0], ...both({ az: 0.34, rad: 0.93, h: 0, dir: [0, 0], pole: [1.4, -1] }) },
+      { at: 2 },
+    ],
+  },
+  /** Calls people over: the free left hand reaches up and out, and is drawn to the chest. */
+  beckon: {
+    grip: 'palm', tip: 'none', after: 0.6, fore: [0.12, -0.06], wide: 1.1, curl: 0.15, stare: 0.8, keys: [
+      { at: 0.55, hip: [0.02, 0, 0.02], yaw: 0.1, back: [-0.02, -0.04, 0.24], l: { az: 0.75, rad: 0.92, h: 0.62, dir: [0.2, 0.4], pole: [1.9, -0.4] } },
+      { at: 1, hip: [-0.02, -0.02, 0], yaw: -0.05, back: [0.03, 0.02, -0.16], l: { az: 0.42, rad: 0.5, h: 0.04, dir: [2.2, 0.5], pole: [1.8, -0.8] } },
+      { at: 1.7, hip: [0.02, 0, 0.02], yaw: 0.08, back: [-0.02, -0.03, 0.18], l: { az: 0.72, rad: 0.85, h: 0.55, dir: [0.3, 0.4], pole: [1.9, -0.4] } },
+      { at: 2 },
+    ],
+  },
+  /** Both hands on a bar in a door, one boot ahead, the back in it; the hands go where the bar goes. */
+  pry: {
+    grip: 'fist', tip: 'hands', after: 0.4, held: true, fore: [0.3, -0.26], wide: 1.25, curl: 1, keys: [
+      { at: 1, hip: [0, -0.12, -0.02], pitch: 0.1, back: [0.24, 0, 0], ...both({ az: 0.2, rad: 0.62, h: -0.3, dir: [0, 0], pole: [1.7, -1] }) },
+      { at: 2 },
+    ],
+  },
+  /** Keeps people back: the left palm out to the side, the right arm low. */
+  halt: {
+    grip: 'palm', tip: 'none', after: 0.4, held: true, fore: [0.14, -0.1], wide: 1.25, curl: 0, stare: 0.6, keys: [
+      { at: 1, hip: [0, -0.03, 0.02], yaw: 0.12, back: [0.06, 0, 0.14], l: { az: 0.62, rad: 0.92, h: 0.1, dir: [0.4, 0.2], pole: [1.8, -0.8] } },
       { at: 2 },
     ],
   },

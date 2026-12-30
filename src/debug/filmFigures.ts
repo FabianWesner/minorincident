@@ -7,7 +7,6 @@
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { RoutineProps } from '../render/npc/RoutineProps';
-import { bubbleSpeaker, speakingNpc } from '../render/npc/talkingNpc';
 import { viewProbes } from '../presentation/ViewQa';
 import { figureTable } from '../render/characters/film/figureTable';
 
@@ -18,9 +17,11 @@ export async function installFilmFigures(): Promise<void> {
     console.warn('[film] no figures are served at /film/, the crowd draws everybody');
     return;
   }
-  const { give, eyes } = await import('../../tools/filmmotion/crowd/street/given');
+  const [{ give, eyes }, { signed }, rest] = await Promise.all([import('../../tools/filmmotion/crowd/street/given'), import('../../tools/filmmotion/crowd/street/signs'), import('../../tools/filmmotion/crowd/street/rest')]);
+  learn(signed, rest.played);
   const routines = new WeakMap<SimWorld, RoutineProps>();
-  give(await served.json(), { table: figureTable, strict: true, original: (e, world) => staysOriginal(e, world, world && routines.get(world)) });
+  let staged: RoutineProps | undefined;
+  give(await served.json(), { table: figureTable, strict: true, facing: e => staged?.stagedPoses.get(e.id)?.yaw, props: world => routines.get(world), original: (e, world) => staysOriginal(e, world, world && routines.get(world)) });
   const [{ CharacterView }, { CrowdView }, { ActionView }, { filmed }, { headOf }] = await Promise.all([
     import('../../tools/filmmotion/crowd/street/CharacterView'),
     import('../../tools/filmmotion/crowd/street/CrowdView'),
@@ -34,6 +35,7 @@ export async function installFilmFigures(): Promise<void> {
     ActionView,
     routines(world, props) {
       routines.set(world, props);
+      staged = props;
     },
     exchange(matrix) { eyes.courier?.exchange(matrix); },
     footfalls: () => eyes.courier?.footfalls,
@@ -45,43 +47,43 @@ export async function installFilmFigures(): Promise<void> {
   };
 }
 
-/** Whoever was a film figure once stays one while only standing, talking and cowering: a fright or a walk between two chats changed the body back and forth in plain sight. */
-const once = new WeakMap<SimWorld, Set<number>>();
-function staysOriginal(e: EntitySnapshot, world?: SimWorld, props?: RoutineProps): boolean {
-  if (needsOriginal(e, world, props)) return true;
-  if (!world) return talks(e);
-  let ids = once.get(world);
-  if (!ids) once.set(world, (ids = new Set()));
-  if (ids.has(e.id)) return false;
-  if (talks(e, world, props)) return true;
-  if (props) ids.add(e.id);
-  return false;
+/** Whoever's scene needs the crowd's body keeps it to the end of that sight of him: until he has got in somewhere, or nobody has asked for him for a while. When that was last. */
+const kept = new WeakMap<SimWorld, Map<number, number>>();
+export function staysOriginal(e: EntitySnapshot, world?: SimWorld, props?: RoutineProps): boolean {
+  const needs = needsOriginal(e, props);
+  if (world && props && e.civilian && !e.infected) {
+    let last = kept.get(world);
+    if (!last) kept.set(world, (last = new Map()));
+    const stays = world.tick - (last.get(e.id) ?? -Infinity) <= 30;
+    if (e.passengerOf !== undefined || e.hidden) last.delete(e.id);
+    else if (needs || stays) return last.set(e.id, world.tick), true;
+  }
+  return needs;
 }
 
-/** Keep both sides of a staged contact on the same animation system. */
-function needsOriginal(e: EntitySnapshot, world?: SimWorld, props?: RoutineProps): boolean {
-  if (e.passengerOf !== undefined) return true;
+/** What only the crowd's body can do, by now. */
+function needsOriginal(e: EntitySnapshot, props?: RoutineProps): boolean {
   const c = e.civilian;
+  // Walks to the door of a vehicle, up its step and climbs in or out himself (rest.ts, boards); a rider is the crowd's.
+  if (e.passengerOf !== undefined) return !c || (!!c.story && !(acts(e) && /^npc-(sit-down|stand-up)$/.test(c.story.clip)));
   if (!c || e.infected) return false;
   const step = c.schedule?.[c.scheduleStep ?? 0];
-  if ((c.story && c.story.clip !== 'npc-cower' && !fights(c)) || e.appearance?.handProp || c.ally?.weapon === 'hmg') return true;
-  if (c.state === 'calm' || c.state === 'alarmed') {
-    if (step?.prop) return true;
-    if (step && (step.seat || ['sit', 'water'].includes(step.activity))) return true;
-  }
-  if (!world || !props) return false;
-  return props.stagedPoses.has(e.id) || props.stagedMotions.has(e.id) || props.preferred.has(e.id) || props.idleClips.has(e.id);
+  if ((c.story && c.story.clip !== 'npc-cower' && !plays(e) && !acts(e)) || c.ally?.weapon === 'hmg') return true;
+  // The film figure holds the weapon a fighter fights with, no other.
+  const fights = c.ally?.gun && c.ally.weapon;
+  if ([e.appearance?.handProp, props?.preferred.get(e.id), plays(e) ? undefined : c.story?.prop].some(p => arms(p) && p !== fights)) return true;
+  return (c.state === 'calm' || c.state === 'alarmed') && arms(step?.prop) && step?.prop !== fights;
 }
+/** A weapon, not something of everyday life. */
+const arms = (prop?: string | null) => !!prop && /rifle|pistol|shotgun|pipe/.test(prop);
 
-/** An ally's blows, shots and flinches: the film figure has its own (tools/filmmotion/crowd/street/guns.ts), or a policeman changed body with every shot. */
-const fights = (c: NonNullable<EntitySnapshot['civilian']>): boolean => !!c.ally && /^(shoot|swing|hurt)$/.test(c.story?.clip ?? '');
+/** An ally's blows, shots, flinches and signs, and a resident's blows (neighbours.ts): the film figure has its own (tools/filmmotion/crowd/street/guns.ts, signs.ts), or he changed body with every one. */
+const plays = (e: EntitySnapshot): boolean => (!!e.civilian?.ally || !!e.mind) && (/^(shoot|swing|hurt)$/.test(e.civilian?.story?.clip ?? '') || !!signs?.(e));
+/** What the film figure can do comes with its own code, which only the film loads. */
+export const learn = (signed: typeof signs, parts: typeof played) => void ((signs = signed), (played = parts));
+let signs: ((e: EntitySnapshot) => unknown) | undefined;
+/** Whether the film figure has a move for this part of a scene (tools/filmmotion/crowd/street/rest.ts). */
+let played: ((e: EntitySnapshot) => boolean) | undefined;
 
-/** Stands and chats or cowers, with gestures only the crowd has. */
-function talks(e: EntitySnapshot, world?: SimWorld, props?: RoutineProps): boolean {
-  const c = e.civilian;
-  if (!c || e.infected) return false;
-  if (c.story && !fights(c)) return true;
-  if ((c.state === 'calm' || c.state === 'alarmed') && ['stand', 'chat'].includes(c.schedule?.[c.scheduleStep ?? 0]?.activity ?? '')) return true;
-  if (!world || !props) return false;
-  return props.conversationParticipants.has(e.id) || props.talkGestures.has(e.id) || speakingNpc(world, e.id) || bubbleSpeaker(world, e.id);
-}
+/** People's parts in a scene. */
+const acts = (e: EntitySnapshot): boolean => !!e.civilian?.story && !!played?.(e);

@@ -298,9 +298,9 @@ export class RoutineProps extends Group {
     this.place(prop, pose);
   }
   /** Called immediately after placing the can, so the tip includes the native palm offset. */
-  pour(id: number, facing: { x: number; z: number }, actor: Transform, time: number) {
+  pour(id: number, facing: { x: number; z: number }, actor: Transform, time: number, can = this.gripMatrix) {
     const tip = this.spouts.get(id) ?? new Vector3();
-    tip.set(0.354, -0.114, 0).applyMatrix4(this.gripMatrix);
+    tip.set(0.354, -0.114, 0).applyMatrix4(can);
     this.spouts.set(id, tip);
     // The routine faces the nearest edge of the planter. Carry the pour past its lip.
     this.flower.set(facing.x + 0.22 * Math.cos(actor.yaw), actor.y - 0.7 + 0.37, facing.z - 0.22 * Math.sin(actor.yaw));

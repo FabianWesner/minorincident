@@ -6,6 +6,7 @@ import { barricadeTraitsOf } from '../../../data/barricades';
  * Context (`HumanBrainContext`): active, director, hearing, hooks, humanPerception, infectedNav, rules,
  * speedTiers, world; plus what awareness.ts, bites.ts, bodies.ts, humanSearch.ts, melee.ts, routing.ts need.
  */
+import { packIntent, yieldStrike } from './packIntent';
 import { closeFootwork } from './pack';
 import { infectedStrikes } from '../../../data/motionTimings';
 import { infectedContactDistance } from '../CharacterSeparation';
@@ -56,6 +57,7 @@ export function tryCourierStrike(
   if (target.kind !== 'player' || sys.world.tick < b.cooldown) return false;
   const distance = dHypot(target.position.x - e.transform.x, target.position.z - e.transform.z);
   if (distance > reachM || !(sys.humanPerception!.lineOfSight(e.transform, target.position) || distance <= 1.6)) return false;
+  if (yieldStrike(sys.world, e)) return false;
   b.combo = 0;
   windup(sys, e);
   return true;
@@ -190,6 +192,7 @@ export function updateHuman(sys: HumanBrainContext, e: EntitySnapshot, b: Infect
   }
   if (lure !== 'released' && onBeat(keyed(e), tick, ticks(campaignTuning.infected.targetReevalS))) perceive(sys, e, b, brain);
   // A new chase gets a new flank allowance; a body that is not chasing does not flank.
+  if (e.mind && (brain.mode !== 'chase' || brain.targetId !== 1)) delete e.mind;
   if (brain.mode !== 'chase' && (brain.flanking || brain.flankTicks)) {
     brain.flanking = false;
     brain.flankTicks = 0;
@@ -350,11 +353,22 @@ function chaseCourier(
   target: HumanTarget,
   distance: number,
 ): void {
-  const lunge = lungeStartRange(sys, e, sys.world.entities.get(target.id)!, lungeRangeM());
+  const player = sys.world.entities.get(target.id)!;
+  const intent = packIntent(sys.world, e, player, distance);
+  const lunge = lungeStartRange(sys, e, player, lungeRangeM());
+  if ((intent === 'wait' || intent === 'fall back') && sys.world.tick - e.mind!.since < 18 && distance > lunge) {
+    if (intent === 'fall back') {
+      const { x, z } = e.transform;
+      steerHuman(sys, e, brain, { x: x + (x - target.position.x), z: z + (z - target.position.z) }, brain.wanderSpeed);
+    }
+    e.transform.yaw = -dAtan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
+    return;
+  }
   // Strike with clear sight, or at arm's reach even past a thin post/lamp (no frozen stand-off).
   const strikable = sys.humanPerception!.lineOfSight(e.transform, target.position) || distance <= 1.6;
   if (strikable && distance <= lunge && closeFootwork(sys, e, sys.world.entities.get(target.id)!, distance)) return;
   if (distance <= lunge && sys.world.tick >= b.cooldown && strikable) {
+    if (yieldStrike(sys.world, e)) return;
     b.combo = 0;
     windup(sys, e);
     return;
@@ -365,7 +379,7 @@ function chaseCourier(
     e.transform.yaw = -dAtan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
     return;
   }
-  steerHuman(sys, e, brain, courierAim(sys, e, brain, target, distance), brain.runSpeed, true, true);
+  steerHuman(sys, e, brain, courierAim(sys, e, brain, target, distance, intent), brain.runSpeed, true, true);
   sys.world.systems.infected!.events.emit({ type: 'human.moved', tick: sys.world.tick, actorId: e.id, target, reachM: lunge });
 }
 
@@ -378,6 +392,7 @@ function courierAim(
   brain: HumanBrain,
   target: HumanTarget,
   distance: number,
+  intent: ReturnType<typeof packIntent>,
 ): { x: number; z: number } {
   const agent = keyed(e);
   if (sys.world.entities.get(target.id)?.riding != null) {
@@ -391,10 +406,13 @@ function courierAim(
   if (targetMs < ring.slowMs && !focused) {
     brain.flanking = false;
     if (distance <= ring.commitM || distance > ring.farM) return target.position;
-    const aim = ringAim(agent, e.transform, target.position, ringMaxTan(brain.runSpeed, targetMs));
+    const yaw = sys.world.entities.get(target.id)!.transform.yaw;
+    const bearing = intent === 'circle' ? Math.PI - yaw : undefined;
+    if (intent === 'rush' && (e.feelings?.anger ?? 0) > 0.8) return target.position;
+    const aim = ringAim(agent, e.transform, target.position, ringMaxTan(brain.runSpeed, targetMs), bearing);
     return sys.infectedNav.clear(aim.x, aim.z, e.combat!.radius) ? aim : target.position;
   }
-  if (!isFlanker(agent)) return target.position;
+  if (intent !== 'flank' && !isFlanker(agent)) return target.position;
   let others = 0;
   if (!brain.flanking)
     for (const o of sys.active)

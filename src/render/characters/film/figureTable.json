@@ -23,7 +23,7 @@
   "npc.dale.aftermath": {"file": "dale", "turned": "dale-infected", "stage": "trial"},
   "npc.rosa.aftermath": {"file": "rosa", "turned": "rosa-infected", "stage": "trial"},
   "npc.mr-okafor.aftermath": {"file": "okafor", "turned": "okafor-infected", "stage": "trial"},
-  "npc.mia.aftermath": {"file": "mia", "turned": "mia-infected", "stage": "trial"},
+  "npc.mia.aftermath": {"file": "mia", "turned": null, "stage": "trial"},
   "npc.sam.aftermath": {"file": "sam", "turned": "sam-infected", "stage": "trial"},
   "npc.marcus.aftermath": {"file": "marcus", "turned": "marcus-infected", "stage": "trial"},
   "npc.brother": {"file": "brother", "turned": null, "stage": "trial"},

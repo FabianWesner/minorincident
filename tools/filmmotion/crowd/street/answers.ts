@@ -8,6 +8,8 @@ import { B } from '../../core/skeleton';
 type Touch = { by: number; kind: string; body: number; at: number[]; way: number[]; force: number; from: number; until: number };
 export type Source = { touches?: { of(id: number): Touch[] } };
 type Hit = { sourceId: number; tick: number; amount: number; direction?: { x: number; z: number }; knockback?: number };
+/** One number that is none would stay in her body for the rest of the level, and nobody would see her any more. */
+const whole = (v: number[]) => v.every(Number.isFinite);
 
 export class Answers {
   private readonly blows: { tick: number; x: number; z: number; down: number; kind: string; side: number }[] = [];
@@ -24,6 +26,7 @@ export class Answers {
     const landed = new Set<number>();
     let held: Touch | undefined;
     for (const t of touches) {
+      if (!Number.isFinite(t.force) || t.force <= 0 || !whole(t.at) || !whole(t.way)) continue;
       if (t.until > t.from && (!held || held.force < t.force)) held = t;
       if (this.seen.has(t)) continue;
       this.seen.add(t);
@@ -73,11 +76,14 @@ export class Answers {
     p[P.hip + 1] -= 0.08 * down * scale;
   }
   private push(f: Figure, tick: number, body: number, at: number[], way: number[], force: number, kind = 'hit') {
-    if (force <= 0) return;
+    if (!Number.isFinite(force) || force <= 0 || !whole(at) || !whole(way)) return;
     const impulse = Math.min(1.7 * f.s.total, force * 48);
     const speed = impulse / f.s.total;
-    const x = at[0] - f.skin.hip[0], z = at[2] - f.skin.hip[2];
-    const side = x * Math.cos(f.intent.yaw) - z * Math.sin(f.intent.yaw) < 0 ? -1 : 1;
+    let side = 0;
+    if (kind === 'swipe' || kind === 'swoop') {
+      const x = at[0] - f.skin.hip[0], z = at[2] - f.skin.hip[2];
+      side = x * Math.cos(f.intent.yaw) - z * Math.sin(f.intent.yaw) < 0 ? -1 : 1;
+    }
     this.blows.push({ tick, kind, side, x: speed * way[0], z: speed * way[2], down: -speed * way[1] });
     f.gait.catchStep(way[0] * impulse / f.s.total, way[2] * impulse / f.s.total);
     f.hit(body, at, way.map(n => n * impulse));

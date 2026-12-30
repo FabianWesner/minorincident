@@ -5,6 +5,7 @@ import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import type { Character, Entry } from '../../cast';
 import type { Skeleton } from '../../core/skeleton';
 import type { Mood } from '../../life/moods';
+import type { Rest } from '../../core/repose';
 import type { Spec } from '../../life/secondary';
 import { assaultOf } from './assault';
 import { type remembered, type Tile, Tiles } from './ground';
@@ -60,22 +61,22 @@ export class Beside {
     }
   }
   /** Tells it this picture. When it is too far behind it is not told, and the next one tells both. */
-  tell(seen: Seen, all: Iterable<{ e: EntitySnapshot; mood?: Mood }>, alpha: number) {
+  tell(seen: Seen, all: Iterable<{ e: EntitySnapshot; mood?: Mood; rest?: Rest }>, alpha: number) {
     if (this.done < this.told) this.late++;
     this.due = Math.min(4, this.due + seen.n); this.all ||= seen.all;
     if (this.told - this.done >= most) return;
     const { world, words, tiles } = this, land: Tile[] = [], sent = new Set<number>(), n = Math.min(2, this.due);
     let at = 0;
-    const add = (e: EntitySnapshot | undefined, mood?: Mood) => {
+    const add = (e: EntitySnapshot | undefined, mood?: Mood, rest?: Rest) => {
       if (!e || sent.has(e.id)) return;
       sent.add(e.id);
       if (at + size > this.bodies.length) { const more = new Float64Array(this.bodies.length * 2); more.set(this.bodies); this.bodies = more; }
-      at = write(e, this.bodies, at, words, mood, assaultOf(world, e));
+      at = write(e, this.bodies, at, words, mood, assaultOf(world, e), rest);
       tiles.around(e.id, e.transform.x, e.transform.z, land);
     };
     // Every figure is made in the middle of the map and then put in its place.
     tiles.around(0, 0, 0, land);
-    for (const { e, mood } of all) add(e, mood);
+    for (const { e, mood, rest } of all) add(e, mood, rest);
     // And whom they aim at, wherever that stands.
     for (const { e } of all) { const a = e.civilian?.ally; if (a?.targetId) add(world.entities.get(a.targetId)); if (a?.strikeTarget) add(world.entities.get(a.strikeTarget)); }
     this.due -= n;

@@ -90,13 +90,13 @@ export class ParcelShots {
       : [0, Math.round(this.walk * 0.55), contact - 10, contact + 18, contact + 71, end];
     const i = cuts.findIndex(end => end > t) - 1;
     const progress = (t - cuts[i]) / (cuts[i + 1] - cuts[i]);
-    this.shots.caption = state.say && world.tick < state.say.until ? state.say.text : undefined;
     this.shots.reaction = (t - contact - (annex ? 0 : 48)) / 60;
     this.shots.concerned = annex;
     if (!annex) this.coldLid((t - contact) / 60);
     emotionField(world).speakingToCourier = true;
     view.filmShot = this.shots.frame(this.host, p, this.meet, p.y - feetOffset, this.table[i], progress);
     view.filmFallback = !view.filmShot;
+    if (view.filmShot && state.say) view.filmLine.say(state.say, world.tick);
   }
   // A short puff of condensation rides the lid as she takes the weight.
   private coldLid(age: number) {

@@ -1,9 +1,16 @@
 {
- "name": "mother-infected", "grown": 1,
+ "name": "mother-infected",
+ "grown": 1,
  "body": {
   "base": "woman-grown",
-  "head": 26.5,
-  "eye": 7.3
+  "top": 162,
+  "head": 26,
+  "eye": 6.8,
+  "shape": {
+   "hips": 1.04,
+   "waist": 1.0,
+   "shoulders": 0.95
+  }
  },
  "face": {
   "base": "woman",
@@ -11,15 +18,19 @@
   "eyes": "green",
   "teeth": "even",
   "set": {
-   "cheeks": 0.6,
-   "jaw": 0.2,
-   "nose": 0.2,
-   "age": 0.25,
+   "cheeks": -0.4,
+   "jaw": 0.8,
+   "chin": 0.4,
+   "nose": 0.9,
+   "nosewide": 0.4,
+   "age": 1.0,
+   "deep": 0.6,
+   "lids": -0.3,
    "worried": 0.4
   }
  },
  "hair": {
-  "style": "long-waves",
+  "style": "waves-bun",
   "tones": "red",
   "brows": "plain"
  },
@@ -96,7 +107,8 @@
  },
  "infected": {
   "amount": 1,
-  "seed": 3
+  "seed": 3,
+  "sign": "back"
  },
  "motion": {
   "persona": "warm",

@@ -7,14 +7,21 @@
 import { l4 } from '../data';
 import { ticks } from '../../../core/maths';
 import type { LevelFourWar } from '../LevelFourWar';
+import { beyondPicture } from '../../../sim/missions/kit/emergence';
 import { armySoldier } from './population';
 
 function spawnFireteam(war: LevelFourWar, team: (typeof l4.opening.squad.fireteams)[number]): number[] {
   const o = war.outbreak(),
     Q = l4.opening.squad,
     face = { x: Q.face[0], z: Q.face[1] };
+  // They run into the picture, wherever the courier stands when the siren calls them.
+  const places = beyondPicture(
+    war.world,
+    team.posts.map((_, k) => ({ x: team.from[0] + (k % 2) * 1.1, z: team.from[1] + (k - 1.5) * 1.1 })),
+    { x: team.posts[0][0], z: team.posts[0][1] },
+  );
   return team.posts.map(([x, z], k) => {
-    const at = war.snap({ x: team.from[0] + (k % 2) * 1.1, z: team.from[1] + (k - 1.5) * 1.1 }, 0.35),
+    const at = places[k],
       post = war.snap({ x, z }, 0.35),
       id = armySoldier(war, o, at, post, face);
     const a = war.world.entities.get(id)!.civilian!.ally!;

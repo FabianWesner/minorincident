@@ -41,8 +41,6 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
     'Measured vehicle body overlap count is recorded as telemetry and reported uniformly across levels.',
   'src/sim/vehicles/Boarding.ts:BoardingConfig.approachMs':
     'Passenger approach speed sets travel distance per tick in the common boarding movement calculation.',
-  'src/sim/vehicles/Boarding.ts:BoardingConfig.enterTicks':
-    'Passenger entry duration divides elapsed ticks to interpolate the common entry movement.',
   'src/sim/vehicles/Boarding.ts:BoardingConfig.gapTicks':
     'Passenger admission interval is compared with elapsed ticks to pace the common boarding queue.',
   'src/sim/level/levelRules.ts:LevelRules.followers.startDelayScale':
@@ -524,7 +522,20 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/sim/steering/PickupPlacement.ts:Hull.x': 'Hull origin used by common pickup clearance geometry.',
   'src/sim/steering/PickupPlacement.ts:Hull.yaw': 'Hull rotation used by common pickup clearance geometry.',
   'src/sim/steering/PickupPlacement.ts:Hull.z': 'Hull origin used by common pickup clearance geometry.',
+  'src/sim/npc/walkOut.ts:OpenDoorway.x': 'Horizontal place of an open doorway that somebody walks out through.',
+  'src/sim/npc/walkOut.ts:OpenDoorway.z': 'Depth place of an open doorway that somebody walks out through.',
+  'src/sim/npc/walkOut.ts:OpenDoorway.nx': 'Way out of the doorway, horizontal part.',
+  'src/sim/npc/walkOut.ts:OpenDoorway.nz': 'Way out of the doorway, depth part.',
+  'src/sim/npc/walkOut.ts:OpenDoorway.half': 'Half the width of the opening, for the lane of the common walk out.',
+  'src/sim/npc/walkOut.ts:OpenDoorway.depth': 'Thickness of the wall outside the doorway, for the lane of the common walk out.',
+  'src/sim/npc/walkOut.ts:OpenDoorway.inside': 'How far the lane reaches into the building in the common walk out.',
+  'src/sim/npc/walkOut.ts:WalkOut.at': 'Tick from which the common walk out leads somebody.',
+  'src/sim/npc/walkOut.ts:WalkOut.floor': 'Height of the floor inside, that the common walk out steps down from.',
+  'src/sim/npc/walkOut.ts:WalkOut.path': 'Places on the way out that the common walk out leads along.',
+  'src/sim/npc/walkOut.ts:WalkOut.speed': 'Pace of the common walk out.',
   'src/sim/world/solidTypes.ts:Point.yaw': 'Authored point rotation used by common oriented geometry.',
+  'src/render/shots.ts:Shot.frame': 'Placing of one authored picture of a scene, consumed by the common shot camera.',
+  'src/render/shots.ts:Shot.size': 'Kind of one authored picture of a scene, consumed by the common shot camera.',
   'src/core/InputFrame.ts:InputFrame.brake':
     'Logical vehicle-brake input, supplied by ordinary input devices and consumed by the common driving step.',
   'src/core/InputFrame.ts:InputFrame.drive': 'Logical vehicle axes carried by the common input frame for every driving device.',
@@ -567,8 +578,6 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/sim/vehicles/Boarding.ts:BoardingConfig.fallback.ms': 'Travel speed used arithmetically by the common fallback boarding walk.',
   'src/sim/vehicles/Boarding.ts:BoardingConfig.farM': 'Distance threshold used to scale the common boarding route budget.',
   'src/sim/vehicles/Boarding.ts:BoardingConfig.stallTicks': 'Duration threshold for the common boarding stall-recovery clock.',
-  'src/sim/vehicles/Boarding.ts:BoardingOrder.doorYaw': 'Authored door facing interpolated during the common boarding transition.',
-  'src/sim/vehicles/Boarding.ts:BoardingOrder.liftM': 'Authored climb height interpolated during the common boarding transition.',
   'src/sim/vehicles/Boarding.ts:BoardingOrder.signals': 'Caller-supplied receipt namespace used by the shared boarding event emitter.',
   'src/sim/vehicles/Boarding.ts:BoardingSpot.vehicleId': 'Destination vehicle identifier associated with an authored boarding position.',
   'src/sim/vehicles/Boarding.ts:BoardingState.assisting': 'Member identifiers receiving the common stalled-boarding recovery walk.',

@@ -81,6 +81,7 @@ export class DistrictMechanisms {
           (holds.some(h => Math.hypot(h.x - way.centre.x, h.z - way.centre.z) < 1) ||
             list.some(
               b =>
+                !def.onCue &&
                 doorZone(way, b) &&
                 (!def.scripted || (b.x - way.centre.x) * way.out.x + (b.z - way.centre.z) * way.out.z < way.width + 0.35),
             ));

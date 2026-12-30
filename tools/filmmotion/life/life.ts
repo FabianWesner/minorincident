@@ -90,7 +90,7 @@ export class Life {
     for (let b = 0; b < 16; b++) if (!alive[b]) missing = 0.55;
     // Even a light shot is felt for seconds, long after the body has caught itself.
     this.ache = Math.max(feel.pain > 0.05 ? Math.min(1, feel.pain * 1.3 + 0.15) : 0, missing, this.ache * (1 - dt / (this.ache > 0.5 ? 9 : 5)));
-    if (!f.dead) this.posture.tick(dt, face.playing, face.acting, this.mood ? this.mood.cower : Math.max(i.scared, face.fear), i.tired, this.ache, feel.stagger, face.p.undead, face.p.bow);
+    if (!f.dead) this.posture.tick(dt, face.playing, face.acting, this.mood ? this.mood.cower : Math.max(i.scared, face.fear), i.tired, this.ache, feel.stagger, face.p.undead, face.p.bow, this.mood);
     if (alive[B.head] && (!slow || (this.count++ + f.seed) % 4 === 0)) {
       const h = skin.world[this.head], p = skin.place[this.head], look = i.look;
       qrot(v, h, this.eyeAt);
@@ -102,6 +102,7 @@ export class Life {
       // The head as it is drawn: with what the face itself turned it by last time, or the eyes would add that once more and look past the place.
       said.head = qmul(this.own, h, this.added); said.eye = this.eye; said.watch = look;
       said.threat = this.threat ?? this.alarmed(said.dt, look, p) * (look ? 1 - ease(1.6, 4.5, Math.hypot(look[0] - p[0], look[2] - p[2])) : 0);
+      said.voice = f.repose?.voice; said.asleep = f.repose?.asleep;
       const m = (said.mood = this.mood);
       // A game's blow may reach the face only as lost health.
       if (m) (said.threat = m.fear), said.unharmed || (said.pain = Math.max(said.pain, m.pain));

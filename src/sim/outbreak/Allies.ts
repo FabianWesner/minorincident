@@ -1,3 +1,4 @@
+import { beginSwing } from './swing';
 import { Rng } from '../../core/Rng';
 import { strandedByGrab } from '../npc/grabGrace';
 import { civicAllies } from '../../data/allyRoster';
@@ -735,17 +736,14 @@ function allyEngage(t: AllyTick, f: AllyFollow, target: EntitySnapshot, reachM: 
       return true;
     }
     a.blockedAt = undefined;
-    a.nextAttack = tick + (shooter ? cadence(world, e, a, gun ? gun.shotS : civicAllies.officer.shotS) : ticks(ff.swingS));
     a.hits++;
-    a.strikeAt = tick + Math.max(1, ticks(shooter ? 0 : ff.windupS));
-    a.strikeTarget = target.id;
-    // Shooters raise the gun (recoil replays on every shot), melee fighters swing the halligan (strike frame = windup).
-    c.story = shooter
-      ? gun || a.role === 'officer'
-        ? { clip: 'shoot', start: tick }
-        : { clip: 'npc-gesture', start: tick }
-      : { clip: 'swing', start: tick, prop: 'crowbar' };
-    if (!gun && !shooter) world.events.emit({ type: 'ally.attack', tick, sourceId: e.id, targetId: target.id, role: a.role });
+    if (!shooter) beginSwing(world, e, target, a, ff.windupS, ff.swingS, 'crowbar');
+    else {
+      a.nextAttack = tick + cadence(world, e, a, gun ? gun.shotS : civicAllies.officer.shotS);
+      a.strikeAt = tick + 1;
+      a.strikeTarget = target.id;
+      c.story = gun || a.role === 'officer' ? { clip: 'shoot', start: tick } : { clip: 'npc-gesture', start: tick };
+    }
   }
   return true;
 }

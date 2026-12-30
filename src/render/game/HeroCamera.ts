@@ -19,6 +19,7 @@ import {
   type PerspectiveMode,
 } from './heroPose';
 import { Boom, clearOf, keepInPicture } from './Boom';
+import { aboveLength, abovePitch, OverHeads } from './overHeads';
 import { Reticle } from './Reticle';
 
 const nextMode: Record<PerspectiveMode, PerspectiveMode> = { game: 'behind', behind: 'eyes', eyes: 'game' };
@@ -41,6 +42,8 @@ const pose = (): HeroPose => ({ position: new Vector3(), forward: new Vector3(1,
 export class HeroCamera {
   heading = 0;
   pitch = restPitch;
+  /** 0..1: the lens looks over a group of people from above. */
+  above = 0;
   private mode: PerspectiveMode = 'game';
   private manual = false;
   private suspended = false;
@@ -63,6 +66,7 @@ export class HeroCamera {
   private readonly clear = new ClearEye();
   private readonly shake = new WallShake();
   private readonly heads = new HeadRoom();
+  private readonly over = new OverHeads();
   private readonly reticle = typeof document === 'undefined' ? undefined : new Reticle();
   private readonly lens = { position: this.shown.position, target: this.target, frame: () => this.shown.fov };
   private readonly cycle = (): void => {
@@ -242,24 +246,36 @@ export class HeroCamera {
     this.pivot.addScaledVector(this.side, freeReach(this.world, scenery, this.pivot, this.side, framing.side, trim));
     const indoors = this.view.streetPreview && this.view.streetRoom > 0 && carrier === 'foot';
     const round = this.view.streetPreview && carrier !== 'car';
-    const wanted = indoors ? this.view.streetRoom : Math.max(round && carrier === 'foot' ? 2.3 : 0, framing.back * this.view.playerZoom);
+    const near = indoors ? this.view.streetRoom : Math.max(round && carrier === 'foot' ? 2.3 : 0, framing.back * this.view.playerZoom);
+    const above = this.above = round && !indoors && carrier === 'foot'
+      ? this.over.update(this.world, this.feet, this.heading, seconds, this.glide === 0, () =>
+          freeReach(this.world, scenery, this.pivot, lookDirection(this.heading, abovePitch, this.eye).negate(), aboveLength, trim) > 0.8 * aboveLength)
+      : 0;
+    const wanted = near + Math.max(0, aboveLength - near) * above;
     if (round) {
       const free = (way: Vector3) => freeReach(this.world, scenery, this.pivot, way, Math.min(wanted, 2.5), trim);
       this.boom.roof = indoors;
-      this.boom.direction(this.heading, this.pitch, wanted, seconds, this.glide === 0, free, position);
+      this.boom.above = above;
+      this.boom.direction(this.heading, this.pitch + Math.max(0, abovePitch - this.pitch) * above, wanted, seconds, this.glide === 0, free, position);
     } else {
       this.boom.reset();
       position.copy(forward).negate();
     }
     let limit = wanted;
     if (this.view.streetPreview) {
-      limit = passingReach(this.world, this.pivot, position, wanted, this.side);
+      // Nobody but a big animal reaches up to the lens above a group.
+      const passing = (sideways?: Vector3) => {
+        const low = passingReach(this.world, this.pivot, position, wanted, sideways);
+        return above > 0 ? low + (passingReach(this.world, this.pivot, position, wanted, undefined, true) - low) * above : low;
+      };
+      limit = passing(this.side);
+      this.side.multiplyScalar(1 - above);
       this.dodge.lerp(this.side, 1 - Math.exp(-9 * seconds));
       const distance = this.dodge.length();
       if (distance > 0.01) {
         this.side.copy(this.dodge).normalize();
         this.pivot.addScaledVector(this.side, freeReach(this.world, scenery, this.pivot, this.side, distance, trim));
-        limit = passingReach(this.world, this.pivot, position, wanted);
+        limit = passing();
       }
     }
     // In a corner without any room the lens stands in the hedge or the wall rather than on her head.

@@ -30,7 +30,7 @@ class Panel(lower.Ring):
             P = base(self, a, np.full(97, q)); d = (P - [0, m, 0]) * [1, 1, 0]; r = np.linalg.norm(d, axis=1); d /= r[:, None]
             for j in range(97):
                 h = U.cast([d[j, 0] * 600, m + d[j, 1] * 600, P[j, 2]], -d[j]); far[i, j] = max(((h[0] - [0, m, 0]) @ d[j] if h and abs(a[j]) < reach + .5 else 0) + gap - r[j], 0)
-        for i in range(1, 26): far[i] = np.maximum(far[i], far[i - 1] - .03 * r.mean())          # what has been pushed out hangs from there
+        for i in range(1, 26): far[i] = np.maximum(far[i], far[i - 1] - .02 * r.mean())          # what has been pushed out hangs from there
         k = soft(np.maximum(far, soft(far, 5, 1)), 3, 1); self.far = np.maximum(soft(k, 2, 0), soft(np.maximum(far, np.maximum(np.roll(far, 1, 1), np.roll(far, -1, 1))), 1, 1)); self.m = m; self.grid = (a, t); return self
 
     def at(self, a, t, off=0.):
@@ -56,7 +56,7 @@ def stitched(s, S_, L, host, D, rule, off=1.):
 
 
 def panel(s, D):
-    M, g = s.M, s.M.wide; R = s.skirt = Panel(M, {'side': [.0, .30], 'front': [.0, .28], 'back': [.0, .28], 'folds': 5, 'deep': .05, **D}); R.lay(worn(s, ('trunk', 'leg', 'skirt')), 3.6, D['reach']); e, w = D['reach'], D.get('spread', 0.); m, n = (200, 110) if s.film else (28, 13); r = D.get('round', .35) * g
+    M, g = s.M, s.M.wide; R = s.skirt = Panel(M, {'side': [.0, .30], 'front': [.0, .28], 'back': [.0, .28], 'folds': 5, 'deep': .05, **D}); R.lay(worn(s, ('trunk', 'leg', 'skirt')), D.get('gap', 4.4), D['reach']); e, w = D['reach'], D.get('spread', 0.); m, n = (200, 110) if s.film else (28, 13); r = D.get('round', .35) * g
     u = np.linspace(-1, 1, m); t = np.linspace(0, 1, n); A = np.outer(e + w * t, u); long = float(R.y1 - R.y0); half = (e + w) * float(np.ptp(R.at(np.array([-np.pi / 2, np.pi / 2]), np.ones(2))[:, 0])) / 2; x = np.clip(1 - (1 - np.abs(u)) * half / r, 0, 1); end = 1 - (1 - np.sqrt(1 - x ** 2)) * r / long; T = np.outer(t, end)          # round corners
     P = R.at(A.ravel(), T.ravel()).reshape(n, m, 3); P = sheet(s, 'skirt', P, D, 'skirt'); N = s.on['skirt'].N.reshape(n, m, 3); bound(s, np.vstack([P[:, 0], P[-1, 1:-1], P[::-1, -1]])[::1 if s.film else 1], np.vstack([N[:, 0], N[-1, 1:-1], N[::-1, -1]]), D, 'skirt')
     if s.film: k = max(1, m // 60); stitched(s, s.on['skirt'], np.vstack([P[4:-4, 4], P[-4, 4:-4], P[4:-4, -5][::-1]]), 'skirt', D, 'skirt')
@@ -72,9 +72,23 @@ def bib(s, D, y1):
     Y = np.maximum(Y, soft(soft(Y, 4, 0), 4, 1)); low = Y.copy()
     for _ in range(14): Y = np.maximum(low, soft(soft(Y, 1, 0), 1, 1))          # taut: it lies on what stands out and spans the hollows
     col = np.clip((X - qx[0]) / (qx[-1] - qx[0]) * 20, 0, 19.999); row = np.clip((Z - qz[0]) / (qz[-1] - qz[0]) * 25, 0, 24.999); i, j = row.astype(int), col.astype(int); a, b = row - i, col - j; y = (Y[i, j] * (1 - b) + Y[i, j + 1] * b) * (1 - a) + (Y[i + 1, j] * (1 - b) + Y[i + 1, j + 1] * b) * a
-    y = soft(soft(y, 5, 0), 5, 1) if s.film else y; fold = .9 * np.sin(4.5 * u + 1.) * np.sin(np.pi * t)[:, None] * s.film; P = np.stack([X, y + 3.4 + fold, Z], 2); P = sheet(s, 'bib', P, D, 'trunk'); N = s.on['bib'].N.reshape(n, m, 3); bound(s, np.vstack([P[::-1, 0], P[0, 1:-1], P[:, -1]]), np.vstack([N[::-1, 0], N[0, 1:-1], N[:, -1]]), D, 'trunk')
+    y = soft(soft(y, 5, 0), 5, 1) if s.film else y; fold = .9 * np.sin(4.5 * u + 1.) * np.sin(np.pi * t)[:, None] * s.film; P = np.stack([X, y + 4.5 + fold, Z], 2); P = sheet(s, 'bib', P, D, 'trunk'); N = s.on['bib'].N.reshape(n, m, 3); bound(s, np.vstack([P[::-1, 0], P[0, 1:-1], P[:, -1]]), np.vstack([N[::-1, 0], N[0, 1:-1], N[:, -1]]), D, 'trunk')
     if s.film: stitched(s, s.on['bib'], np.vstack([P[4:-4, 4][::-1], P[4, 4:-4], P[4:-4, -5]]), 'bib', D, 'trunk')
     return P
+
+
+def fitted(U, path, normal, width, thick, n, closed=False):
+    """Turn the two inside edges onto the shirt. On a round back the
+    centre of a flat strap touches while its edges stand away from it."""
+    V, F = W.ribbon(path, normal, width, thick, n, closed=closed)
+    rows = V.reshape(-1, 6 if W.LOW else 8, 3)
+    for row in rows:
+        for v in row[-2:]:
+            p, outward = U.near(v)
+            gap = (v - p) @ outward
+            if gap > 0:
+                v -= outward * min(gap + 1., width * .55)
+    return V, F
 
 
 def straps(s, D, P, y):
@@ -87,7 +101,7 @@ def straps(s, D, P, y):
         x1 = -K['to'] * g
         for q in np.linspace(.08, 1, 10): z = up + .10 * g + (y - up - .10 * g) * q; H.append(U.cast((top + (x1 - top) * q ** 1.05, -FAR, z), (0, 1, 0)))
         L, N = tidy([h for h in H if h], U, 60); L = np.vstack([a + [0, 1.2, 0], L]); N = np.vstack([[0, 1., 0], N])
-        for k in (1, -1): s.add('strap' + 'LR'[k < 0], *turn(W.ribbon(L + N * (1.6 if k > 0 else 3.4 * np.linspace(.5, 1, len(L))[:, None]), N, w, 2.2, 90 if s.film else 34), k), D['trim'], 'trunk')
+        for k in (1, -1): s.add('strap' + 'LR'[k < 0], *turn(fitted(U, L + N * (1.6 if k > 0 else 3.4 * np.linspace(.5, 1, len(L))[:, None]), N, w, 2.2, 90 if s.film else 34), k), D['trim'], 'trunk')
     else:
         low = up + K.get('low', .14) * g
         for x in (.72, .38, 0.): H.append(U.cast((top * x, -FAR, low + .06 * g * (1 - x)), (0, 1, 0)))
@@ -113,7 +127,7 @@ def band(s, D):
     for z in np.linspace(-.5, .5, 5) * w:
         for i in range(96): k = U.cast(d[i] * 600 + [0, m, y + z], -d[i]); far[i] = max(far[i], (k[0] - [0, m, 0]) @ d[i] if k else 0)
     for _ in range(20): far = np.maximum(far, .5 * far + .25 * (np.roll(far, 1) + np.roll(far, -1)))
-    P = d * (far + 1.2)[:, None] + [0, m, y]; s.add('waistband', *W.ribbon(P, d, w, h, 110, closed=True), D['trim'], 'trunk'); s.sash = (y, .5 * w)
+    P = d * (far + 1.2)[:, None] + [0, m, y]; s.add('waistband', *fitted(U, P, d, w, h, 110, closed=True), D['trim'], 'trunk'); s.sash = (y, .5 * w)
     for z in (-.36, .36): s.seam(np.vstack([P, P[:1]]) + np.vstack([d, d[:1]]) * h + [0, 0, z * w], np.vstack([d, d[:1]]), 'waistband', D['thread'])
     B = D.get('bow')
     if not B: return
@@ -136,7 +150,7 @@ def pockets(s, D):
     for K in D.get('pockets', ()):
         S_ = s.on[K['on']]; rule = 'trunk' if K['on'] == 'bib' else 'skirt'; w, h = np.array(K['half']) * g; c = S_.cast((K['at'][0] * g, FAR, float(s.M.z(K['at'][1]))), IN)
         if not c: continue
-        out = lambda u, v: (u * w * (1 - .05 * max(v, 0)), v * h - .10 * h * (1 - u * u) * max(-v, 0) * K.get('sag', -.6)); mat = K.get('mat', D['mat']); V, F = W.patch(S_, c[0], (w, h), 4, 2.2, n=(20, 16) if s.film else (6, 5), outline=out, dome=1.4); F = F if (W.normals(V, F)[:len(V) // 2] @ c[1]).sum() > 0 else [f[::-1] for f in F]; s.add('pocket', V, F, mat, rule); T = W.Surface(V, F)
+        out = lambda u, v: (u * w * (1 - .05 * max(v, 0)), v * h - .10 * h * (1 - u * u) * max(-v, 0) * K.get('sag', -.6)); mat = K.get('mat', D['mat']); V, F = W.patch(S_, c[0], (w, h), 4, 2.8, n=(20, 16) if s.film else (10, 8), outline=out, dome=1.6); F = F if (W.normals(V, F)[:len(V) // 2] @ c[1]).sum() > 0 else [f[::-1] for f in F]; s.add('pocket', V, F, mat, rule); T = W.Surface(V, F)
         q = [T.cast((c[0][0] + u * w * .98, FAR, c[0][2] - h * .90), IN) for u in np.linspace(-1, 1, 14)]; q = [k for k in q if k]
         if len(q) > 5: s.add('pocket', *W.ribbon(np.array([k[0] + k[1] * .3 for k in q]), np.array([k[1] for k in q]), .085 * g, 1.8, 24 if s.film else 9), K.get('trim', D['trim']), rule)
         lines = [np.vstack([np.linspace(a, b, 16)[:-1] for a, b in zip(L[:-1], L[1:])]) for L in [np.array([(-.92, -.70), (-.90, .88), (.90, .88), (.92, -.70)])] + ([np.array([(0, -.72), (0, .90)])] if K.get('split') else [])]
@@ -198,7 +212,7 @@ def behind(A, V):
 
 def lap(A, V):
     """where belly and lap of the trousers lie behind the panel for good: who lies on the ground has it sink in there. Round a slit in the panel they stay"""
-    M, R = A.M, A.skirt; g = M.wide; a = np.arctan2(V[:, 0], V[:, 1] - R.m); off = (V[:, 2] > A.sash[0]) & (V[:, 2] < min(M.J['legL'][2] + .5 * g, R.y0 + .55 * (R.y1 - R.y0))) & (np.abs(a) < min(1., A.D['reach'] - .6))
+    M, R = A.M, A.skirt; g = M.wide; a = np.arctan2(V[:, 0], V[:, 1] - R.m); off = (V[:, 2] > A.sash[0] + 1.5 * A.sash[1]) & (V[:, 2] < min(M.J['legL'][2] + .5 * g, R.y0 + .55 * (R.y1 - R.y0))) & (np.abs(a) < min(1., A.D['reach'] - .6))
     for on, (x, u, w, h) in A.D.get('slits', ()) if A.rag else ():
         if on == 'skirt': off &= np.hypot((V[:, 0] - R.at(np.array([x]), np.array([u]))[0][0]) / (w + .22), (V[:, 2] - R.at(np.array([x]), np.array([u]))[0][2]) / (h + .22)) > g
     return off
@@ -223,16 +237,22 @@ def settle(t):
                 if off.all(): t.pieces[:] = [p for p in t.pieces if p is not q]
                 elif far.any(): cut(q, far)
             if t.outfit[q.line][0] not in ('top', 'sweater', 'vest') or q.rule not in ('trunk', 'skin') or not len(q.V): continue
-            reach = A.D['reach'] + A.D.get('spread', 0.) * np.clip((q.V[:, 2] - R.y0) / (R.y1 - R.y0), 0, 1); off = (q.V[:, 2] > y) & (q.V[:, 2] < R.y1 - .3 * A.M.wide) & (np.abs(np.arctan2(q.V[:, 0], q.V[:, 1] - R.m)) < reach - .30) | (behind(A, q.V) > 0)
+            reach = A.D['reach'] + A.D.get('spread', 0.) * np.clip((q.V[:, 2] - R.y0) / (R.y1 - R.y0), 0, 1); below = y + 1.5 * A.sash[1]; off = (q.V[:, 2] > below) & (q.V[:, 2] < R.y1 - .3 * A.M.wide) & (np.abs(np.arctan2(q.V[:, 0], q.V[:, 1] - R.m)) < reach - .30) | (behind(A, q.V) > 0)
             c = (q.V - [0, R.m, 0]) * [1, 1, 0]; q.V = q.V - c / np.linalg.norm(c, axis=1, keepdims=True) * 10 * np.clip(behind(A, q.V) / (.05 * A.M.wide), 0, 1)[:, None]          # what cannot be cut away dips below the bib
-            c = (q.V - [0, R.m, 0]) * [1, 1, 0]; q.V = q.V - c / np.linalg.norm(c, axis=1, keepdims=True) * 5.5 * np.maximum(1 - step((np.abs(q.V[:, 2] - y) - A.sash[1]) / (.10 * A.M.wide)), ribbons(t, A, q.V))[:, None]          # and the tied band draws the shirt in, or it comes through where the back bends or who lies on the bow
+            pull = 5.5 * np.maximum(1 - step((np.abs(q.V[:, 2] - y) - A.sash[1]) / (.10 * A.M.wide)), ribbons(t, A, q.V))
+            if pull.max() > 0:
+                body = getattr(A, '_body', None)
+                if body is None: body = A._body = W.Surface(A.M.P, A.M.b.faces)
+                c = (q.V - [0, R.m, 0]) * [1, 1, 0]; d = c / np.maximum(np.linalg.norm(c, axis=1, keepdims=True), 1e-6); V_ = q.V.copy()
+                for i in np.flatnonzero(pull > 1e-3): h, n = body.near(V_[i]); room = max((V_[i] - h) @ n - A.M.thick, 0.); V_[i] -= d[i] * min(pull[i], room)
+                q.V = V_          # and the tied band draws the shirt in without sinking it into the skin
             if all(off[list(f)].any() for f in q.F): t.pieces[:] = [p for p in t.pieces if p is not q]          # a button
             elif off.any():
                 far = off.copy()                                                              # what no face above the band needs any more
                 for f in q.F: far[[v for v in f if not off[list(f)].all()]] = False
-                V = q.V = q.V.copy(); low = y + .3 * 2 * A.sash[1]
+                V = q.V = q.V.copy(); low = y + 2.0 * A.sash[1]
                 for f in q.F:                                                                 # the corners of the others are drawn up behind the band
-                    up = [v for v in f if V[v, 2] < y]
+                    up = [v for v in f if V[v, 2] < below]
                     for v in f if up else ():
                         if off[v] and V[v, 2] > low: u = min(up, key=lambda i: np.abs(q.V[i, :2] - V[v, :2]).sum()); V[v] = V[v] + (V[u] - V[v]) * (V[v, 2] - low) / (V[v, 2] - V[u, 2])
                 cut(q, far)

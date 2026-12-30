@@ -331,6 +331,7 @@ export class Doll {
   private drawn = true;
   /** The colours it wears, from `turned`; nothing: those of its pictures. */
   colours?: Float32Array;
+  pale = 0;
   /** Its row in the crowd; -1: not drawn yet. */
   row = -1; private shapes = 0;
   /** Nothing about it moves: `crowd` draws it as it wrote it last. Take it back before it moves, bends its face or loses a limb. */
@@ -465,6 +466,9 @@ export class Doll {
     const { body: { X }, intent: i } = this.figure;
     return Number.isFinite(X[0] + X[1] + X[2] + X[9] + X[10] + X[11] + i.x + i.z + i.yaw + this.hip[0] + this.hip[1] + this.hip[2]);
   }
+  get visible() { return this.drawn; }
+  /** Place and turn of a joint as this picture shows it. */
+  joint(j: number, place: { fromArray(a: ArrayLike<number>, at: number): unknown }, turn: { fromArray(a: ArrayLike<number>, at: number): unknown }) { place.fromArray(this.place, j * 3); turn.fromArray(this.turn, j * 4); }
   at(k: number, t: number) {
     return this.hipWas[k] + (this.hip[k] - this.hipWas[k]) * t;
   }

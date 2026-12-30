@@ -144,8 +144,9 @@ export class PeopleWatch {
     const name = `${o?.who ?? e.civilian?.model ?? e.archetype} ${e.id}`;
     if (scripted) this.met.set(name, (this.met.get(name) ?? 0) + 1);
     const hidden = e.pendingAdmission ? !!e.pendingAdmission.hidden : !!e.hidden;
+    // On the step of a vehicle he is still to be seen: gone is only who is hidden.
     const inside = e.passengerOf !== undefined,
-      shown = !hidden && !inside;
+      shown = !hidden;
     // Where the picture has it, else where the game has it.
     const place = o && !o.laid ? o.d.figure.skin.place : undefined;
     const hip = place ? new Vector3().fromArray(place[o!.d.figure.s.joints.indexOf('hip')]) : new Vector3(t.x, t.y, t.z);

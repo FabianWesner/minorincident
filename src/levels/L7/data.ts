@@ -70,8 +70,7 @@ export const l7Departure = {
   // the bus road funnels the last followers through the stationary courier
   // and each other, where local navigation can deadlock before the door.
   queue: { x: -72.6, z: 45.1 },
-  door: { x: -74.4, z: 47 },
-  enterTicks: 36,
+  door: { x: -74.89, z: 45.7 },
   gapTicks: 15,
   /** Recover a living follower after 20 s without 0.5 m net approach progress; never leave anyone behind. */
   stallTicks: 20 * 60,
