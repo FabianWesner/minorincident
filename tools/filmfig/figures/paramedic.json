@@ -1,27 +1,8 @@
 {
  "name": "paramedic", "grown": 1,
- "body": {
-  "base": "woman-slim",
-  "head": 26.5,
-  "eye": 7.6,
-  "sink": 1.0
- },
- "face": {
-  "base": "sharp",
-  "skin": "pale-1",
-  "eyes": "grey-blue",
-  "teeth": "even",
-  "set": {
-   "cheeks": 0.7,
-   "nose": -0.3,
-   "cheerful": 0.5
-  }
- },
- "hair": {
-  "style": "ponytail",
-  "tones": "blond",
-  "brows": "plain"
- },
+ "body": {"base": "woman-slim", "head": 26.5, "eye": 6.4, "sink": 1.0},
+ "face": {"base": "sharp", "skin": "pale-1", "eyes": "grey-blue", "teeth": "even", "set": {"cheeks": 0.7, "nose": -0.3, "cheerful": 0.5, "age": 0.95, "furrows": 1, "deep": 0.75, "chin": 0.65}},
+ "hair": {"style": "low-bun", "tones": "blond", "brows": "plain"},
  "outfit": [
   [
    "top",
