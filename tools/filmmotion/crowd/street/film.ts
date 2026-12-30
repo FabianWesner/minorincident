@@ -47,6 +47,9 @@ import { markOf, measures, running } from '../../../filmpack/fitted';
 import { schedule } from './schedule';
 import { filmed, lookOf, person, worn } from './who';
 import { Riders } from './riders';
+import { weaveTexture } from '../../../filmlab/weave';
+import weaveSource from '../../../filmlab/weave.ts?raw';
+import { loadWeave } from '../../../filmpack/loadWeave';
 import { nearby } from '../../../filmlab/thin';
 import { Near } from '../../../filmpack/near';
 
@@ -66,6 +69,10 @@ async function readHolds(who: string): Promise<Prepared | undefined> {
 for (const [who, { motion, light }] of Object.entries(kinds)) { enlist(who, { file: '', motion }); files[who] = `/film/${who}.glb`; if (light) { lights[who] = `/light/${who}.glb`; specks[who] = `/light/${who}.lod2.glb`; } }
 // She is in every level: read while the menu is open, and again for the next one as soon as a level is over.
 readAhead('heroine');
+// The first close view can build the cloth shader during play, even after scene warm-up.
+const threads = loadWeave(markOf([weaveSource])).then(data => {
+  weaveTexture(data);
+});
 shelf.at = '/film/';
 hands.shield = '/film/riot-shield.glb'; hands.stick = '/film/cane.glb';
 for (const g of guns) armoury.add(g);
@@ -366,7 +373,7 @@ export class Film {
       this.order = schedule(this.world.level.id, cast, casting.table, opening);
       cast = this.order.first;
     }
-    const learnt: Promise<void>[] = [], ahead = 8;
+    const learnt: Promise<void>[] = [threads], ahead = 8;
     backend.gl = renderer!.coordinateSystem !== WebGPUCoordinateSystem;
     for (const s of [this.shared.light.key, this.shared.light.rim]) s.zScale.value.set(...((backend.gl ? [0.5, 0.5] : [1, 0]) as [number, number]));
     // The loading bar counts files. A figure is as much work as many of them.

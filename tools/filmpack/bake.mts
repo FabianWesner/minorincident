@@ -2,7 +2,8 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { gunzipSync } from 'node:zlib';
+import { gzipSync, gunzipSync } from 'node:zlib';
+import { weaveTexture } from '../filmlab/weave';
 import { fittedOf, markOf, measures } from './fitted';
 import { rehearseRise } from './holds';
 import { handholds } from '../filmmotion/core/down';
@@ -12,6 +13,8 @@ const source = (name: string) =>
 const mark = markOf(measures.map(source));
 const version = mark + ':' + markOf([source('down')]);
 const [dir, ...names] = process.argv.slice(2);
+const weave = markOf([readFileSync(new URL('../filmlab/weave.ts', import.meta.url), 'utf8')]);
+writeFileSync(join(dir, 'weave-' + weave + '.gz'), gzipSync(weaveTexture().image.data as Uint8Array));
 let count = 0;
 for (const name of names.length
   ? names

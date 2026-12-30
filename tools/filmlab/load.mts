@@ -2,13 +2,15 @@
 // SIM_SLOTS=4 NODE_ENV=production BRANCH=qa VITE_QA_HOOKS=1 sh tools/sim-lock.sh node --import tsx tools/filmlab/load.mts --build DIR
 // SIM_SLOTS=4 GPU=short GPU_NAME=load1 sh tools/sim-lock.sh node --import tsx tools/filmlab/load.mts DIR L2
 // VISITS=1 for cold pairs only, REPEAT=L2,L4 for selected repeats, PLAY=L2 to walk for a minute on the first film visit.
+// TRACE=path.json captures Chrome GPU, worker and page intervals during PLAY. Use one level per trace.
 // PLAIN=1 watches the plain side instead. SHOTS=DIR saves two film frames. OPEN_ONLY=1 omits screenshot readiness.
 // FILM_ONLY=L1,L3 uses prior plain measurements. MODELS supplies the cast except for levels listed in LOCAL_CAST.
 // Each side gets a separate cache. ThreadTime is the renderer main thread in ms, excluding workers and the GPU.
 // Wall includes screenshot readiness. Open ends at loadLevel. A phase is the union of its intervals, phases can overlap.
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
+import { playTrace } from './playTrace';
 import { browser } from './serve';
 import type { ProgressionPreset, SSTestApi } from '../../src/debug/testApi';
 
@@ -210,6 +212,8 @@ try {
         console.log('DATA', JSON.stringify(row));
         console.table([{ level, film, visit, open: row.open, wall: row.wall, cpu: row.cpu, download: row.download, ...row.time }]);
         if (film === !process.env.PLAIN && process.env.PLAY === level && visit === 1) {
+          const trace = process.env.TRACE;
+          const finish = trace ? await playTrace(cdp) : undefined;
           const shots = process.env.SHOTS;
           const albums =
             shots && film
@@ -240,6 +244,7 @@ try {
             const tasks: PerformanceEntry[] = [];
             const observer = new PerformanceObserver(entries => tasks.push(...entries.getEntries()));
             observer.observe({ entryTypes: ['longtask', 'long-animation-frame'] });
+            performance.mark('walk');
             const t = performance.now(),
               tick = s.tick(),
               frames: number[] = [],
@@ -293,6 +298,7 @@ try {
             }));
             const late = performance.getEntries().filter(e => /\/(film|light)\//.test(e.name) || e.name.startsWith('load:'));
             return {
+              slow,
               longestSteps: Object.fromEntries(
                 [...new Set(sync.map(e => e.name))].map(name => [
                   name,
@@ -314,7 +320,13 @@ try {
             };
           });
           albums.forEach(clearTimeout);
-          console.log('PLAY', level, JSON.stringify(run));
+          const { slow, ...summary } = run;
+          if (trace && finish) {
+            const result = await finish(slow);
+            await writeFile(trace, JSON.stringify(result));
+            console.log('TRACE', level, JSON.stringify(result.frames));
+          }
+          console.log('PLAY', level, JSON.stringify(summary));
           if (!run.ticks) console.error('ERR no ticks', level);
         }
         await page.close();
