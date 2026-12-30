@@ -110,7 +110,7 @@ def covered(b):
 
 def places(b):
     """belly: 1 on its front, fading to 0 at the sides, the ribs and the groin. hands: 1 on the hands, fading out along the forearm"""
-    on = np.zeros(len(b.co)); on[b.verts('belly')] = 1.; n = b.normals(); h = np.zeros(len(b.co)); h[b.verts('palm', 'thumb', 'index', 'middle', 'ring', 'little')] = 1.; return dict(belly=b.smooth_field(on, 10) * step(-n[:, 1], -.15, .55), hands=np.clip(1.5 * b.smooth_field(h, 16), 0, 1))
+    on = np.zeros(len(b.co)); on[b.verts('belly')] = 1.; n = b.normals(); h = np.zeros(len(b.co)); h[b.verts('palm', 'thumb', 'index', 'middle', 'ring', 'little')] = 1.; return dict(belly=b.smooth_field(on, 10) * step(-n[:, 1], -.15, .55), hands=np.clip(1.5 * b.smooth_field(h, 16), 0, 1), sore=sore_hands(b))
 
 
 def stretched(P, tint, I, belly, lay):
@@ -118,6 +118,15 @@ def stretched(P, tint, I, belly, lay):
     k = float(I.get('swollen', 0)); seed = int(I.get('seed', 1)); w = belly * k; tint = lay(tint, '#a4584e', w * (.55 + .35 * cloud(P, .16, seed + 41))); tint = lay(tint, '#6f7a45', w * .75 * step(cloud(P, .11, seed + 42), .52, .8))
     for size, thin, much in ((.13, .05, .8), (.06, .04, .5)): tint = lay(tint, '#4a2a45', w * much * (1 - step(np.abs(cloud(P, size, seed + 43) - .5), .008, thin)) * step(cloud(P, .2, seed + 44), .3, .6))
     sore = step(cloud(P, .05, seed + 45), .80, .90); tint = lay(tint, '#7e1c1a', w * step(cloud(P, .05, seed + 45), .70, .80)); return lay(tint, '#2e0a0b', w * sore)
+
+
+def sore_hands(b):
+    """0..1: knuckles and fingertips, as `raw` opens them; the rest of the hand keeps the skin of the face. Red all over it read as a healthy pink hand (alpha-screamer)"""
+    w = np.zeros(len(b.co))
+    for f in ('index', 'middle', 'ring', 'little'):
+        for side in (1, -1):
+            v = np.array([i for i in b.verts(f) if b.co[i, 0] * side > 0]); p = np.array([i for i in b.verts('palm') if b.co[i, 0] * side > 0]); c = b.co[p].mean(0); d = np.linalg.norm(b.co[v] - c, axis=1); t = (d - d.min()) / max(np.ptp(d), 1e-6); w[v] = np.maximum(1 - step(t, .10, .32), step(t, .72, .9))
+    return np.clip(1.3 * b.smooth_field(w, 2), 0, 1)
 
 
 def paint(P, tint, eyes, I, clad=None, at=None):
@@ -128,7 +137,7 @@ def paint(P, tint, eyes, I, clad=None, at=None):
     if clad is not None: lay('#646a4f', clad * (.42 + .28 * cloud(P, .09, seed + 21)))          # what clothes covered: in the sun it would look like healthy skin through a tear
     over = lambda t, c, w: t * (1 - np.clip(w, 0, 1)[:, None]) + lin(c) * np.clip(w, 0, 1)[:, None]
     if at and I.get('swollen'): tint = stretched(P, tint, I, at['belly'], over)
-    if at and I.get('raw'): r = at['hands'] * float(I['raw']) * (.55 + .45 * cloud(P, .05, seed + 51)); tint = over(over(tint, '#8a3028', .85 * r), '#4a1212', r * step(cloud(P, .03, seed + 52), .55, .8))          # dragged over the road for days
+    if at and I.get('raw'): r = np.clip(at['sore'] * (.7 + .6 * cloud(P, .03, seed + 51)), 0, 1) * float(I['raw']); tint = over(tint, '#4a2320', .7 * np.clip(3 * r, 0, 1) * (1 - r)); tint = over(over(tint, '#8a3028', .85 * r), '#4a1212', r * step(cloud(P, .03, seed + 52), .55, .8))          # dragged over the road for days
     for c, r in eyes.values(): q = P - np.asarray(c, float); d = np.linalg.norm(q * [1, .8, 1.05] - [0, 0, -.12 * r], axis=1) / r; lay('#3f1f30', .85 * (1 - step(d, 1.0, 1.75))); lay('#7a2622', .55 * (1 - step(d, .9, 1.2)))
     v = cloud(P, .045, seed + 5); lay('#3d3f52', .8 * (1 - step(np.abs(v - .5), .01, .045)) * step(cloud(P, .12, seed + 6), .4, .6)); return tint
 
