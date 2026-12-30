@@ -1,5 +1,6 @@
 import { viewProbes } from '../../presentation/ViewQa';
 import type { LevelViews } from '../levelView';
+import { borderOverWater } from './borderOverWater';
 import { horizon, type SkyPalette } from './Horizon';
 
 const skies = {
@@ -25,6 +26,7 @@ export function streetViews(level: LevelViews, hour?: Hour | [Hour, Hour, Hour])
       view.streetPreview = true;
       view.ownEyes = !hour;
       let sky: ReturnType<typeof horizon> | undefined;
+      let border: ReturnType<typeof borderOverWater> | undefined;
       views.push({
         async prewarm() {
           const people = host.npcs(), crowd = host.crowd();
@@ -46,6 +48,8 @@ export function streetViews(level: LevelViews, hour?: Hour | [Hour, Hour, Hour])
             host.scene.add(sky.mesh);
           }
           sky?.update(view);
+          if (view.streetLevel) border ??= borderOverWater(host.scene);
+          border?.(view.streetLevel);
         },
         dispose() {
           sky?.dispose();

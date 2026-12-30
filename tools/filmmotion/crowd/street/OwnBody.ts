@@ -90,7 +90,7 @@ export class OwnBody {
     this.duck += (Math.min(0.24, low) - this.duck) * (1 - Math.exp(-dt * (low > this.duck ? 40 : 7)));
     hip[1] -= this.duck;
     const place = (j: number) => skin.place[j].map((x, k) => x + hip[k]);
-    const two = !!weapon && weapon.kind === 'two', idle = !f.actor.name;
+    const blade = weapon?.kind === 'one', two = !!weapon && (blade || weapon.kind === 'two'), idle = !f.actor.name;
     this.grip = clamp(this.grip + ((two || !weapon) && idle ? dt / 0.16 : -dt / 0.07), 0, 1);
     const held = weapon && !two ? 0 : two ? this.grip : this.grip * fists, w = held * held * (3 - 2 * held);
 
@@ -109,22 +109,22 @@ export class OwnBody {
       turns.set(solve.Q[arm], arm * 4); turns.set(solve.Q[arm + 1], (arm + 1) * 4); turns.set(palms[i], (arm + 2) * 4);
     }
     const curl = (two ? 1 : 0.9) * w;
-    skin.write(turns, hip, f.solved.collar, [0, 0], [curl, curl]);
+    skin.write(turns, hip, f.solved.collar, [0, 0], [blade ? 0 : curl, curl]);
     for (const j of this.free) {
       const q = skin.local.subarray(j * 4, j * 4 + 4), a = qslerp([], was.local.subarray(j * 4, j * 4 + 4), now.local.subarray(j * 4, j * 4 + 4), alpha);
-      if (s.joints[j].startsWith('toe') || !w) q.set(a);
+      if (s.joints[j].startsWith('toe') || !w || (blade && s.joints[j].endsWith('L'))) q.set(a);
       else qslerp(q, a, Array.from(q), w);
     }
     if (!weapon) closeGrip(skin, w);
     return skin;
   }
 
-  /** Both hands low in the picture: closed for the fists, on the handle for a long stick. */
+  /** Both hands low in the picture: closed for the fists, on the handle for a long stick; a blade needs only the right one. */
   private guard(stick: Figure['weapon'], f: Figure, eye: Vector3, hip: number[], local: Local, pitch: number, wrists: number[][], palms: number[][], w: number) {
-    const axis = unit(local(-0.49, 0.81, 0.32)), drop = Math.sin(pitch - 0.25) * 0.32;
-    for (const i of [0, 1]) {
+    const blade = stick?.kind === 'one', axis = unit(blade ? local(0.12, 0.62, 0.78) : local(-0.49, 0.81, 0.32)), drop = Math.sin(pitch - 0.25) * 0.32;
+    for (const i of blade ? [1] : [0, 1]) {
       const sign = i ? -1 : 1, turn = [0, 0, 0, 1];
-      const grip = stick ? local(-0.103, 0.396 - drop, 0.39) : local(sign * 0.15, 0.31 - drop, 0.38);
+      const grip = blade ? local(-0.24, 0.27 - drop, 0.4) : stick ? local(-0.103, 0.396 - drop, 0.39) : local(sign * 0.15, 0.31 - drop, 0.38);
       if (stick) {
         const z = axis.map(v => -sign * v), x = unit(cross([], local(0, -0.3, -1), z));
         qbasis(turn, x, cross([], z, x), z);
