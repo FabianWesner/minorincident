@@ -2066,6 +2066,14 @@ export class Figure {
     if (this.since < 0.02) for (const k of [0, 1]) held[up * 2 + k] = turn(b + k);
     // Folded past its end, it reads as bent the wrong way.
     if (c[0] > 1.5) c[0] -= 2 * Math.PI;
+    // The upper arm is thrown round and the forearm as drawn lags behind it: that folds an elbow which is open in the body and was open a moment ago. It takes the body's bend then.
+    const real = body.bend(b + 1, body.Q).slice();
+    if (c[0] < real[0] - 0.3) {
+      const e = at(b + 1), lags = e.slice();
+      qmul(e, at(b), held[up * 2 + 1]);
+      if (c[0] < body.bend(b + 1, shown)[0] - 0.1) c.splice(0, 3, ...real);
+      e.set(lags);
+    }
     body.set(b, shown, clamp(own[0], m[0], m[1]), clamp(own[1], m[2], m[3]), clamp(own[2], m[4], m[5])); body.set(b + 1, shown, clamp(c[0], limits[b + 1][0], limits[b + 1][1]), c[1], c[2]);
     // As one turn, not angle by angle: with a raised arm those run away while the arm hardly moves.
     const to = [turn(b), turn(b + 1)], goal = body.bend(b, shown).slice(), apart = (x: number[], y: number[]) => 2 * Math.acos(Math.min(1, Math.abs(x[0] * y[0] + x[1] * y[1] + x[2] * y[2] + x[3] * y[3])));
