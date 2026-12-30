@@ -218,7 +218,6 @@ export function truckBoarding(controller: LevelNineDriving): Boarding {
   controller.boardingService ??= new Boarding(controller.w, {
     vehicleId: controller.state.trucks[0],
     handover: 'hide',
-    clip: 'npc-sit-down',
     spots: member => truckSpots(controller, member),
     via: (member, spot) =>
       member.transform.x < cfg.gate.x + 1 && spot.x > cfg.gate.x && member.transform.z < 15 ? { x: cfg.gate.x - 3, z: 16 } : spot,
@@ -230,7 +229,6 @@ export function truckBoarding(controller: LevelNineDriving): Boarding {
     config: {
       admitRadiusM: 0.85,
       gapTicks: 0,
-      enterTicks: 45,
       approachMs: e.runMs,
       budget: 8000,
       farM: Infinity,

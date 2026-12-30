@@ -5,6 +5,7 @@ import { loadMission } from '../../../tools/sim-runner/load';
 import { emptyInput } from '../../../src/core/InputFrame';
 import { missionControls } from '../../../src/sim/missions/controls';
 import { objectiveView } from '../../../src/presentation/objectiveView';
+import { l7Departure } from '../../../src/levels/L7/data';
 import { l7DepartureOf, l7EncountersOf } from '../../../src/levels/L7/services';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
 
@@ -39,7 +40,7 @@ test('L7 departure: one line per state, the shot starts with everyone aboard whi
     if (dep.allAboard() && leftAt < 0) {
       leftAt = i;
       missionControls(world).teleport('player', { x: bus.x + 15, z: bus.z });
-      expect(view.anchor).toMatchObject({ x: expect.closeTo(-74.4, 1), z: expect.closeTo(47, 1) });
+      expect(view.anchor).toMatchObject(l7Departure.door);
     }
   }
   console.log('[l7-departure-line]', JSON.stringify(lines));

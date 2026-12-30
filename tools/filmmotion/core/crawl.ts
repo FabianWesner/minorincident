@@ -33,6 +33,9 @@ export class Crawl {
   readonly tipped = [0, 0];
   /** Height of each wrist as last drawn: the arm comes up behind its plan, and waits below a step rather than reach into it. */
   readonly high = [0, 0];
+  /** Each ankle as last drawn, and how long a foot that has landed has waited for it: it comes up behind its plan as well. */
+  readonly ankles: number[][] = [];
+  private readonly comes = [0, 0];
   /** How high wrist and ankle are when palm or the inner edge of the foot lie on the ground. */
   readonly palm: number[];
   private readonly edge: number[];
@@ -226,7 +229,7 @@ export class Crawl {
       if (!f.swing && speed > 0.05 && (back < -0.93 * leg || (back < -0.55 * leg && this.stretch(f.at, this.roots[2 + a], leg, this.edge[a]) > 0.93) || this.stretch(f.at, this.roots[2 + a], leg, this.edge[a]) > 0.98 || (hands[1 - a].swing && hands[1 - a].u < 0.3 && back < -0.72 * leg)) || (!f.swing && Math.abs(wide - 0.25 * leg) > 0.3 * leg)) (f.swing = true), (f.u = 0), (f.from = f.at.slice());
       if (f.swing) {
         f.u = Math.min(1, f.u + dt / clamp((0.3 * leg) / (speed + 0.25), 0.28, 0.6));
-        const x = sg * 0.34 * leg, z = -0.46 * leg, k = ease(0, 1, f.u), last = f.u > 0.6 ? f.to.slice() : undefined;
+        const x = sg * 0.34 * leg, z = -0.46 * leg, k = ease(0, 1, f.u), last = f.u > 0.6 ? f.to.slice() : undefined, waits = this.comes[a] > 0;
         f.to[0] = i.x + cs * x + sn * z; f.to[2] = i.z - sn * x + cs * z; this.within(f.to, this.roots[2 + a], 0.9 * leg, i, this.edge[a], 0.06 * leg);
         // On its side the shoe reaches back from the ankle to the sole. Clear the lip before taking weight.
         if (this.world.boxes.length) for (let d = s.ankle; d > 0; d -= 0.02) {
@@ -234,10 +237,13 @@ export class Crawl {
           f.to[0] += sn * 0.02; f.to[2] += cs * 0.02;
         }
         // Like a hand: about to land it no longer changes between the top of an edge and the ground below it.
-        if (last && Math.abs(last[1] - f.to[1]) > 0.03) for (let c = 0; c < 3; c++) f.to[c] = last[c];
+        if (last && (waits || Math.abs(last[1] - f.to[1]) > 0.03)) for (let c = 0; c < 3; c++) f.to[c] = last[c];
         for (let c = 0; c < 3; c++) f.at[c] = mix(f.from[c], f.to[c], k);
         f.at[1] = Math.max(f.at[1], this.world.top(f.at[0], f.at[2], f.at[1] + 0.3)) + Math.sin(Math.PI * f.u) * 0.04 * leg;
-        if (f.u >= 1) f.swing = false;
+        // It bears once it is there, or it would slide the last bit; the place itself waits.
+        const foot = this.ankles[a], far = f.u >= 1 && foot ? Math.hypot(foot[0] - f.at[0], foot[2] - f.at[2]) : 0;
+        this.comes[a] = far > 0.02 * leg ? this.comes[a] + dt : 0;
+        if (f.u >= 1 && (!this.comes[a] || this.comes[a] > 0.2)) { f.swing = false; this.comes[a] = 0; }
       }
       p[l + L.free] = 0;
       for (let c = 0; c < 3; c++) p[l + L.ankle + c] = f.at[c];

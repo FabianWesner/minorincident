@@ -725,6 +725,7 @@ export class Figure {
       const w = ease(0, 0.9, this.since);
       this.control = Math.max(0.05, w);
       if (this.since > 0.1) [4, 7, 10, 13, 0].forEach((b, k) => (this.arms.roots[k] = Array.from(this.joint.subarray(b * 3, b * 3 + 3))));
+      for (const a of [0, 1]) this.arms.ankles[a] = Array.from(this.joint.subarray(B.foot[a] * 3, B.foot[a] * 3 + 3));
       for (const a of [0, 1]) this.arms.high[a] = this.joint[B.hand[a] * 3 + 1];
       for (const a of [0, 1]) this.arms.tipped[a] = this.arms.hands[a].swing || this.since < 1.6 ? 0 : this.joint[B.hand[a] * 3 + 1] - this.arms.hands[a].at[1] - this.arms.palm[a];
       this.arms.chest = Math.asin(clamp(1 - 2 * (this.drawn[8] ** 2 + this.drawn[10] ** 2), -1, 1));
@@ -1074,6 +1075,8 @@ export class Figure {
       b.V[h] += (ox / ol) * out; b.V[h + 2] += (oz / ol) * out;
       if (!b.asleep && this.since > 2) this.open[a] = Math.max(0.15, this.open[a] - 0.9 * dt * ease(0.3, 0.45, steep));
       if (!b.asleep) this.kept[a] = Math.max(0, this.kept[a] - 2 * dt * Math.max(ease(0.25, 0.4, steep), ease(0.19, 0.22, w[1] / this.s.height)) * ease(1.2, 2, this.since));
+      // A forearm that lies props its hand up at the stop of the elbow: it opens until the hand is down.
+      if (!b.asleep && b.free[a] > 0) { const gives = 1.5 * dt * b.free[a] * ease(0.006, 0.02, b.over(B.hand[a]) / this.s.height); this.kept[a] = Math.max(0, this.kept[a] - gives); }
       // And no hand hangs in the air: while there is nothing under its skin, the arm holds nothing and its weight takes it down.
       if (!b.asleep && b.alive[B.hand[a]]) this.slack[2 + a] = Math.min(this.slack[2 + a], 1 - ease(0.006, 0.02, b.over(B.hand[a]) / this.s.height) * ease(0.8, 1.2, this.since));
       b.stiffen(B.fore[a], -mix(2.6, this.open[a], ease(0.5, 2.4, this.since)), this.kept[a] > 0 ? -this.kept[a] * ease(0.2, 0.7, this.since) : 9);
@@ -1547,7 +1550,7 @@ export class Figure {
         const o = shown.subarray(j * 4, j * 4 + 4), p = prior.subarray(j * 4 - 16, j * 4 - 12);
         if (j === e && held) body.set(e, shown, this.wrist[i][0], this.wrist[i][1], this.wrist[i][2]);
         qrel(turn, p, o);
-        const far = 2 * Math.acos(Math.min(1, Math.abs(turn[3]))), most = j === e ? 0.62 : this.mode === 'rise' ? 0.38 : 0.6;
+        const far = 2 * Math.acos(Math.min(1, Math.abs(turn[3]))), most = j === e ? 0.58 : this.mode === 'rise' ? 0.38 : 0.6;
         if (far > most) (held = true), qslerp(o, p, o, most / far), qrel(turn, p, o);
         if (j === e) { if (far > most) { body.human(e, shown); const a = body.bend(e, shown); for (let c = 0; c < 3; c++) this.wrist[i][c] = a[c]; } continue; }
         const roll = 2 * Math.atan2(turn[1] * (turn[3] < 0 ? -1 : 1), Math.abs(turn[3])), over = roll - clamp(roll, -0.48, 0.48);

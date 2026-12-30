@@ -63,9 +63,9 @@ export function staysOriginal(e: EntitySnapshot, world?: SimWorld, props?: Routi
 
 /** What only the crowd's body can do, by now. */
 function needsOriginal(e: EntitySnapshot, props?: RoutineProps): boolean {
-  // Riders are the crowd's; on the step of the car, getting in or out, the film figure climbs itself (rest.ts, boards).
-  if (e.passengerOf !== undefined && !(acts(e) && /^npc-(sit-down|stand-up)$/.test(e.civilian!.story!.clip))) return true;
   const c = e.civilian;
+  // Walks to the door of a vehicle, up its step and climbs in or out himself (rest.ts, boards); a rider is the crowd's.
+  if (e.passengerOf !== undefined) return !c || (!!c.story && !(acts(e) && /^npc-(sit-down|stand-up)$/.test(c.story.clip)));
   if (!c || e.infected) return false;
   const step = c.schedule?.[c.scheduleStep ?? 0];
   if (c.story && c.story.clip !== 'npc-cower' && !plays(e) && !acts(e)) return true;

@@ -34,6 +34,8 @@ export class Boom {
   pitch = 0;
   /** A room: its ceiling is not known, so the lens never rises above a fence there. */
   roof = false;
+  /** 0..1: the lens looks over a group from higher and further back, and looks nearer, so that she stays in the picture. */
+  above = 0;
   private to = [0, 0];
   private wait = 0;
   private hurry = false;
@@ -64,7 +66,7 @@ export class Boom {
 
   /** What the lens looks at: the street ahead of her, nearer the further round it stands, so that she stays in the picture. */
   ahead(): number {
-    return 4 - 2 * Math.abs(this.swing);
+    return (4 - 2 * Math.abs(this.swing)) * (1 - 0.35 * this.above);
   }
 
   private way(heading: number, swing: number, pitch: number, out: Vector3): Vector3 {

@@ -93,8 +93,9 @@ test('a public build offers approved figures only, and a level loads the twins w
   expect(filesOf(offered(table, true), ['man', 'kid', 'nobody'])).toEqual(['man', 'man-infected', 'kid']);
 });
 
+// The child, the brother and Mia are never infected (sim/targeting/vulnerable.ts).
 test('the table names looks the game draws, and people keep a twin', () => {
   const known = new Set(manifest.map(asset => asset.id));
   expect(Object.keys(figureTable).filter(look => !known.has(look) && !known.has(look.replace(/^npc\./, 'skin.')))).toEqual([]);
-  expect(Object.entries(figureTable).filter(([look, figure]) => look.startsWith('npc.') && !figure.turned).map(([look]) => look)).toEqual(['npc.civilian-kid', 'npc.brother']);
+  expect(Object.entries(figureTable).filter(([look, figure]) => look.startsWith('npc.') && !figure.turned).map(([look]) => look)).toEqual(['npc.civilian-kid', 'npc.mia.aftermath', 'npc.brother']);
 });

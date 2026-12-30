@@ -223,7 +223,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
       const ownHue = surface.div(luminance(surface).max(0.02)).mul(luminance(result));
       const bodyColour = this.figureFillNeutral.mul(body).mul(fresnel.oneMinus()).mul(0.85);
       result.assign(mix(result, ownHue, bodyColour));
-      const ceiling = mix(0.1, 0.05, lighting.undergroundDarkness).add(this.animalNightRead.mul(0.3));
+      const ceiling = mix(0.1, __QA_HOOKS__ ? lighting.nightSight.mul(0.06).add(0.05) : 0.05, lighting.undergroundDarkness).add(this.animalNightRead.mul(0.3));
       result.mulAssign(mix(1, ceiling.div(luminance(result).max(ceiling)), body));
     }
     if (lighting.wetLegs && !corpse && (this.movingFigure.value || this.figureFill.value))
@@ -574,7 +574,15 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
           .mul(max(this.movingFigure, figureFillAmount.greaterThan(0).select(1, 0)));
         const emergency = max(surface.max(vec3(0.05)).mul(lighting.undergroundFill), figureEmergency)
           .mul(normalWorld.y.abs().mul(0.45).add(0.55))
-          .mul(positionWorld.y.smoothstep(0.15, 0.3));
+          .mul(positionWorld.y.smoothstep(0.15, 0.3))
+          .toVar();
+        if (__QA_HOOKS__) {
+          // Each way a surface faces has its own share, so that edges show where a floor meets a wall.
+          const form = normalWorld.abs().dot(vec3(0.62, 1, 0.42)).clamp(0.4, 1);
+          const person = max(this.movingFigure, figureFillAmount.greaterThan(0).select(1, 0));
+          const near = mix(reach.smoothstep(27, 13), reach.smoothstep(38, 25).mul(1.5), person);
+          emergency.assign(max(emergency, surface.max(vec3(0.07)).mul(vec3(0.17, 0.23, 0.31)).mul(form).mul(near).mul(lighting.nightSight)));
+        }
         const dark = max(mix(vec3(0.045, 0.065, 0.09).mul(luminance(result)).add(0.002), result, colour), emergency);
         const lamp = cone.mul(atEye.select(1.16, 0)).mul(distance.smoothstep(0.15, 1.9));
         const reflection = surface.max(vec3(0.075)).mul(lamp).mul(normalView.z.abs().clamp(0.32, 1));

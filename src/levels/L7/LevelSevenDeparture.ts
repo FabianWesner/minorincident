@@ -12,7 +12,7 @@ import { TickSlot } from '../../core/SimPhase';
 import { dist as distance } from '../../core/maths';
 import { l7EncountersOf } from './services';
 import { deriveStoryLock } from '../../sim/level/worldFlags';
-import { dHypot } from '../../core/deterministicMath';
+import { dAtan2, dHypot } from '../../core/deterministicMath';
 import { Boarding, boardingTicks, type BoardingState } from '../../sim/vehicles/Boarding';
 import type { StallMark } from '../../sim/steering/route';
 import { tickFields } from '../../core/ticks';
@@ -57,11 +57,10 @@ export class LevelSevenDeparture {
       vehicleId: 0,
       handover: 'hide',
       door: { x: cfg.door.x, z: cfg.door.z },
-      doorYaw: Math.PI,
       // Three columns with distinct rows: wrapping rows packed later arrivals onto earlier queue spots.
       queue: { at: cfg.queue, back: { x: 1, z: 0 }, columns: 3, rowM: 0.9, colM: 0.8 },
       signals: 'l7',
-      config: { gapTicks: cfg.gapTicks, enterTicks: cfg.enterTicks, approachMs: cfg.followMs, stallTicks: cfg.stallTicks },
+      config: { gapTicks: cfg.gapTicks, approachMs: cfg.followMs, stallTicks: cfg.stallTicks },
     });
   }
   /** Followers inside the bus (hidden), in boarding order. */
@@ -131,6 +130,29 @@ export class LevelSevenDeparture {
     w.spatial.set(e.id, e.transform.x, e.transform.z);
     w.solids.remember(e, 'l7.bus-clearance');
   }
+  /** One tick on foot toward the shoulder, past whoever stands there. */
+  private walkAside(e: EntitySnapshot, side: number, left: number): void {
+    const w = this.world,
+      step = Math.min(left, 3.6 / 60),
+      r = Math.SQRT1_2;
+    e.civilian!.pauseUntil = w.tick + 2;
+    delete e.civilian!.vehicleYield;
+    for (const [x, z] of [
+      [0, side],
+      [r, side * r],
+      [-r, side * r],
+      [1, 0],
+      [-1, 0],
+    ]) {
+      if (w.solids.sweep(e, { x, z }, step, actorRadius(e), true, false) < step - 1e-4) continue;
+      w.solids.wrote(e, 'l7.bus-clearance');
+      e.transform.x += x * step;
+      e.transform.z += z * step;
+      e.transform.yaw = -dAtan2(z, x);
+      w.spatial.set(e.id, e.transform.x, e.transform.z);
+      return;
+    }
+  }
   /** Guards are not passengers; make a continuous lateral step clear of the parked or moving hull. */
   private clearGuards(currentX: number, nextX = currentX, proactive = false): boolean {
     const w = this.world,
@@ -151,8 +173,9 @@ export class LevelSevenDeparture {
       const clearance = this.clearance(e, currentX),
         nextClearance = this.clearance(e, nextX);
       if (clearance < 0.5 || nextClearance < 0.5) this.clearingGuards.add(e.id);
+      const walks = !!e.civilian && e.health.current > 0 && !e.infected;
       if (
-        proactive &&
+        (proactive || (walks && s.phase === 'departing')) &&
         e.transform.x >= cfg.lane.fromX - this.busHalfLength &&
         e.transform.x <= cfg.lane.toX + this.busHalfLength &&
         Math.abs(e.transform.z - cfg.lane.z) < this.busHalfWidth + actorRadius(e) + 2.5
@@ -166,6 +189,15 @@ export class LevelSevenDeparture {
         ally.targetId = 0;
         ally.run = null;
         ally.hold = true;
+      }
+      // A living guard walks out of the lane, all of them as soon as the bus is to go, and it waits for the last one a moment.
+      if (walks && (s.phase !== 'departing' || this.departureClearanceWait <= 30 || nextClearance >= 0.1)) {
+        this.walkAside(e, shoulderSide, Math.abs(shoulderZ - e.transform.z));
+        if (Math.abs(e.transform.z - cfg.lane.z) >= this.busHalfWidth + actorRadius(e) + 1.35) {
+          this.clearingGuards.delete(e.id);
+          this.evacuatedGuards.add(e.id);
+        } else if (nextClearance < 0.5) held = true;
+        continue;
       }
       // Step laterally off the open roadway. Chasing a moving longitudinal
       // target let the bus keep pace with a guard at its front bumper.
