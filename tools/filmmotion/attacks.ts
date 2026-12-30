@@ -14,6 +14,7 @@ import { calm } from './core/gait';
 import { B } from './core/skeleton';
 import { World } from './core/world';
 import { assaultOf } from './crowd/street/assault';
+import { type Prey, preyOf } from './crowd/street/attacks';
 import { type Body, Moves } from './crowd/street/moves';
 import { Life } from './life/life';
 import type { Glb } from './measure';
@@ -127,12 +128,18 @@ for (const [kind, who] of pairs) {
       street.enter(me, 'heroine', her); const one = street.enter(e, who, him);
       if (kind === 'crawler') { him.figure.sheet.prone || (him.cut('shinL'), him.cut('shinR')); him.figure.crawl(); }
       let hit = '', last = '';
+      // As the worker knows her: her skin in the last picture, and on by as much as it moved since the one before.
+      const others = street.prey;
+      let was: number[] | undefined, hers: Prey | undefined;
+      street.prey = id => (id === 1 ? hers : others(id));
       const film: { t: number; him: Shot; her: Shot }[] = [];
       w.events.on('infected.attack', s => { if (s.type === 'infected.attack' && s.sourceId === e.id && s.targetId === 1 && !s.special.startsWith('alpha.')) hit = one.blow?.plan.kind ?? 'nothing'; });
       let wants: { at: number; name: string } | undefined, planted: number[][] = [];
       for (let t = 0; t < 700; t++) {
         w.setInput({ move: ways[way](t) } as never);
         w.update();
+        const now = preyOf(her.figure), at = Array.from(now.at);
+        hers = { ...now, at: at.map((x, k) => (was ? 2 * x - was[k] : x)) }; was = at;
         street.step(1, [e.transform.x, 8, e.transform.z + 8], 1700, t + 9);
         if (process.env.TRACE && one.blow && !one.blow.landed && hits < +process.env.TRACE) console.warn(w.tick, one.blow.why().slice(0, 330));
         const { skin } = him.figure, d = Math.hypot(e.transform.x - me.transform.x, e.transform.z - me.transform.z);

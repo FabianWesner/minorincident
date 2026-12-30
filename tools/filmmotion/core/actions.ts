@@ -331,8 +331,8 @@ export class Actor {
   palms?: (number[] | undefined)[];
   /** Keeps a grip out of the other one's body: moves the place. */
   outside?: (hand: number, at: number[]) => void;
-  /** With the hand turned as it will be drawn: moves its place so far along its way that the skins just touch. */
-  fits?: (hand: number, at: number[], turn: ArrayLike<number>) => void;
+  /** How deep a hand is in the other one's skin with its palm at a place, turned like that (metres, below 0 it is outside); moves `to` so far along its way that they just touch. */
+  fits?: (hand: number, at: number[], turn: ArrayLike<number>, to: number[]) => number;
   /** Where the figure will be at the hit, and which way it will look: it may still be on its way there. */
   stands?: number[];
   /** Metres that are missing between the arms at full length and the places of the palms, at the hit; below 0 the arms are bent. */
@@ -724,6 +724,7 @@ export class Actor {
       this.stand(p, i, m, 1);
       this.trunk(p, m, 1);
       t.solve(p, true);
+      for (const b of B.arm) t.put(b);
       let far = -9, low = 0;
       for (const k of [0, 1]) {
         const to = this.palms![k], a = t.at[B.arm[k]];
@@ -749,7 +750,17 @@ export class Actor {
       const h = B.hand[n], grip = this.s.grip[n], where = (o: number[]) => { qrot(o, t.Q[h], grip); for (let k = 0; k < 3; k++) o[k] += t.at[h][k]; return o; }, p = where([0, 0, 0]), to = p.map((x, k) => x + (this.grips[n][k] - x) * sure), b = B.arm[n];
       const now = () => [b, b + 1, h].map(j => Array.from(t.Q[j])), miss = () => { const o = where([0, 0, 0]); return Math.hypot(o[0] - to[0], o[1] - to[1], o[2] - to[2]); };
       // In the last ticks the hand itself says how far its palm stays off: it turns with the arm.
-      const fine = () => { if (sure > 0.8 && this.fits) for (let c = 0; c < 3; c++) { this.fits(n, to, t.Q[h]); t.bend(b, to, where, 8); } };
+      const keep = (best: number[][]) => { best.forEach((q, j) => { for (let k = 0; k < 4; k++) t.Q[j ? (j === 1 ? b + 1 : h) : b][k] = q[k]; }); t.stack(); };
+      const fine = () => {
+        if (sure < 0.8 || !this.fits) return;
+        let least = 9, best = now();
+        for (let c = 0; c < 5 && least > 0.004; c++) {
+          const deep = this.fits(n, where([0, 0, 0]), t.Q[h], to), off = deep > 0 ? 1.5 * deep : -deep;
+          if (off < least) (least = off), (best = now());
+          t.bend(b, to, where, 8);
+        }
+        keep(best);
+      };
       t.bend(b, to, where, 12);
       let least = miss();
       if (least < 0.015) { fine(); continue; }
@@ -771,8 +782,7 @@ export class Actor {
         const far = miss();
         if (far < least - 0.005) (least = far), (best = now());
       }
-      best.forEach((q, j) => { for (let k = 0; k < 4; k++) t.Q[j ? (j === 1 ? b + 1 : h) : b][k] = q[k]; });
-      t.stack();
+      keep(best);
       fine();
     }
   }

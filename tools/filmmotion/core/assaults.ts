@@ -42,11 +42,11 @@ export const assaults = {
   },
   /** Seizes her low on the arms, then throws all of its weight into the palms. */
   thrust: {
-    grip: 'claw', tip: 'hands', after: 0.7, cling: 0.07, fore: [0.34, -0.28], wide: 1.15, curl: 0.12, jolt: 0.6, stare: 0, keys: [
+    grip: 'palm', tip: 'hands', after: 0.7, cling: 0.07, fore: [0.34, -0.28], wide: 1.15, curl: 0.05, jolt: 0.6, stare: 0, keys: [
       { at: 0.42, hip: [0, -0.1, -0.14], pitch: 0.08, back: [0.12, 0, 0.08], head: [0, -0.35, 0.1], ...both({ az: 0.75, rad: 0.45, h: -0.2, dir: [0.1, 0.4], pole: [2, -0.6] }) },
       { at: 0.72, hip: [0, -0.14, -0.07], pitch: 0.16, back: [0.18, 0, 0.05], head: [0, -0.45, 0], ...both({ az: 0.65, rad: 0.45, h: -0.16, dir: [0, 0.4], pole: [2, -0.6] }) },
-      { at: 1, hip: [0, -0.08, 0.15], pitch: 0.26, back: [0.16, 0, 0], head: [0, -0.6, 0], ...both({ az: 0.3, rad: 0.98, h: 0, dir: [0, 0.3], pole: [1.6, -0.8] }) },
-      { at: 1.18, hip: [0, -0.08, 0.17], pitch: 0.34, back: [0.22, 0, 0], head: [0, -0.7, 0], ...both({ az: 0.32, rad: 1, h: 0.04, dir: [0, 0.3], pole: [1.6, -0.8] }) },
+      { at: 1, hip: [0, -0.08, 0.15], pitch: 0.26, back: [0.16, 0, 0], head: [0, -0.6, 0], ...both({ az: 0.3, rad: 0.98, h: 0, dir: [0, 0], pole: [1.6, -0.8] }) },
+      { at: 1.18, hip: [0, -0.08, 0.17], pitch: 0.34, back: [0.22, 0, 0], head: [0, -0.7, 0], ...both({ az: 0.32, rad: 1, h: 0.04, dir: [0, 0], pole: [1.6, -0.8] }) },
       { at: 1.45, hip: [0, -0.07, 0.1], pitch: 0.24, back: [0.2, 0.05, 0.08], head: [0, -0.4, 0.1], ...both({ az: 0.5, rad: 0.85, h: -0.3, dir: [0.1, 0], pole: [1.8, -0.8] }) },
       { at: 2 },
     ],

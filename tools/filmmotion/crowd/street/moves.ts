@@ -60,8 +60,14 @@ export class Moves<D extends Body = Body> {
   solids?: (o: One<D>, on: boolean) => void;
   /** What the game says of somebody's attack: assault.ts on the page, the letter in the worker. */
   asks: (e: EntitySnapshot) => Assault | undefined = () => undefined;
-  /** Whoever is struck or held, as drawn. */
-  prey: (id: number) => Prey | undefined = id => { const o = this.all.get(id), f = o?.d.figure; return f?.skin && !spared(o!) ? preyOf(f) : undefined; };
+  /** Whoever is struck or held, as it will be drawn: as last, and on by a tick of its way. */
+  prey: (id: number) => Prey | undefined = id => {
+    const o = this.all.get(id), f = o?.d.figure;
+    if (!f?.skin || spared(o!)) return;
+    const p = preyOf(f), at = p.at as Float64Array;
+    if (f.mode === 'up') for (let k = 0; k < at.length; k += 3) (at[k] += f.intent.vx * step), (at[k + 2] += f.intent.vz * step);
+    return p;
+  };
   /**
    * Blows and bites: each one is the game's, on her skin in the tick in which the game lets it land. Gives the heading for as long as it lasts.
    */

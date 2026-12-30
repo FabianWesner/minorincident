@@ -42,7 +42,9 @@ export function rind(cloud: number[][]): Float32Array {
       let a = 1, b = 1;
       while (!was[(k - a + round) % round]) a++;
       while (!was[(k + b) % round]) b++;
-      row[k] = (was[(k - a + round) % round] * b + was[(k + b) % round] * a) / (a + b);
+      const p = was[(k - a + round) % round], q = was[(k + b) % round];
+      // A wide gap is where the body goes on into the next one, as an arm into the chest: no skin of its own there.
+      row[k] = a + b > 5 ? Math.min(p, q) * 0.8 : (p * b + q * a) / (a + b);
     }
   }
   for (let i = 1; i < high; i++) if (!o[2 + i * round]) o.copyWithin(2 + i * round, 2 + (i - 1) * round, 2 + i * round);

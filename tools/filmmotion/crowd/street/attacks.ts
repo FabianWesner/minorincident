@@ -63,7 +63,7 @@ function spot(prey: Prey, plan: Plan, from: ArrayLike<number>, h: number, seed: 
     case 'hammer': {
       // Each hand comes down on the shoulder on its side, beside the head.
       const one = (arms[0][0] - arms[1][0]) * left[0] * s + (arms[0][2] - arms[1][2]) * left[2] * s, i = Math.abs(one) > 0.04 ? +(one < 0) : -1;
-      through = i < 0 ? go(sh, s * 0.06 * tall, 0) : mix(sh, arms[i], 0.85); on = upper; lay(0, -1.2); break;
+      through = i < 0 ? go(sh, s * 0.06 * tall, 0) : mix(sh, arms[i], 0.85); on = upper; lay(0, -0.6); break;
     }
     case 'shove': through = go(mix(chest, sh, 0.55), s * 0.06 * tall, -0.02 * tall); lay(0, 0); break;
     case 'seize': through = go(sh, s * 0.085 * tall, (-0.05 - 0.03 * odd(seed, 1)) * tall); lay(-s * 0.35, -0.15); break;
@@ -96,8 +96,8 @@ export function follow(t: Touch, a: Pick<Assault, 'move' | 'side' | 'count'>, ha
 
 /** Metres a figure may leave its place in the game for a blow: half a metre is what apart.js allows. */
 const lunge = 0.36;
-/** How far the table of her skin may be entered: it lies up to so much outside the cloth where she is flat (metres). */
-const soft = 0;
+/** How far hands stay off the table of her skin, which is up to so much inside the real one (metres, below 0: outside). */
+const soft = -0.01;
 /** One attack of one figure, tick by tick. */
 export class Attack {
   readonly plan: Plan;
@@ -227,7 +227,7 @@ export class Attack {
     const { f, palms, plan, prey, gaps, mouth, off } = this, { actor } = f, at = (h: number) => this.palm(h);
     const n = (v: ArrayLike<number>) => Array.from(v, x => x.toFixed(2)).join(' ');
     const b = this.lies ? f.low : actor;
-    return `${plan.kind} t ${b.t.toFixed(3)}/${b.hitAt.toFixed(3)} due ${this.due} off ${n(off)} trim ${this.trim.toFixed(2)} hip ${n(f.skin.hip)} her chest ${n(place(prey, B.chest))}` + palms.map((p, h) => (p ? ` | hand ${h} at ${n(at(h))} wants ${n(p)} gap ${gaps[h].toFixed(3)} table ${n([this.into(h, at(h))])}` : '')).join('') + (plan.mouth ? ` | mouth ${n(this.lips())} wants ${n(mouth)} gap ${gaps[2].toFixed(3)}` : '');
+    return `${plan.kind} t ${b.t.toFixed(3)}/${b.hitAt.toFixed(3)} due ${this.due} off ${n(off)} trim ${this.trim.toFixed(2)} short ${actor.short.toFixed(2)} stands ${n(actor.stands ?? [])} hip ${n(f.skin.hip)} her chest ${n(place(prey, B.chest))}` + palms.map((p, h) => (p ? ` | hand ${h} shoulder ${n(f.skin.place[f.s.joints.indexOf(h ? 'armR' : 'armL')])} at ${n(at(h))} wants ${n(p)} gap ${gaps[h].toFixed(3)} table ${n([this.into(h, at(h))])}` : '')).join('') + (plan.mouth ? ` | mouth ${n(this.lips())} wants ${n(mouth)} gap ${gaps[2].toFixed(3)}` : '');
   }
   /** Over, and back in its place. */
   get done() { return this.landed && (this.lies ? this.f.low : this.f.actor).name !== this.plan.name && Math.hypot(...this.off) < 0.005; }
@@ -253,11 +253,12 @@ export class Attack {
       for (let c = 0; c < 3; c++) p[c] = mouth[c] + v[c] - tip[c];
       most = Math.max(most, depth(prey, solid, p));
     }
-    gaps[2] = clamp(gaps[2] + clamp(most + 0.03, -0.015, 0.025), -0.01, 0.15);
+    gaps[2] = clamp(gaps[2] + clamp(most + 0.04, -0.015, 0.025), -0.01, 0.19);
   }
-  private readonly fits = (h: number, at: number[], turn: ArrayLike<number>) => {
-    const w = this.ways[h], by = clamp(this.into(h, at, turn) - soft, -0.05, 0.06);
-    for (let k = 0; k < 3; k++) at[k] -= w[k] * by;
+  private readonly fits = (h: number, at: number[], turn: ArrayLike<number>, to: number[]) => {
+    const w = this.ways[h], deep = this.into(h, at, turn) - soft, by = clamp(deep, -0.05, 0.06);
+    for (let k = 0; k < 3; k++) to[k] = at[k] - w[k] * by;
+    return deep;
   };
   /** A hand on its way goes round her, not through her. */
   private readonly outside = (h: number, at: number[]) => {
