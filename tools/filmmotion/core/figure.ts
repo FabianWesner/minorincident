@@ -1218,6 +1218,9 @@ export class Figure {
       if (this.dead && this.heavy) {
         const l = Math.hypot(up[0], up[2]) || 1, by = (20 * dt * ease(0.03, 0.09, this.gap(B.chest) / this.s.height) * (1 - ease(0.05, 0.12, this.gap(0) / this.s.height)) * ease(0.15, 0.4, up[1]) * ease(0.7, 1, this.since) * (1 - ease(1, 2, Math.hypot(b.V[B.chest * 3], b.V[B.chest * 3 + 2])))) / l;
         for (const i of [B.chest, B.head]) { b.V[i * 3] += up[0] * by; b.V[i * 3 + 2] += up[2] * by; }
+        // On its side the arm below holds the chest up: it rolls off that arm, to its back or its front, whichever it leans to.
+        const front = qrot([0, 0, 0], chest, [0, 0, 1]), r = ((front[1] < 0 ? 1 : -1) * by * l * ease(0.3, 0.6, Math.abs(left[1]))) / (Math.hypot(front[0], front[2]) || 1);
+        for (const i of [B.chest, B.head, B.arm[left[1] > 0 ? 0 : 1]]) { b.V[i * 3] += front[0] * r; b.V[i * 3 + 2] += front[2] * r; }
       }
     } else this.tips = 0;
     if (this.mode === 'fall' && !this.dead && !b.asleep && this.fallTo[0] < -0.5) this.staysOnBack(dt);
