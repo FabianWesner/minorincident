@@ -426,8 +426,9 @@ def pouch(s, D):
 def flat(V, n, m): F = [(i * m + k, i * m + k + 1, (i + 1) * m + k + 1, (i + 1) * m + k) for i in range(n - 1) for k in range(m - 1)]; F = F if W.normals(V, F)[:, 1].mean() > 0 else [f[::-1] for f in F]; H = W.Faces(F); H.uv = np.array([(V[k][0], V[k][2]) for f in F for k in f]); H.keep = True; return V, H
 
 
-def tucked_in(s, C, D, reach=.34):
+def tucked_in(s, C, D):
     """the shirt beside and behind its collar, on the shoulders below the hood: from the ring C outwards, `reach` in chest widths. In front the bib does it: there the strip narrows and ends below the roll of the collar"""
+    reach = D.get('reach', .34)
     M = s.M; head = M.b.parts['head']; S_ = W.Surface(M.P, [f for f in M.b.faces if max(head[list(f)]) < .05]); c = np.array([0, (C[:, 1].max() + C[:, 1].min()) / 2]); C = C[::1 if s.film else 2]; n = len(C); u = C[:, :2] - c; r = np.linalg.norm(u, axis=1); u /= r[:, None]; k = np.linspace(0, 1, 9 if s.film else 4); R = [C]; w = reach * M.wide * (.1 + .9 * (1 - step((u[:, 1] - .3) / .5)))
     for q in k[1:]:
         X = c + u * (r + q * w)[:, None]; h = [S_.cast((x, d, z - .5 * M.wide), (0, 0, 1)) for (x, d), z in zip(X, C[:, 2])]; z = np.array([p[0][2] - 3 if p else np.nan for p in h]) + .12 * M.wide * (q == 1) * w / w.max(); z = np.where(np.isnan(z) | (z > R[-1][:, 2] + .16 * M.wide), R[-1][:, 2] + .05 * M.wide, z)
