@@ -121,6 +121,7 @@ export class Hands {
     // The game retains the last attack for the combo. Only an ongoing
     // swing takes precedence over what is in the rack now.
     const last = e.survivor?.attack, a = last && now < last.endsAt ? last : undefined;
+    f.actor.orbit = a?.style === 'roundhouse' && now >= a.activeAt && !!contact;
     // clearLoadout detaches the inventory but keeps the runner's default rack.
     if ((!e.weapons && !a) || eyes.courier?.occupied) {
       if (f.weapon) this.d.hold('none');
@@ -145,7 +146,7 @@ export class Hands {
       if (action(a.actionId).category === 'melee') {
         const s = Math.sin(f.intent.yaw) * 0.8, c = Math.cos(f.intent.yaw) * 0.8, bare = !carried(a.actionId);
         const combo = a.combo ?? this.nextBare++;
-        const move = bare ? unarmed(a.actionId, combo) : blowOf(a.actionId, combo);
+        const move = a.style === 'roundhouse' ? 'forehand' : bare ? unarmed(a.actionId, combo) : blowOf(a.actionId, combo);
         const point = contact ?? (bare ? undefined : [x + s, y + 0.25, z + c]);
         const tool: Tool = bare ? tools.none : toolOf(f.weapon!);
         // The studio mark is the sweet spot, 13 cm below the bat's end.

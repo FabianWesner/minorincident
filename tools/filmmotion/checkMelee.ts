@@ -41,10 +41,13 @@ function gap(target: Character, pose: Shot, points: number[][]) {
   }
   return best;
 }
-export function duel(target: Character, id: string, combo: number, distance: number, model: Model, frame?: (a: Shot, b: Shot) => void, { paired = false, facing = 0 } = {}) {
+export function duel(target: Character, id: string, combo: number, distance: number, model: Model, frame?: (a: Shot, b: Shot) => void, { paired = false, facing = 0, sweep = false } = {}) {
   const w = new World(), hero = 'heroine', f = make(hero, w, calm(0, 0, facing)), r = make(target, w, calm(0, distance, Math.PI));
   if (r.sheet.unharmed || !r.sheet.undead) throw Error(target);
-  const def = comboDefinition(action(id), combo), beat = meleeChains[id][combo], activeAt = 35 + actionTicks(def.windup);
+  const def = sweep ? action(id).roundhouse! : comboDefinition(action(id), combo);
+  const beat = sweep ? 'sweep' : meleeChains[id][combo], activeAt = 35 + actionTicks(def.windup);
+  // A victim opposite the starting aim is struck halfway through the sweep.
+  const strike = activeAt + (sweep ? Math.ceil(actionTicks(def.active) / 2) - 1 : 0);
   const body = (figure: Figure): Body => ({ figure, get contactModel() {
     return { cloth: load(figure === f ? hero : target).glb.meshes.map(m => ({ rest: m.position, index: m.index, bone: m.joint, weight: m.weight })),
       edge: figure.weapon ? model(figure).flatMap(t => t.at) : undefined };
@@ -59,18 +62,18 @@ export function duel(target: Character, id: string, combo: number, distance: num
   for (let t = 0, span = 1; t <= activeAt + 15; t += span) {
     // When the hit is the first of two ticks the audience sees the end
     // of the second. Sample the same picture that the game presents.
-    span = paired && t >= 34 && (activeAt - t) % 2 === 0 ? 2 : 1;
+    span = paired && t >= 34 && (strike - t) % 2 === 0 ? 2 : 1;
     game.tick = t + span - 1;
     if (t <= 35 && game.tick >= 35) {
-      her.transform.yaw = -Math.PI / 2;
-      her.survivor!.attack = { actionId: id, combo, started: 35, activeAt, recoveryAt: activeAt + actionTicks(def.active), endsAt: activeAt + actionTicks(def.active + def.recovery) };
+      her.transform.yaw = sweep ? Math.PI / 2 : -Math.PI / 2;
+      her.survivor!.attack = { actionId: id, combo, ...(sweep ? { style: 'roundhouse' as const } : {}), started: 35, activeAt, recoveryAt: activeAt + actionTicks(def.active), endsAt: activeAt + actionTicks(def.active + def.recovery) };
     }
-    if (t === activeAt) moves.impact({ targetId: 2, tick: t, beat, amount: def.damage, knockback: def.knockback, direction: { x: 0, z: 1 } });
+    if (t === strike) moves.impact({ targetId: 2, tick: t, beat, amount: def.damage, knockback: def.knockback, direction: { x: 0, z: 1 } });
     moves.step(span, [5, 6, 4], 1250, t);
-    if (t === activeAt || frame && [35, activeAt + 5, activeAt + 15].includes(t)) {
-      const shot = shotOf(f.skin, beat + ' ' + (t - activeAt), { solid: model(f) }), victim = shotOf(r.skin, '');
+    if (t === strike || frame && [35, activeAt + 5, activeAt + 15].includes(t)) {
+      const shot = shotOf(f.skin, beat + ' ' + (t - strike), { solid: model(f) }), victim = shotOf(r.skin, '');
       frame?.(shot, victim);
-      if (t !== activeAt) continue;
+      if (t !== strike) continue;
       const points = shot.solid!.flatMap(tri => tri.at), glb = load(hero).glb;
       if (!f.weapon) {
         const part = beat.includes('kick') ? B.foot[1] : beat === 'knee' ? B.leg[1] : B.hand[beat === 'jab' || beat === 'spinning-backfist' ? 0 : 1];
@@ -118,6 +121,10 @@ export async function checkMelee(targets: Character[], say: (ok: boolean, text: 
     if (id === 'weapon.fists') {
       const { miss } = duel(target, id, 0, 1.15, armoury.drawn, undefined, { paired: true, facing: 2.67 });
       say(miss >= 0 && miss <= 0.03, target + ' jab after turning, gap ' + (miss * 100).toFixed(1) + ' cm');
+    }
+    if (action(id).roundhouse) {
+      const { miss } = duel(target, id, 0, 1.4, armoury.drawn, undefined, { paired: true, facing: Math.PI, sweep: true });
+      say(miss >= 0 && miss <= 0.03, target + ' ' + id + ' halfway through sweep, gap ' + (miss * 100).toFixed(1) + ' cm');
     }
     for (let combo = 0; combo < meleeChains[id].length; combo++) {
       const def = comboDefinition(action(id), combo);

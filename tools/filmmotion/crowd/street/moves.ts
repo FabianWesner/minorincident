@@ -60,6 +60,12 @@ export class Moves<D extends Body = Body> {
     const landed = hit && hit.tick >= a.activeAt && hit.tick > this.tick && hit.tick <= now;
     if (now >= a.recoveryAt && !landed) return;
     let foe = hit && landed ? this.all.get(hit.targetId) : undefined;
+    if (a.style === 'roundhouse' && now >= a.activeAt && !foe) {
+      // Combat.sweep advances from the aim through a full turn. Between
+      // victims carry the edge through the middle of this tick's arc.
+      const angle = e.transform.yaw + up + 2 * Math.PI * (now - a.activeAt + 0.5) / (a.recoveryAt - a.activeAt);
+      return [i.x + Math.sin(angle) * 1.3, f.skin.hip[1] + 0.22, i.z + Math.cos(angle) * 1.3];
+    }
     if (!foe) {
       const facing = e.transform.yaw + up;
       let best = 2.6;
@@ -70,7 +76,7 @@ export class Moves<D extends Body = Body> {
       }
     }
     if (!foe) return;
-    const beat = meleeChains[a.actionId]?.[a.combo] ?? '', b = zone(beat), other = foe.d.figure;
+    const beat = a.style === 'roundhouse' ? 'sweep' : meleeChains[a.actionId]?.[a.combo] ?? '', b = zone(beat), other = foe.d.figure;
     const dx = foe.e.transform.x - i.x, dz = foe.e.transform.z - i.z, yaw = Math.atan2(dx, dz);
     const bare = a.actionId === 'weapon.fists' || a.actionId === 'weapon.kick';
     const reach = bare ? beat === 'knee' ? 0.64 : b === B.head ? 0.79 : 0.95 : 0.89 + (f.weapon?.hit[0] ?? 0.6) * (f.weapon?.scale ?? 1) * f.sheet.tool;
@@ -272,7 +278,7 @@ export class Moves<D extends Body = Body> {
       // A click can turn her through half a circle. Share the pivot
       // between the pictures left before contact, including this one.
       const a = e.survivor?.attack, turn = wrap((to ?? t.yaw + up) - i.yaw);
-      const pivot = a && to !== undefined && now < a.recoveryAt && catalog[a.actionId]?.category === 'melee'
+      const pivot = a && to !== undefined && (now < a.recoveryAt || f.actor.orbit) && catalog[a.actionId]?.category === 'melee'
         ? Math.max(most, Math.abs(turn) * ticks / (ticks + Math.max(0, a.activeAt - now))) : most;
       i.yaw = wrap(i.yaw + Math.max(-pivot, Math.min(pivot, turn)));
     }

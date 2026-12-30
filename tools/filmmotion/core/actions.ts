@@ -548,6 +548,8 @@ export class Actor {
   private readonly atHit = new Float64Array(SIZE);
   /** Ticks left in the picture that presents an actual hit. */
   contactIn = 0;
+  /** A full turn driven by the game. The target moves with the sweep. */
+  orbit = false;
   /** Before the feet and the hip are planned. */
   step(dt: number, i: Intent, gait: Gait, base: Pose): void {
     // The kick of a shot runs from the hand through the shoulders into the trunk, each a little later and softer, and swings back by itself.
@@ -565,7 +567,8 @@ export class Actor {
     if (this.fetch) (this.fetch = false), this.measure(i), this.settle(), this.slopes();
     // Subdivide the remaining wind-up over this picture. The first
     // tick of a pair is never drawn on its own.
-    this.t += this.contactIn > 0 && this.toHit > 0 ? this.toHit / this.contactIn : dt;
+    if (this.orbit) this.t = this.hitAt;
+    else this.t += this.contactIn > 0 && this.toHit > 0 ? this.toHit / this.contactIn : dt;
     this.contactIn = 0;
     if (a.held && !this.free) this.t = Math.min(this.t, this.hitAt);
     if (this.t >= this.at.at(-1)! - 1e-9) return this.cancel(), this.step(0, i, gait, base);
@@ -1055,6 +1058,13 @@ export class Actor {
   write(p: Pose, i: Intent, k: Float64Array = this.now, near: Solved = this.solved, own = near === this.solved) {
     if (!this.name) return;
     const a = this.what!, { s, arm } = this, sn = Math.sin(i.yaw), cs = Math.cos(i.yaw), bell = this.bell();
+    if (this.orbit) {
+      // The torso leads the pivot. Ordinary walking limits its turn to
+      // what it can do facing forward between two planted feet.
+      p[P.yaw] = i.yaw + k[TURN];
+      p[P.belly + 2] = p[P.chest + 2] = 0;
+      p[P.front] = i.yaw;
+    }
     this.trunk(p, k, bell);
     const c = this.centre(i, k, e).slice(), up = this.kick[0];
     const place = (o: number, out: number[]) => {
