@@ -12,7 +12,7 @@
   "skin": "brown-1",
   "eyes": "brown",
   "teeth": "even",
-  "set": {"jaw": 0.8, "chin": 0.6, "nose": 0.9, "nosewide": 0.4, "lips": 0.6, "lashes": 0.4, "cheeks": -0.2, "age": 0.6, "proud": 0.3}
+  "set": {"jaw": 0.8, "chin": 0.6, "nose": 0.9, "nosewide": 0.4, "lips": 0.6, "lashes": 0.4, "cheeks": -0.2, "age": 0.84, "furrows": 0.36, "deep": 0.23, "proud": 0.3}
  },
  "hair": {
   "style": "waves-bun",
