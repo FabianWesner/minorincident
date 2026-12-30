@@ -1,3 +1,4 @@
+import { vulnerable } from '../targeting/vulnerable';
 import { activeCivilianStates } from '../../core/civilianStates';
 /** Bite reactions and same-entity infection, transformation, admission and death lifecycle. */
 import type { Outbreak } from './Outbreak';
@@ -63,6 +64,7 @@ export class InfectionLifecycle {
       c = e?.civilian;
     if (
       !e ||
+      vulnerable(e) ||
       isCorgi(e) ||
       storyProtected(this.outbreak.world, e) ||
       !c?.panic ||
@@ -86,6 +88,7 @@ export class InfectionLifecycle {
       !c?.panic ||
       (c.pet && !c.enclosureAnimal) ||
       e.infected ||
+      vulnerable(e) ||
       isCorgi(e) ||
       storyProtected(this.outbreak.world, e) ||
       c.state === 'finished' ||
@@ -115,7 +118,16 @@ export class InfectionLifecycle {
 
   /** Start the 3.0 +/- 0.5 s transformation of the same entity (stagger, collapse, eyes, rise). */
   infect(e: EntitySnapshot, sourceId: number): void {
-    if (isCorgi(e) || storyProtected(this.outbreak.world, e) || e.infection || e.infected || e.civilian?.state === 'finished') return;
+    if (
+      vulnerable(e) ||
+      isCorgi(e) ||
+      storyProtected(this.outbreak.world, e) ||
+      e.infection ||
+      e.infected ||
+      e.civilian?.state === 'finished'
+    )
+      return;
+    delete e.mind;
     this.outbreak.humans.invalidate();
     const tick = this.outbreak.world.tick,
       total = ticks(civ.transformS + (draw(agentOf(e)) * 2 - 1) * civ.transformJitterS);
@@ -282,7 +294,7 @@ export class InfectionLifecycle {
    * The alarm caller can own final placement by passing `admit = false`; ordinary conversions admit here.
    */
   turnNow(e: EntitySnapshot, tier?: SpeedTier, admit = true): void {
-    if (isCorgi(e) || storyProtected(this.outbreak.world, e)) return;
+    if (vulnerable(e) || isCorgi(e) || storyProtected(this.outbreak.world, e)) return;
     if (tier && e.appearance) e.appearance.tier = tier;
     e.infection = {
       entityId: e.id,

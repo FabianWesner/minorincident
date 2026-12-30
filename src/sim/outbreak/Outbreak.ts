@@ -1,3 +1,5 @@
+import { vulnerable } from '../targeting/vulnerable';
+import { residentStep } from './residentIntent';
 import { CivilianSteps } from './CivilianSteps';
 import { ThreatScan } from './ThreatScan';
 export type { Refuge, RefugeApproach } from './types';
@@ -180,7 +182,8 @@ export class Outbreak {
     const e = this.world.entities.get(targetId),
       c = e?.civilian,
       attacker = this.world.entities.get(sourceId);
-    if (!e || storyProtected(this.world, e) || !c?.panic || e.infection || !attacker || !activeCivilianStates.has(c.state)) return;
+    if (!e || vulnerable(e) || storyProtected(this.world, e) || !c?.panic || e.infection || !attacker || !activeCivilianStates.has(c.state))
+      return;
     delete c.panic.doorAt;
     c.attacker = sourceId;
     c.threat.x = attacker.transform.x;
@@ -283,14 +286,16 @@ export class Outbreak {
       if (c.schedule && (c.state === 'calm' || c.state === 'alarmed')) followSeat(this.world, e);
       if (onBeat(keyed(e), tick, 6) || this.heard.length) this.perceive(e);
       if (c.state === 'calm' && this.gunfire.length && onBeat(keyed(e), tick, 6, 3)) this.hearGunfire(e);
-      if (c.state === 'calm') this.routine(e);
-      else if (c.state === 'alarmed') {
+      const acting = (c.state === 'alarmed' || c.state === 'flee') && residentStep(world, e);
+      if (e.mind?.intent === 'hide' && e.mind.since === tick && !c.panic.haven) this.hideAway(e);
+      if (!acting && c.state === 'calm') this.routine(e);
+      else if (!acting && c.state === 'alarmed') {
         this.face(e, c.threat, 0.2);
         if (tick >= c.until) {
           this.state(e, 'flee');
           c.panic.repickAt = tick;
         }
-      } else if (c.state === 'flee' || c.state === 'hide') this.flee(e);
+      } else if (!acting && (c.state === 'flee' || c.state === 'hide')) this.flee(e);
       if (!e.hidden && e.civilian && activeCivilianStates.has(c.state) && onBeat(keyed(e), tick, 2) && !this.aiBites()) this.contact(e);
     }
   }
@@ -325,7 +330,7 @@ export class Outbreak {
     const c = e.civilian!;
     if (c.ally || c.survivor) return false;
     let nearest: EntitySnapshot | undefined,
-      best: number = hideFleeM;
+      best: number = e.mind?.intent === 'hide' ? 4 : hideFleeM;
     for (const a of this.world.systems.infected?.active ?? []) {
       if (!isLiveInfected(a) || a.hidden || a.infected?.hidden) continue;
       const d = dHypot(a.transform.x - e.transform.x, a.transform.z - e.transform.z);
@@ -412,6 +417,7 @@ export class Outbreak {
     // A sheltering cower ends when the person runs again; so does any held story pose (sitting, talking, lying) of an
     // unarmed bystander: a startled person stands up (shared threat rule, npc/threatReaction.ts).
     if (state !== 'calm' && !c.survivor && (c.story?.clip === 'npc-cower' || (c.story && !c.ally))) c.story = null;
+    if (state === 'grabbed' || state === 'finished' || (state === 'calm' && e.mind?.intent !== 'hide')) delete e.mind;
     if (state === 'finished') e.health.current = 0;
     if (state !== 'flee' && c.panic) resetFlight(c.panic, true);
     c.state = state;
@@ -514,14 +520,14 @@ export class Outbreak {
           best = d;
         }
       }
-    if (!threat) return;
+    if (!threat || (e.mind?.intent === 'hide' && c.panic?.haven?.cower && best > 4)) return;
     c.threat.x = threat.x;
     c.threat.z = threat.z;
     // A cornered person keeps cowering: it has just found no way out (flight.ts).
     if (c.state === 'calm' && this.world.tick >= (c.panic!.corneredUntil ?? 0)) {
       c.panic!.noticed = this.world.tick;
-      this.dropProp(e);
-      this.state(e, 'alarmed', c.panic!.startleTicks);
+      if (vulnerable(e) || !['bat', 'crowbar'].includes(e.appearance?.handProp ?? '')) this.dropProp(e);
+      this.state(e, 'alarmed', vulnerable(e) ? 0 : c.panic!.startleTicks);
     }
   }
   /**
@@ -548,19 +554,23 @@ export class Outbreak {
     this.dropProp(e);
     // Hide nearby rather than run for the map edge: a few metres away from what is being shot at, then crouch there. They stay in
     // the fight's world (still biteable), which keeps the war's victims around the player (balance).
-    const dx = e.transform.x - shot.tx,
-      dz = e.transform.z - shot.tz,
+    this.hideAway(e);
+    this.state(e, 'alarmed', c.panic!.startleTicks);
+  }
+  private hideAway(e: EntitySnapshot): void {
+    const c = e.civilian!;
+    const dx = e.transform.x - c.threat.x,
+      dz = e.transform.z - c.threat.z,
       d = dHypot(dx, dz) || 1,
       nav = this.world.systems.infected!.nav;
     for (const r of [civ.hideM, civ.hideM * 0.6, civ.hideM * 0.3]) {
       const x = e.transform.x + (dx / d) * r,
         z = e.transform.z + (dz / d) * r;
       if (nav.clear(x, z, 0.35) && nav.visible(e.transform, { x, z }, 0.3)) {
-        c.panic!.haven = { route: [], leg: 0, x, z, cower: { x: shot.tx, z: shot.tz } };
+        c.panic!.haven = { route: [], leg: 0, x, z, cower: { x: c.threat.x, z: c.threat.z } };
         break;
       }
     }
-    this.state(e, 'alarmed', c.panic!.startleTicks);
   }
   private sees(a: Vec2, b: Vec2, ignoreId: number): boolean {
     // Gates and the car-wash curtain block pedestrian sight too.
@@ -646,11 +656,13 @@ export class Outbreak {
       let best: Refuge | null = null,
         target: Vec2 | null = null,
         score = Infinity;
+      const together =
+        e.mind?.intent === 'flee' && e.mind.partner ? this.world.entities.get(e.mind.partner)?.civilian?.panic?.refuge : undefined;
       for (const r of this.refuges) {
         if (panic.avoid?.includes(r.id)) continue;
         const mine = dHypot(r.x - e.transform.x, r.z - e.transform.z),
           theirs = dHypot(r.x - c.threat.x, r.z - c.threat.z);
-        const s = mine + (theirs < mine ? 60 + (mine - theirs) * 2 : 0);
+        const s = mine - (together === r.id ? 6 : 0) + (theirs < mine ? 60 + (mine - theirs) * 2 : 0);
         if (s >= score) continue;
         const spot = r.id.startsWith('refuge-door-') ? this.refugeSpot(e, r) : { x: r.x, z: r.z };
         if (!spot) continue;
@@ -796,7 +808,7 @@ export class Outbreak {
   }
   /** Public for scripted beats and tests: start the 1.0 s grab of `targetId` by infected `sourceId`. */
   grab(e: EntitySnapshot, attacker: EntitySnapshot): void {
-    if (storyProtected(this.world, e) || !combatHeightReachable(attacker, e)) return;
+    if (vulnerable(e) || storyProtected(this.world, e) || !combatHeightReachable(attacker, e)) return;
     const c = e.civilian!,
       tick = this.world.tick;
     delete c.panic!.doorAt;

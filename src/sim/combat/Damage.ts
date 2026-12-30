@@ -1,3 +1,4 @@
+import { vulnerable } from '../targeting/vulnerable';
 import type { DamagePolicyEvent, DamagePolicyReply } from './damagePolicy';
 import { ClaimPoint } from '../core/ClaimPoint';
 import { vehicleTraits } from '../../data/vehicles';
@@ -389,6 +390,7 @@ export class Damage {
       !!vehicleTraits(this.world.entities.get(transportId)?.archetype)?.armoured
     )
       return null;
+    if (target.civilian && vulnerable(target)) return null;
     if (storyProtected(this.world, target)) {
       // Only non-fighting story actors the mission strictly needs remain protected; fighters are never story-protected
       // (the level hooks keep only cast that must hand over an item or hold a story beat).
