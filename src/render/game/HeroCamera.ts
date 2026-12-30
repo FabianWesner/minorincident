@@ -5,6 +5,7 @@ import { storyShot } from '../../sim/missions/story';
 import type { DistrictOcclusion } from '../district/DistrictOcclusion';
 import { feetOffset, playerSteers, type View } from '../View';
 import { ClearEye, clearEye, eyeHeight } from './eyeClearance';
+import { WallShake } from './wallShake';
 import {
   behindFraming,
   eyesFov,
@@ -59,6 +60,7 @@ export class HeroCamera {
   private reach = 0;
   private readonly boom = new Boom();
   private readonly clear = new ClearEye();
+  private readonly shake = new WallShake();
   private readonly reticle = typeof document === 'undefined' ? undefined : new Reticle();
   private readonly lens = { position: this.shown.position, target: this.target, frame: () => this.shown.fov };
   private readonly cycle = (): void => {
@@ -178,7 +180,9 @@ export class HeroCamera {
     const floor = focus.y - feetOffset;
     const height =
       this.glide === 0 || Math.abs(floor - this.feet.y) > 1.5 ? floor : this.feet.y + (floor - this.feet.y) * (1 - Math.exp(-14 * seconds));
-    this.feet.set(focus.x, height, focus.z);
+    const still = this.view.streetPreview && carrier === 'foot';
+    if (still) this.shake.place(focus, seconds, this.glide === 0, this.feet).setY(height);
+    else this.feet.set(focus.x, height, focus.z);
     const course = -(car ?? player).transform.yaw;
     this.idle += seconds;
     if (!this.manual) this.heading = course;
