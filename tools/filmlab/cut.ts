@@ -68,7 +68,8 @@ function crumbs(at: Positions, from: number[], share: number[], out: number[], f
   out.length = n;
 }
 /** A shape known by its corners only, a tenth of its weight, until somebody wants it. */
-type Made = { triangles: number; get(): BufferGeometry };
+type Pattern = [Uint32Array, (readonly [number, number, number])[], Uint16Array | Uint32Array, boolean];
+type Made = { pattern?: Pattern; triangles: number; get(): BufferGeometry };
 /** The part of a mesh where `f` is below 0. New corners lie where an edge crosses 0. */
 function split(m: SkinnedMesh, f: Float32Array, stiff = false): Made | null | undefined {
   // Most meshes lie entirely on one side, especially when cutting a second limb.
@@ -106,8 +107,11 @@ function split(m: SkinnedMesh, f: Float32Array, stiff = false): Made | null | un
   if (seen.size) crumbs(g.attributes.position, from, share, out);
   if (!out.length) return null;
   const n = from.length, few = Uint32Array.from(from), index16 = n < 65536 ? Uint16Array.from(out) : Uint32Array.from(out), fresh = [...seen.values()].filter(i => share[i]).map(i => [i, to[i], share[i]] as const);
+  return fromPattern(g,[few,fresh,index16,stiff]);
+}
+function fromPattern(g: BufferGeometry, pattern: Pattern): Made {
   let got: BufferGeometry | undefined;
-  return { triangles: out.length / 3, get: () => (got ??= fill(g, few, fresh, index16, stiff)) };
+  return {pattern, triangles: pattern[2].length / 3, get: () => (got ??= fill(g,...pattern))};
 }
 /** `from`: the old corner of each new one; `fresh`: those on the way to a second one, and how far. */
 function fill(g: BufferGeometry, from: Uint32Array, fresh: (readonly [at: number, to: number, share: number])[], index: Uint16Array | Uint32Array, stiff: boolean) {
@@ -279,7 +283,7 @@ type Half = { limb: string; removed: Record<string, number>; place?: Place };
 /** Where a limb is cut: the same for a figure that has lost another one. */
 type Plan = { o: Vector3; reach: number; size: number; place?: Place };
 /** Works out both halves; `body` and `part` are applied by the caller. `plan`: known from the whole figure. */
-function halves(f: Figure, limb: string, plan?: Plan) {
+function halves(f: Pick<Figure, 'meshes'>, limb: string, plan?: Plan) {
   const { bone, next, at, own, beyond } = limbs[limb], meshes = (f.meshes as SkinnedMesh[]).filter(m => m.isSkinnedMesh && m.geometry.index && m.visible), bones = meshes[0].skeleton.bones;
   const joint = (n: string) => { const i = bones.findIndex(b => b.name === n); return new Vector3().setFromMatrixPosition(new Matrix4().copy(meshes[0].skeleton.boneInverses[i]).invert()); };
   // A joint of its own kind (cheek, tail of hair) goes where the joint it hangs on goes.
@@ -381,7 +385,7 @@ function halves(f: Figure, limb: string, plan?: Plan) {
   };
   return { data, place, plan: { o, reach, size, place } as Plan, field, skeleton: meshes[0].skeleton };
 }
-function apply(f: Figure, limb: string, side: 1 | -1, h: ReturnType<typeof halves>) {
+function apply(f: Pick<Figure, 'meshes'>, limb: string, side: 1 | -1, h: ReturnType<typeof halves>) {
   const half: Half = { limb, removed: {}, place: h.place };
   const swap: { m: SkinnedMesh; g: Made | null }[] = [];
   for (const d of h.data) {
@@ -407,7 +411,7 @@ export function cut(f: Figure, names: string[], part = false) {
     return { limb, removed: half.removed, bare: h.place?.bare, widthCm: h.place && +(h.place.size * 200).toFixed(1) };
   });
 }
-function add(f: Figure, h: ReturnType<typeof halves>, side: 1 | -1, limb: string, into = f.meshes[0].parent as Object3D, old = false) {
+function add(f: Figure, h: Pick<ReturnType<typeof halves>, 'place'|'skeleton'>, side: 1 | -1, limb: string, into = f.meshes[0].parent as Object3D, old = false) {
   if (!h.place) return void console.warn(`no wound at ${limb}: the cut meets no closed skin or cloth`);
   const w = wound(h.place, side, h.skeleton, old);
   into.add(w);
@@ -470,22 +474,42 @@ const kept = 80;
 /** One limb hangs on the other. */
 const hangs = (a: string, b: string) => a.at(-1) === b.at(-1) && /arm/i.test(a) === /arm/i.test(b) && a !== 'head' && b !== 'head';
 const as = (g: BufferGeometry): Made => ({ triangles: g.index!.count / 3, get: () => g });
+// The worker partitions the triangles. Materials, skeletons and the lazy geometry
+// closures belong to the page. A pattern only refers to local vertex numbers.
+export function patterns(f: Pick<Figure, 'meshes'>, limb:string, fly:boolean) {
+  const h=halves(f,limb);
+  const piece=(side:1|-1)=>apply(f,limb,side,h).swap.map(({m,g})=>[f.meshes.indexOf(m),g?.pattern] as const);
+  return {plan:h.plan, meshes:h.data.map(d=>f.meshes.indexOf(d.m)),stay:piece(-1),away:fly?piece(1):[]};
+}
+export type Patterns = ReturnType<typeof patterns>;
+function restore(f:Figure,p:Patterns) {
+  const mesh=(i:number)=>f.meshes[i] as SkinnedMesh;
+  const swap=(list:Patterns['stay'])=>list.map(([i,x])=>({m:mesh(i),g:x?fromPattern(mesh(i).geometry,x):null}));
+  const plan=p.plan, place=plan.place;
+  plan.o=new Vector3().copy(plan.o);
+  if(place){
+    for(const k of ['o','a','u','v'] as const)place[k]=new Vector3().copy(place[k]);
+    place.tone=new Color().copy(place.tone);
+  }
+  const data=p.meshes.map(i=>({m:mesh(i),along:{length:mesh(i).geometry.attributes.position.count}}));
+  return {data,plan,place,skeleton:data[0].m.skeleton,stay:swap(p.stay),away:swap(p.away)};
+}
 /** Works a first cut out ahead of time; `f` is a whole figure and stays so. `fly`: false for a light body, whose limb never flies; it is made ready to be drawn, too. */
-export function foresee(f: Figure, limb: string, shared: Shared, known: Known, fly = true) {
+export function foresee(f: Figure, limb: string, shared: Shared, known: Known, fly = true, pattern?:Patterns) {
   if (known.done.has(limb)) return;
-  const old = known.old?.includes(limb), done = work(f, limb, shared, undefined, fly && !old, old);
+  const old = known.old?.includes(limb), done = work(f, limb, shared, undefined, fly && !old, old, pattern);
   known.done.set(limb, done);
   if (!fly && shared.crowd) for (const g of [...done.stay.map(s => s[1]?.get()), done.mine?.geometry]) if (g) ready(g);
 }
 /** `first`: what this limb leaves of a whole figure. Then the piece and the wound are those, and only what stays is new. `fly`: false if nobody wants the piece. */
-function work(f: Figure, limb: string, shared: Shared, first?: Done, fly = true, old = false): Done {
-  const at = (m: Mesh) => f.meshes.indexOf(m), h = halves(f, limb, first?.plan), stay = apply(f, limb, -1, h), left = stay.swap.map(({ m, g }): [number, Made | null] => [at(m), g]);
+function work(f: Figure, limb: string, shared: Shared, first?: Done, fly = true, old = false, pattern?:Patterns): Done {
+  const at = (m: Mesh) => f.meshes.indexOf(m), h = pattern ? restore(f,pattern) : halves(f, limb, first?.plan), stay = "stay" in h ? h.stay : apply(f, limb, -1, h).swap, left = stay.map(({ m, g }): [number, Made | null] => [at(m), g]);
   if (first) {
     const now = first.away?.map(([m, g]): [Mesh | number, Made] => [typeof m === 'number' ? f.meshes.findIndex(x => x.userData.nth === m) : m, g]);
     const all = now?.every(([m]) => m !== -1);
     if (!fly || all) return { ...first, stay: left, away: all ? now : undefined };
   }
-  const away = fly ? apply(f, limb, 1, h) : undefined, holder = f.meshes[0].parent as Object3D;
+  const away = fly ? ("away" in h ? h.away : apply(f, limb, 1, h).swap) : undefined, holder = f.meshes[0].parent as Object3D;
   const wounds = ([1, -1] as const).map(side => {
     const one = { ...f, fitted: undefined, meshes: [] as Mesh[] }, own = add(one, h, side, limb, holder, old);
     if (own) dress(one, shared);
@@ -497,7 +521,7 @@ function work(f: Figure, limb: string, shared: Shared, first?: Done, fly = true,
     away: away && [
       ...(wounds[0] ? [[wounds[0], as(wounds[0].geometry)] as [Mesh, Made]] : []),
       ...h.data.flatMap(({ m, along }): [number, Made][] => {
-        const s = away.swap.find(s => s.m === m);
+        const s = away.find(s => s.m === m);
         return (s ? s.g : along.length) ? [[at(m), s?.g ?? as(m.geometry)]] : [];
       }),
     ],

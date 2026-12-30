@@ -259,7 +259,7 @@ export class Crowd {
     (m as unknown as { positionNode: unknown }).positionNode = this.places[tangent][face][+(way === 'shade')];
     return (list[at] = m);
   }
-  private batch(m: Mesh, way: Way) {
+  protected batch(m: Mesh, way: Way) {
     const from = m.geometry, geometry = new InstancedBufferGeometry(), { attributes, index } = pack(from, way === 'shade' ? 'bare' : way === 'small' ? 'light' : 'all');
     // `film` and `picture` take the same numbers: they lie on the graphics card once.
     for (const [name, a] of attributes) geometry.setAttribute(name, a);

@@ -2,6 +2,7 @@
 // SIM_SLOTS=4 NODE_ENV=production BRANCH=qa VITE_QA_HOOKS=1 sh tools/sim-lock.sh node --import tsx tools/filmlab/load.mts --build DIR
 // SIM_SLOTS=4 GPU=short GPU_NAME=load1 sh tools/sim-lock.sh node --import tsx tools/filmlab/load.mts DIR L2
 // VISITS=1 for cold pairs only, REPEAT=L2,L4 for selected repeats, PLAY=L2 to walk for a minute on the first film visit.
+// PLAIN=1 watches the plain side instead. SHOTS=DIR saves two film frames. OPEN_ONLY=1 omits screenshot readiness.
 // Each side gets a separate cache. ThreadTime is the renderer main thread in ms, excluding workers and the GPU.
 // Wall includes screenshot readiness. Open ends at loadLevel. A phase is the union of its intervals, phases can overlap.
 import { createServer } from 'node:http';
@@ -10,7 +11,14 @@ import { resolve, extname, sep } from 'node:path';
 import { browser } from './serve';
 import type { ProgressionPreset, SSTestApi } from '../../src/debug/testApi';
 
-type Probe = Window & { __SS__: SSTestApi; film?: { chosen?: ReadonlySet<string>; all: ReadonlyMap<number, unknown> } };
+type Probe = Window & {
+  __SS__: SSTestApi;
+  film?: {
+    chosen?: ReadonlySet<string>;
+    order?: { first: string[]; later: string[]; ready: Set<string>; substitutions: unknown[] };
+    all: ReadonlyMap<number, unknown>;
+  };
+};
 const [dir, ...levels] = process.argv.slice(2);
 if (!dir || !levels.length) throw Error('Expected --build DIR or DIR LEVEL ...');
 if (dir === '--build') {
@@ -31,8 +39,8 @@ if (dir === '--build') {
               .replace(end, end + ';performance.measure("load:' + label + '",{start:t_' + label + '});');
           };
           if (id.endsWith('/street/film.ts')) {
-            span('stock', 'const stock = await Doll.stock', 'undefined : nearby);');
-            span('cuts', 'if (kinds[who].ill) await Doll.foresee', 'stock, lit, async () => {});');
+            span('stock', 'const stock = await Doll.stock', 'undefined : nearby, background);');
+            span('cuts', 'if (kinds[who].ill) await Doll.foresee', 'stock, lit, pause, background);');
             span('worker', 'await Promise.all(learnt);', 'await Promise.all(learnt);');
             span('cloud', "if (who === 'heroine' || kinds[who].ill) prepare", 'model: stock.model });');
             span('contacts', 'const hero = this.all.get(1)?.d', 'hip[k] = old[k];');
@@ -98,7 +106,8 @@ try {
         const cpu = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(m => [m.name, m.value]));
         page.on('pageerror', e => console.error('ERR', e.message));
         page.on('console', m => {
-          if (/not packed|\[film\]|validation error/i.test(m.text())) console.error('WARN', m.text().slice(0, 200));
+          if (/substitution|Cut preparation|not packed|\[film\]|validation error/i.test(m.text()))
+            console.error('WARN', m.text().slice(0, 200));
         });
         await page.addInitScript('globalThis.__name=f=>f;performance.setResourceTimingBufferSize(8000)');
 
@@ -110,50 +119,66 @@ try {
           performance.clearResourceTimings();
         });
         const a = await cpu();
-        const result = await page.evaluate(async level => {
-          const w = window as Probe,
-            s = w.__SS__,
-            t = performance.now();
-          await s.loadLevel(level, { seed: 1, ...(level === 'L1' ? {} : { progression: (level + '-default') as ProgressionPreset }) });
-          const opened = performance.now() - t;
-          await s.screenshotReady();
-          s.pause();
-          const wall = performance.now() - t,
-            measures = performance.getEntriesByType('measure'),
-            resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
-          const union = (list: PerformanceEntry[]) => {
-            let total = 0,
-              end = 0;
-            for (const m of list.slice().sort((x, y) => x.startTime - y.startTime)) {
-              const until = m.startTime + m.duration;
-              total += Math.max(0, until - Math.max(end, m.startTime));
-              end = Math.max(end, until);
-            }
-            return Math.round(total);
-          };
-          const files = resources.filter(e => /\/(film|light)\//.test(e.name));
-          const time = Object.fromEntries(
-            [...new Set(measures.map(m => m.name))]
-              .filter(n => /^(level:|load:|view:)/.test(n))
-              .map(n => [n, union(measures.filter(e => e.name === n))]),
-          );
-          return {
-            wall: Math.round(wall),
-            open: Math.round(opened),
-            count: w.film?.chosen?.size ?? 0,
-            drawn: w.film?.all?.size ?? 0,
-            download: union(files),
-            MB: +(files.reduce((v, r) => v + r.transferSize, 0) / 1e6).toFixed(2),
-            time,
-          };
-        }, level);
+        const result = await page.evaluate(
+          async ({ level, capture }) => {
+            const w = window as Probe,
+              s = w.__SS__,
+              t = performance.now();
+            await s.loadLevel(level, { seed: 1, ...(level === 'L1' ? {} : { progression: (level + '-default') as ProgressionPreset }) });
+            const opened = performance.now() - t;
+            if (capture) await s.screenshotReady();
+            s.pause();
+            const wall = performance.now() - t,
+              measures = performance.getEntriesByType('measure'),
+              resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
+            const union = (list: PerformanceEntry[]) => {
+              let total = 0,
+                end = 0;
+              for (const m of list.slice().sort((x, y) => x.startTime - y.startTime)) {
+                const until = m.startTime + m.duration;
+                total += Math.max(0, until - Math.max(end, m.startTime));
+                end = Math.max(end, until);
+              }
+              return Math.round(total);
+            };
+            const files = resources.filter(e => /\/(film|light)\//.test(e.name));
+            const time = Object.fromEntries(
+              [...new Set(measures.map(m => m.name))]
+                .filter(n => /^(level:|load:|view:)/.test(n))
+                .map(n => [n, union(measures.filter(e => e.name === n))]),
+            );
+            return {
+              wall: Math.round(wall),
+              open: Math.round(opened),
+              startCount: w.film?.order?.first.length,
+              later: w.film?.order?.later,
+              count: w.film?.chosen?.size ?? 0,
+              drawn: w.film?.all?.size ?? 0,
+              download: union(files),
+              MB: +(files.reduce((v, r) => v + r.transferSize, 0) / 1e6).toFixed(2),
+              time,
+            };
+          },
+          { level, capture: !process.env.OPEN_ONLY },
+        );
         const z = await cpu(),
           ms = (key: string) => Math.round((z[key] - a[key]) * 1000);
-        if (film && !result.drawn) console.error('ERR no actors', level);
+        if (film && !result.drawn && !process.env.OPEN_ONLY) console.error('ERR no actors', level);
         const row = { level, film, visit, ...result, cpu: ms('ThreadTime'), task: ms('TaskDuration'), elapsed: Date.now() - start };
         console.log('DATA', JSON.stringify(row));
         console.table([{ level, film, visit, open: row.open, wall: row.wall, cpu: row.cpu, download: row.download, ...row.time }]);
-        if (film && process.env.PLAY === level && visit === 1) {
+        if (film === !process.env.PLAIN && process.env.PLAY === level && visit === 1) {
+          const shots = process.env.SHOTS;
+          const albums =
+            shots && film
+              ? [8000, 38000].map(delay =>
+                  setTimeout(() => {
+                    void page
+                      .screenshot({ path: resolve(shots, level + '-' + delay + '.jpg'), quality: 80 })
+                      .catch(e => console.error('ERR shot', e));
+                  }, delay),
+                )
+              : [];
           const run = await page.evaluate(async () => {
             const s = (window as Probe).__SS__;
             s.cheats.god(true);
@@ -170,6 +195,9 @@ try {
               ?.click();
             performance.clearResourceTimings();
             performance.clearMeasures();
+            const tasks: PerformanceEntry[] = [];
+            const observer = new PerformanceObserver(entries => tasks.push(...entries.getEntries()));
+            observer.observe({ entryTypes: ['longtask', 'long-animation-frame'] });
             const t = performance.now(),
               tick = s.tick(),
               frames: number[] = [],
@@ -196,8 +224,28 @@ try {
               last = now;
             }
             s.input.clear();
+            observer.disconnect();
+            const order = (window as Probe).film?.order;
+            const events = performance.getEntries().filter(e => e.entryType === 'resource' || e.entryType === 'measure');
+            const detail = slow.map(([a, b]) => ({
+              at: Math.round(a),
+              ms: Math.round(b - a),
+              work: [...tasks, ...events]
+                .filter(e => e.startTime <= b + t && e.startTime + e.duration >= a + t)
+                .map(e => [
+                  e.name.split('/').pop(),
+                  Math.round(e.duration),
+                  (e as PerformanceEntry & { scripts?: { sourceFunctionName: string; duration: number }[] }).scripts?.map(q => [
+                    q.sourceFunctionName,
+                    Math.round(q.duration),
+                  ]),
+                ]),
+            }));
             const late = performance.getEntries().filter(e => /\/(film|light)\//.test(e.name) || e.name.startsWith('load:'));
             return {
+              substitutions: order?.substitutions,
+              pending: order?.later.filter(w => !order.ready.has(w)),
+              detail,
               ticks: s.tick() - tick,
               frames: frames.length,
               max: Math.max(...frames),
@@ -207,6 +255,7 @@ try {
               overlap: slow.filter(([a, b]) => late.some(e => e.startTime <= b + t && e.startTime + e.duration >= a + t)).length,
             };
           });
+          albums.forEach(clearTimeout);
           console.log('PLAY', level, JSON.stringify(run));
           if (!run.ticks) console.error('ERR no ticks', level);
         }

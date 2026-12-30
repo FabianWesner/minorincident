@@ -1,6 +1,7 @@
 // A film figure in the page, moved by the motion core: 16 bodies in, bones out.
 import { Group, Matrix4, Mesh, Quaternion, Vector3, type Bone, type BufferGeometry, type Material, type MeshStandardMaterial, type Object3D, SkinnedMesh } from 'three/webgpu';
 import { dress, loadFigure, type Figure as Model } from '../../filmlab/figure';
+import { partition } from '../../filmlab/patterns';
 import { foresee, sever, swatch } from '../../filmlab/cut';
 import type { Shared } from '../../filmlab/surfaces';
 import type { Limit } from '../../filmlab/thin';
@@ -27,8 +28,8 @@ import { prepare, Things } from './things';
 
 /** Files asked for before their turn: a cast reads several at once, and still takes them in one by one. */
 const early = new Map<string, ReturnType<typeof loadFigure>>();
-const fetched = (file: string) => {
-  const f = early.get(file) ?? loadFigure(file);
+const fetched = (file: string, pause?:()=>Promise<unknown>) => {
+  const f = early.get(file) ?? loadFigure(file,undefined,pause);
   early.delete(file);
   return f;
 };
@@ -123,11 +124,11 @@ export class Doll {
   }
   static async load(who: Character, shared: Shared, world: World) { return new Doll(shared, await Doll.stock(who, shared), who, world); }
   /** Loads and dresses a figure once. `pause` lets the picture go on in between. `fewer`: with fewer triangles, by the name of the material (`Crowd.shorten`). */
-  static async stock(who: Character, shared: Shared, pause: () => Promise<unknown> = async () => {}, fewer?: Record<string, Limit>): Promise<Stock> {
+  static async stock(who: Character, shared: Shared, pause: () => Promise<unknown> = async () => {}, fewer?: Record<string, Limit>, background = false): Promise<Stock> {
     // The weapons travel along, not after.
     arsenal ??= arms(shared);
     arsenal.catch(() => {});
-    const m = await fetched(files[who]);
+    const m = await fetched(files[who],background ? pause : undefined);
     await pause();
     if (m.fitted?.skeleton && m.fitted.mark !== running.mark) console.warn(`[film] ${who} was packed with other motion code: pack it again (tools/filmpack/sized.mts)`);
     const kg = sheetOf(who).kg, known = m.fitted, s = known?.skeleton && known.kg === kg && known.mark === running.mark ? known.skeleton : skeletonOf(m, kg, known ? 1 : 3);
@@ -146,9 +147,12 @@ export class Doll {
     await swatch(m.meshes);
     const few: Mesh[][] = [];
     if (shared.crowd) for (const file of [lights[who], specks[who]]) if (file) {
-      const l = await fetched(file);
+      await pause();
+      const l = await fetched(file,background ? pause : undefined);
+      await pause();
       l.glow = m.glow;
       dress(l, shared, false, true);
+      await pause();
       shared.crowd.join(l);
       few.push(lighten(l, m));
       await swatch(few.at(-1)!);
@@ -183,7 +187,7 @@ export class Doll {
     all(Gore.spare.splice(0));
   }
   /** Works out the first cuts of a kind ahead, about 25 ms each; `pause` lets the picture go on in between. */
-  static async foresee(who: Character, s: Stock, shared: Shared, pause: () => Promise<unknown>) {
+  static async foresee(who: Character, s: Stock, shared: Shared, pause: () => Promise<unknown>, background = false) {
     if (unharmed(who)) return;
     // What it lost long ago is gone from the first picture on, in this order.
     const { lost } = sheetOf(who);
@@ -194,9 +198,15 @@ export class Doll {
       if (shared.crowd) for (const m of one.meshes) ready(m.geometry);
       await pause();
     }
-    for (const limb of Object.keys(limbs) as Limb[]) {
-      foresee(s.model, limb, shared, s.cuts);
-      if (s.light) foresee({ ...s.model, meshes: s.light }, limb, shared, s.lightCuts, false);
+    const names = Object.keys(limbs) as Limb[];
+    const full = background ? await partition(s.model,true,names) : undefined;
+    const light = s.light ? {...s.model, meshes:s.light} : undefined;
+    const few = background && light ? await partition(light,false,names) : undefined;
+    for (const limb of names) {
+      await pause();
+      foresee(s.model, limb, shared, s.cuts, true, full?.[limb]);
+      if (background) await pause();
+      if (light) foresee(light, limb, shared, s.lightCuts, false, few?.[limb]);
       await pause();
     }
   }

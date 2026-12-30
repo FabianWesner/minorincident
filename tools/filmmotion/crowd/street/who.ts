@@ -10,7 +10,7 @@ import { casting, film } from './given';
 
 /** What is asked of the game's own crowd and of the street's film. */
 type Live = { figureKey(e: EntitySnapshot): string; definitions: Map<string, { asset: string }>; world: SimWorld };
-type Street = { live: Live; crowd: { whole: number }; chosen?: ReadonlySet<string> };
+type Street = { order?:ReturnType<typeof import('./schedule').schedule>; live: Live; crowd: { whole: number }; chosen?: ReadonlySet<string> };
 const street = () => (globalThis as { film?: Street }).film;
 const animal = /dog|cat|rat|corgi|crow|deer|bear|ape|gorilla|chimp|monkey|horse|tiger|lion|boar/i;
 export function filmed(e: EntitySnapshot): string | undefined {
@@ -24,7 +24,8 @@ export function filmed(e: EntitySnapshot): string | undefined {
     if (!who || !film[who] || !film[one.file] || (one.turned && !film[one.turned])) return;
     const chosen = street()?.chosen;
     if (chosen && !chosen.has(who)) return void missed(look, who);
-    return casting.original?.(e, street()?.live.world) ? undefined : who;
+    if (casting.original?.(e, street()?.live.world)) return;
+    return street()?.order?.choose(e.id, one, !!e.infected) ?? who;
   }
   if (who && film[who]) return who;
   const other = standIn(e);
@@ -42,7 +43,7 @@ function missed(look: string, who: string) {
   console.error(`[film] ${who} (${look}) is not in the cast of this level`);
 }
 /** The model of the game that would be drawn. */
-function lookOf(e: EntitySnapshot) {
+export function lookOf(e: EntitySnapshot) {
   const own = lookModelOf(e), live = own ? undefined : street()?.live, key = live?.figureKey(e);
   return own ?? (key ? (live!.definitions.get(key)?.asset ?? key) : e.archetype);
 }

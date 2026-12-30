@@ -53,8 +53,14 @@ function sheet(name: string, { parser }: GLTF, small: boolean) {
   })).then((all): Texture[] | Promise<Texture[]> => (small ? packSheet(all) : all)))); s.catch(() => sheets.delete(key)); }
   return s;
 }
-export async function loadFigure(url: string, albedoUrl?: string): Promise<Figure> {
+let decoding = false;
+export async function loadFigure(url: string, albedoUrl?: string, pause?:()=>Promise<unknown>): Promise<Figure> {
+  if (pause && !decoding && typeof Worker !== 'undefined') {
+    decoding = true;
+    MeshoptDecoder.useWorkers(2);
+  }
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
+  if (pause) await pause();
   const model = gltf.scene,
     stage = new Group(),
     root = new Group();
@@ -94,6 +100,7 @@ export async function loadFigure(url: string, albedoUrl?: string): Promise<Figur
     v = new Vector3(),
     identity = new Matrix4();
   for (const m of meshes) {
+    if (pause) await pause();
     const rest = restPositions(m, identity);
     for (let i = 0; i < rest.length; i += 3) box.expandByPoint(v.fromArray(rest, i));
     m.userData.rest = rest;
