@@ -116,13 +116,13 @@ def sleeve_rows(M, D):
     return out
 
 
-def set_in(S, L, lift=0., deep=9.):
-    """the armhole: one clean line on which the sleeve leaves the trunk S, found where the two meet and smoothed. -> sleeve as a function (a, t) with that line at a constant t, inside it below the trunk, outside above it. `lift`: mm more above and below it, for stiff cloth: where both lie close, few triangles cut each other in a ragged line. `deep`: mm that its hidden end sinks further in, more for shoulders that lift far"""
+def set_in(S, L, lift=0.):
+    """the armhole: one clean line on which the sleeve leaves the trunk S, found where the two meet and smoothed. -> sleeve as a function (a, t) with that line at a constant t, inside it below the trunk, outside above it. `lift`: mm more above and below it, for stiff cloth: where both lie close, few triangles cut each other in a ragged line"""
     na, nt = 64, 150; A = np.arange(na) * TAU / na; t = np.linspace(0, .75, nt); a, b = np.meshgrid(A, t, indexing='ij'); P = L.at(a, b).reshape(-1, 3); d = np.array([(p - q) @ n for p in P for q, n in [S.near(p)]]).reshape(na, nt); inn = d < 0; i = np.where(inn.any(1), nt - 1 - np.argmax(inn[:, ::-1], 1), 0); j = np.minimum(i + 1, nt - 1); r = np.arange(na); k = d[r, i] / np.minimum(d[r, i] - d[r, j], -1e-6); c = t[i] + np.clip(k, 0, 1) * (t[1] - t[0])
     for _ in range(14): c = .5 * c + .25 * (np.roll(c, 1) + np.roll(c, -1))
     c = np.clip(c, .04, .7); m = float(c.mean()); L.cut = m
     def at(a, t, off=0.):
-        a, t = np.broadcast_arrays(np.asarray(a, float), np.asarray(t, float)); q = np.interp(a % TAU, np.r_[A, TAU], np.r_[c, c[:1]]); u = np.where(t < m, t * q / m, 1 - (1 - t) * (1 - q) / (1 - m)); P = L.at(a, u, off); x = (u - q) * L.len; near = x < 40; H = [S.near(p) for p in P[near]]; p, n = (np.array([h[k] for h in H]).reshape(-1, 3) for k in (0, 1)); x = x[near]; h = ((P[near] - p) * n).sum(1); want = np.where(x > -1e-3, np.maximum(h, off + .9 + lift + 1.6 * step(x / 9)), np.minimum(h, -2.2 - lift - np.minimum(-.5 * x, deep) + off)); fade = 1 - step((x - 22) / 18); P = P.copy(); P[near] += n * ((want - h) * fade)[:, None]; return P
+        a, t = np.broadcast_arrays(np.asarray(a, float), np.asarray(t, float)); q = np.interp(a % TAU, np.r_[A, TAU], np.r_[c, c[:1]]); u = np.where(t < m, t * q / m, 1 - (1 - t) * (1 - q) / (1 - m)); P = L.at(a, u, off); x = (u - q) * L.len; near = x < 40; H = [S.near(p) for p in P[near]]; p, n = (np.array([h[k] for h in H]).reshape(-1, 3) for k in (0, 1)); x = x[near]; h = ((P[near] - p) * n).sum(1); want = np.where(x > -1e-3, np.maximum(h, off + .9 + lift + 1.6 * step(x / 9)), np.minimum(h, -2.2 - lift - np.minimum(-.5 * x, 9.) + off)); fade = 1 - step((x - 22) / 18); P = P.copy(); P[near] += n * ((want - h) * fade)[:, None]; return P
     return at
 
 
@@ -164,8 +164,8 @@ def vest_roll(s, p, n, r):
     return W.tube(p + n * .4, r if s.film else r * 2 ** .25, 8 if s.film else 4, True, flat=1.25, up=n)
 
 
-def bind(s, V, F, L, r, mat, fair=3, line=None):
-    """an edge of cloth turned over: a soft roll along the border loop L, faired, so that it is one clean line in the game model too. line = (points, normals) of an edge that `clean` has drawn"""
+def bind(s, V, F, L, r, mat, fair=3, line=None, hug=False):
+    """an edge of cloth turned over: a soft roll along the border loop L, faired, so that it is one clean line in the game model too. hug: its facing follows the curve of the cloth; straight inwards it ended 2 cm below the vest of a broad giant and moved apart from it. line = (points, normals) of an edge that `clean` has drawn"""
     if line: p, n = line; L = p; fair = 0
     else: p = V[L]; n = W.normals(V, F)[L]
     for _ in range(fair if s.film else 0): p, n = (.5 * q + .25 * (np.roll(q, 1, 0) + np.roll(q, -1, 0)) for q in (p, n))
@@ -173,7 +173,9 @@ def bind(s, V, F, L, r, mat, fair=3, line=None):
     roll = vest_roll(s, p[k], n[k], r) if line else W.tube(p[k] + n[k] * .4, r, 8 if s.film else 5, True, flat=1.25, up=n[k])
     s.add('binding', *roll, mat)
     q, m = p[k], n[k]; t = np.roll(q, -1, 0) - np.roll(q, 1, 0); b = np.cross(t, m); b /= np.linalg.norm(b, axis=1, keepdims=True); S_ = W.Surface(V, F); w = .09 * s.M.wide; b *= 1 if np.mean([np.linalg.norm(S_.near(x + w * y)[0] - x) for x, y in zip(q[::3], b[::3])]) > np.mean([np.linalg.norm(S_.near(x - w * y)[0] - x) for x, y in zip(q[::3], b[::3])]) else -1
-    s.add('facing', *facing([q - .8 * r * b - m, q + .5 * w * b - 2.2 * m, q + w * b - 2.4 * m], m, True), mat)
+    rows = [q - .8 * r * b - m, q + .5 * w * b - 2.2 * m, q + w * b - 2.4 * m]
+    if hug: rows[1:] = [np.array([h[0] - h[1] * d for h in map(S_.near, q + k * w * b)]) for k, d in ((.5, 2.2), (1., 2.4))]
+    s.add('facing', *facing(rows, m, True), mat)
 
 
 def clean(V, F, holes, fine, whole, n=52):
@@ -252,7 +254,7 @@ def sweater(s, D):
     if D.get('vee') and not T.open: s.vee = vee(D, M, T); V, F = G.trim(*((np.asarray(V), [tuple(f) for f in F]) if film else finer(V, F, s.vee, .07 * M.wide)), s.vee, fair=6 if film else 2); F = W.Faces(F); s.add('trunk', *W.thicken(V, F, -1.2, 1.2), mat); bind(s, V, F, max(G.loops(F), key=lambda L: -abs(field_mean(s.vee, V[L]))), D.get('bind', 1.9), mat)
     else: s.add('trunk', *plump.inside(V, F, min(2.2, M.thick)), mat)
     if D.get('sleeve'):
-        L = s.L = plump.Limb(sleeve_rows(M, D), D['sleeve_folds']); up = D.get('seam_up', 0.); at = set_in(s.on['trunk'], L, up, D.get('seam_in', 9.)); m, n = (128, 220) if film else (16, 24); t = np.linspace(0, 1, n) if film else plump.grid(L.at, m, n, film)[2]; k = max(int(np.argmin(np.abs(t - L.cut))), 1); t[k] = L.cut; t[k - 1] = max(t[k - 1], L.cut - 5 / L.len) if up and not film else t[k - 1]; P = np.stack([at(np.arange(m) * TAU / m, np.full(m, q)) for q in t]); V, F = plump.skin(P); s.sleeved = W.Surface(V, F); s.pair('sleeve', *plump.inside(V, F, min(2.2, M.thick)), mat, rule='sleeve')
+        L = s.L = plump.Limb(sleeve_rows(M, D), D['sleeve_folds']); up = D.get('seam_up', 0.); at = set_in(s.on['trunk'], L, up); m, n = (128, 220) if film else (16, 24); t = np.linspace(0, 1, n) if film else plump.grid(L.at, m, n, film)[2]; k = max(int(np.argmin(np.abs(t - L.cut))), 1); t[k] = L.cut; t[k - 1] = max(t[k - 1], L.cut - 5 / L.len) if up and not film else t[k - 1]; P = np.stack([at(np.arange(m) * TAU / m, np.full(m, q)) for q in t]); V, F = plump.skin(P); s.sleeved = W.Surface(V, F); s.pair('sleeve', *plump.inside(V, F, min(2.2, M.thick)), mat, rule='sleeve')
         if film: a = np.linspace(0, TAU, 140, endpoint=False); q = at(a, np.full(140, L.cut)); H = [s.on['trunk'].near(p) for p in q]; s.pair('armseam', *W.tube(np.array([h[0] + h[1] * .5 for h in H]), 1.5, 8, True, up=np.array([h[1] for h in H])), mat, host='sleeve', rule='sleeve')          # the seam of the armhole
         P, N = plump.ring(L.at, 1., n=72); s.pair('cuff', *plump.band(P, N, L.frame(np.array([1.]))[1][0], D.get('cuff') or HEM, ribs(P, D['cuff_pitch']) if 'cuff_pitch' in D else 0, .9), rib, rule='sleeve')
         for t in D.get('arm_seam', ()): s.seam(*follow(L.at, np.linspace(0, TAU, 160), t), 'sleeve', D['thread'], True, rule='sleeve')
@@ -633,7 +635,9 @@ def weights(s, piece, near, P=None):
     if piece.rule in ('trunk', 'skin'): V = sewn(s, P, trunk(s, P, near))          # the lining like the cloth above it, or it comes through the belly of one who lies on his back
     else: V, on = cap(s, P, V); V = sewn(s, P, tug(s.M, P, V, 1 - on))     # every layer alike, also a vest: else the shirt comes through it
     if piece.rule == 'skin':                             # cut from the skin: near the arm it moves like the skin itself
-        i, k = follows_arm(s, piece); own = tree(piece.V); H = [own.find_n(q, 2) for q in P]; i = np.array([i[h[0][1]] for h in H]); k = np.array([(k[h[0][1]] * h[1][2] + k[h[1][1]] * h[0][2]) / max(h[0][2] + h[1][2], 1e-9) for h in H]); V = {j: V.get(j, 0) * (1 - k) + (near.W[j][i] * k if j in near.W else 0) for j in set(V) | set(near.W)}
+        i, k = follows_arm(s, piece); own = tree(piece.V); H = [own.find_n(q, 2) for q in P]; i = np.array([i[h[0][1]] for h in H]); k = np.array([(k[h[0][1]] * h[1][2] + k[h[1][1]] * h[0][2]) / max(h[0][2] + h[1][2], 1e-9) for h in H])
+        if getattr(s, 'D', {}).get('lined'): g = s.M.wide; k = k * np.maximum(step((np.abs(P[:, 0]) - armhole(s.M)) / (.15 * g)), step((P[:, 2] - s.M.J['armL'][2] - .1 * g) / (.25 * g)))          # `lined`: on top of a broad shoulder, inside the armhole, the lining goes with the cloth above it: raised with the collarbone it came through (alpha-suit, alpha-fire)
+        V = {j: V.get(j, 0) * (1 - k) + (near.W[j][i] * k if j in near.W else 0) for j in set(V) | set(near.W)}
     if piece.rule == 'trunk':                            # what hangs over a skirt goes with it from the waist down
         from . import lower
         if any(q is piece for q in lower.over(s)): R = s.skirt; k = step((P[:, 2] - R.y0) / (.12 * (R.y1 - R.y0)) + 1); T = lower.weigh(s, P); V = {j: V.get(j, 0) * (1 - k) + T.get(j, 0) * k for j in set(V) | set(T)}

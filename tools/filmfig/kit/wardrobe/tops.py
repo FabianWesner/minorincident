@@ -129,7 +129,7 @@ def vest(s, D):
         if len(L) < 8: continue
         if np.abs(V[L][:, 0].mean()) > .3 * g:
             line = lines[min(range(len(holes)), key=lambda i: np.linalg.norm(V[holes[i]].mean(0) - V[L].mean(0)))]
-            S.bind(s, V, F, L, D.get('bind', 2.4), D['bind_mat'], 24, line)
+            S.bind(s, V, F, L, D.get('bind', 2.4), D['bind_mat'], 24, line, D.get('one', False))
             rolls.append((s.pieces[-2], s.pieces[-1]))
         else:
             p = V[L]; n = W.normals(V, F)[L]; k = np.linspace(0, len(L), max(24, len(L) // (3 if film else 1)), endpoint=False).astype(int)
@@ -160,13 +160,10 @@ def vest(s, D):
                 lip[:, 1] = np.roll(lip[:, 0], -1)
                 lip[:, 2] = step((facing.V[:len(lip), 2] - s.edge.low) / s.edge.way)
     s.add('trunk', *W.thicken(V, F, -1.2, 1.4), mat); s.hides.append(S.hides(s, None) & (neck(M.P, .12 * g) <= 0))
-    if D.get('one'):
-        for q, facing in rolls:
-            if facing: facing.weigh = as_trunk(s)
 
 
 def as_trunk(s):
-    """weights for what lies on the cloth of the trunk or folds over at its edge: those of the trunk at the nearest place. With weights of their own, taken a finger further in, facing and tapes of a stiff vest and the vest itself went through each other on a giant whose arms reach forward"""
+    """weights for what lies on the cloth of the trunk: those of the trunk at the nearest place. With weights of their own the tapes of a stiff vest and the vest itself went through each other on a giant whose arms reach forward"""
     trunk = next(q for q in s.pieces if q.name.split('_')[-1] == 'trunk' and getattr(q, 'layer', s) is s); on = s.on['trunk']
     return lambda t, piece, near, P: S.weights(t, trunk, near, np.array([on.near(p)[0] for p in P]))
 

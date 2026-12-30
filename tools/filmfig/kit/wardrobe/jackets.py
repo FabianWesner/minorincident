@@ -256,9 +256,9 @@ def wear(s, name='casual', **over):
 
 # ---------------------------------------------------------------- how it moves
 def weigh(s, piece, near, P):
-    """a long coat goes with trunk and hip, and from the hip down like a skirt. A lapel goes over from the collar into the trunk, over `settle` chest widths: soon on broad shoulders, whose chest turns under it"""
+    """a long coat goes with trunk and hip, and from the hip down like a skirt. A lapel goes over from the collar into the trunk"""
     V = S.trunk(s, P, near)
-    if piece.name.endswith('lapel'): k = step((P[:, 2] - s.M.z(LAND['shoulder'])) / (s.D.get('settle', .35) * s.M.wide)); return {j: V.get(j, 0) * k + S.COLLAR.get(j, 0) * (1 - k) for j in set(V) | set(S.COLLAR)}
+    if piece.name.endswith('lapel'): k = step((P[:, 2] - s.M.z(LAND['shoulder'])) / (.35 * s.M.wide)); return {j: V.get(j, 0) * k + S.COLLAR.get(j, 0) * (1 - k) for j in set(V) | set(S.COLLAR)}
     if s.long: a, b = float(s.M.z(LAND['hip'] + .03)), float(s.M.z(LAND['crotch'])); k = step((P[:, 2] - a) / (b - a)); T = lower.weigh(s, P); V = {j: V.get(j, 0) * (1 - k) + T.get(j, 0) * k for j in set(V) | set(T)}
     return V
 
