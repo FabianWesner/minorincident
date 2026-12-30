@@ -382,3 +382,15 @@ test('what is said stands on the side she is not on', () => {
   }
   expect(sides.size).toBe(2);
 });
+
+test('switching under a low ceiling starts inside the room on the first frame', () => {
+  for (const mode of ['behind', 'eyes'] as const) {
+    const { view, allow, tick } = stage();
+    view.streetPreview = true;
+    view.streetRoom = smallRoom;
+    allow(mode);
+    tick();
+    expect(view.camera.position.y).toBeLessThan(2.5);
+    expect(view.look).toBeDefined();
+  }
+});

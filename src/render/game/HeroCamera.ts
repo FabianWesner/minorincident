@@ -123,8 +123,11 @@ export class HeroCamera {
       return;
     }
     const chosen = view.ownEyes && view.perspective.mode === 'game' ? 'eyes' : view.perspective.mode;
+    // The overhead lens is outside a low room. Interpolating from it can
+    // show the unlit back of the ceiling before the room has a cutoff.
+    const entering = this.mode === 'game' && chosen !== 'game' && view.streetPreview && view.streetRoom > 0;
     this.select(scripted ? 'game' : chosen, player, focus);
-    if (this.suspended) {
+    if (this.suspended || entering) {
       this.suspended = false;
       this.glide = 1;
       this.reach = Infinity;
