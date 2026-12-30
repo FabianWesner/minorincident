@@ -1,7 +1,7 @@
 {"name": "skater", "grown": 1,
- "body": {"base": "man-square", "head": 28.5, "eye": 8, "shape": {"shoulders": 0.78, "waist": 0.7, "hips": 0.8, "hands": 0.9, "legs": 1.04}},
- "face": {"base": "bony", "skin": "tan-1", "eyes": "hazel", "teeth": "gap", "set": {"lashes": -1, "jaw": 0.5, "chin": 0.3, "age": -0.6, "nose": -0.4, "nosewide": 0.4, "ears": 0.3, "brow": -0.4, "ridge": 0.4, "stubble": 1}},
- "hair": {"style": "undercut", "tones": "blond", "brows": "thick"},
+ "body": {"base": "man-square", "head": 28.5, "eye": 7.1, "shape": {"shoulders": 0.78, "waist": 0.7, "hips": 0.8, "hands": 0.9, "legs": 1.04}},
+ "face": {"base": "bony", "skin": "tan-1", "eyes": "hazel", "teeth": "gap", "set": {"lashes": -1, "jaw": 0.5, "chin": 0.3, "age": 0.5, "nose": -0.4, "nosewide": 0.4, "ears": 0.3, "brow": -0.4, "ridge": 0.4, "stubble": 1, "furrows": 0.75, "deep": 0.35}},
+ "hair": {"style": "undercut", "tones": "blond", "brows": "thick", "beard": "full"},
  "outfit": [["jacket", {"cut": "casual"}], ["sweater", {"cut": "hoodie", "color": "#c9c5bb"}], ["trousers", {"cut": "slacks", "color": "#33323a"}], ["socks", {"cut": "crew", "color": "#ddd8cc"}], ["shoes", {"cut": "sneaker", "color": ["#b03a33", "#eae4d8", "#d98a6a"]}]],
  "wear": {"dirt": 0.2, "worn": 0.3},
  "motion": {"persona": "bright", "voice": "man-2"}}

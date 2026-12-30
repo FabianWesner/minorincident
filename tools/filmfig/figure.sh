@@ -36,7 +36,7 @@ mine() { s=${1##*/}; s=${s#*-}; s=${s%%?????????-*}; b=$(LC_ALL=C ps -o lstart= 
 turn() { for q in "$Q"/*; do [ "$q" = "$K" ] && return 0; [ -s "$q" ] && mine "$q" && case "$(ps -o command= -p "${q##*-}")" in sh\ *|/bin/sh\ *|bash\ *|/bin/bash\ *) return 1;; esac; done; }
 alone() { A=$(date +%s); K="$Q/$1-$(python3 -c 'import time; print(time.time_ns())')-$$"; echo "$N" > "$K"; while ! turn || [ "$(pgrep -x Blender | wc -l)" -ge "${BLENDERS:-3}" ]; do sleep 1; done; WAIT=$((${WAIT:-0} + $(date +%s) - A)); (sleep 5; : > "$K") & }
 alone "$([ -n "$FIRST" ] && echo 0 || echo 1)"
-FIGURES=$D nice -n 10 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P "$B/figure.py" -- "$@" > "$L" 2>&1 || { grep -a -v "^$\|^Fra\|INFO\|Saved" "$L" | tail -14 | cut -c1-500; exit 1; }
+FIGURES=$D sh "$KIT_HOME/kit/blender.sh" -P "$B/figure.py" -- "$@" > "$L" 2>&1 || { grep -a -v "^$\|^Fra\|INFO\|Saved" "$L" | tail -14 | cut -c1-500; exit 1; }
 grep -a "^T \|TRIANG\|reached\|^atlas\|^LOD" "$L" | cut -c1-400; t build
 python3 "$B/kit/finish.py" "$O" "$N" --shared-strands || exit 1
 [ ! -e "$U" ] || python3 "$U" record "$N" "$O" "$AT${WITH:+ with $WITH}" || exit 1
@@ -46,7 +46,7 @@ sys.path.insert(0, sys.argv[3]); sys.dont_write_bytecode = True
 from kit import proportions as P
 n, o = sys.argv[1:3]; b = json.load(open(f'{o}/{n}.json'))['sizes']; P.SIZES[n] = {k: v for k, v in b.items() if k not in ('base', 'sink')}; sys.exit(P.check([(n, f'{o}/{n}.glb')]) > 0)
 P
-alone 0; nice -n 10 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P "$B/kit/face_check.py" -- "$O/$N.glb" > "$O/teeth.txt" 2>&1 || { STOP="$STOP mouth"; grep -a " outside\|SKIN\|SMILE\|Error" "$O/teeth.txt" | cut -c1-400; echo "  SKIN = the corner of the mouth folds in, in the moods named above; TEETH = teeth come through the lips; SMILE = a grim face smiles. Cure: words under face.set nearer to 0, first worried, grumpy, smile, chin, age"; }
+alone 0; sh "$KIT_HOME/kit/blender.sh" -P "$B/kit/face_check.py" -- "$O/$N.glb" > "$O/teeth.txt" 2>&1 || { STOP="$STOP mouth"; grep -a " outside\|SKIN\|SMILE\|Error" "$O/teeth.txt" | cut -c1-400; echo "  SKIN = the corner of the mouth folds in, in the moods named above; TEETH = teeth come through the lips; SMILE = a grim face smiles. Cure: words under face.set nearer to 0, first worried, grumpy, smile, chin, age"; }
 grep -a TEETH "$O/teeth.txt" | tail -1 | cut -c1-200; t checks
 (cd "$M"; node --import tsx tools/filmmotion/life/rig.ts "$O/$N.glb" "$O/$N.glb" > "$O/rig.txt" 2>&1) || { tail -5 "$O/rig.txt"; exit 1; }
 grep -v '^ ' "$O/rig.txt" | cut -c1-600; python3 "$B/kit/finish.py" "$O" "$N" drop && python3 "$B/kit/surface.py" "$O/$N.glb" "$O/$N.glb" || exit 1

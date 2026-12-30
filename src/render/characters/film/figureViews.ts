@@ -31,6 +31,7 @@ export const stepShare = (view: { eye?: unknown; behind?: unknown; cameraShake: 
   !view.cameraShake || calm?.matches ? 0 : view.eye ? 1 : view.behind ? 0.3 : 0;
 
 export interface FigureViews {
+  prepare?(level: string): void;
   readonly CharacterView: typeof CharacterView;
   readonly CrowdView: typeof CrowdView;
   readonly ActionView: typeof ActionView;

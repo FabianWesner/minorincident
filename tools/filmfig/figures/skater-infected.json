@@ -1,5 +1,2 @@
 { "name": "skater-infected", "from": "skater",
-  "body": { "eye": 7.1 },
-  "face": { "set": { "age": 0.5, "furrows": 0.75, "deep": 0.35 } },
-  "hair": { "beard": "full" },
   "infected": { "amount": 1, "seed": 7, "sign": "shoe right" } }
