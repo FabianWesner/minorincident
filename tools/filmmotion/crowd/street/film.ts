@@ -592,8 +592,12 @@ export class Film {
       }
       for (let k = 0; k < 3; k++) hip[k] = old[k];
     }
-    for (const who of this.stocks.keys()) if (kinds[who].ill) for (const limb of ['armL', 'armR', 'legL', 'legR'] as const) {
-      const d = extra(who);
+    // Each stock already has its own full and light first cuts from foresee().
+    // Exercise the shared wound shaders at all four distances on one complete rig.
+    const sample = this.extras.find(d => kinds[d.who].ill && !d.lost.length) ?? attacker;
+    if (!sample) return;
+    for (const limb of ['armL', 'armR', 'legL', 'legR'] as const) {
+      const d = extra(sample.who);
       d.cut(limb); d.cut('head');
       d.gore.dry();
       d.keep();
