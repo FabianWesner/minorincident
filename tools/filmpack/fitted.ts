@@ -5,7 +5,7 @@ import type { Skeleton } from '../filmmotion/core/skeleton';
 
 export type Fitted = { height: number; lowest: number; eyes: Ball[]; lids: (Vector3 | undefined)[]; /** Only for a whole body. */ skeleton?: Skeleton; kg: number; /** The code that measured its joints (`markOf`). */ mark: string };
 /** What measures the joints of a figure: with other code the joints in the file are out of date, and the game measures them itself. */
-export const measures = ['aside', 'joints', 'math', 'skeleton', 'skinning'];
+export const measures = ['aside', 'joints', 'math', 'pose', 'skeleton', 'skinning'];
 /** One word for the text of these files, in the order of `measures`. */
 export const markOf = (texts: string[]) => {
   let h = 2166136261;

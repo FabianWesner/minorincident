@@ -1,6 +1,8 @@
 import { Vector3 } from 'three/webgpu';
+import { readFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { type Fitted, fittedOf, markOf, tell } from '../../../tools/filmpack/fitted';
+import { type Fitted, fittedOf, markOf, measures, tell } from '../../../tools/filmpack/fitted';
 
 describe('what packing works out for a film figure', () => {
   it('comes back from its file number for number', () => {
@@ -23,6 +25,19 @@ describe('what packing works out for a film figure', () => {
     expect(fittedOf({ userData })).toStrictEqual(facts);
     // It is read once, and nothing of the text stays in memory.
     expect(fittedOf({ userData })).toBeUndefined();
+  });
+  it('knows every file that takes part in measuring joints', () => {
+    const seen = new Set<string>();
+    const follow = (file: string): void => {
+      if (seen.has(file)) return;
+      seen.add(file);
+      for (const [, type, from] of readFileSync(file, 'utf8').matchAll(/^import (type )?[^;]*?from '(\.[^']+)'/gm))
+        if (!type) follow(join(dirname(file), `${from}.ts`));
+    };
+    follow('tools/filmmotion/page/joints.ts');
+    // `carried` only says which mesh is a load.
+    const names = [...seen].map(f => basename(f, '.ts')).filter(n => n !== 'carried');
+    expect(names.sort()).toEqual([...measures].sort());
   });
   it('is out of date as soon as the code that measures joints changes', () => {
     expect(markOf(['a', 'b'])).toBe(markOf(['a', 'b']));

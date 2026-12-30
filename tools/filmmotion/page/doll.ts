@@ -130,7 +130,7 @@ export class Doll {
     const m = await fetched(files[who]);
     await pause();
     if (m.fitted?.skeleton && m.fitted.mark !== running.mark) console.warn(`[film] ${who} was packed with other motion code: pack it again (tools/filmpack/sized.mts)`);
-    const kg = sheetOf(who).kg, known = m.fitted, s = known?.skeleton && known.kg === kg && known.mark === running.mark ? known.skeleton : skeletonOf(m, kg);
+    const kg = sheetOf(who).kg, known = m.fitted, s = known?.skeleton && known.kg === kg && known.mark === running.mark ? known.skeleton : skeletonOf(m, kg, known ? 1 : 3);
     // Without a sheet in the recipe the values come from the body: known from here on, the size of what it holds as well.
     sheetOf(who, s);
     await pause();

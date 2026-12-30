@@ -38,7 +38,7 @@ import { nearby } from '../../../filmlab/thin';
 import { Near } from '../../../filmpack/near';
 
 /** From config.ts. */
-const code = import.meta.glob<string>(['../../core/{aside,math,skeleton,skinning}.ts', '../../page/joints.ts'], { query: '?raw', import: 'default', eager: true });
+const code = import.meta.glob<string>(['../../core/{aside,math,pose,skeleton,skinning}.ts', '../../page/joints.ts'], { query: '?raw', import: 'default', eager: true });
 running.mark = markOf(measures.map(n => code[Object.keys(code).find(f => f.endsWith(`/${n}.ts`))!]));
 for (const [who, { motion, light }] of Object.entries(kinds)) enlist(who, { file: '', motion }), (files[who] = `/film/${who}.glb`), light && ((lights[who] = `/light/${who}.glb`), (specks[who] = `/light/${who}.lod2.glb`));
 shelf.at = '/film/';
