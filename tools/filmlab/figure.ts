@@ -67,6 +67,12 @@ export async function loadFigure(url: string, albedoUrl?: string): Promise<Figur
     o.frustumCulled = false;
   });
   const small = packable(model);
+  if (small) {
+    fleck ??= new TextureLoader().loadAsync(shelf.at + 'grain.webp').then(t => Object.assign(t, { wrapS: RepeatWrapping, wrapT: RepeatWrapping, flipY: false, anisotropy: 4 }), () => void console.warn('grain.webp is missing on the shelf: cloth looks smoother from very near'));
+  }
+  // The sheet is read and packed at the same time as its own pictures.
+  const own = small ? pack(model) : undefined;
+  own?.catch(() => {});
   // A material may name a sheet instead of bringing pictures; its own pictures win.
   for (const m of new Set(meshes.map(m => m.material as MeshStandardMaterial))) {
     const name = (m.userData as Extras).sheet;
@@ -75,8 +81,7 @@ export async function loadFigure(url: string, albedoUrl?: string): Promise<Figur
     m.roughnessMap = m.metalnessMap = m.aoMap;
   }
   if (small) {
-    await pack(model);
-    fleck ??= new TextureLoader().loadAsync(shelf.at + 'grain.webp').then(t => Object.assign(t, { wrapS: RepeatWrapping, wrapT: RepeatWrapping, flipY: false, anisotropy: 4 }), () => void console.warn('grain.webp is missing on the shelf: cloth looks smoother from very near'));
+    await own;
     model.userData.fleck = await fleck;
   }
   // The game's own models look along +X and say so with a node; the new ones look along +Z.

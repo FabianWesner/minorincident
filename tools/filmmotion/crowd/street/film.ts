@@ -366,16 +366,14 @@ export class Film {
   private readonly stopHits: () => void;
   private readonly stopHers: () => void;
   private readonly extras: Doll[] = [];
-  /** Work that may wait until the level is open: one piece a picture while nobody plays, else one in forty pictures. Whoever loses a limb before its turn has it worked out then. */
+  /** Work that may wait until the level is open: one piece a picture while nobody plays (the card before the mission, a pause). In play a piece would
+   * only make another picture long: whoever loses a limb before its turn has it worked out then, once for each kind. */
   private readonly later: (() => void)[] = [];
   private quiet = 0;
-  private since = 0;
   private catchUp(went: number) {
     this.quiet = went ? 0 : this.quiet + 1;
     // The first pictures belong to the shaders.
-    if (this.pictures < 4 || (this.quiet < 4 && ++this.since < 40)) return;
-    this.since = 0;
-    this.later.shift()?.();
+    if (this.pictures >= 4 && this.quiet > 3) this.later.shift()?.();
   }
   /** The first of each set of clothes loses its limbs in the first pictures, for the shaders (`rehearse`). The others take over what it leaves, and their shapes come later. */
   private readonly torn = new Map<string, string>();
