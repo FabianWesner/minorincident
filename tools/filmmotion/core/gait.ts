@@ -444,7 +444,8 @@ export class Gait {
     const air = steps ? 0.025 * this.leg * Math.max(0, Math.min(1, u * 5, (1 - u) * 5)) : 0;
     let low = 0, least = -1e9;
     for (const [z, y] of [[-s.rear, s.rear * sn - s.ankle * cs], [0, -s.ankle * cs], [s.ball * 0.5, -s.ball * 0.5 * sn - s.ankle * cs], [s.ball, -s.ball * sn - s.ankle * cs], [s.tip, -s.ball * sn - s.ankle * cs - (s.tip - s.ball) * tipDown]]) {
-      const x = f.ankle[0] + Math.sin(yaw) * z * cs, zz = f.ankle[2] + Math.cos(yaw) * z * cs;
+      // The sole is below the ankle: with the heel up it lies further back.
+      const on = z * cs - s.ankle * sn, x = f.ankle[0] + Math.sin(yaw) * on, zz = f.ankle[2] + Math.cos(yaw) * on;
       least = Math.max(least, this.top(x, zz) - y + air);
       low = Math.max(low, least - f.ankle[1]);
       if (steps && wl > 0.05) for (const d of [0.03, 0.07, 0.12, 0.18, 0.26]) for (const w of [-d, d]) low = Math.max(low, this.top(x + (wx / wl) * w, zz + (wz / wl) * w) - d * steep - f.ankle[1] - y + air);
