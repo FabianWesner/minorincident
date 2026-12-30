@@ -200,7 +200,9 @@ export class Gait {
       // Where it stands already it stays.
       if (!level(b[0], b[1])) {
         let best: number[] = [0, 0];
-        search: for (let d = level(0, 0) ? 1 : 0.02; d < 0.5 * this.leg; d += 0.02)
+        // On short legs a shoe may be longer than half of one: as far as that it has to look.
+        const far = Math.max(0.5 * this.leg, s.rear + s.tip);
+        search: for (let d = level(0, 0) ? far : 0.02; d < far; d += 0.02)
           for (let k = 0; k < 12; k++) { const a = i.yaw + (k * Math.PI) / 6, x = Math.sin(a) * d, z = Math.cos(a) * d; if (level(x, z)) { best = [x, z]; break search; } }
         b[0] = best[0]; b[1] = best[1];
       }

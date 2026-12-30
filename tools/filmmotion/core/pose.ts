@@ -87,6 +87,7 @@ export function bendOf(o: number[], parent: Vec, child: Vec) {
 }
 /** What the solved pose consists of; the figure reads it. */
 const mid = [0, 0, 0, 1], bent = [0, 0, 0];
+const wide = [0, -0.1, 0.1, -0.25, 0.25, -0.5, 0.5, -0.8, 0.8, -1.1, 1.1, -1.5, 1.5];
 export class Solved {
   readonly Q = Array.from({ length: N }, () => [0, 0, 0, 1]);
   /** Joints of the 16 bodies in the world. */
@@ -104,7 +105,10 @@ export class Solved {
   allows(b: number) {
     return b === B.hand[0] && this.sticks[0] ? grasp[0] : b === B.hand[1] && this.sticks[1] ? grasp[1] : this.props && (b === B.arm[0] || b === B.arm[1]) ? easy[b] : limits[b];
   }
+  /** How thick each forearm is with its sleeve: that high its elbow lies on the ground. */
+  readonly sleeve: number[];
   constructor(readonly s: Skeleton) {
+    this.sleeve = B.fore.map(b => s.shell[b].reduce((n, _, i, p) => (i % 3 ? n : Math.max(n, Math.hypot(p[i], p[i + 2]))), 0));
     this.shoulder = [s.offset[4].slice(), s.offset[7].slice()];
     const J = (n: string) => s.bind[s.joints.indexOf(n)], less = (a: number[], b: number[]) => a.map((x, k) => x - b[k]);
     this.spine = s.joints.includes('spine') ? [less(J('spine'), J('torso')), less(J('chest'), J('spine'))] : [[0, 0, 0], s.offset[2]];
@@ -258,11 +262,14 @@ export class Solved {
       for (let k = 0; k < 4; k++) Q[e][k] = turn[k];
       this.human(e);
       const far = Math.hypot(at[e][0] - hand[0], at[e][1] - hand[1], at[e][2] - hand[2]) / (s.upper + s.fore), off = 2 * Math.acos(Math.min(1, Math.abs(Q[e][0] * turn[0] + Q[e][1] * turn[1] + Q[e][2] * turn[2] + Q[e][3] * turn[3])));
-      return 9 * far * far + off * off + 0.03 * a * a + (this.props ? 0.6 * this.strain(i) : 0);
+      // Propped on it, an elbow lies on the ground and not in it. The hand it goes with is on the ground already.
+      const low = Math.max(0, hand[1] - 0.5 * s.radius[e] + this.sleeve[i] - at[b + 1][1]) / (s.upper + s.fore);
+      return 9 * far * far + off * off + 0.03 * a * a + (this.props ? 0.6 * this.strain(i) + 40 * low * low : 0);
     };
     const turned = (a: Vec, c: Vec) => 2 * Math.acos(Math.min(1, Math.abs(a[0] * c[0] + a[1] * c[1] + a[2] * c[2] + a[3] * c[3])));
     let best = about, least = Infinity;
-    for (const d of [0, -0.1, 0.1, -0.25, 0.25]) { const c = go(about + d) + 0.1 * d * d + 0.5 * turned(Q[b], last) ** 2; if (c < least - 1e-9) { least = c; best = about + d; } }
+    // Propped, the elbow may have to go round to the other side of the line: it looks that far, and gets there in the same small steps.
+    for (const d of this.props ? wide : [0, -0.1, 0.1, -0.25, 0.25]) { const c = go(about + d) + 0.1 * d * d + 0.5 * Math.min(this.props ? 0.3 : 9, turned(Q[b], last)) ** 2; if (c < least - 1e-9) { least = c; best = about + d; } }
     best = clamp(best, about - 0.25, about + 0.25);
     go(best);
     if (w < 1) {

@@ -293,17 +293,19 @@ export function closed(hand: Skeleton['hands'][number], curl: number, out: Float
     about(turned, f.on < 0 ? 0 : angle[f.on], f.way);
     now[j] = base.map((x, k) => x + turned[k]); was[j] = before.map((x, k) => x + f.way[k]);
   });
-  for (let i = 0; i < skin.length; i += 3) {
-    let rest = 1;
-    const p = [skin[i], skin[i + 1], skin[i + 2]], o = [0, 0, 0];
+  // Hundreds of points, at worst in every tick: written out, nothing is made anew for a point.
+  const cos = angle.map(Math.cos), sin = angle.map(Math.sin);
+  for (let i = 0, k = 0; i < skin.length; i += 3, k += n) {
+    const x = skin[i], y = skin[i + 1], z = skin[i + 2];
+    let rest = 1, ox = 0, oy = 0, oz = 0;
     for (let j = 0; j < n; j++) {
-      const w = share[(i / 3) * n + j];
+      const w = share[k + j];
       if (!w) continue;
       rest -= w;
-      about(turned, angle[j], [p[0] - was[j][0], p[1] - was[j][1], p[2] - was[j][2]]);
-      for (let k = 0; k < 3; k++) o[k] += w * (now[j][k] + turned[k]);
+      const from = was[j], to = now[j], dx = x - from[0], dy = y - from[1];
+      ox += w * (to[0] + (dx * cos[j] - dy * sin[j])); oy += w * (to[1] + (dx * sin[j] + dy * cos[j])); oz += w * (to[2] + (z - from[2]));
     }
-    for (let k = 0; k < 3; k++) out[i + k] = o[k] + rest * p[k];
+    out[i] = ox + rest * x; out[i + 1] = oy + rest * y; out[i + 2] = oz + rest * z;
   }
   return out;
 }

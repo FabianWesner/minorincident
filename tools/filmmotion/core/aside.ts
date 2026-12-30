@@ -42,6 +42,8 @@ export class Aside {
   /** Deepest point of each hand in the clothes as last drawn, metres; below zero it is free by that much. */
   readonly deep = [-1, -1];
   private readonly push = [0, 0, 0];
+  /** The points of the hand looked at, as it is turned, from its wrist. */
+  private readonly hung: Float64Array;
   private readonly skin: Float64Array[];
   private readonly curl = [-1, -1];
   /** Furthest skin of each hand from its joint, and where it was deepest last time: which part of the outline, which point. */
@@ -84,6 +86,7 @@ export class Aside {
     this.rest = this.stout ? Math.max(0, clear(s.upper, s.upper + 0.75 * s.fore, 0) - 0.16) : 0;
     for (const w of [...this.way, ...this.soft]) w[0] = this.rest;
     this.skin = s.palms.map(h => new Float64Array(h.skin.length));
+    this.hung = new Float64Array(Math.max(...s.palms.map(h => h.skin.length)));
     this.at = Object.fromEntries([['hip', B.hip], ['torso', B.belly], ['legL', B.leg[0]], ['legR', B.leg[1]], ['handL', B.hand[0]], ['handR', B.hand[1]]].map(([n, b]) => [b, s.joints.indexOf(n as string)]));
   }
   /** Deepest point of a drawn hand: `turn` four numbers a body, `place` of every joint of the skin, `curl` how far its fingers are closed. */
@@ -92,8 +95,8 @@ export class Aside {
     if ((this.free[a] -= dt) > 0) return this.deep[a];
     const { s, push } = this, h = B.hand[a], skin = this.skin[a];
     if (Math.abs(curl - this.curl[a]) > 0.03) { closed(s.palms[a], (this.curl[a] = curl), skin); this.span[a] = Math.sqrt(skin.reduce((m, _, i) => (i % 3 ? m : Math.max(m, skin[i] ** 2 + skin[i + 1] ** 2 + skin[i + 2] ** 2)), 0)) + 1e-6; }
-    const o = h * 4, qx = turn[o], qy = turn[o + 1], qz = turn[o + 2], qw = turn[o + 3], hand = place[this.at[h]], last = this.last[a], span = this.span[a];
-    let most = -1, sure = -1;
+    const o = h * 4, qx = turn[o], qy = turn[o + 1], qz = turn[o + 2], qw = turn[o + 3], hand = place[this.at[h]], last = this.last[a], span = this.span[a], { hung } = this;
+    let most = -1, sure = -1, hangs = false;
     // First the point that was deepest last time: hardly another can come near it, so the search over all is short. It finds the same as without.
     for (let first = last[0] < 0 ? 0 : 1; first >= 0; first--) for (let n = first ? last[0] : 0; n < (first ? last[0] + 1 : s.outline.length); n++) {
       const { body: b, low, far, most: wide, all } = s.outline[n], e = b * 4, bx = -1 * turn[e], by = -1 * turn[e + 1], bz = -1 * turn[e + 2], bw = turn[e + 3], from = place[this.at[b]], ox = hand[0] - from[0], oy = hand[1] - from[1], oz = hand[2] - from[2];
@@ -102,10 +105,15 @@ export class Aside {
         const tx = 2 * (by * oz - bz * oy), ty = 2 * (bz * ox - bx * oz), tz = 2 * (bx * oy - by * ox), x = ox + bw * tx + by * tz - bz * ty, y = oy + bw * ty + bz * tx - bx * tz, z = oz + bw * tz + bx * ty - by * tx, reach = all - sure + span;
         if (reach <= 0 || x * x + z * z > reach * reach || y + span < low || y - span > low + wide.length * high) continue;
       }
+      // The hand as it hangs, the same beside every part: turned once.
+      if (first || !hangs) for (let i = first ? last[1] : 0, end = first ? i + 3 : skin.length; i < end; i += 3) {
+        const x = skin[i], y = skin[i + 1], z = skin[i + 2], tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x);
+        hung[i] = x + qw * tx + qy * tz - qz * ty; hung[i + 1] = y + qw * ty + qz * tx - qx * tz; hung[i + 2] = z + qw * tz + qx * ty - qy * tx;
+      }
+      hangs ||= !first;
       // Some hundred points for each part: written out, and the way round is only asked for where the cloth may reach.
       for (let i = first ? last[1] : 0, end = first ? i + 3 : skin.length; i < end; i += 3) {
-        const x = skin[i], y = skin[i + 1], z = skin[i + 2], tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x);
-        const px = x + qw * tx + qy * tz - qz * ty + ox, py = y + qw * ty + qz * tx - qx * tz + oy, pz = z + qw * tz + qx * ty - qy * tx + oz;
+        const px = hung[i] + ox, py = hung[i + 1] + oy, pz = hung[i + 2] + oz;
         const ux = 2 * (by * pz - bz * py), uy = 2 * (bz * px - bx * pz), uz = 2 * (bx * py - by * px), down = Math.floor((py + bw * uy + bz * ux - bx * uz - low) / high), row = Math.max(0, down);
         // The folds of a knee hang a little below the part that carries them.
         if (down < -2 || row >= wide.length) continue;

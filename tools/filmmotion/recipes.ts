@@ -6,7 +6,7 @@ import { cast, enlist, type Entry } from './cast';
 const built = pixar + '/figures/';
 /** A figure of cast.json, or a built recipe, which is then known to `cast`. */
 export function find(name: string): Entry {
-  // `zombie/3`: the same one, measured from every third point as the page does (load.ts).
+  // `zombie/3`: the same one, measured from every third point, for the check (load.ts).
   if (name.endsWith('/3') && !cast[name]) enlist(name, find(name.slice(0, -2)));
   if (!cast[name]) {
     // A build into another folder (FIGURES=.. figure.sh) comes first.

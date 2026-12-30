@@ -1,6 +1,6 @@
 // What an independent tester found once must not come back: every blow connects, stairs are climbed, the dead lie flat.
 //   node --import tsx tools/filmmotion/check.ts [fights,places,rolls,wrists,stairs,feet,wounds,weapons,corpses,rest,arms,heads,ball,face,idle,cloth,stops,melee,answers,blowrolls] [figure,figure]
-// Every figure twice: `zombie` with every point of its mesh, `zombie/3` with every third as on the page.
+// Every figure twice: `zombie` with every point of its mesh, as in the game, `zombie/3` with every third: a motion must not hang on a few points.
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { survivor } from '../../src/data/survivor';
@@ -24,9 +24,14 @@ who.forEach(n => find(n));
 const mortal = who.filter(n => !sheetOf(n).unharmed);
 /** The infected strike and throw; none of them ever gets a gun. */
 const shoots = (n: string) => !sheetOf(n).undead;
-let bad = 0;
+let bad = 0, thin = 0;
 for (const g of what) if (!groups.includes(g) && g !== 'blowrolls' && g !== 'stops' && g !== 'melee' && g !== 'answers') throw new Error(`there is no group ${g}, only ${groups}`);
-const say = (ok: boolean, text: string) => { if (!ok) bad++; if (!ok || process.env.ALL) console.warn(ok ? 'ok  ' : 'BAD ', text); };
+/** The page and the packed files measure every point (page/joints.ts), so a body of every third one is nobody in the game: what only it does wrong is a warning. */
+const say = (ok: boolean, text: string) => {
+  const warns = !ok && /^\S+\/3 /.test(text);
+  if (warns) thin++; else if (!ok) bad++;
+  if (!ok || process.env.ALL) console.warn(ok ? 'ok  ' : warns ? 'warn' : 'BAD ', text);
+};
 /** Who has lost a foot, a shin or a leg long ago. */
 const stumps = (n: Character) => sheetOf(n).lost.some(l => /^(leg|shin|foot)/.test(l));
 let spared = 0;
@@ -166,7 +171,7 @@ if (what.includes('feet')) {
     if (r) { p.rival = r; r.rival = p; }
     if (c.bat) p.tool = tools.bat;
     for (let k = 0; k < 30; k++) { p.tick(dt); r?.tick(dt); }
-    const was = [0, 1].map(() => ({ heel: [0, 0, 0], toe: [0, 0, 0], yaw: 0, down: false, slid: 0, turned: 0 })), todo = c.at.slice();
+    const was = [0, 1].map(() => ({ heel: [0, 0, 0], toe: [0, 0, 0], yaw: 0, down: false, rubs: false, slid: 0, turned: 0 })), todo = c.at.slice();
     let slid = 0, turned = 0, deep = 0;
     for (let k = 0; k < c.long * 60; k++) {
       while (todo.length && todo[0][0] <= k * dt + 1e-9) todo.shift()![1](p);
@@ -180,13 +185,16 @@ if (what.includes('feet')) {
         const spot = (y: number, z: number) => (qrot([0, 0, 0], sole, [0, y - s.ankle, z]) as number[]).map((n, i) => n + at[i] - off[i]);
         // Where it rolls off: the ball, or the edge of the step it stands on.
         const heel = spot(0, -s.heel), toe = spot(g.front < s.ball ? 0 : s.ballHeight, g.front), side = qrot([0, 0, 0], sole, [1, 0, 0]), yaw = Math.atan2(-side[2], side[0]), pitch = Math.asin(-qrot([0, 0, 0], sole, [0, 0, 1])[1]);
+        // A sole in the air, as in a hop, slides over nothing. Only when it has really lifted, by a centimetre, does a new landing begin.
+        const over = Math.min(...[heel, toe, spot(0, s.ball)].map(c => c[1] - world.top(c[0], c[2], c[1] + 0.07))), rubs = over < 0.005;
+        if (over > 0.01) o.slid = 0;
         if (down && o.down) {
           const h = Math.hypot(heel[0] - o.heel[0], heel[2] - o.heel[2]), t = Math.hypot(toe[0] - o.toe[0], toe[2] - o.toe[2]);
-          slid = Math.max(slid, (o.slid += pitch > 0.05 ? t : pitch < -0.05 ? h : Math.min(h, t)));
+          if (rubs && o.rubs) slid = Math.max(slid, (o.slid += pitch > 0.05 ? t : pitch < -0.05 ? h : Math.min(h, t)));
           turned = Math.max(turned, (o.turned += Math.abs(Math.atan2(Math.sin(yaw - o.yaw), Math.cos(yaw - o.yaw))) * 57.3));
         } else o.slid = o.turned = 0;
         if (down) for (const z of [-s.rear, -s.rear / 2, 0, s.ball / 2, s.ball]) { const X = spot(0, z); deep = Math.max(deep, world.top(X[0], X[2], X[1] + 0.25) - X[1]); }
-        Object.assign(o, { heel, toe, yaw, down });
+        Object.assign(o, { heel, toe, yaw, down, rubs });
       }
     }
     return { slid, turned, deep };
@@ -194,6 +202,11 @@ if (what.includes('feet')) {
   for (const w of onFeet(who, 'feet on the ground stay where they are')) for (const c of scenes) {
     const { slid, turned, deep } = soles(w, c);
     say(slid < 0.005 && turned < 12 && deep < 0.012, `${w} ${c.n}: feet on the ground slide ${(slid * 1000).toFixed(1)} mm, turn ${turned.toFixed(0)} deg, sink ${(deep * 1000).toFixed(0)} mm`);
+  }
+  // The measure itself: hopping lets no foot off that is dragged over the ground.
+  for (const w of onFeet(who.filter(n => make(n, new World(), calm()).sheet.habits.includes('hop')), 'hops')) {
+    const hop = (by: number) => soles(w, { n: '', long: 4, at: [[0, p => { p.f.gait.quietly = true; p.f.gait.habit.start('hop', false, 1); }]], tamper: p => { for (const g of p.f.gait.feet) g.x += by; } }).slid * 1000, own = hop(0), dragged = hop(0.002);
+    say(own < 5 && dragged > 20, `${w} hops: slides ${own.toFixed(1)} mm; pulled along by hand it shows ${dragged.toFixed(0)} mm`);
   }
   // The measure itself: a foot that scuffs and kicks in play is let off, the loaded one beside it is not, nor the same foot once the play is over.
   for (const w of onFeet(who.filter(n => make(n, new World(), calm()).sheet.habits.includes('kick')), 'kicks in play')) {
@@ -762,12 +775,15 @@ if (what.includes('feet')) for (const w of onFeet(who, 'has got up')) {
 // Turning round on the spot, walking or running: hip, chest, head and legs turn over several steps, and as soon as they are asked to.
 if (what.includes('feet')) for (const w of who) {
   let most = 0, where = '', late = 0;
-  for (const from of ['standing', 'walking', 'running']) for (const run of [false, true]) for (const seed of [1, 2]) for (const deg of [60, 120, 150, 180, 210, 300]) {
-    const p = new Puppet(make(w, new World(), calm(), seed)), { f } = p, a = (deg * Math.PI) / 180, chest = () => { const [x, y, z, r] = f.drawn.subarray(8, 12); return Math.atan2(2 * (x * z + y * r), 1 - 2 * (x * x + y * y)); };
+  /** One turn; `waits` ticks between being asked and being told, for the measure itself. */
+  const round = (from: string, run: boolean, seed: number, deg: number, waits = 0) => {
+    const p = new Puppet(make(w, new World(), calm(), seed)), { f } = p, a = (deg * Math.PI) / 180, leads = (deg === 60 || deg === 300 ? B.head : B.chest) * 4, faces = () => { const [x, y, z, r] = f.drawn.subarray(leads, leads + 4); return Math.atan2(2 * (x * z + y * r), 1 - 2 * (x * x + y * y)); };
     let was = new Float64Array(f.drawn), start = 0, off = 0;
     for (let k = 0; k < 200; k++) {
       if (k === 10 && from !== 'standing') p.goal = { x: 0, z: 20, run: from === 'running' };
-      if (k === 90) { const at = joint(p, 'hip'); p.goal = { x: at[0] + 4 * Math.sin(a), z: at[2] + 4 * Math.cos(a), run }; start = chest(); }
+      // Into a small turn the head looks first, and the chest follows it.
+      if (k === 90) start = faces();
+      if (k === 90 + waits) { const at = joint(p, 'hip'); p.goal = { x: at[0] + 4 * Math.sin(a), z: at[2] + 4 * Math.cos(a), run }; }
       p.tick(dt);
       const now = new Float64Array(f.drawn);
       if (k >= 90) {
@@ -775,13 +791,17 @@ if (what.includes('feet')) for (const w of who) {
           const o = b * 4, turn = (2 * Math.acos(Math.min(1, Math.abs(was[o] * now[o] + was[o + 1] * now[o + 1] + was[o + 2] * now[o + 2] + was[o + 3] * now[o + 3]))) * 180) / Math.PI;
           if (turn > most) { most = turn; where = `${name}, ${from}, then ${run ? 'running' : 'walking'} ${deg} deg round, seed ${seed}, after ${((k - 90) * dt).toFixed(2)} s`; }
         }
-        if (!off && Math.abs(wrap(chest() - start)) > 0.26) off = (k - 89) * dt;
+        if (!off && Math.abs(wrap(faces() - start)) > 0.26) off = (k - 89) * dt;
       }
       was = now;
     }
-    late = Math.max(late, off || 9);
-  }
-  say(most < 30 && late < 0.45, `${w} turns round: ${most.toFixed(1)} deg in one step at most (${where}), chest under way after ${late.toFixed(2)} s`);
+    return off || 9;
+  };
+  for (const from of ['standing', 'walking', 'running']) for (const run of [false, true]) for (const seed of [1, 2]) for (const deg of [60, 120, 150, 180, 210, 300]) late = Math.max(late, round(from, run, seed, deg));
+  say(most < 30 && late < 0.45, `${w} turns round: ${most.toFixed(1)} deg in one step at most (${where}), chest (a turn of 60 deg: head) under way after ${late.toFixed(2)} s`);
+  const [was, by] = [most, where], held = round('standing', false, 1, 60, 30);
+  [most, where] = [was, by];
+  say(held >= 0.45, `${w} turns round: told 0.5 s too late, the head shows it with ${held.toFixed(2)} s`);
 }
 // The same in another place and another heading is the same movement: nothing may be drawn to the middle of the world.
 if (what.includes('places')) for (const w of who) {
@@ -854,8 +874,8 @@ if (what.includes('feet')) (await import('./checkStreet')).checkStreet(onFeet(wh
 // Up from the back takes effort: the trunk comes up over a hand on the ground, not like a folding knife, and all of it in the time the game gives.
 if (what.includes('feet')) for (const w of onFeet(who, 'gets up from the back')) {
   // A slim one thrown on its back may roll over its shoulder and come to lie on its front: it gets a line of its own, with the same limits.
-  const ways = [false, true].map(() => ({ n: 0, quick: 9, most: 0, held: 9, long: 0, short: 9, deep: 0, arm: 0 }));
-  let stood = 0;
+  const ways = [false, true].map(() => ({ n: 0, quick: 9, most: 0, held: 9, long: 0, short: 9, deep: 0, fore: 0, arm: 0 }));
+  let stood = 0, sits = 0;
   for (const seed of [1, 2, 3, 4, 5, 6]) {
     const p = new Puppet(make(w, new World(), calm(), seed)), { f } = p;
     let m = ways[0], low = 0, from = 0, hand = 0, carried = 0, done = false, was = new Float64Array(f.drawn);
@@ -868,9 +888,11 @@ if (what.includes('feet')) for (const w of onFeet(who, 'gets up from the back'))
         if (!from) {
           from = low = k;
           (m = ways[+f.rising!.prone]).n++;
+          // Thrown so that it sits up already: there is no way from 20 to 60 deg to measure. All the rest still is.
+          if (up > 60 && !f.rising!.prone) { done = true; sits++; }
         }
         // Not the first moment: there it lies as it fell.
-        if (k - from > 12 && (k - from) * dt < 0.5 * f.sheet.speed.rise) m.deep = Math.max(m.deep, -Math.min(...B.hand.map(b => f.gap(b))));
+        if (k - from > 12 && (k - from) * dt < 0.5 * f.sheet.speed.rise) { m.deep = Math.max(m.deep, -Math.min(...B.hand.map(b => f.gap(b)))); m.fore = Math.max(m.fore, -Math.min(...B.fore.map(b => f.gap(b)))); }
         m.most = Math.max(m.most, 2 * Math.acos(Math.min(1, Math.abs(was[8] * x + was[9] * y + was[10] * z + was[11] * r))) * 57.3);
         for (const b of [...B.arm, ...B.arm.map(a => a + 1)]) if (k - from > 2) {
           const o = b * 4;
@@ -891,7 +913,21 @@ if (what.includes('feet')) for (const w of onFeet(who, 'gets up from the back'))
   const time = make(w, new World(), calm()).sheet.speed.rise;
   // A broad one may roll over every time: then that way has to pass, and whichever way it goes, all of them stand in the end.
   say(stood === 6, `${w} thrown on its back stands again ${stood} of 6 times (${ways[0].n} up from the back, ${ways[1].n} after rolling over)`);
-  for (const [prone, m] of ways.entries()) if (m.n) say(m.quick >= 0.4 && m.most < 8 && m.held > 0.6 && m.deep < 0.02 && m.arm < 30 && m.long - m.short < 0.05, `${w} gets up from the ${prone ? 'front after rolling over' : 'back'} (${m.n} of 6): chest from 20 to 60 deg in ${m.quick.toFixed(2)} s at least, ${m.most.toFixed(1)} deg in one step at most, an arm ${m.arm.toFixed(0)}, a hand on the ground for ${(m.held * 100).toFixed(0)}% of it and ${(m.deep * 1000).toFixed(0)} mm in it, up after ${m.short.toFixed(2)} to ${m.long.toFixed(2)} s (sheet ${time})`);
+  for (const [prone, m] of ways.entries()) if (m.n) say(m.quick >= 0.4 && m.most < 8 && m.held > 0.6 && m.deep < 0.02 && m.fore < 0.02 && m.arm < 30 && m.long - m.short < 0.05, `${w} gets up from the ${prone ? 'front after rolling over' : 'back'} (${m.n} of 6): ${m.quick < 9 ? `chest from 20 to 60 deg in ${m.quick.toFixed(2)} s at least` : 'chest above 60 deg from the start'}${!prone && sits && m.quick < 9 ? ` (${sits} times above 60 from the start)` : ''}, ${m.most.toFixed(1)} deg in one step at most, an arm ${m.arm.toFixed(0)}, a hand on the ground for ${m.held < 9 ? `${(m.held * 100).toFixed(0)}% of it` : 'no time measured'} and ${(m.deep * 1000).toFixed(0)} mm in it, a forearm ${(m.fore * 1000).toFixed(0)} mm, up after ${m.short.toFixed(2)} to ${m.long.toFixed(2)} s (sheet ${time})`);
+}
+// The measure itself: on the way up, ground put 5 cm up into the arm by hand shows, in the hand as in the forearm.
+if (what.includes('feet')) for (const w of onFeet(who, 'stands in ground put higher')) {
+  const p = new Puppet(make(w, new World(), calm(), 1)), { f } = p, under = (bs: readonly number[]) => -Math.min(...bs.map(b => f.gap(b)));
+  for (let k = 0, up = 0; k < 600 && up < 20; k++) { if (k === 30) f.fall(0.2, -1); p.tick(dt); if (f.mode === 'rise') up++; }
+  const own = [under(B.hand), under(B.fore)];
+  const pushed = [B.hand, B.fore].map((bs, n) => {
+    const half = Math.max(0.001, (0.05 - own[n]) / 2);
+    f.world.add({ x: 0, y: half, z: 0, hx: 9, hy: half, hz: 9, yaw: 0 });
+    const deep = under(bs);
+    f.world.boxes.pop();
+    return deep;
+  });
+  say(own.every(d => d < 0.02) && pushed.every(d => d > 0.02), `${w} getting up, the ground put 5 cm up into each by hand: hand ${(pushed[0] * 1000).toFixed(0)} mm, forearm ${(pushed[1] * 1000).toFixed(0)} mm in it (by itself ${own.map(d => (Math.max(0, d) * 1000).toFixed(0)).join(' and ')})`);
 }
 // A dead arm falls with the body: once the trunk lies, no hand is up for long, in the first moment as at rest, and none ends inside a leg. On the flank of a thick body it may lie a little higher.
 if (what.includes('corpses')) for (const w of mortal) {
@@ -977,6 +1013,22 @@ function skinOf(w: Character, f: Figure, b: number) {
     return out;
   });
 }
+/** How far the skin of a hand or foot is from the ground and from its own body, whichever is nearer. Up to 3 cm is lying. */
+function aloft(w: Character, f: Figure, h: number, rest: { b: number; skin: number[][] }[]) {
+  const skin = skinOf(w, f, h), others = rest.filter(o => o.b !== h && o.b !== h - 1);
+  let gap = Math.min(...skin.map(p => p[1] - f.world.top(p[0], p[2], p[1] + 0.15)));
+  if (gap < 0.03) return gap;
+  for (const o of others) for (const p of o.skin) for (let i = 0; i < skin.length; i += 5) gap = Math.min(gap, Math.hypot(p[0] - skin[i][0], p[1] - skin[i][1], p[2] - skin[i][2]));
+  // Close to it, every point counts.
+  if (gap > 0.03 && gap < 0.06) for (const o of others) for (const p of skinOf(w, f, o.b)) for (const q of skin) gap = Math.min(gap, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]));
+  return gap;
+}
+/** How steeply a dead forearm points up, degrees; 0 if it lies, leans on the body or its hand touches the ground. */
+function pointsUp(w: Character, f: Figure, i: number) {
+  const at = (n: string) => f.skin.place[f.s.joints.indexOf(n + 'LR'[i])], e = at('foreArm'), h = at('hand'), deg = (Math.asin((h[1] - e[1]) / Math.hypot(h[0] - e[0], h[1] - e[1], h[2] - e[2])) * 180) / Math.PI;
+  return deg < 25 || rests(f, i, false) || Math.min(...skinOf(w, f, B.hand[i]).map(p => p[1] - f.world.top(p[0], p[2], p[1] + 0.15))) < 0.005 ? 0 : deg;
+}
+const restOf = (w: Character, f: Figure) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14].map(b => ({ b, skin: skinOf(w, f, b).filter((_, i) => i % 4 === 0) }));
 // What a dead body still does once it lies, it does by sinking and rolling: no part jumps, and 2 s later no hand hangs in the air (at the skin, not at the joint).
 if (what.includes('rest')) for (const w of mortal) {
   const most = { turn: 0, way: 0, turnJump: 0, wayJump: 0 }, where = { turn: '', way: '', turnJump: '', wayJump: '' };
@@ -1008,14 +1060,9 @@ if (what.includes('rest')) for (const w of mortal) {
         still[j] = d[j].turn < 0.1 ? still[j] + 1 : 0;
       }
       if (k !== lies + 120) continue;
-      const rest = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14].map(b => ({ b, skin: skinOf(w, f, b).filter((_, i) => i % 4 === 0) }));
+      const rest = restOf(w, f);
       for (const h of B.hand) {
-        const hand = skinOf(w, f, h), down = Math.min(...hand.map(p => p[1] - f.world.top(p[0], p[2], p[1] + 0.15)));
-        if (down < 0.03) continue;
-        let gap = down;
-        for (const o of rest) if (o.b !== h && o.b !== h - 1) for (const p of o.skin) for (let i = 0; i < hand.length; i += 5) gap = Math.min(gap, Math.hypot(p[0] - hand[i][0], p[1] - hand[i][1], p[2] - hand[i][2]));
-        // Close to it, every point counts.
-        if (gap > 0.03 && gap < 0.06) for (const o of rest) if (o.b !== h && o.b !== h - 1) for (const p of skinOf(w, f, o.b)) for (const q of hand) gap = Math.min(gap, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]));
+        const gap = aloft(w, f, h, rest);
         if (gap > 0.03) hangs++;
         if (gap > hang) { hang = gap; whose = here(h, k); }
       }
@@ -1047,8 +1094,11 @@ if (what.includes('corpses')) for (const w of mortal) for (const [side, x, z] of
   const over: string[] = [];
   // Dead legs drop: nobody holds them up.
   if (air > 2.2) over.push(`a foot in the air for ${air.toFixed(1)} s`);
-  // Lying, an ankle is no higher than a foot is long, a knee than a bent leg on its side, a wrist than the trunk is thick, unless the hand rests on the body.
-  for (const i of ['L', 'R']) for (const [n, most] of [['foot', s.ball + s.ankle * 1.1], ['shin', 0.6 * s.shin + s.radius[B.shin[0]]], ['hand', s.radius[2] * 2.1]] as const) if (at(n + i)[1] > most && !(n === 'hand' && rests(f, i === 'L' ? 0 : 1))) over.push(`${n}${i} ${(at(n + i)[1] * 100).toFixed(0)} cm (at most ${(most * 100).toFixed(0)})`);
+  // A shoe lies on the ground or on the other leg, whichever way its toes point.
+  const under = B.foot.filter(b => f.gap(b) > 0.03).map(b => ({ b, gap: aloft(w, f, b, restOf(w, f)) })).filter(o => o.gap > 0.03);
+  for (const { b, gap } of under) over.push(`${bodies[b]} hangs ${(gap * 100).toFixed(1)} cm in the air`);
+  // Lying, a knee is no higher than a bent leg on its side, a wrist than the trunk is thick, unless the hand rests on the body.
+  for (const i of ['L', 'R']) for (const [n, most] of [['shin', 0.6 * s.shin + s.radius[B.shin[0]]], ['hand', s.radius[2] * 2.1]] as const) if (at(n + i)[1] > most && !(n === 'hand' && rests(f, i === 'L' ? 0 : 1))) over.push(`${n}${i} ${(at(n + i)[1] * 100).toFixed(0)} cm (at most ${(most * 100).toFixed(0)})`);
   // A head lies on its cheek or its back: the neck does not fold.
   const up = (q: ArrayLike<number>) => [2 * (q[0] * q[1] - q[2] * q[3]), 1 - 2 * (q[0] ** 2 + q[2] ** 2), 2 * (q[1] * q[2] + q[0] * q[3])], u = up(f.drawn.subarray(12, 16)), c = up(f.drawn.subarray(8, 12)), fold = (Math.acos(Math.min(1, u.reduce((n, v, k) => n + v * c[k], 0))) * 180) / Math.PI;
 
@@ -1061,17 +1111,30 @@ if (what.includes('corpses')) for (const w of mortal) for (const [side, x, z] of
   if (fold > 42) over.push(`neck folded ${fold.toFixed(0)} deg`);
   say(!over.length, `${w} dead, ${side}, seed ${seed}: ${over.join(', ') || 'lies'} (tall ${tall.toFixed(2)})`);
 }
-// Dead arms lie: no forearm points up, unless it leans on trunk, legs or the other arm.
+// The measure itself: a shoe pulled up by hand hangs, and a forearm stood up by hand points up.
+if (what.includes('corpses')) for (const w of mortal) {
+  const f = make(w, new World(), calm(), 1), J = jointsOf(f), at = f.skin.place;
+  /** Body b, with every joint of it, goes to where `to` has its first one. */
+  const puts = (b: number, to: number[]) => { const by = to.map((v, k) => v - at[J[b]][k]); at.forEach((p, j) => { if (f.s.carrier[j] === b) for (let k = 0; k < 3; k++) p[k] += by[k]; }); for (let k = 0; k < 3; k++) f.body.X[b * 3 + k] += by[k]; };
+  for (let k = 0; k < 30; k++) f.tick(dt);
+  f.die(0, -1);
+  for (let k = 0; k < 480; k++) f.tick(dt);
+  const feet = B.foot.filter(b => f.s.shell[b].length > 3).map(b => { const was = at[J[b]].slice(); puts(b, [was[0], was[1] + 1, was[2]]); const gap = aloft(w, f, b, restOf(w, f)); puts(b, was); return gap; });
+  // Away from the body, where nothing holds it up.
+  const arms = [0, 1].map(i => { const e = at[J[B.arm[i]]].map((v, k) => v + (k === 0 ? (i ? -1 : 1) * f.s.upper : 0)); puts(B.fore[i], e); puts(B.hand[i], [e[0], e[1] + f.s.fore, e[2]]); return pointsUp(w, f, i); });
+  say(feet.every(g => g > 0.03) && arms.every(d => d > 25), `${w} dead, broken by hand: shoes pulled up by 1 m show ${feet.map(g => (g * 100).toFixed(0)).join(' and ')} cm, forearms stood up ${arms.map(d => d.toFixed(0)).join(' and ')} deg`);
+}
+// Dead arms lie: no forearm points up, unless it leans on trunk, legs or the other arm, or its hand lies on the ground: then it is the elbow that lies lower.
 if (what.includes('corpses')) for (const w of mortal) {
   let up = 0, most = 0, where = '';
   for (const [side, x, z] of [['back', 0, -1], ['front', 0, 1], ['left', 1, 0], ['right', -1, 0]] as const) for (let seed = 1; seed < 7; seed++) {
-    const f = make(w, new World(), calm(), seed), at = (n: string) => f.skin.place[f.s.joints.indexOf(n)];
+    const f = make(w, new World(), calm(), seed);
     for (let k = 0; k < 30; k++) f.tick(dt);
     f.die(x, z);
     for (let k = 0; k < 360; k++) f.tick(dt);
     for (const i of [0, 1]) {
-      const e = at('foreArm' + 'LR'[i]), h = at('hand' + 'LR'[i]), deg = (Math.asin((h[1] - e[1]) / Math.hypot(h[0] - e[0], h[1] - e[1], h[2] - e[2])) * 180) / Math.PI;
-      if (deg < 25 || rests(f, i, false)) continue;
+      const deg = pointsUp(w, f, i);
+      if (!deg) continue;
       up++; if (deg > most) { most = deg; where = `${side}, seed ${seed}, ${'LR'[i]}`; }
     }
   }
@@ -1242,5 +1305,5 @@ if (what.includes('calm')) {
   const { checkCalm } = await import('./checkCalm');
   checkCalm(who.filter(n => !n.endsWith('/3') && n !== 'heroine' && shoots(n)), say);
 }
-console.warn((bad ? `${bad} BAD` : spared ? 'the rest good' : 'all good') + (spared ? `, ${spared} do not apply` : ''));
+console.warn((bad ? `${bad} BAD` : spared ? 'the rest good' : 'all good') + (thin ? `, ${thin} warnings with every third point` : '') + (spared ? `, ${spared} do not apply` : ''));
 process.exitCode = bad ? 1 : 0;

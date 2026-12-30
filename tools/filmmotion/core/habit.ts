@@ -389,10 +389,12 @@ export class Habit {
     const k = this.now, s = this.strength, sn = Math.sin(yaw), cs = Math.cos(yaw), hop = Math.max(0, k[HOP]) * leg * s;
     p[P.hip + 1] += hop;
     for (const a of [0, 1]) {
-      const o = P.leg[a], f = FEET[a], out = k[f] * (a ? -1 : 1) * leg * s, pitch = k[f + 3] * s, over = foot.ankle - foot.ballHeight, turned = Math.max(0, pitch);
+      const o = P.leg[a], f = FEET[a], pitch = k[f + 3] * s, over = foot.ankle - foot.ballHeight, turned = Math.max(0, pitch);
       // Toes down, the heel comes up over the ball: the toes do not go into the ground.
-      const ahead = k[f + 2] * leg * s + foot.ball * (1 - Math.cos(turned)) + over * Math.sin(turned), rise = foot.ball * Math.sin(turned) - over * (1 - Math.cos(turned));
-      p[o + L.ankle] += cs * out + sn * ahead; p[o + L.ankle + 1] += Math.max(Math.max(0, k[f + 1]) * leg * s + hop, rise); p[o + L.ankle + 2] += cs * ahead - sn * out;
+      const rise = foot.ball * Math.sin(turned) - over * (1 - Math.cos(turned)), high = Math.max(0, k[f + 1]) * leg * s + hop;
+      // In a jump a foot goes its own way only once its toes are off the ground.
+      const off = k[HOP] > 0 ? ease(0, 0.06, (high - rise) / leg) * s : s, out = k[f] * (a ? -1 : 1) * leg * off, ahead = k[f + 2] * leg * off + foot.ball * (1 - Math.cos(turned)) + over * Math.sin(turned);
+      p[o + L.ankle] += cs * out + sn * ahead; p[o + L.ankle + 1] += Math.max(high, rise); p[o + L.ankle + 2] += cs * ahead - sn * out;
       if (Math.abs(pitch) > 1e-4) { const t = p.subarray(o + L.turn, o + L.turn + 4); qmul(t, t, qaxis(turn, 1, 0, 0, pitch)); }
     }
   }
