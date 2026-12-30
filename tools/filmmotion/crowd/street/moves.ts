@@ -52,6 +52,8 @@ const spared = (o: One) => o.d.figure.sheet.unharmed || /^(mia|trial-woman)\b/.t
 export class Moves<D extends Body = Body> {
   readonly all = new Map<number, One<D>>();
   entry?: EntryStep;
+  sweepSteps?: EntryStep[];
+  private sweepStart = -1;
   private landed?: Impact;
   impact(hit: Impact) {
     const o = this.all.get(hit.targetId);
@@ -68,6 +70,23 @@ export class Moves<D extends Body = Body> {
     const landed = hit && hit.tick >= a.activeAt && hit.tick > this.tick && hit.tick <= now;
     if (now >= a.recoveryAt && !landed) return;
     let foe = hit && landed ? this.all.get(hit.targetId) : undefined;
+    const sweep = a.style === 'roundhouse' && catalog[a.actionId]?.roundhouse;
+    if (sweep && this.sweepStart !== a.started) {
+      // A sweep meets the nearest few in angular order. Each distant
+      // opponent has the whole wind-up to take its own step into the arc.
+      this.sweepStart = a.started;
+      const radius = (o: One<D>) => Math.hypot(o.e.transform.x - i.x, o.e.transform.z - i.z);
+      const near = [...this.all.values()].filter(o => o.e.infected && !o.out && !o.e.hidden && o.e.health.current > 0 && radius(o) <= sweep.radius);
+      near.sort((a, b) => radius(a) - radius(b) || a.e.id - b.e.id);
+      this.sweepSteps = [];
+      for (const o of near.slice(0, sweep.maxTargets)) {
+        const dx = o.e.transform.x - i.x, dz = o.e.transform.z - i.z;
+        const arc = (Math.atan2(dx, dz) - e.transform.yaw - up + 4 * Math.PI) % (2 * Math.PI);
+        const tick = a.activeAt + Math.floor(arc / (2 * Math.PI) * (a.recoveryAt - a.activeAt));
+        const step = approach(o.e.id, o.d.figure, 'sweep', a.started, tick, dx, dz, 0.89 + (f.weapon?.hit[0] ?? 0.6) * (f.weapon?.scale ?? 1) * f.sheet.tool);
+        if (step) this.sweepSteps.push(step);
+      }
+    }
     if (a.style === 'roundhouse' && now >= a.activeAt && !foe) {
       // Combat.sweep advances from the aim through a full turn. Between
       // victims carry the edge through the middle of this tick's arc.
@@ -299,7 +318,7 @@ export class Moves<D extends Body = Body> {
   }
   /** One tick of a figure: where the game has it, what it does there. */
   private act(o: One<D>, ticks: number) {
-    const entry = this.entry;
+    const entry = this.sweepSteps?.find(s => s.id === o.e.id && s.start >= (this.entry?.start ?? -1) && this.world.tick < s.tick + 12) ?? this.entry;
     o.d.figure.entry = entry?.id === o.e.id && this.world.tick < entry.tick + 12 ? { step: entry, now: this.world.tick } : undefined;
     const { d, e } = o, calm = this.settle(o, ticks), f = d.figure, i = f.intent, stage = o.hands && eyes.stage, offset = stage?.exchange?.step;
     const mark = o.hands && eyes.courier?.car;
@@ -311,6 +330,8 @@ export class Moves<D extends Body = Body> {
     o.x = t.x; o.z = t.z;
     if (f.mode === 'up' && way > ticks) return void (this.stand(d, e), (o.off = [0, 0]));
     const lying = this.lying(o), dead = this.dead(e), slide = e.knockbackSlide;
+    // A crawler can wear any infected model. The game supplies its gait.
+    if (!lying && !dead && f.mode === 'up' && e.infected?.special === 'grab') f.prostrate();
     if (lying && !o.down) {
       o.down = true;
       o.from = [t.x, t.z];
@@ -360,6 +381,17 @@ export class Moves<D extends Body = Body> {
     }
     const me = this.all.get(1), state = e.infected?.state ?? e.civilian?.state ?? '';
     if (me && o !== me && (state === 'chase' || state === 'attack')) { const X = me.d.figure.body.X; i.look = [X[9], X[10], X[11]]; } else i.look = undefined;
+    if (me === o && f.guard && !f.weapon && !f.actor.name) {
+      let nearest = 3;
+      for (const other of this.all.values()) {
+        if (!other.e.infected || other.e.hidden || other.out || other.e.health.current <= 0) continue;
+        const d = Math.hypot(other.e.transform.x - i.x, other.e.transform.z - i.z);
+        if (d >= nearest) continue;
+        nearest = d;
+        const X = other.d.figure.body.X;
+        i.look = [X[9], X[10], X[11]];
+      }
+    }
     if (o.mood?.anger !== undefined && i.scared < 0.48 && o.mood.cower >= 0.48 && f.mode === 'up' && !f.actor.name && !f.hold)
       f.gait.catchStep(-0.45 * Math.sin(i.yaw), -0.45 * Math.cos(i.yaw));
     i.bearing = o.mood?.bearing;

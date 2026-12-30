@@ -27,7 +27,7 @@ import { armoury, Doll, files, lights, readAhead, specks } from '../../page/doll
 import { sleeves } from '../../page/sleeves';
 import type { Stock } from '../../page/stock';
 import { assaultOf } from './assault';
-import { type Prey, preyOf } from './attacks';
+import { type Prey, preyOf, touchOf } from './attacks';
 import { Beside } from './beside';
 import { remembered } from './ground';
 import { guns, Hands } from './guns';
@@ -39,6 +39,8 @@ import { Moves, type One as Moved } from './moves';
 import { casting, film as kinds, eyes } from './given';
 import { Solids } from './solids';
 import { endsOf, mirror, play } from './tape';
+import { prepare } from './cloud';
+import { FollowThrough } from './followThrough';
 import { Touches } from './touches';
 import { markOf, measures, running } from '../../../filmpack/fitted';
 import { filmed, worn } from './who';
@@ -329,6 +331,7 @@ export class Film {
       // Where a hand finds hold to get up from the back is searched once for each build of body.
       planRise(stock.skeleton, new World(), [0, 0.12, 0], [0, 0.12, 0.3], [0, 1, 0], 1.4, 1, 0);
       this.stocks.set(who, stock);
+      if (who === 'heroine' || kinds[who].ill) prepare({ figure: { s: stock.skeleton }, model: stock.model });
       if (this.beside && who === 'heroine') this.beside.skin = { rind: stock.skeleton.rind, height: stock.skeleton.height };
       if (this.beside && who !== 'heroine') {
         const d = new Doll(lit, stock, who, this.ground);
@@ -375,7 +378,7 @@ export class Film {
     if (me) hers.set(X!), hers.set(me.at, 48), hers.set(me.turn, 96);
     const planes = new Float64Array(24), { view } = this.crowd as unknown as { view: { planes: { normal: Vector3; constant: number }[] } };
     view.planes.forEach(({ normal: v, constant }, i) => planes.set([v.x, v.y, v.z, constant], i * 4));
-    beside.tell({ entry: this.moves.entry, n, eye, scale, pictures: this.pictures, large: this.moves.large, planes, her: hers, patience: this.patience, all }, [...this.all.values()], alpha);
+    beside.tell({ sweepSteps: this.moves.sweepSteps, entry: this.moves.entry, n, eye, scale, pictures: this.pictures, large: this.moves.large, planes, her: hers, patience: this.patience, all }, [...this.all.values()], alpha);
     return drawn;
   }
   private me?: Prey;
@@ -396,6 +399,21 @@ export class Film {
   }
   /** Who has whom in his hands or teeth (core/touch.ts). */
   readonly touches: Touches;
+  /** A third body can have moved into the path since the worker aimed.
+   * In that case leave the arc alone instead of reaching through it. */
+  private between(a: Doll, b: Doll) {
+    const [x, y, z] = a.figure.skin.hip, end = b.figure.skin.hip;
+    const dx = end[0] - x, dz = end[2] - z, square = dx * dx + dz * dz;
+    if (square < 0.01) return true;
+    for (const { d, out, laid } of this.all.values()) {
+      if (out || laid || d === a || d === b || d.figure.dead) continue;
+      const p = d.figure.skin.hip, u = p[0] - x, v = p[2] - z, t = (u * dx + v * dz) / square;
+      if (t <= 0 || t >= 1 || Math.abs(p[1] - y - t * (end[1] - y)) > 0.45) continue;
+      if ((u * dz - v * dx) ** 2 < square * (0.14 * d.figure.s.height) ** 2) return true;
+    }
+    return false;
+  }
+  private readonly contacts = new WeakMap<Doll, FollowThrough>();
   private readonly stopShots: () => void;
   private readonly fists = new Fists();
   private readonly answers = new Answers();
@@ -413,6 +431,19 @@ export class Film {
     };
     // A member of the cast can be outside the camera throughout loading.
     for (const [who, stock] of this.stocks) if (stock.light) extra(who);
+    // Warm the three contact paths alongside the other first-use work.
+    // Only the extra is posed, with no event or impulse on either body.
+    const hero = this.all.get(1)?.d, attacker = this.extras.find(d => kinds[d.who].ill);
+    if (hero && attacker && !hero.figure.sheet.unharmed) {
+      const trial = new FollowThrough(), prey = preyOf(hero.figure), hip = attacker.figure.skin.hip, old = hip.slice();
+      const [x, y, z] = hero.figure.skin.hip;
+      for (const side of [-1, 1]) for (const move of ['rake', 'reach', 'bite'] as const) {
+        hip[0] = x + side; hip[1] = y; hip[2] = z;
+        const hit = touchOf(2, { on: 1, move, count: 1, side, ended: -1, last: 0, reach: 1, pace: 0, held: 0 }, [true, true], false, [hip[0], hip[2]], prey, 0);
+        trial.pose(attacker, hero, 0, hit);
+      }
+      for (let k = 0; k < 3; k++) hip[k] = old[k];
+    }
     for (const who of this.stocks.keys()) if (kinds[who].ill) for (const limb of ['armL', 'armR', 'legL', 'legR'] as const) {
       const d = extra(who);
       d.cut(limb); d.cut('head');
@@ -494,6 +525,7 @@ export class Film {
     crowd.begin(camera, view.viewportHeight);
     if (first) this.rehearse(mid); else if (this.pictures === 4 && this.extras.length) for (const d of this.extras.splice(0)) d.dispose();
     for (const d of this.extras) d.crowd(1, crowd);
+    const incoming = this.touches.recent(1);
     for (const [id, o] of this.all) if (!o.laid) {
       const t = o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha;
       // A late crowd pose can still cross the lens after the boom tested
@@ -508,7 +540,15 @@ export class Film {
         o.d.reaction = view.filmShot?.reaction;
         o.d.concerned = !!view.filmShot?.concerned;
       }
-      o.d.crowd(t, crowd, id === 1, id === 1 ? eyes.courier?.contacts(o.d, t) : undefined);
+      const hit = incoming.find(h => h.by === id && player && !this.between(o.d, player.d));
+      if (hit && !this.contacts.has(o.d)) this.contacts.set(o.d, new FollowThrough());
+      const correction = player && this.contacts.get(o.d)?.pose(o.d, player.d, world.tick, hit);
+      const skin = o.d.figure.skin, save = correction && skin.local.slice();
+      if (correction) skin.local.set(correction);
+      // Use the very pose the worker correction was measured against.
+      const current = id === 1 && incoming.length > 0;
+      o.d.crowd(current ? 1 : t, crowd, id === 1, id === 1 ? eyes.courier?.contacts(o.d, t) ?? (current && !view.eye ? skin : undefined) : correction || hit ? skin : undefined);
+      if (save) skin.local.set(save);
       const pale = !o.e.infected && o.mood?.anger !== undefined ? o.mood.cower : 0;
       if (o.d.row >= 0 && (pale || o.d.pale)) crowd.wear(o.d.row, o.d.colours, (o.d.pale = pale));
       // Without a head before her own eyes, but with one in her shadow.
