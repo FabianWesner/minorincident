@@ -310,6 +310,7 @@ def build(H, D, level=0, near=None):
     st = Style(D); ms = st.masses(); ms += [{**m, 'tail': i + 1} for i, g in enumerate(D.get('tails', [])) for m in tail(H, g, st.rng, st.base)]; ms += [{**st.base, 'wave': (0, 1), **g, 'p': np.asarray(g['p'], float), 'hand': .5} for g in D.get('last', [])]; rng = np.random.default_rng(D.get('seed', 1) + 7); M = Mesh()
     for m in ms:
         if m.get('round'):                                 # points as (degrees, out, up) in head radii from the middle of the skull: ends lie at one height whatever the face under them
+            if D.get('full'): t = np.linspace(0, 1, len(m['p'])) ** .6; k, up = D['full']; m['p'] = m['p'] * np.c_[t * 0 + 1, 1 + (k - 1) * t, t * 0 + 1] + np.c_[t * 0, t * 0, up * np.sin(np.pi * np.clip(t + .25, 0, 1))]     # a fuller mane: the ends stand further out, the middle rises
             a = np.radians(m['p'][:, 0]); W = np.c_[np.sin(a) * m['p'][:, 1], -np.cos(a) * m['p'][:, 1], m['p'][:, 2]] * H.hr; l = np.linalg.norm(W, axis=1); X = np.array([flat(w / n) for w, n in zip(W, l)]); m['p'] = np.c_[X, (l - H.r(X[:, 0], X[:, 1])) / H.hr]
         if m.get('down'):                                  # hair that falls on below the head: after the points of the map come points as in `round`
             q = np.asarray(m['down'], float); a = np.radians(q[:, 0]); W = np.c_[np.sin(a) * q[:, 1], -np.cos(a) * q[:, 1], q[:, 2]] * H.hr; l = np.linalg.norm(W, axis=1); X = np.array([flat(w / n) for w, n in zip(W, l)]); m['p'] = np.vstack([m['p'], np.c_[X, (l - H.r(X[:, 0], X[:, 1])) / H.hr]])

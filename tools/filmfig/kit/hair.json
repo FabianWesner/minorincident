@@ -118,6 +118,7 @@
     "steps": [0.42, 1.3],
     "cap_in": 0.97,
     "fade": 0.05},
+  "mane": {"from": "wild", "height": 0.8, "full": [1.12, 0.24], "limit": [2.05, 2.65]},
   "quiff": {
     "steps": [0.45, 1.0],
     "vary": 0.08,

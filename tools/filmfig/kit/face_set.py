@@ -166,6 +166,12 @@ def _brows(T, inner, outer):
 
 # ------------------------------------------------ how a face rests, 0 to 1. The shapes play on top of it
 def grumpy(T, v): smile(T, -1.7 * v); _brows(T, -2.8 * v, .9 * v); lids(T, -.22 * v)
+def tusks(T, v):
+    """+ bigger lower teeth; only for a mouth with single teeth (`pegs`)"""
+    for r in T['teeth'].get('pegs', {}).get('lower', ()): r[1] *= 1 + .12 * v; r[2] *= 1 + .3 * v
+
+
+def scowl(T, v): _brows(T, -11. * v, 6. * v)          # the brows alone: down to the root of the nose, up outside. For a face whose own brows hang outwards (the giant)
 def worried(T, v): smile(T, -.95 * v); _brows(T, 2.6 * v, -1.5 * v); lids(T, .2 * v)
 def dreamy(T, v): lids(T, -.62 * v); _brows(T, 1.5 * v, .5 * v); smile(T, .25 * v)
 def tired(T, v):
@@ -231,7 +237,7 @@ def lashes(T, v):
     L = T['lash']; L['band'] = [[a, h * (1 + .35 * v)] for a, h in L['band']]; L['hairs'] = [[a, n * (1 + .6 * v), *r] for a, n, *r in L['hairs']] if v > -.95 else []
 
 
-KNOWN = dict(jaw=jaw, chin=chin, cheeks=cheeks, nose=nose, nosewide=nosewide, eyes=eyes, lids=lids, tilt=tilt, mouth=mouth, lips=lips, red=red, smile=smile, brow=brow, ridge=ridge, ears=ears, age=age, deep=deep, lashes=lashes, stubble=stubble, stare=stare, hood=hood, crown=crown, back=back, furrows=furrows, shine=shine, grumpy=grumpy, worried=worried, dreamy=dreamy, tired=tired, cheerful=cheerful, proud=proud, turned=turned)
+KNOWN = dict(jaw=jaw, chin=chin, cheeks=cheeks, nose=nose, nosewide=nosewide, eyes=eyes, lids=lids, tilt=tilt, mouth=mouth, lips=lips, red=red, smile=smile, brow=brow, ridge=ridge, ears=ears, age=age, deep=deep, lashes=lashes, stubble=stubble, stare=stare, hood=hood, crown=crown, back=back, furrows=furrows, shine=shine, grumpy=grumpy, scowl=scowl, tusks=tusks, worried=worried, dreamy=dreamy, tired=tired, cheerful=cheerful, proud=proud, turned=turned)
 
 
 def lies(T):
