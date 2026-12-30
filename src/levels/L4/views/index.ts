@@ -45,7 +45,7 @@ class FullFrameCinematics implements LevelView {
   }
   camera() {
     const { view, world } = this.host;
-    if (view.streetPreview) view.streetRoom = world.systems.missions?.state.l4?.phase === 'cellar' ? smallRoom : 0;
+    view.setStreet(world.systems.missions?.state.l4?.phase === 'cellar' ? smallRoom : 0);
   }
   private readonly phase = { ash: 0, fire: 0 };
   lightRig() {
