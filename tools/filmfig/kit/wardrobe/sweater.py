@@ -164,8 +164,8 @@ def vest_roll(s, p, n, r):
     return W.tube(p + n * .4, r if s.film else r * 2 ** .25, 8 if s.film else 4, True, flat=1.25, up=n)
 
 
-def bind(s, V, F, L, r, mat, fair=3, line=None):
-    """an edge of cloth turned over: a soft roll along the border loop L, faired, so that it is one clean line in the game model too. line = (points, normals) of an edge that `clean` has drawn"""
+def bind(s, V, F, L, r, mat, fair=3, line=None, hug=False):
+    """an edge of cloth turned over: a soft roll along the border loop L, faired, so that it is one clean line in the game model too. hug: its facing follows the curve of the cloth; straight inwards it ended 2 cm below the vest of a broad giant and moved apart from it. line = (points, normals) of an edge that `clean` has drawn"""
     if line: p, n = line; L = p; fair = 0
     else: p = V[L]; n = W.normals(V, F)[L]
     for _ in range(fair if s.film else 0): p, n = (.5 * q + .25 * (np.roll(q, 1, 0) + np.roll(q, -1, 0)) for q in (p, n))
@@ -173,7 +173,9 @@ def bind(s, V, F, L, r, mat, fair=3, line=None):
     roll = vest_roll(s, p[k], n[k], r) if line else W.tube(p[k] + n[k] * .4, r, 8 if s.film else 5, True, flat=1.25, up=n[k])
     s.add('binding', *roll, mat)
     q, m = p[k], n[k]; t = np.roll(q, -1, 0) - np.roll(q, 1, 0); b = np.cross(t, m); b /= np.linalg.norm(b, axis=1, keepdims=True); S_ = W.Surface(V, F); w = .09 * s.M.wide; b *= 1 if np.mean([np.linalg.norm(S_.near(x + w * y)[0] - x) for x, y in zip(q[::3], b[::3])]) > np.mean([np.linalg.norm(S_.near(x - w * y)[0] - x) for x, y in zip(q[::3], b[::3])]) else -1
-    s.add('facing', *facing([q - .8 * r * b - m, q + .5 * w * b - 2.2 * m, q + w * b - 2.4 * m], m, True), mat)
+    rows = [q - .8 * r * b - m, q + .5 * w * b - 2.2 * m, q + w * b - 2.4 * m]
+    if hug: rows[1:] = [np.array([h[0] - h[1] * d for h in map(S_.near, q + k * w * b)]) for k, d in ((.5, 2.2), (1., 2.4))]
+    s.add('facing', *facing(rows, m, True), mat)
 
 
 def clean(V, F, holes, fine, whole, n=52):
@@ -528,7 +530,16 @@ def foot(s, P):
     """share of the skin at the neckline that stays with the collar: a lifted collarbone would push it out between collar and cloth. Below the edge as far as the cloth is sewn to it, above it 5 cm"""
     R = s.T.at(np.linspace(-np.pi, np.pi, 181), np.zeros(181)); m, a, z, _ = ringed(R); d = (P[:, 2] - np.interp(np.arctan2(P[:, 0], P[:, 1] - m), a, z, period=TAU)) * s.M.k * 100; kd = tree(R); k = 1 - away(s.M, np.array([kd.find(q)[2] for q in P]))
     if getattr(s, 'strip', None) is not None: kd = tree(s.strip); k = np.maximum(k, 1 - step((np.array([kd.find(q)[2] for q in P]) / s.M.wide - .08) / .2))          # a shirt tucked in below the hood goes with the collar as a whole, the skin below it too
-    return step((d + 5) / 3.5) * k, step((d + .5) / 2.) * k * (not s.T.open and getattr(s, 'vee', None) is None)
+    low = step((d + .5) / 2.) * k
+    if not s.T.open and getattr(s, 'vee', None) is None and s.D.get('sleeve') and not getattr(s, 'inlet', False):
+        # The sides of the neck lie inside the ring, away from its edge.
+        # Let the collar carry them up to the bend of the neck, so the head
+        # cannot pull the skin through the shoulder when it tilts.
+        side = step((np.abs(P[:, 0]) / s.M.wide - .22) / .16)
+        radius = np.hypot(P[:, 0], P[:, 1] - m) / s.M.wide
+        base = side * (1 - step((radius - .55) / .2))
+        low = np.maximum(low, base * step((d + 4.) / 2.) * (1 - step((d - 2.) / 2.)))
+    return step((d + 5) / 3.5) * k, low * (not s.T.open and getattr(s, 'vee', None) is None)
 
 
 def skin(s, W_):
@@ -614,7 +625,10 @@ def strapped(s, P, V, near):
 def weights(s, piece, near, P=None):
     """joint -> weight per point (garment units), by default the points of the piece. near = rig.Weights of the skin (in metres)"""
     P = piece.V if P is None else P; n = len(P); s = getattr(piece, 'layer', s)
-    if piece.rule == 'sleeve': return strapped(s, P, sewn(s, P, sleeve(s, P)), near)
+    if piece.rule == 'sleeve':
+        V = sleeve(s, P)
+        if getattr(s, 'D', {}).get('lined'): k = step((armhole(s.M) - np.abs(P[:, 0])) / (.2 * s.M.wide)) * (1 - step((P[:, 2] - s.M.J['armL'][2]) / (.25 * s.M.wide))); T = cap(s, P, trunk(s, P, near))[0]; V = {j: V.get(j, 0) * (1 - k) + T.get(j, 0) * k for j in set(V) | set(T)}          # and its hidden end, inside the armhole, goes with the cloth that covers it; not in the armpit, there it is pulled out like rubber
+        return strapped(s, P, sewn(s, P, V), near)
     if piece.rule == 'leg': from . import trousers; return trousers.leg(getattr(s, 'tailor', s), P, near)
     if piece.rule == 'foot': return shoe_weights(s, P)
     if piece.rule == 'coat': from . import jackets; return jackets.weigh(s, piece, near, P)
@@ -633,7 +647,9 @@ def weights(s, piece, near, P=None):
     if piece.rule in ('trunk', 'skin'): V = sewn(s, P, trunk(s, P, near))          # the lining like the cloth above it, or it comes through the belly of one who lies on his back
     else: V, on = cap(s, P, V); V = sewn(s, P, tug(s.M, P, V, 1 - on))     # every layer alike, also a vest: else the shirt comes through it
     if piece.rule == 'skin':                             # cut from the skin: near the arm it moves like the skin itself
-        i, k = follows_arm(s, piece); own = tree(piece.V); H = [own.find_n(q, 2) for q in P]; i = np.array([i[h[0][1]] for h in H]); k = np.array([(k[h[0][1]] * h[1][2] + k[h[1][1]] * h[0][2]) / max(h[0][2] + h[1][2], 1e-9) for h in H]); V = {j: V.get(j, 0) * (1 - k) + (near.W[j][i] * k if j in near.W else 0) for j in set(V) | set(near.W)}
+        i, k = follows_arm(s, piece); own = tree(piece.V); H = [own.find_n(q, 2) for q in P]; i = np.array([i[h[0][1]] for h in H]); k = np.array([(k[h[0][1]] * h[1][2] + k[h[1][1]] * h[0][2]) / max(h[0][2] + h[1][2], 1e-9) for h in H])
+        if getattr(s, 'D', {}).get('lined'): g = s.M.wide; k = k * np.maximum(step((np.abs(P[:, 0]) - armhole(s.M)) / (.15 * g)), step((P[:, 2] - s.M.J['armL'][2] - .1 * g) / (.25 * g)))          # `lined`: on top of a broad shoulder, inside the armhole, the lining goes with the cloth above it: raised with the collarbone it came through (alpha-suit, alpha-fire)
+        V = {j: V.get(j, 0) * (1 - k) + (near.W[j][i] * k if j in near.W else 0) for j in set(V) | set(near.W)}
     if piece.rule == 'trunk':                            # what hangs over a skirt goes with it from the waist down
         from . import lower
         if any(q is piece for q in lower.over(s)): R = s.skirt; k = step((P[:, 2] - R.y0) / (.12 * (R.y1 - R.y0)) + 1); T = lower.weigh(s, P); V = {j: V.get(j, 0) * (1 - k) + T.get(j, 0) * k for j in set(V) | set(T)}
@@ -657,7 +673,7 @@ def wear(s, name='hoodie', file=FILE, tag='', **over):
     """whole garment from sweater.json (or top.json, vest.json) in a layer of its own. over: `hem`, `ease` and other numbers of the garment
     itself, a dict per detail, or None = without it"""
     from . import Layer, tops, lower
-    D = tables.load(file)[name]; parts = {**PIECES, **tops.PIECES, 'skirt': lower.skirt, 'sash': lower.sash, 'shawl': lower.shawl, 'fray': lower.fray, 'marks': lower.marks}; own = {k: v for k, v in over.items() if k not in parts}; g = Layer(s, tag); g.holes = D.pop('holes', None); g.leaf = 'collar' in D; g.inlet = 'neckline' in D and over.get('neckline', 0) is not None; g.details = []; n = len(s.pieces)
+    D = tables.load(file)[name]; parts = {**PIECES, **tops.PIECES, 'skirt': lower.skirt, 'sash': lower.sash, 'shawl': lower.shawl, 'fray': lower.fray, 'marks': lower.marks}; own = {k: v for k, v in over.items() if k not in parts}; g = Layer(s, tag); g.holes = own.pop('holes', D.pop('holes', None)); g.leaf = 'collar' in D; g.inlet = 'neckline' in D and over.get('neckline', 0) is not None; g.details = []; n = len(s.pieces)
     for k, d in D.items():
         if over.get(k, 0) is not None: parts[k](g, {**d, **(own if k in ('sweater', 'vest', 'tank') else {}), **(over.get(k) or {})}); g.details.append(k)
     tops.settle_layers(s, g, n); return g

@@ -560,7 +560,8 @@
   "green": {"colors": ["#17261a", "#4f7447", "#9db36a"]},
   "hazel": {"colors": ["#26180a", "#6f5a28", "#a99448"]},
   "dead-red": {"colors": ["#2a0604", "#8c100c", "#d8401c"], "white": "#e8d8b0", "glow": 1.1},
-  "ember": {"colors": ["#4a0c04", "#e0660c", "#f08a24"], "white": "#e8d8b0", "glow": 1.1}
+  "ember": {"colors": ["#4a0c04", "#e0660c", "#f08a24"], "white": "#e8d8b0", "glow": 1.1},
+  "furnace": {"colors": ["#6a0602", "#ff2210", "#ff5a24"], "white": "#c8402c", "glow": 2.4}
 },
 
 "teeth": {

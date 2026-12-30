@@ -248,7 +248,8 @@ def tear(s, line, amount, seed, sign=None):
             if q.rule == 'skirt' and not q.name.endswith('band') and 'sash' not in q.name: pull(q, down * lift(q.V)[:, None])
         if not any('fray' in q.name for q in Q): a = np.linspace(0, TAU, 36, endpoint=False) + rng.uniform(-.05, .05, 36); P, N = own_ring(R, a); fringe('frayskirt', P - down * lift(P)[:, None], np.tile(down, (36, 1)), N, 'skirt')
     for where, a0, t0, w, h in marks or []:                    # light tears at places the cut names: angle, share of the way down, half width and height in chest widths
-        on = own.T if where == 'trunk' else s.skirt; P, N = follow_(on.at, a0, t0); q = [q for q in Q if q.rule == where and not q.host and 'sash' not in q.name]; rim = hole(s, q, P, N, (w * g, h * g), rng, down)
+        on = own.T if where == 'trunk' else s.skirt; P, N = follow_(on.at, a0, t0); q = [q for q in Q if q.rule == where and not q.host and 'sash' not in q.name]; kept = s.bare.copy(); rim = hole(s, q, P, N, (w * g, h * g), rng, down)
+        if hasattr(own, 'edge') and any(o is not own for o in getattr(s, 'tops', None) or []): s.bare = kept          # behind the rips of a vest lies the shirt, not the skin
         if h > .1: fringe('frayhole', *rim, where, .05)     # threads would fill a mere slit
     s.now = line
     for name, V, F, rule in new:

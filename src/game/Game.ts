@@ -1,3 +1,4 @@
+import { viewProbes } from '../presentation/ViewQa';
 import { touchInteractionAvailable } from './touchInteraction';
 import { RenderRecovery } from './RenderRecovery';
 import { gamePerf, prepareScreenshot } from './performance';
@@ -355,10 +356,7 @@ export class Game {
       await new Promise<void>(resolve =>
         typeof requestIdleCallback === 'function' ? requestIdleCallback(() => resolve(), { timeout: 1000 }) : setTimeout(resolve, 0),
       );
-      this.preparedNext = {
-        id,
-        source,
-      };
+      this.preparedNext = { id, source };
     } catch {
       /* Best effort: a later handover can use the normal loading path. */
     }
@@ -418,6 +416,7 @@ export class Game {
       this.loading = true;
       this.restoredWhilePaused = false;
       try {
+        viewProbes.figures?.prepare?.(id);
         const loaded = await this.loadLevelSim(id, opts, performanceScenario, speculative, level, heavy, liveResume);
         if (!loaded) return;
         const { start, data, sim, composition, layouts } = loaded;
