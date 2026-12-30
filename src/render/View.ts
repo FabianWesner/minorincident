@@ -21,6 +21,8 @@ export const feetOffset = 0.72;
 export interface Look {
   readonly heading: number;
   readonly pitch: number;
+  /** 0..1: it looks over a group of people from above, so she is drawn in front of them. */
+  readonly above?: number;
   turn(right: number, down: number): void;
   aimPoint?(): { x: number; z: number };
 }

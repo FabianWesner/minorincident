@@ -129,6 +129,8 @@ class StreetLight extends RigLight {
     return l;
   }
 }
+/** Metres of the ray to her, from the lens above a group, on which nobody covers her. */
+const overGroup = 1.6;
 /** `?near=10`: the whole bodies of so many kinds lie on the graphics card at once, of those that stand near. Without it those of all. */
 const places = Number(new URLSearchParams(location.search).get('near') ?? 0);
 /** Whatever only throws a shadow is one shape for each kind, whatever it wears: one draw instead of one for each material. */
@@ -249,8 +251,9 @@ export class Film {
     this.touches = new Touches(world, id => this.all.get(id)?.d.figure);
     this.stopHits = world.events.on('combat.hit', s => {
       if (s.type !== 'combat.hit') return;
-      if (s.targetId === 1 && world.entities.get(s.sourceId)?.infected) {
-        this.answers.add(s);
+      const by = world.entities.get(s.sourceId);
+      if (s.targetId === 1 && by?.infected) {
+        this.answers.add(s, by.transform, world.entities.get(1)?.transform);
         return;
       }
       if (s.sourceId !== 1 || catalog[s.actionId]?.category !== 'melee') return;
@@ -548,7 +551,8 @@ export class Film {
     light.keyColor.value.copy(this.lighting.color.value).multiplyScalar(this.lighting.intensity.value * 1.2 * (light as StreetLight).left.sun);
     // From close by nobody has to look for her, and so much light would burn out her skin.
     const l = light as StreetLight, afar = Math.min(1, Math.max(0, (view.radius - 12) / 7));
-    l.ahead.value = view.streetLevel || eyes.courier?.passenger || eyes.courier?.operating ? 0 : 0.3 + 0.5 * afar;
+    // In the street views only while the lens looks over a group: then no head between it and her covers her.
+    l.ahead.value = eyes.courier?.passenger || eyes.courier?.operating ? 0 : view.streetLevel ? overGroup * (view.behind?.above ?? 0) : 0.3 + 0.5 * afar;
     l.own.value = view.filmShot?.fill ?? (0.8 + 0.6 * afar) * l.left.own;
     l.edge.value = (0.25 + 0.25 * afar) * l.left.edge;
     const at = view.cameraTarget, zoom = view.radius / 19, was = r.getRenderTarget();
