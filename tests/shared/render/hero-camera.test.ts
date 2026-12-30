@@ -361,3 +361,24 @@ test('in a level with its own eyes the key goes between them and the view from b
   expect(view.eye).toBe(hero);
   expect(saved).toEqual(['behind', 'eyes']);
 });
+
+test('what is said stands on the side she is not on', () => {
+  const sides = new Set<boolean>();
+  for (const at of [0, 1, 2, 3, 4, 5, 6, 7].map(k => (k * Math.PI) / 4)) {
+    let wall = Infinity;
+    const { view, hero, player, tick, allow } = stage(p => p.x * Math.cos(at) + p.z * Math.sin(at) < wall || p.y > 2.1);
+    view.streetPreview = true;
+    allow('behind');
+    tick(40);
+    hero.turn(0.4, 0);
+    wall = player.transform.x * Math.cos(at) + player.transform.z * Math.sin(at) + 0.6;
+    tick(60);
+    const { x, y, z } = player.transform,
+      across = new Vector3(x, y, z).project(view.camera).x;
+    if (Math.abs(across) > 0.1) {
+      expect(view.talkLeft).toBe(across > 0);
+      sides.add(view.talkLeft);
+    }
+  }
+  expect(sides.size).toBe(2);
+});
