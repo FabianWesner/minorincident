@@ -1,4 +1,5 @@
 // The page's end of the worker (moves.worker.ts): what it is told in each picture, and what comes back one picture later.
+import type { Impact } from './contact';
 import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import type { Character, Entry } from '../../cast';
@@ -9,8 +10,8 @@ import { size, Words, write } from './letter';
 
 /** What every figure of a kind has in common. */
 export type Kind = { who: Character; motion: Entry['motion']; skeleton: Skeleton; spec: Spec; rich: boolean; /** Points of the box on its back, and of what it has in hand (core/carried.ts). */ load: number[]; thing?: Float32Array };
-export type Seen = { n: number; eye: number[]; scale: number; pictures: number; /** Large ones that move on the page. */ large: number; /** The six sides of the last picture. */ planes: Float64Array; /** Her bodies. */ her: Float64Array; /** Milliseconds for laying down the dead. */ patience: number; all: boolean };
-export type Letter = Seen & { picture: number; tick: number; bodies: Float64Array; words: string[]; tiles: Tile[]; /** Who has come, as whom, and who has gone (without a name), in order. */ moved: [id: number, who?: Character][]; shots: number[]; back?: Float64Array<ArrayBuffer> };
+export type Seen = { entry?: import('../../core/boxing').EntryStep; n: number; eye: number[]; scale: number; pictures: number; /** Large ones that move on the page. */ large: number; /** The six sides of the last picture. */ planes: Float64Array; /** Her bodies. */ her: Float64Array; /** Milliseconds for laying down the dead. */ patience: number; all: boolean };
+export type Letter = Seen & { picture: number; tick: number; bodies: Float64Array; words: string[]; tiles: Tile[]; /** Who has come, as whom, and who has gone (without a name), in order. */ moved: [id: number, who?: Character][]; shots: number[]; impacts: Impact[]; back?: Float64Array<ArrayBuffer> };
 export type Block = { picture: number; data: Float64Array<ArrayBuffer>; n: number; ms: number; missed: number; by: Record<string, number>; count: Record<string, number> };
 export type Reply = Block | { ready: Character };
 /** So many pictures it may be behind before it is told less often. */
@@ -44,6 +45,7 @@ export class Beside {
   learn(kind: Kind) { return new Promise<void>(go => { this.waits.set(kind.who, go); if (this.broken) go(); else this.worker.postMessage({ kind }); }); }
   come(id: number, who: Character) { this.moved.push([id, who]); }
   leave(id: number) { this.moved.push([id]); }
+  impacts: Impact[] = [];
   shot(id: number) { this.shots.push(id); }
   /** What has come back since, in order. */
   *back() {
@@ -74,8 +76,8 @@ export class Beside {
     for (const { e } of all) { const a = e.civilian?.ally; if (a?.targetId) add(world.entities.get(a.targetId)); if (a?.strikeTarget) add(world.entities.get(a.strikeTarget)); }
     this.due -= n;
     this.alphas[(this.told + 1) & 7] = alpha;
-    const back = this.spare.pop(), letter: Letter = { ...seen, n, all: this.all, picture: ++this.told, tick: world.tick, bodies: this.bodies.slice(0, at), words: words.news(), tiles: land, moved: this.moved, shots: this.shots, back };
-    this.moved = []; this.shots = []; this.all = false;
+    const back = this.spare.pop(), letter: Letter = { ...seen, n, all: this.all, picture: ++this.told, tick: world.tick, bodies: this.bodies.slice(0, at), words: words.news(), tiles: land, moved: this.moved, shots: this.shots, impacts: this.impacts, back };
+    this.moved = []; this.shots = []; this.impacts = []; this.all = false;
     this.worker.postMessage(letter, back ? [back.buffer] : []);
   }
   dispose() { this.worker.terminate(); for (const go of this.waits.values()) go(); }
