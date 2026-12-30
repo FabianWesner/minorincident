@@ -168,10 +168,51 @@ export class Gait {
     return this.world.top(x, z, this.support + (this.scramble ? Math.max(this.high, 0.95 * this.leg) : this.high));
   }
   private high = 1e9;
+  /** Beside a kerb nobody stands half on it: how far the whole of it stands aside, and how far that has come. */
+  private readonly beside = [0, 0, 0, 0];
+  /** Stays where it is told, kerb or not: the player, whose eyes the picture is seen through, and whoever strikes. */
+  exact = false;
+  private stood?: number[];
+  /** Whether a sole lies level there. */
+  private even(x: number, z: number, yaw: number) {
+    const { rear, ball, tip } = this.s, sn = Math.sin(yaw), cs = Math.cos(yaw);
+    let low = Infinity, high = -Infinity;
+    for (const d of [-rear, 0, ball * 0.5, ball, tip]) { const y = this.world.land(x + sn * d, z + cs * d); low = Math.min(low, y); high = Math.max(high, y); }
+    return high - low < 0.035;
+  }
+  /** The place it stands at: its own, or the nearest one where both soles lie level. Steps and stairs (boxes) have their footholds (`fitting`). */
+  private standing(i: Intent, dt: number): Intent {
+    const { beside: b, world, s } = this;
+    if (world.flat || world.boxes.length) return i;
+    if (this.exact || this.moving || this.gone !== undefined || Math.hypot(i.vx, i.vz) > 0.16) {
+      b[0] = b[1] = 0;
+      this.stood = undefined;
+    } else if (!this.stood || Math.hypot(i.x - this.stood[0], i.z - this.stood[1]) + 0.3 * Math.abs(wrap(i.yaw - this.stood[2])) > 0.02) {
+      this.stood = [i.x, i.z, i.yaw];
+      const { stance, free, toeOut, lounge } = this.c, sn = Math.sin(i.yaw), cs = Math.cos(i.yaw);
+      // Whichever leg carries and whichever only rests: every way the feet may stand there.
+      const level = (x: number, z: number) => [-1, 1].every(a => [0, lounge].every(e => {
+        const w = s.hipSide * stance * (1 + free[1] * e) * a, fore = free[0] * e * this.leg - s.mid;
+        return this.even(i.x + x + cs * w + sn * fore, i.z + z - sn * w + cs * fore, i.yaw + a * (toeOut + free[2] * e));
+      }));
+      // Where it stands already it stays.
+      if (!level(b[0], b[1])) {
+        let best: number[] = [0, 0];
+        search: for (let d = level(0, 0) ? 1 : 0.02; d < 0.5 * this.leg; d += 0.02)
+          for (let k = 0; k < 12; k++) { const a = i.yaw + (k * Math.PI) / 6, x = Math.sin(a) * d, z = Math.cos(a) * d; if (level(x, z)) { best = [x, z]; break search; } }
+        b[0] = best[0]; b[1] = best[1];
+      }
+    }
+    const k = dt ? follow(5, dt) : 1;
+    b[2] += (b[0] - b[2]) * k; b[3] += (b[1] - b[3]) * k;
+    return Math.abs(b[2]) + Math.abs(b[3]) < 1e-4 ? i : { ...i, x: i.x + b[2], z: i.z + b[3] };
+  }
   /** Both feet on the ground at once, below the figure. */
   place(i: Intent) {
     this.high = 1e9;
     this.pelvisYaw[0] = i.yaw; this.pelvisYaw[1] = 0;
+    this.stood = undefined;
+    i = this.standing(i, 0);
     for (const side of [0, 1]) {
       const f = this.feet[side];
       this.home(side, i, f.to);
@@ -410,6 +451,7 @@ export class Gait {
   }
   /** Writes the whole upright pose. */
   update(dt: number, i: Intent, p: Pose, performing = false) {
+    i = this.standing(i, dt);
     const { s, c, feet } = this, leg = this.leg, root = Math.sqrt(9.81 * leg);
     this.t += dt; this.scramble = Math.max(0, this.scramble - dt);
     // To the micrometre: a first step reaches some of the thresholds below exactly, and a rounding error must not decide.
@@ -799,7 +841,7 @@ export class Gait {
       const f = feet[a];
       this.home(a, i, v);
       // Fresh out of a run the feet may stay apart for a moment; later they tidy up.
-      const e = Math.hypot(f.x - v[0], f.z - v[2]) / (leg * 0.16) + Math.abs(wrap(i.yaw + this.toe(a) - f.yaw)) / 0.42;
+      const e = Math.hypot(f.x - v[0], f.z - v[2]) / (leg * 0.16) + Math.abs(wrap(i.yaw + this.toe(a) - f.yaw)) / 0.42 + ((this.beside[0] || this.beside[1]) && !this.even(f.x, f.z, f.yaw) ? 2 : 0);
       // The leg that carries is moved only if it really has to.
       if (e * (this.eased(1 - a) > 0.3 ? 0.62 : 1) > worst) (worst = e * (this.eased(1 - a) > 0.3 ? 0.62 : 1)), (pick = a);
     }

@@ -118,6 +118,7 @@ export const civilianTicks = tickFields<Civilian>({
   startled: { obj: { calmAt: 'tick', story: { obj: { start: 'tick' } } } },
   vehicleYield: { obj: { until: 'tick' } },
   lastTravelProgress: 'tick',
+  walkOut: { obj: { at: 'tick' } },
   ally: { obj: allyTicks },
   survivor: {
     obj: {

@@ -1,3 +1,4 @@
+import { comeOut } from './comeOut';
 import { action } from '../../data/actions/catalog';
 import { levelFiveDialogue as dialogue } from './dialogue';
 import { l5, l5DroppedWeapons, l5Fires, l5Loadout, l5SearchRunner, l5Survivors, l5Wanderers, l5WeaponPickup } from './data';
@@ -429,9 +430,7 @@ export class LevelFiveAftermath {
     const out = snapToClear(this.world.systems.infected!.nav, this.anchor(`l5-ring-${r.key}`), 0.4),
       c = e.civilian,
       sv = c.survivor!;
-    Object.assign(e.transform, out);
-    e.hidden = false;
-    world.solids.admit(e, 'l5.survivor.reveal');
+    comeOut(world, e, this.anchor(`l5-hide-${r.key}`), out);
     c.pauseUntil = 0;
     c.path.length = 0;
     c.goal = -1;

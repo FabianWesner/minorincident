@@ -48,11 +48,11 @@ export async function installFilmFigures(): Promise<void> {
   };
 }
 
-/** An ally whose scene needs the crowd's body keeps it to the end of that sight of him: until he has got in somewhere, or nobody has asked for him for a while. When that was last. */
+/** Whoever's scene needs the crowd's body keeps it to the end of that sight of him: until he has got in somewhere, or nobody has asked for him for a while. When that was last. */
 const kept = new WeakMap<SimWorld, Map<number, number>>();
-function staysOriginal(e: EntitySnapshot, world?: SimWorld, props?: RoutineProps): boolean {
+export function staysOriginal(e: EntitySnapshot, world?: SimWorld, props?: RoutineProps): boolean {
   const needs = needsOriginal(e, world, props);
-  if (world && props && e.civilian?.ally && !e.infected) {
+  if (world && props && e.civilian && !e.infected) {
     let last = kept.get(world);
     if (!last) kept.set(world, (last = new Map()));
     const stays = world.tick - (last.get(e.id) ?? -Infinity) <= 30;
@@ -68,7 +68,8 @@ function needsOriginal(e: EntitySnapshot, world?: SimWorld, props?: RoutineProps
   const c = e.civilian;
   if (!c || e.infected) return false;
   const step = c.schedule?.[c.scheduleStep ?? 0];
-  if ((c.story && c.story.clip !== 'npc-cower' && !plays(e) && !acts(e)) || e.appearance?.handProp || c.ally?.weapon === 'hmg') return true;
+  // A survivor's own rifle the film figure holds itself.
+  if ((c.story && c.story.clip !== 'npc-cower' && !plays(e) && !acts(e)) || (e.appearance?.handProp && !(c.survivor && c.ally?.gun && c.ally.weapon === e.appearance.handProp)) || c.ally?.weapon === 'hmg') return true;
   if (c.state === 'calm' || c.state === 'alarmed') {
     if (step?.prop) return true;
     // Chats at his own post until he is called away, which begins with a climb that only the crowd has.

@@ -20,6 +20,7 @@ import type { EntitySnapshot } from '../world/types';
 import type { CivilianActivity, CivilianProp, CivilianState, Point } from '../npc/types';
 import { countActivePedestrians, HumanTargets } from './humans';
 import { defendHuman } from '../npc/defence';
+import { stepWalkOut } from '../npc/walkOut';
 import { combatHeightReachable } from '../targeting/height';
 import { followSeat, leaveSeat } from '../npc/MorningRoutines';
 import type { SpeedTier, Refuge, RefugeApproach } from './types';
@@ -243,6 +244,7 @@ export class Outbreak {
         if (e.passengerOf === undefined && c.state === 'calm' && !e.infection) this.routine(e);
         continue;
       }
+      if (c.walkOut && stepWalkOut(world, e)) continue;
       if (e.infection) {
         this.infections.transform(e);
         continue;

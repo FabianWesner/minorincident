@@ -51,6 +51,11 @@ export const l2 = {
     forceDoorsS: 4,
     trapped: 30,
     releaseOverS: 11,
+    /** The two doorways: the door plane's centre, outward normal and half the clear width; the leaves stand 1.2 m out when open. */
+    doorways: {
+      front: { x: -51.35 + l2MarketShiftX, z: -42.2, nx: 1, nz: 0, half: 1.15 },
+      loading: { x: -55.6 + l2MarketShiftX, z: -37.65, nx: 0, nz: 1, half: 1.15 },
+    },
     /** Emergence points of the ambush (refuge doors 26-38 m from the front door, three directions >= 60 degrees apart). */
     // Numbers follow the D-GROVE door order (sorted by position); renumbered 2026-10-11 when the station returned (same three doors).
     ambushDoors: [
