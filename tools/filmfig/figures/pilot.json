@@ -1,0 +1,13 @@
+{ "name": "pilot", "grown": 1,
+  "body": { "base": "man-square", "head": 29, "eye": 7.3, "shape": { "waist": 1.08 } },
+  "face": { "base": "man", "skin": "tan-1", "eyes": "grey-blue", "teeth": "even",
+            "set": { "jaw": 0.8, "nose": 0.65, "age": 0.85, "furrows": 0.8, "deep": 0.4, "cheerful": 0.25 } },
+  "hair": { "style": "short-under-cap", "tones": "grey", "brows": "thick", "beard": "moustache" },
+  "outfit": [ ["sweater", { "cut": "flighttee", "mats": { "cloth_tee": { "color": "#373c29" } }, "ease": 1.12 }],
+              ["trousers", { "cut": "flight" }],
+              ["belt", { "cut": "duty", "color": "#39352c" }],
+              ["shoes", { "cut": "boot", "color": ["#392e26", "#272522", "#53473a"] }],
+              ["hat", { "cut": "flight", "mats": { "plastic_flight": { "color": "#e6dec4" } } }],
+              ["gloves", { "cut": "flight-long" }] ],
+  "wear": { "dirt": 0.14, "worn": 0.32 },
+  "motion": { "persona": "firm", "voice": "man-2" } }
