@@ -8,7 +8,7 @@ import { depth, type Drawn, meet } from '../../core/surface';
 import type { Touch } from '../../core/touch';
 
 /** What the game says of an attack (assault.ts). `ended`: the tick in which it was over; `last`: up to when it may still land; `reach`: how far apart the middles may be; `pace`: metres a tick that it leaps after the windup; `held`: until when it holds on. */
-export type Assault = { on: number; move?: InfectedStrike; count: number; side: number; ended: number; last: number; reach: number; pace: number; held: number };
+export type Assault = { on: number; move?: InfectedStrike; count: number; side: number; ended: number; last: number; reach: number; pace: number; held: number; blocked?: boolean };
 /** The other one: as drawn, and which way it looks. */
 export type Prey = Drawn & { s: Pick<Skeleton, 'rind' | 'height'> };
 const joints = new WeakMap<Skeleton, number[]>();
@@ -120,6 +120,7 @@ export class Attack {
   private readonly gaps: number[];
   private readonly seed: number;
   private far = Infinity;
+  private retreat = 0;
   /** What the step to her is longer or shorter than thought, once the pose is known. */
   private trim = 0;
   private lead = 0;
@@ -144,6 +145,9 @@ export class Attack {
   /** The ticks still to go to the hit. In a lunge the game lets it land as soon as it is near enough, up to `last`. */
   private wait(now: number, d: number) {
     const { says } = this, nearer = Math.max(this.far - d, 0), over = d - says.reach;
+    // A walking victim can be a hand span farther away by the time the
+    // mouth arrives. Start the supporting step while the knee can bend.
+    this.retreat = 0.7 * this.retreat + 0.3 * clamp(d - this.far, 0, 0.025);
     this.far = d;
     if (this.grips) return Math.max(1, this.until - now);
     // Seen first in the tick in which the windup ends, `nearer` is endless and `left` 0: that would be no number, and he would vanish.
@@ -170,6 +174,11 @@ export class Attack {
       } else this.due = this.wait(now, d);
     }
     if (this.lies !== (f.mode === 'crawl')) return void f.low.stop();
+    if (this.says.blocked) {
+      // Cancel the extra stride, keeping the underlying game position.
+      off[0] = off[1] = this.lead = 0;
+      room = () => 0;
+    }
     if (this.lies) this.creep(prey, now, dx / d, dz / d, d, at, room);
     else if (f.mode === 'up') {
       if (!this.began) { this.began = true; actor.outside = undefined; f.act(plan.name as ActionName, Math.max(2, this.due + 1) / 60, plan.mouth ? this.mouth : [0, 0, 0], undefined, 0.8 + 0.35 * odd(this.seed, 7)); }
@@ -179,15 +188,16 @@ export class Attack {
     // One long step or a throw of the whole body to where its arms reach; there by the hit, and back slowly.
     const arm = s.upper + s.fore + Math.abs(s.grip[1][1]), back = s.at[4][1] - s.at[0][1], own = plan.mouth ? 0.4 * s.at[3][1] : (plan.kind === 'hammer' ? 0.85 : 0.95) * arm + 0.42 * back;
     // In the pose of the hit the hip is a hand's breadth ahead.
-    const free = room(dx / d, dz / d), near = this.landed ? d : Math.min(d, Math.max(this.says.reach - 0.15, d - (this.says.pace || 0) * this.due)), want = clamp(near - 0.09 * prey.s.height - own - 0.13 * f.gait.leg + this.trim, 0, Math.min(lunge - this.over, free));
+    const free = room(dx / d, dz / d), near = this.landed ? d : Math.min(d, Math.max(this.says.reach - 0.15, d - (this.says.pace || 0) * this.due)), advance = plan.mouth && !this.landed ? this.retreat * Math.min(this.due, 10) : 0;
+    const want = clamp(near + advance - 0.09 * prey.s.height - own - 0.13 * f.gait.leg + this.trim, 0, Math.min(lunge - this.over, free));
     // What the pose itself puts the hip ahead counts too.
     if (!this.landed) this.over = clamp(this.over + 0.4 * (Math.hypot(f.skin.hip[0] - at.x, f.skin.hip[2] - at.z) - apart), 0, 0.2);
     if (!this.landed) {
       // Arms strike and seize best nearly straight, with the elbow a little bent; crammed against her they find no way.
       if (!plan.mouth && actor.name === plan.name && actor.t > 0.05) this.trim = clamp(this.trim + 0.3 * (actor.short + 0.14 * arm), -0.3, 0.12);
-      const k = 1 / Math.max(1, Math.min(this.due - 2, 14));
+      const k = 1 / Math.max(1, Math.min(this.due - (advance > 0.025 ? 5 : 2), 14));
       // In a leap it is there a tick before the game's: the arm has to find its hold on a body that comes to rest.
-      const lead = Math.min(d - near, this.says.pace || 0, 0.09) * clamp((5 - this.due) / 3, 0, 1);
+      const lead = this.says.blocked ? 0 : Math.min(d - near, this.says.pace || 0, 0.09) * clamp((5 - this.due) / 3, 0, 1);
       off[0] += ((dx / d) * (want + this.lead) - off[0]) * k + (dx / d) * (lead - this.lead); off[1] += ((dz / d) * (want + this.lead) - off[1]) * k + (dz / d) * (lead - this.lead);
       this.lead = lead;
     } else {

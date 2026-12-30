@@ -27,7 +27,7 @@ export class Touches {
   private has(f: Figure): [boolean, boolean] { return [!!f.body.alive[B.hand[0]], !!f.body.alive[B.hand[1]]]; }
   private from(f: Figure) { return [f.skin.hip[0], f.skin.hip[2]]; }
   recent(id: number): Touch[] {
-    return this.all.filter(t => t.on === id && this.world.tick - t.from <= 1);
+    return this.all.filter(t => t.on === id && !t.says.blocked && this.world.tick - t.from <= 1);
   }
   /** Those touching her on this picture. Follow held hands only once. */
   of(id: number): Touch[] {

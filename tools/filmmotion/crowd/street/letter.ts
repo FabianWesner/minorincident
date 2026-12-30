@@ -23,7 +23,7 @@ export class Words {
 }
 /** Numbers for one body. */
 const resting = 23;
-export const size = 66 + resting + responses.length;
+export const size = 67 + resting + responses.length;
 const number = (x: number | undefined | null) => (x === undefined || x === null ? NaN : x), flag = (x: unknown) => +!!x;
 /** Of a mood, in this order; then the place it looks at. */
 const feels = ['fear', 'resolve', 'pain', 'grief', 'relief', 'guard', 'cower', 'hunger', 'rage', 'anger', 'slow', 'lurk', 'focus'] as const;
@@ -39,7 +39,7 @@ export function write(e: EntitySnapshot, d: Float64Array, n: number, words: Word
   d[n++] = flag(r); d[n++] = flag(r?.heavy); d[n++] = number(r?.started); d[n++] = number(r?.until); d[n++] = number(r?.downS);
   d[n++] = number(s?.x); d[n++] = number(s?.z);
   d[n++] = words.number(c?.story?.clip); d[n++] = number(c?.story?.start);
-  d[n++] = number(says?.on); d[n++] = words.number(says?.move); d[n++] = number(says?.count); d[n++] = number(says?.side); d[n++] = number(says?.ended); d[n++] = number(says?.last); d[n++] = number(says?.reach); d[n++] = number(says?.pace); d[n++] = number(says?.held);
+  d[n++] = number(says?.on); d[n++] = words.number(says?.move); d[n++] = number(says?.count); d[n++] = number(says?.side); d[n++] = number(says?.ended); d[n++] = number(says?.last); d[n++] = number(says?.reach); d[n++] = number(says?.pace); d[n++] = number(says?.held); d[n++] = flag(says?.blocked);
   d[n++] = rest ? doings.indexOf(rest.does) : -1; d[n++] = number(rest?.turn); d[n++] = number(rest?.said);
   for (const k of natures) d[n++] = number(rest?.nature[k]);
   for (let k = 0; k < 3; k++) (d[n + k] = number(rest?.place?.[k])), (d[n + 3 + k] = number(rest?.seat?.[k]));
@@ -78,7 +78,7 @@ export function read(d: Float64Array, n: number, words: string[], into?: EntityS
   e.knockbackSlide = x === undefined ? undefined : { x, z };
   const clip = word(), start = num();
   if (e.civilian) (e.civilian as Record<string, unknown>).story = clip === undefined ? undefined : { clip, start };
-  const on = num() as number | undefined, says = { move: word(), count: num(), side: num(), ended: num(), last: num(), reach: num(), pace: num(), held: num() };
+  const on = num() as number | undefined, says = { move: word(), count: num(), side: num(), ended: num(), last: num(), reach: num(), pace: num(), held: num(), blocked: yes() };
   e.assault = on === undefined ? undefined : { on, ...says };
   return e as unknown as EntitySnapshot;
 }

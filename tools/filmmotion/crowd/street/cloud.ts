@@ -72,9 +72,9 @@ export function prepare(d: Dressing) {
 }
 
 // Build each rotation once instead of twice per point.
-let projected = new Float64Array(0);
+let projected: Float64Array = new Float64Array(0);
 let rows = new Float64Array(0);
-export function project(data: Float32Array, at: ReturnType<typeof joints>, out = projected) {
+export function project(data: Float32Array, at: ReturnType<typeof joints>, out: Float64Array = projected) {
   const r = rows.length >= at.turn.length * 12 ? rows : (rows = new Float64Array(at.turn.length * 12));
   for (let j = 0, k = 0; j < at.turn.length; j++, k += 12) {
     const q = at.turn[j],
