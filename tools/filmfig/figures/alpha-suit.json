@@ -1,8 +1,8 @@
 { "name": "alpha-suit",
-  "body": {"base": "giant", "top": 258, "head": 38.5, "eye": 10, "shape": {"shoulders": 0.94, "waist": 0.8, "hips": 0.86, "legs": 1.12}},
-  "face": {"base": "alpha", "set": {"cheeks": -0.7, "jaw": -0.3, "nose": -0.4}},
+  "body": {"base": "giant", "top": 254, "head": 38.5, "eye": 10, "shape": {"waist": 0.88, "hips": 0.92}},
+  "face": {"base": "alpha", "set": {"cheeks": -0.4, "nose": -0.4, "scowl": 0.6}},
   "hair": {"style": "tousled", "tones": "brown-dark", "brows": "thick"},
-  "outfit": [["jacket", {"cut": "suit", "color": "#34323c", "torn": 0.4}], ["top", {"cut": "shirt", "color": "#cfc8b8", "torn": 0.2}], ["neckwear", {"cut": "loose-tie", "color": "#a3262a"}], ["trousers", {"cut": "slacks", "color": "#34323c", "torn": 0.35}], ["belt", {"cut": "leather"}], ["shoes", {"cut": "boot", "color": ["#2e211d", "#241a17", "#2c2624"], "mats": {"cloth_bootlace": {"color": "#1f1917"}}}]],
+  "outfit": [["jacket", {"cut": "suit", "jacket": {"ease": 1.25, "inner": 12}, "color": "#34323c", "torn": 0.4}], ["top", {"cut": "shirt", "color": "#cfc8b8", "torn": 0}], ["neckwear", {"cut": "loose-tie", "color": "#a3262a"}], ["trousers", {"cut": "slacks", "color": "#34323c", "torn": 0.35}], ["belt", {"cut": "leather"}], ["shoes", {"cut": "boot", "color": ["#2e211d", "#241a17", "#2c2624"], "mats": {"cloth_bootlace": {"color": "#1f1917"}}}]],
   "wear": {"dirt": 0.35, "worn": 0.5},
   "motion": {"sheet": "giant", "persona": "sour", "kg": 240, "voice": "man-1", "traits": ["heavy", "undead", "one-handed"], "speed": {"walk": 1.2, "run": 3.4, "accel": 4, "brake": 5, "turn": 2.6, "rise": 3.4}},
   "infected": {"amount": 0.7, "seed": 13, "born": true, "veins": 0.8} }
