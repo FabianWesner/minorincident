@@ -540,6 +540,8 @@ export class Figure {
     // What the clothes asked for while it stood is no use later: it would come back all at once.
     if (mode !== 'up') for (const w of [...this.aside.way, ...this.aside.soft]) w[0] = w[1] = 0;
     if (mode !== 'up') this.hem.forget();
+    // A crawl goes on from the arms as they were drawn lying, kept out of the ground, not from where the body has them.
+    if (mode === 'crawl') for (let b = B.arm[0]; b < 10; b++) this.was.set(this.before.subarray(b * 4, b * 4 + 4), b * 8);
   }
   /**
    * Far away: it stands and walks by the plan alone, a third of the cost. Whoever is hit, pulled, strikes, falls or gets up has a body,
@@ -1566,6 +1568,8 @@ export class Figure {
   private readonly prior = new Float64Array(24);
   /** Whatever the steps above add up to: from one step to the next no arm is drawn turning faster than an arm can, nor rolling about its own bone in a jerk. */
   private last() {
+    // Crawling begins from lying still: what is drawn beside the body there, out of the ground, goes over into the crawl in no jerk.
+    const from = this.mode === 'crawl' ? mix(0.2, 0.6, ease(0.05, 0.3, this.since)) : 0.6;
     const { body, shown, was, prior } = this, turn = [0, 0, 0, 1];
     for (const i of [0, 1]) {
       const b = B.arm[i], e = b + 2;
@@ -1575,7 +1579,7 @@ export class Figure {
         const o = shown.subarray(j * 4, j * 4 + 4), p = prior.subarray(j * 4 - 16, j * 4 - 12);
         if (j === e && held) body.set(e, shown, this.wrist[i][0], this.wrist[i][1], this.wrist[i][2]);
         qrel(turn, p, o);
-        const far = 2 * Math.acos(Math.min(1, Math.abs(turn[3]))), most = j === e ? 0.58 : this.mode === 'rise' ? 0.38 : 0.6;
+        const far = 2 * Math.acos(Math.min(1, Math.abs(turn[3]))), most = Math.min(from, j === e ? 0.58 : this.mode === 'rise' ? 0.38 : 0.6);
         if (far > most) (held = true), qslerp(o, p, o, most / far), qrel(turn, p, o);
         if (j === e) { if (far > most) { body.human(e, shown); const a = body.bend(e, shown); for (let c = 0; c < 3; c++) this.wrist[i][c] = a[c]; } continue; }
         const roll = 2 * Math.atan2(turn[1] * (turn[3] < 0 ? -1 : 1), Math.abs(turn[3])), over = roll - clamp(roll, -0.48, 0.48);
