@@ -176,6 +176,7 @@ const v3 = new Vector3();
 let now: Film | undefined;
 const { bounds, top } = { bounds: pickBodies.bounds.bind(pickBodies), top: pickBodies.top.bind(pickBodies) }, box = new Box3();
 pickBodies.bounds = (id: number, out: Box3, onto?: Matrix4) => now?.bounds(id, out, onto) ?? bounds(id, out, onto);
+export const headOf = (id: number, out: Vector3) => now?.head(id, out) ?? false;
 pickBodies.top = (id: number, onto: Matrix4) => now?.bounds(id, box, onto)?.max.y ?? top(id, onto);
 
 export class Film {
@@ -268,6 +269,13 @@ export class Film {
     out.expandByScalar(0.08 * k);
     out.expandByPoint(v3.fromArray(place[at[0]]).setY(v3.y + 0.24 * k));
     return onto ? out.applyMatrix4(onto) : out;
+  }
+  /** The middle of a head; false: not one of ours. */
+  head(id: number, out: Vector3) {
+    const f = this.all.get(id)?.d.figure;
+    if (!f) return false;
+    out.fromArray(f.skin.place[f.s.joints.indexOf('head')]).y += 0.11 * f.s.height / 1.8;
+    return true;
   }
   /** The muzzle of whoever fires now, as the next picture shows it. */
   fires(id: number) { const o = this.all.get(id); if (o && !o.out && !o.laid) this.moves.fires(o); }
