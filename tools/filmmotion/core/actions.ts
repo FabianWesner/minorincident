@@ -1017,6 +1017,9 @@ export class Actor {
       plan[P.front] += wrap(i.yaw - plan[P.front]) * k;
     }
     advance(plan, i, this.target, this.leg, reach, this.t, this.hitAt, kick, this.plant);
+    // A close first victim needs no step. The foot is already down
+    // when the bat reaches a more distant victim later in the turn.
+    if (this.orbit && !this.plant.length) this.plant.push(plan[P.leg[0]], plan[P.leg[0] + 2]);
   }
   /** A loose guard underneath the strike. The hands swing back to this
    * position between blows while the legs keep walking. */

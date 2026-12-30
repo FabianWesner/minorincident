@@ -5,6 +5,7 @@ import type { SimWorld } from '../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../src/sim/world/types';
 import type { Character } from './cast';
 import { calm } from './core/gait';
+import { P } from './core/pose';
 import { B } from './core/skeleton';
 import { World } from './core/world';
 import { Fists } from './crowd/street/fists';
@@ -113,8 +114,23 @@ function changeHands(say: (ok: boolean, text: string) => void) {
   }
 }
 
+function sweepStep(say: (ok: boolean, text: string) => void) {
+  const f = make('heroine'), foot = P.leg[0], i = calm(0, 0);
+  f.wield('bat');
+  f.actor.start('forehand', 0.3, [0, 1, 0.7]);
+  f.actor.orbit = f.actor.opponent = true;
+  f.actor.t = 0.3;
+  const first = f.plan.slice(), next = f.plan.slice();
+  f.actor.approach(first, i);
+  f.actor.target = [1.9, 1, 0];
+  f.actor.approach(next, i);
+  const slip = Math.hypot(first[foot] - next[foot], first[foot + 2] - next[foot + 2]);
+  say(slip < 0.001 && next[P.hip] > first[P.hip], 'sweep reaches a second victim over a planted foot, slip cm ' + slip * 100);
+}
+
 export async function checkMelee(targets: Character[], say: (ok: boolean, text: string) => void) {
   changeHands(say);
+  sweepStep(say);
   const { armoury } = await import('./armory');
   if (!targets.length) throw Error('melee needs an infected opponent');
   for (const target of targets) for (const id of ['weapon.fists', 'weapon.kick', 'weapon.bat', 'weapon.fire-axe']) {
