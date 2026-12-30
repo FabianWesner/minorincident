@@ -154,7 +154,7 @@ export class Hands {
         f.act(move, Math.max(1, a.activeAt - now + 1) / 60, point, tool);
       }
     }
-    if (contact && a && f.actor.name && now < a.recoveryAt) {
+    if (contact && a && f.actor.name) {
       f.actor.target = contact;
       f.actor.opponent = true;
       return Math.atan2(contact[0] - x, contact[2] - z);

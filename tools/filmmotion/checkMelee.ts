@@ -41,26 +41,32 @@ function gap(target: Character, pose: Shot, points: number[][]) {
   }
   return best;
 }
-export function duel(target: Character, id: string, combo: number, distance: number, model: Model, frame?: (a: Shot, b: Shot) => void) {
-  const w = new World(), hero = 'heroine', f = make(hero, w), r = make(target, w, calm(0, distance, Math.PI));
+export function duel(target: Character, id: string, combo: number, distance: number, model: Model, frame?: (a: Shot, b: Shot) => void, { paired = false, facing = 0 } = {}) {
+  const w = new World(), hero = 'heroine', f = make(hero, w, calm(0, 0, facing)), r = make(target, w, calm(0, distance, Math.PI));
   if (r.sheet.unharmed || !r.sheet.undead) throw Error(target);
   const def = comboDefinition(action(id), combo), beat = meleeChains[id][combo], activeAt = 35 + actionTicks(def.windup);
   const body = (figure: Figure): Body => ({ figure, get contactModel() {
     return { cloth: load(figure === f ? hero : target).glb.meshes.map(m => ({ rest: m.position, index: m.index, bone: m.joint, weight: m.weight })),
       edge: figure.weapon ? model(figure).flatMap(t => t.at) : undefined };
   }, shown: { life: {} }, keep() {}, hold(name) { figure.wield(name === 'none' ? undefined : name); } } as Holder as Body);
-  const her = { id: 1, transform: { x: 0, z: 0, yaw: -Math.PI / 2 }, survivor: {}, weapons: {}, health: { current: 100 } } as EntitySnapshot;
+  const her = { id: 1, transform: { x: 0, z: 0, yaw: facing - Math.PI / 2 }, survivor: {}, weapons: {}, health: { current: 100 } } as EntitySnapshot;
   const him = { id: 2, transform: { x: 0, z: distance, yaw: Math.PI / 2 }, infected: { state: 'idle' }, health: { current: 100 } } as EntitySnapshot;
   const game = { tick: 0, entities: new Map([[1, her], [2, him]]), systems: { combat: { runner: { loadout: { state: {}, current: () => ({ id }) } } } } };
   const moves = new Moves(game, w, () => 2), a = Moves.one(her, hero, body(f)), b = Moves.one(him, target, body(r));
   a.hands = new Hands(a.d, game as unknown as SimWorld);
   moves.all.set(1, a); moves.all.set(2, b);
   let miss = Infinity, pain = 0, speed = 0;
-  for (let t = 0; t <= activeAt + 15; t++) {
-    game.tick = t;
-    if (t === 35) her.survivor!.attack = { actionId: id, combo, started: t, activeAt, recoveryAt: activeAt + actionTicks(def.active), endsAt: activeAt + actionTicks(def.active + def.recovery) };
+  for (let t = 0, span = 1; t <= activeAt + 15; t += span) {
+    // When the hit is the first of two ticks the audience sees the end
+    // of the second. Sample the same picture that the game presents.
+    span = paired && t >= 34 && (activeAt - t) % 2 === 0 ? 2 : 1;
+    game.tick = t + span - 1;
+    if (t <= 35 && game.tick >= 35) {
+      her.transform.yaw = -Math.PI / 2;
+      her.survivor!.attack = { actionId: id, combo, started: 35, activeAt, recoveryAt: activeAt + actionTicks(def.active), endsAt: activeAt + actionTicks(def.active + def.recovery) };
+    }
     if (t === activeAt) moves.impact({ targetId: 2, tick: t, beat, amount: def.damage, knockback: def.knockback, direction: { x: 0, z: 1 } });
-    moves.step(1, [5, 6, 4], 1250, t);
+    moves.step(span, [5, 6, 4], 1250, t);
     if (t === activeAt || frame && [35, activeAt + 5, activeAt + 15].includes(t)) {
       const shot = shotOf(f.skin, beat + ' ' + (t - activeAt), { solid: model(f) }), victim = shotOf(r.skin, '');
       frame?.(shot, victim);
@@ -109,11 +115,15 @@ export async function checkMelee(targets: Character[], say: (ok: boolean, text: 
   const { armoury } = await import('./armory');
   if (!targets.length) throw Error('melee needs an infected opponent');
   for (const target of targets) for (const id of ['weapon.fists', 'weapon.kick', 'weapon.bat', 'weapon.fire-axe']) {
+    if (id === 'weapon.fists') {
+      const { miss } = duel(target, id, 0, 1.15, armoury.drawn, undefined, { paired: true, facing: 2.67 });
+      say(miss >= 0 && miss <= 0.03, target + ' jab after turning, gap ' + (miss * 100).toFixed(1) + ' cm');
+    }
     for (let combo = 0; combo < meleeChains[id].length; combo++) {
       const def = comboDefinition(action(id), combo);
-      for (const d of [0.65, 1, def.range]) {
-        const { beat, miss, pain, speed } = duel(target, id, combo, d, armoury.drawn);
-        say(miss >= 0 && miss <= 0.03 && pain > 0 && speed > 0, target + ' ' + id + ' ' + beat + ' ' + d + ' m, gap ' + (miss * 100).toFixed(1) + ' cm, pain ' + pain.toFixed(2));
+      for (const d of [0.65, 1, def.range]) for (const paired of [false, true]) {
+        const { beat, miss, pain, speed } = duel(target, id, combo, d, armoury.drawn, undefined, { paired });
+        say(miss >= 0 && miss <= 0.03 && pain > 0 && speed > 0, target + ' ' + id + ' ' + beat + ' ' + d + (paired ? ' m paired, gap ' : ' m, gap ') + (miss * 100).toFixed(1) + ' cm, pain ' + pain.toFixed(2));
       }
     }
   }

@@ -546,6 +546,8 @@ export class Actor {
     return o;
   }
   private readonly atHit = new Float64Array(SIZE);
+  /** Ticks left in the picture that presents an actual hit. */
+  contactIn = 0;
   /** Before the feet and the hip are planned. */
   step(dt: number, i: Intent, gait: Gait, base: Pose): void {
     // The kick of a shot runs from the hand through the shoulders into the trunk, each a little later and softer, and swings back by itself.
@@ -561,7 +563,10 @@ export class Actor {
     }
     const a = this.what!;
     if (this.fetch) (this.fetch = false), this.measure(i), this.settle(), this.slopes();
-    this.t += dt;
+    // Subdivide the remaining wind-up over this picture. The first
+    // tick of a pair is never drawn on its own.
+    this.t += this.contactIn > 0 && this.toHit > 0 ? this.toHit / this.contactIn : dt;
+    this.contactIn = 0;
     if (a.held && !this.free) this.t = Math.min(this.t, this.hitAt);
     if (this.t >= this.at.at(-1)! - 1e-9) return this.cancel(), this.step(0, i, gait, base);
     if (a.lead === undefined && this.target && this.hitAt >= 0 && (this.t <= this.hitAt + 1e-9 || a.held)) {
@@ -874,6 +879,14 @@ export class Actor {
   approach(plan: Pose, i: Intent) {
     if (!this.name || !this.opponent || !this.target) return;
     const kick = this.what?.tip === 'none', reach = this.name === 'knee' ? 0.29 : kick ? this.leg + 0.08 : this.arm + this.tool.reach + 0.04;
+    if (this.what?.lead !== undefined) {
+      // A stride can still be pointing across the blow. Turn from the
+      // waist over the supporting foot, keeping the authored shoulder turn.
+      const k = this.bell(), yaw = i.yaw + this.now[TURN];
+      const chest = plan[P.belly + 2] + plan[P.chest + 2] - this.now[BACK + 2];
+      plan[P.yaw] += wrap(yaw - plan[P.yaw] - (kick ? 0 : chest)) * k;
+      plan[P.front] += wrap(i.yaw - plan[P.front]) * k;
+    }
     advance(plan, i, this.target, this.leg, reach, this.t, this.hitAt, kick);
   }
   /** A loose guard underneath the strike. The hands swing back to this
