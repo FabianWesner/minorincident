@@ -133,6 +133,8 @@ export type Feeling = {
   watch?: ArrayLike<number>; threat: number;
   /** How far what it says opens the mouth, 0 to 1. */
   voice?: number;
+  /** How far sleep shuts its eyes, 0 to 1. */
+  asleep?: number;
   /** What the situation does to it (moods.ts); without it fear comes from `scared` and `threat` alone. */
   mood?: Mood;
 };
@@ -288,7 +290,8 @@ export class Face {
     x[k] += v[k] * dt;
   }
   private watching = false; private back = false;
-  private lids(f: Feeling) {
+  private lids(f: Feeling) { return Math.max(this.blinks(f), f.asleep ?? 0); }
+  private blinks(f: Feeling) {
     const { p } = this, dt = f.dt;
     // Fear stares: it hardly blinks.
     this.next -= dt * (1 - 0.65 * this.fright + 0.4 * f.tired);

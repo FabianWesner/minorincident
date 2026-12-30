@@ -102,7 +102,7 @@ export class Life {
       // The head as it is drawn: with what the face itself turned it by last time, or the eyes would add that once more and look past the place.
       said.head = qmul(this.own, h, this.added); said.eye = this.eye; said.watch = look;
       said.threat = this.threat ?? this.alarmed(said.dt, look, p) * (look ? 1 - ease(1.6, 4.5, Math.hypot(look[0] - p[0], look[2] - p[2])) : 0);
-      said.voice = f.repose?.voice;
+      said.voice = f.repose?.voice; said.asleep = f.repose?.asleep;
       const m = (said.mood = this.mood);
       // A game's blow may reach the face only as lost health.
       if (m) (said.threat = m.fear), said.unharmed || (said.pain = Math.max(said.pain, m.pain));

@@ -6,7 +6,7 @@ import { B } from '../../core/skeleton';
 
 type Place = { x: number; z: number; yaw: number };
 /** Metres a second to the seat, and how much faster than the game back to it. */
-const slow = 0.9, back = 0.7;
+const slow = 0.9, back = 0.7, chased = 1.8;
 export class Settle {
   private of?: Figure;
   private at?: Place;
@@ -36,8 +36,8 @@ export class Settle {
     if (seat || sits < 0.03) {
       const dx = to.x - p.x, dz = to.z - p.z, d = Math.hypot(dx, dz), game = Math.hypot(t.x - this.was.x, t.z - this.was.z) / dt;
       // Sets off and stops as somebody walks.
-      const wish = Math.min(place ? Math.max(slow, 1.2 * d) : game + back + 0.8 * d, game + 0.15 + 4.5 * d);
-      this.fast = Math.min(wish, this.fast + 4 * dt);
+      const wish = Math.min(place ? Math.max(slow, 1.2 * d) : game + (rest ? back : chased) + 0.8 * d, game + 0.15 + 4.5 * d);
+      this.fast = Math.min(wish, this.fast + (rest ? 4 : 14) * dt);
       const most = this.fast * dt, k = d > most ? most / d : 1;
       p.x += dx * k; p.z += dz * k;
       const turn = wrap(to.yaw - p.yaw);

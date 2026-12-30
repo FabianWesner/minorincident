@@ -1,4 +1,5 @@
 // The game's bodies as numbers, for the worker: only what the moves ask for (moves.ts).
+import { club } from './neighbours';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import { neutral, responses } from '../../core/bearing';
 import { facing } from './given';
@@ -21,7 +22,7 @@ export class Words {
   news() { const w = this.all.slice(this.sent); this.sent = this.all.length; return w; }
 }
 /** Numbers for one body. */
-const resting = 17;
+const resting = 23;
 export const size = 65 + resting + responses.length;
 const number = (x: number | undefined | null) => (x === undefined || x === null ? NaN : x), flag = (x: unknown) => +!!x;
 /** Of a mood, in this order; then the place it looks at. */
@@ -33,7 +34,7 @@ export function write(e: EntitySnapshot, d: Float64Array, n: number, words: Word
   d[n++] = words.number(i?.state); d[n++] = number(i?.attackId); d[n++] = number(i?.until);
   d[n++] = words.number(x?.move); d[n++] = words.number(x?.stage); d[n++] = number(x?.startTick); d[n++] = number(x?.activeTick);
   d[n++] = words.number(c?.state); d[n++] = number(c?.until); d[n++] = number(c?.knockedUntil);
-  d[n++] = words.number(a?.role); d[n++] = words.number(a?.weapon); d[n++] = flag(a?.gun); d[n++] = number(a?.targetId); d[n++] = number(a?.strikeTarget); d[n++] = number(a?.strikeAt); d[n++] = flag(a?.baton); d[n++] = number(a?.hits); d[n++] = number(a?.reloadUntil);
+  d[n++] = words.number(a?.role); d[n++] = words.number(a ? a.weapon : club(e)); d[n++] = flag(a?.gun); d[n++] = number(a?.targetId); d[n++] = number((a ?? e.mind)?.strikeTarget); d[n++] = number((a ?? e.mind)?.strikeAt); d[n++] = flag(a?.baton); d[n++] = number(a?.hits); d[n++] = number(a?.reloadUntil);
   d[n++] = number(survivor?.knockdown?.until); d[n++] = number(escort?.knockedUntil); d[n++] = number(infectionRise?.until);
   d[n++] = flag(r); d[n++] = flag(r?.heavy); d[n++] = number(r?.started); d[n++] = number(r?.until); d[n++] = number(r?.downS);
   d[n++] = number(s?.x); d[n++] = number(s?.z);
@@ -43,7 +44,10 @@ export function write(e: EntitySnapshot, d: Float64Array, n: number, words: Word
   for (const k of natures) d[n++] = number(rest?.nature[k]);
   for (let k = 0; k < 3; k++) (d[n + k] = number(rest?.place?.[k])), (d[n + 3 + k] = number(rest?.seat?.[k]));
   n += 9;
-  d[n - 3] = number(rest?.thing); d[n - 2] = d[n - 1] = NaN;
+  d[n - 3] = number(rest?.thing); d[n - 2] = number(rest?.lift);
+  for (let k = 0; k < 6; k++) d[n - 1 + k] = number(rest?.grips?.[k]);
+  d[n + 5] = number(rest?.rise);
+  n += 6;
   d[n++] = flag(mood);
   for (const k of feels) d[n++] = number(mood?.[k]);
   for (let k = 0; k < 3; k++) d[n++] = number(mood?.watch?.[k]);
@@ -63,6 +67,9 @@ export function read(d: Float64Array, n: number, words: string[], into?: EntityS
   const does = word(), then = num(), knocked = num(), role = word();
   const ally = { role, weapon: word(), gun: yes(), targetId: num(), strikeTarget: num(), strikeAt: num(), baton: yes(), hits: num(), reloadUntil: num() };
   e.civilian = does === undefined ? undefined : { state: does, until: then, knockedUntil: knocked, ally: role === undefined ? undefined : ally };
+  // A resident who strikes: whom and when, and with what.
+  e.mind = role === undefined && ally.strikeAt !== undefined ? { strikeAt: ally.strikeAt, strikeTarget: ally.strikeTarget } : undefined;
+  e.appearance = role === undefined && ally.weapon !== undefined ? { handProp: ally.weapon } : undefined;
   const her = num() as number | undefined, led = num() as number | undefined, risen = num() as number | undefined;
   e.survivor = her === undefined ? undefined : { knockdown: { until: her } }; e.escort = led === undefined ? undefined : { knockedUntil: led }; e.infectionRise = risen === undefined ? undefined : { until: risen };
   const reacts = yes(), r = { heavy: yes(), started: num(), until: num(), downS: num() };
@@ -85,7 +92,8 @@ export function restOf(d: Float64Array, n: number, into?: Rest): Rest | undefine
   const r = into ?? ({ nature: {} } as Rest), three = (k: number) => (Number.isNaN(d[k]) ? undefined : [d[k], d[k + 1], d[k + 2]]);
   r.does = doings[d[at++]]; r.turn = d[at++]; r.said = d[at++];
   for (const k of natures) r.nature[k] = d[at++];
-  r.place = three(at); r.seat = three(at + 3); r.thing = Number.isNaN(d[at + 6]) ? undefined : d[at + 6];
+  r.place = three(at); r.seat = three(at + 3); r.thing = Number.isNaN(d[at + 6]) ? undefined : d[at + 6]; r.lift = Number.isNaN(d[at + 7]) ? undefined : d[at + 7];
+  r.grips = Number.isNaN(d[at + 8]) ? undefined : Array.from(d.subarray(at + 8, at + 14)); r.rise = Number.isNaN(d[at + 14]) ? undefined : d[at + 14];
   return r;
 }
 /** The mood that travelled with the body at `n`. */

@@ -1,11 +1,15 @@
 // Everyday life through the game's own terms: a chat, a seat, and the way down to it and up again. `check.ts calm clerk,mia`
 import { restOf, size, Words, write } from './crowd/street/letter';
-import type { Rest } from './core/repose';
+import { type Rest, things } from './core/repose';
 import { qrot } from './core/math';
 import { B } from './core/skeleton';
 import { preyOf } from './crowd/street/attacks';
 import { deep } from './core/surface';
 import { Double, register, Scene } from './life/scene';
+import { type BufferGeometry, InstancedMesh, Matrix4, Vector3 } from 'three/webgpu';
+import { RoutineProps } from '../../src/render/npc/RoutineProps';
+import { Held } from './crowd/street/things';
+import { poseOf } from './life/portrait';
 
 type Say = (ok: boolean, text: string) => void;
 const up = Math.PI / 2, cm = (x: number) => (x * 100).toFixed(1);
@@ -18,6 +22,13 @@ const sole = (o: Scene, i: number) => {
   for (let n = 0; n < list.length; n += 3) low = Math.min(low, at[1] + qrot([0, 0, 0], q.subarray(b * 4, b * 4 + 4), [0, 1, 2].map(m => list[n + m] + s.com[b][m]))[1]);
   return low;
 };
+/** Points all over a thing, not only its corners. */
+const cloud = (g: BufferGeometry) => {
+  const x = g.getAttribute('position').array, all = g.index ? g.index.array : Array.from({ length: x.length / 3 }, (_, i) => i), out: number[] = [];
+  for (let t = 0; t < all.length; t += 3) for (const [a, b] of [[1, 0], [0.5, 0.5], [0.5, 0], [0, 0.5], [0.25, 0.25], [0.75, 0], [0.25, 0.75], [0.33, 0.33]]) for (let k = 0; k < 3; k++) out.push(x[all[t] * 3 + k] * a + x[all[t + 1] * 3 + k] * b + x[all[t + 2] * 3 + k] * (1 - a - b));
+  return out;
+};
+const clouds: Record<string, number[]> = {};
 export function checkCalm(names: string[], say: Say) {
   for (const name of names) {
     register(name);
@@ -36,7 +47,8 @@ export function checkCalm(names: string[], say: Say) {
           const p = [...f.skin.place[s.joints.indexOf(n)]], q = was.get(n);
           was.set(n, p);
           const far = q ? Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) / most : 0;
-          if (k > 40 && far > worst && !(n.startsWith('shin') && f.gait.feet.some(g => g.swing))) (worst = far), (what = `${n} at ${(k / 60).toFixed(2)} s, ${cm(far * most)} cm`);
+          // A child that starts at something does so faster on purpose.
+          if (k > 40 && f.gait.habit.name !== 'startle' && far > worst && !(n.startsWith('shin') && f.gait.feet.some(g => g.swing))) (worst = far), (what = `${n} at ${(k / 60).toFixed(2)} s, ${cm(far * most)} cm`);
         }
         if (k < 260 || k > 590) continue;
         const drawn = preyOf(f), hip = f.skin.place[s.joints.indexOf('legL')];
@@ -71,6 +83,37 @@ export function checkCalm(names: string[], say: Say) {
     for (let k = 0; k < 3; k++) there.tick({});
     const h = there.body.figure.skin.hip;
     say(Math.hypot(h[0], h[2]) < 0.06 && h[1] < 0.31 + 0.25, `${name} first seen on a seat: hip ${cm(Math.hypot(h[0], h[2]))} cm beside it, ${cm(h[1])} cm high`);
+  }
+  // What somebody holds is in the grip and not in the body, standing, drinking, pouring and walking.
+  const props = new RoutineProps(), held = new Held(), m = new Matrix4(), v = new Vector3();
+  for (const name of names) for (const thing of things) {
+    const o = new Scene(name), c = o.me.civilian!, f = o.body.figure, { s } = f;
+    let off = 0, in_ = -9, mouth = 9;
+    for (let k = 0; k < 700; k++) {
+      c.scheduleStep = 0; c.activityUntil = 9999; c.activityStarted = 100;
+      const walks = k > 560;
+      c.schedule = [{ activity: walks ? 'walk' : thing === 'watering-can' ? 'water' : 'look', anchor: '', target: { x: 0, z: 0 }, ticks: 1, facing: { x: 0, z: 0.8 }, prop: thing }];
+      if (walks) o.me.transform.z += 1.2 / 60;
+      o.tick({});
+      if (k < 90 || k % 5) continue;
+      const pose = poseOf(f, o.body.shown.life), rest = o.moves.all.get(40)!.rest!;
+      props.begin();
+      held.lay({ skeleton: s, figure: f, visible: true, joint(j: number, p: { fromArray(a: ArrayLike<number>, n: number): unknown }, q: typeof p) { p.fromArray(pose.place[j], 0); q.fromArray(pose.turn[j], 0); } } as never, rest, 40, props);
+      const mesh = props.children.find(x => x instanceof InstancedMesh && x.count) as InstancedMesh;
+      if (!mesh) { off = 9; break; }
+      mesh.getMatrixAt(0, m);
+      const at = (clouds[thing] ??= cloud(mesh.geometry)), drawn = preyOf(f), hands = (thing === 'parcel' ? [0, 1] : [thing === 'coffee' ? 0 : 1]).map(i => { const j = s.joints.indexOf(i ? 'handR' : 'handL'), p = pose.place[j], g = qrot([0, 0, 0], f.drawn.subarray(B.hand[i] * 4, B.hand[i] * 4 + 4), s.grip[i]); return [p[0] + g[0], p[1] + g[1], p[2] + g[2]]; }), near = hands.map(() => 9);
+      for (let n = 0; n < at.length; n += 3) {
+        v.fromArray(at, n).applyMatrix4(m);
+        for (const [i, g] of hands.entries()) near[i] = Math.min(near[i], Math.hypot(v.x - g[0], v.y - g[1], v.z - g[2]));
+        for (const b of [B.belly, B.chest, B.head]) in_ = Math.max(in_, deep(drawn, b, [v.x, v.y, v.z]));
+        if (rest.lift! > 0.97 && thing === 'coffee') { const h = pose.place[s.joints.indexOf('head')]; mouth = Math.min(mouth, Math.hypot(v.x - h[0], v.z - h[2]) - s.radius[B.head]); }
+      }
+      off = Math.max(off, ...near);
+    }
+    say(off < (thing === 'parcel' ? 0.09 : 0.055), `${name} holds ${thing}: at most ${cm(off)} cm from the grip`);
+    say(in_ < 0.035, `${name} holds ${thing}: ${cm(in_)} cm in the body`);
+    if (thing === 'coffee') say(mouth < 0.05, `${name} drinks: the cup ${cm(mouth)} cm before the face`);
   }
   if (names.length < 2) return;
   const o = new Scene(names[0]), other = o.add(47, 'civilian', 0, 1.1, { civilian: { state: 'calm' } }), d = new Double(names[1]), said = new Set<number>(), data = new Float64Array(size);

@@ -31,7 +31,9 @@ import { Beside } from './beside';
 import { remembered } from './ground';
 import { guns, Hands } from './guns';
 import { Moods } from './moods';
-import { Rests } from './rest';
+import { boards, Rests } from './rest';
+import { Held } from './things';
+import type { RoutineProps } from '../../../../src/render/npc/RoutineProps';
 import { Moves, type One as Moved } from './moves';
 import { casting, film as kinds, eyes } from './given';
 import { Solids } from './solids';
@@ -207,6 +209,7 @@ export class Film {
   private readonly moves: Moves<Doll>;
   private readonly moods: Moods;
   private readonly rests: Rests;
+  private readonly held = new Held();
   get all() { return this.moves.all; }
   /** The worker, if it has one. */
   beside?: Beside;
@@ -338,9 +341,14 @@ export class Film {
     if (places) (this.near = new Near(this.crowd, places, renderer)).add(this.stocks);
     this.ready = true;
   }
+  /** What people hold, after the game's crowd has laid out what its own hold: once a picture, with the figures as they are drawn in it. */
+  things(props: RoutineProps) {
+    for (const [id, o] of this.all) if (!o.laid && o.rest?.thing !== undefined) this.held.lay(o.d, o.rest, id, props, o.e, this.world.tick);
+    this.held.end(props);
+  }
   private seen(e: EntitySnapshot) {
     if (e.id === 1 && (eyes.courier?.passenger || eyes.courier?.mark)) return true;
-    return !(e.id === 1 && eyes.through) && !e.hidden && !e.infected?.hidden && !e.pendingAdmission?.hidden && !(e.civilian?.state === 'infected' && !e.infected) && e.passengerOf === undefined;
+    return !(e.id === 1 && eyes.through) && !e.hidden && !e.infected?.hidden && !e.pendingAdmission?.hidden && !(e.civilian?.state === 'infected' && !e.infected) && (e.passengerOf === undefined || boards(e));
   }
   private enter(e: EntitySnapshot, who: string) {
     const d = new Doll(this.lit.get(who)!, this.stocks.get(who)!, who, this.ground);
