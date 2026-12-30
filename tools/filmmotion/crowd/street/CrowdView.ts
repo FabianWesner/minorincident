@@ -1,6 +1,7 @@
 // The game's crowd draws whom the film has no figure for; the others stand here as film figures.
 import { CrowdView as Live } from '../../../../src/render/CrowdView';
 import { type InstancedMesh, Matrix4, Vector3 } from 'three/webgpu';
+import type { RoutineProps } from '../../../../src/render/npc/RoutineProps';
 import { CivilianCrowd } from '../../../../src/render/npc/CivilianCrowd';
 import type { Lighting } from '../../../../src/render/Lighting';
 import type { View } from '../../../../src/render/View';
@@ -23,6 +24,13 @@ CivilianCrowd.prototype.shotMuzzle = function (id, direction) {
   // Not yet at the shoulder. Whoever aims already has the barrel where the last picture showed it.
   if (o?.armed && up && up.up < 1) film()!.fires(id);
   return o?.armed && !o.out ? new Vector3(...(o.d.figure.muzzle as [number, number, number])) : muzzle.call(this, id, direction);
+};
+
+// The things people hold are drawn with those of the crowd, which empties and fills that list every picture.
+const fill = CivilianCrowd.prototype.update;
+CivilianCrowd.prototype.update = function (...all) {
+  fill.apply(this, all);
+  film()?.things((this as unknown as { props: RoutineProps }).props);
 };
 
 export class CrowdView extends Live {

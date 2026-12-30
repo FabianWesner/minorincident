@@ -68,6 +68,12 @@ export class Portrait {
   }
   /** The names of the shapes this one has. */
   get shapes() { return [...new Set(this.parts.flatMap(p => [...p.d.keys()]))]; }
+  /** Something it has with it, as one more joint: gives the number of that, to put into the pose. */
+  add(x: ArrayLike<number>, at: ArrayLike<number>, tint: number[]) {
+    const n = x.length / 3, joint = this.bind.push([0, 0, 0]) - 1;
+    this.parts.push({ name: 'thing', x: Float64Array.from(x), uv: new Float64Array(n * 2), joint: new Float64Array(n * 4).fill(joint), weight: Float64Array.from({ length: n * 4 }, (_, i) => +!(i % 4)), at: Float64Array.from(at), d: new Map(), tint });
+    return joint;
+  }
   /** Draws into a picture of three bytes a point. */
   draw(pose: Pose, look: Look): Buffer {
     const { w, h } = look, img = Buffer.alloc(w * h * 3, 105), z = new Float32Array(w * h).fill(-1e9), scale = h / look.tall, { azimuth: a, elevation: e } = look;

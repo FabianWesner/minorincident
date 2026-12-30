@@ -8,6 +8,7 @@ import { overlaps, type Hull } from '../../sim/steering/PickupPlacement';
 import { markDestructible, neighbourhoodStock } from '../../sim/district/destruction';
 import { l4, l4Route, l4RoutePose, l4ConvoyStations, l4ConvoyPose } from './data';
 import { l4Of } from './access';
+import { runsIn } from './war/squad';
 import { l4BarricadeSlots } from './barricades';
 
 const route = l4Route(),
@@ -47,10 +48,11 @@ export const level4Hooks: LevelSimHooks = {
     },
   },
   /** The off-duty quartermaster only until he hands over the machine gun (the turn starts on that same issue tick):
-   * a non-fighting story actor the mission strictly needs; every soldier/armed civilian fighting in the war is mortal. */
+   * a non-fighting story actor the mission strictly needs; every soldier/armed civilian fighting in the war is mortal
+   * (the reserve from where its run in from beyond the picture ends). */
   protects(world, e, how, playing) {
     const l4s = world.systems.missions?.state.l4;
-    return how === 'stays-human' && playing && !!l4s && !l4s.gunAt && e.id === l4s.qmId;
+    return how === 'stays-human' && playing && !!l4s && ((!l4s.gunAt && e.id === l4s.qmId) || runsIn(l4s.squadIds, e));
   },
 
   infected: {

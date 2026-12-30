@@ -251,7 +251,9 @@ export class Boarding {
       way = this.wayOf(vehicle, e.transform),
       d = way ? distance(e.transform, way[way.length - 1]) : 0;
     let nearest = true;
-    for (const [id, r] of this.ready) if (id !== e.id && tick - r.at <= 1 && !(id in this.state.entering) && this.vehicleOf(id) === vehicle && r.d < d - 0.05) nearest = false;
+    for (const [id, r] of this.ready)
+      if (id !== e.id && tick - r.at <= 1 && !(id in this.state.entering) && this.vehicleOf(id) === vehicle && r.d < d - 0.05)
+        nearest = false;
     this.ready.set(e.id, { at: tick, d });
     return nearest;
   }

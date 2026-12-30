@@ -25,6 +25,9 @@ export interface L3State {
   /** Evacuation beat (the 15 s after the crossing): who boards the EVAC buses, and how many radio lines were sent. */
   evacIds?: number[];
   evacRadio?: number;
+  /** Who is on the way through the door of the bus: where from, and how far. */
+  evacFrom?: Record<number, { x: number; z: number }>;
+  evacWay?: Record<number, number>;
   /** All police (posts + squad designates), the squad designates, soldiers and medkit pickups. */
   officerIds: number[];
   squadIds: number[];

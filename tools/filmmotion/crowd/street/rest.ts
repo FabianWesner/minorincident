@@ -6,19 +6,25 @@ import type { RoutineProps } from '../../../../src/render/npc/RoutineProps';
 import { bubbleSpeaker, speakingNpc } from '../../../../src/render/npc/talkingNpc';
 import { characterOf } from '../../../../src/sim/character/character';
 import { sitHipHeight } from '../../../../src/sim/district/seats';
-import type { Doing, Rest } from '../../core/repose';
+import { type Doing, type Rest, things } from '../../core/repose';
 import type { One } from './moves';
 
 /** The parts of the game's scenes, by the crowd's clip. */
 const parts: Record<string, Doing | undefined> = {
   'npc-gesture': 'talk', 'npc-glance': 'glance', 'npc-look-around': 'glance', 'npc-plead': 'plead', 'npc-bang': 'bang', 'npc-press': 'press', 'npc-hug': 'hug', 'npc-give': 'give', 'npc-sign': 'sign', 'npc-wave': 'wave',
-  'npc-sit': 'stand', 'npc-sit-down': 'stand', 'npc-stand-up': 'stand', idle: 'stand',
+  'npc-sit': 'stand', 'npc-sit-down': 'stand', 'npc-stand-up': 'stand', idle: 'stand', 'npc-carry': 'stand', 'npc-walk': 'stand', 'death-side': 'lie',
 };
 /** Whether the film figure has a move for this part. */
 export const played = (e: EntitySnapshot) => { const clip = e.civilian?.story?.clip; return clip === undefined || parts[clip] !== undefined; };
+/** What a part does to the face: fear, grief, resolve. */
+const faces: Partial<Record<Doing, [number, number, number]>> = { bang: [0.85, 0, 0], plead: [0.6, 0.6, 0], hug: [0.35, 0.75, 0], press: [0.25, 0, 0.9] };
 /** The seat's top under the hip joint of the crowd's sitter. */
 const sunk = 0.12;
+/** The bed's top under the middle of the crowd's body that lies. */
+const lain = 0.7;
 const mixed = (a: number, b: number) => { const x = Math.sin((a % 9973) * 91.7 + (b % 9973) * 47.3) * 24634.6345; return x - Math.floor(x); };
+/** On the step of a car, getting in or out, for the half second until its door hides him. */
+export const boards = (e: EntitySnapshot) => !e.hidden && /^npc-(sit-down|stand-up)$/.test(e.civilian?.story?.clip ?? '');
 export class Rests {
   private readonly own = new Map<number, Rest>();
   private readonly spots = new Map<number, number[]>();
@@ -44,7 +50,9 @@ export class Rests {
   }
   private of(o: One, circles: Map<string, EntitySnapshot[]>, props?: RoutineProps): Rest | undefined {
     const { e } = o, c = e.civilian, a = c?.ally, now = this.world.tick;
-    if (!c || e.infected || e.id === 1 || e.hidden || e.corpse || e.health.current <= 0 || e.passengerOf !== undefined || !(c.state === 'calm' || c.state === 'alarmed')) return;
+    if (!c || e.infected || e.id === 1 || e.hidden || e.corpse || e.health.current <= 0 || (e.passengerOf !== undefined && !boards(e)) || !(c.state === 'calm' || c.state === 'alarmed')) return;
+    // Whoever makes up his mind about the infected has no part in any of this.
+    if (e.mind && c.state !== 'calm' && now - (e.feelings?.at ?? -99) < 30) return;
     if (a && (a.targetId || (a.strikeAt ?? 0) > now)) return;
     const step = c.schedule?.[c.scheduleStep ?? 0], pose = props?.stagedPoses.get(e.id), moves = props?.stagedMotions.get(e.id), clip = props?.idleClips.get(e.id) ?? c.story?.clip, part = clip === undefined ? undefined : parts[clip];
     const speaks = speakingNpc(this.world, e.id) || bubbleSpeaker(this.world, e.id), alarmed = c.state === 'alarmed';
@@ -70,13 +78,25 @@ export class Rests {
     // A sentence is taken up, not begun in the middle, by whoever has just been seen.
     r.seat = r.place = undefined;
     const seat = step?.seat, off = seat && !pose && Math.hypot(e.transform.x - step.target.x, e.transform.z - step.target.z) > 0.75;
-    const sits = pose ? /sit/.test(clip ?? '') || (seat && step.activity === 'sit') : seat && !off && !!c.activityUntil && step.activity === 'sit' && !alarmed;
+    if (step?.activity === 'sit' && !seat && !pose && c.activityUntil && !alarmed) {
+      // On whatever is there: the crowd sits at this height everywhere.
+      r.seat = [e.transform.x, this.land(e.transform.x, e.transform.z) + sitHipHeight - sunk, e.transform.z];
+      r.place = [e.transform.x, e.transform.z, e.transform.yaw];
+    }
+    const lies = does === 'lie' && pose;
+    const sits = lies ? true : pose ? /sit/.test(clip ?? '') || (seat && step.activity === 'sit') : seat && !off && !!c.activityUntil && step.activity === 'sit' && !alarmed;
     if (sits) {
       const x = pose?.x ?? seat!.x, z = pose?.z ?? seat!.z, yaw = pose?.yaw ?? (step!.facing ? Math.atan2(seat!.z - step!.facing.z, step!.facing.x - seat!.x) : e.transform.yaw);
-      r.seat = [x, (pose ? pose.y : this.land(e.transform.x, e.transform.z) + (step!.seatLift ?? 0) + sitHipHeight) - sunk, z];
+      r.seat = [x, (pose ? pose.y : this.land(e.transform.x, e.transform.z) + (step!.seatLift ?? 0) + sitHipHeight) - (lies ? lain : sunk), z];
       r.place = [x, z, yaw];
     } else if (pose) r.place = [pose.x, pose.z, pose.yaw];
     else if (moves) r.place = [moves.x, moves.z, moves.yaw];
+    r.rise = boards(e) ? Math.max(0, e.transform.y - 0.7 - this.land(e.transform.x, e.transform.z)) : undefined;
+    if (r.rise !== undefined) r.place = [e.transform.x, e.transform.z, e.transform.yaw];
+    this.face(o, does);
+    r.grips = pose?.bracedWrists ? [...pose.bracedWrists.L, ...pose.bracedWrists.R] : undefined;
+    if (pose?.waveAt !== undefined && now - pose.waveAt >= 0 && now - pose.waveAt < 44) r.does = 'wave';
+    this.holds(r, e, step?.prop, props);
     if (to && o.mood && !o.mood.watch && o.mood.guard < 0.5 && Math.hypot(to.transform.x - e.transform.x, to.transform.z - e.transform.z) < 7) {
       let spot = this.spots.get(e.id);
       if (!spot) this.spots.set(e.id, (spot = [0, 0, 0]));
@@ -88,6 +108,21 @@ export class Rests {
       o.mood.watch = spot;
     }
     return r;
+  }
+  /** The part gives the face as well: who beats against a door is afraid for his life, who holds one shut strains; nobody smiles in either. */
+  private face(o: One, does: Doing) {
+    const m = o.mood, [fear, grief, resolve] = faces[does] ?? [];
+    if (!m || fear === undefined) return;
+    m.fear = Math.max(m.fear, fear); m.grief = Math.max(m.grief, grief!); m.resolve = Math.max(m.resolve, resolve!); m.guard = Math.max(m.guard, 1); m.relief = 0;
+  }
+  /** What it has in the hand, and how far that is up: a drinker takes a sip every eight seconds, a gardener tips the can as long as it waters. */
+  private holds(r: Rest, e: EntitySnapshot, prop: string | undefined, props?: RoutineProps) {
+    const c = e.civilian!, now = this.world.tick, name = (c.story ? c.story.prop : prop) ?? props?.preferred.get(e.id) ?? e.appearance?.handProp ?? undefined, i = things.indexOf(name as never);
+    r.thing = i < 0 || c.state !== 'calm' ? undefined : i;
+    r.lift = undefined;
+    if (things[i] === 'coffee') { const t = (now / 60 + (props?.benchTime ?? 0) + e.id * 1.7) % 8; r.lift = t > 5.4 ? Math.sin(Math.PI * Math.min(1, (t - 5.4) / 2.5)) ** 1.2 : 0; }
+    const step = c.schedule?.[c.scheduleStep ?? 0];
+    if (things[i] === 'watering-can') r.lift = step?.activity === 'water' && step.facing && c.activityUntil ? Math.min(1, Math.max(0, (now - (c.activityStarted ?? 0) - 20) / 30)) : 0;
   }
   /** Whose turn: the same for all of a circle, whenever it is asked. Eight turns of uneven length fill 28 seconds. */
   private turn(group: number, now: number) {

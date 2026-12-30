@@ -242,14 +242,12 @@ export class Outbreak {
       // Other hidden civilians keep their routine clock running inside shops/houses.
       // Vehicle exit animation may temporarily hide a grabbed passenger;
       // its evacuation struggle clock must keep running during that handoff.
-      // Whoever is about to get off sits hidden in the vehicle until his turn.
-      if (e.hidden && c.walkOut && stepWalkOut(world, e)) continue;
+      if (c.walkOut && stepWalkOut(world, e)) continue; // hidden until his turn, if he gets off a vehicle
       if (e.hidden && this.steps.observe('civilian.hidden', e.id)) continue;
       if (e.hidden) {
         if (e.passengerOf === undefined && c.state === 'calm' && !e.infection) this.routine(e);
         continue;
       }
-      if (c.walkOut && stepWalkOut(world, e)) continue;
       if (e.infection) {
         this.infections.transform(e);
         continue;
@@ -290,7 +288,7 @@ export class Outbreak {
       if (c.schedule && (c.state === 'calm' || c.state === 'alarmed')) followSeat(this.world, e);
       if (onBeat(keyed(e), tick, 6) || this.heard.length) this.perceive(e);
       if (c.state === 'calm' && this.gunfire.length && onBeat(keyed(e), tick, 6, 3)) this.hearGunfire(e);
-      const acting = (c.state === 'alarmed' || c.state === 'flee') && residentStep(world, e);
+      const acting = (c.state === 'alarmed' || c.state === 'flee') && civilians?.step?.(world, e, 'intent') !== 'skip' && residentStep(world, e);
       if (e.mind?.intent === 'hide' && e.mind.since === tick && !c.panic.haven) this.hideAway(e);
       if (!acting && c.state === 'calm') this.routine(e);
       else if (!acting && c.state === 'alarmed') {

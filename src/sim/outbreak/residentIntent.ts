@@ -34,6 +34,7 @@ function available(w: SimWorld, e: EntitySnapshot) {
     !c.survivor &&
     !c.ally &&
     !c.panic.haven &&
+    !c.walkOut &&
     e.contactExempt === undefined &&
     !e.escort &&
     !e.hidden &&

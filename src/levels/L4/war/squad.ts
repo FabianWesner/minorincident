@@ -5,7 +5,8 @@
  * the army's lines: the collapse director and the retreat never move them.
  */
 import { l4 } from '../data';
-import { ticks } from '../../../core/maths';
+import { dist, ticks } from '../../../core/maths';
+import type { EntitySnapshot } from '../../../sim/world/types';
 import type { LevelFourWar } from '../LevelFourWar';
 import { beyondPicture } from '../../../sim/missions/kit/emergence';
 import { armySoldier } from './population';
@@ -30,6 +31,16 @@ function spawnFireteam(war: LevelFourWar, team: (typeof l4.opening.squad.firetea
     a.radar = true;
     return id;
   });
+}
+
+/** On his way from beyond the picture to where his fireteam enters the fight; from there on he is mortal like everybody. */
+export function runsIn(squadIds: readonly number[] | undefined, e: EntitySnapshot): boolean {
+  const run = e.civilian?.ally?.run,
+    at = squadIds?.indexOf(e.id) ?? -1;
+  if (!run || at < 0) return false;
+  const teams = l4.opening.squad.fireteams,
+    [x, z] = teams[at < teams[0].posts.length ? 0 : 1].from;
+  return dist(e.transform, run) > dist({ x, z }, run);
 }
 
 export function updateSquad(war: LevelFourWar): void {

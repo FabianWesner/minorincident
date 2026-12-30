@@ -4,11 +4,9 @@ export interface VehicleDoor {
   way: readonly (readonly [number, number, number])[];
   /** What is in the way of somebody who comes round it: half length, half width. */
   hull: readonly [number, number];
-  /** The leaf that stands open meanwhile, by how much. */
-  leaf: { node: string; axis: 'y' | 'z'; open: number };
 }
 export const vehicleDoors: Readonly<Record<string, VehicleDoor>> = {
-  // The stair well behind the folding door: 0.86 m, 1.12 m, floor at 1.14 m.
+  // Where the door of the coach is; its model has no leaf that opens yet.
   'veh.evac-bus': {
     way: [
       [3.61, 0, -2.2],
@@ -17,7 +15,6 @@ export const vehicleDoors: Readonly<Record<string, VehicleDoor>> = {
       [3.61, 1.14, -0.5],
     ],
     hull: [4.75, 1.3],
-    leaf: { node: 'doorR', axis: 'y', open: 1.5 },
   },
   'vehicle.fire-engine': {
     way: [
@@ -27,9 +24,8 @@ export const vehicleDoors: Readonly<Record<string, VehicleDoor>> = {
       [2.1, 0.92, 0.25],
     ],
     hull: [3.75, 1.05],
-    leaf: { node: 'doorL', axis: 'y', open: 1.15 },
   },
-  // Over the tailgate, which hangs down.
+  // Over the tail.
   'veh.military-truck': {
     way: [
       [-4.5, 0, 0],
@@ -38,8 +34,10 @@ export const vehicleDoors: Readonly<Record<string, VehicleDoor>> = {
       [-2.6, 1.33, 0],
     ],
     hull: [3.5, 1.45],
-    leaf: { node: 'tailgate', axis: 'z', open: 2.6 },
   },
 };
+/** On foot at the door of a vehicle, in or out: he is the vehicle's already, but everybody still sees him walk. */
+export const onVehicleStep = (e: { passengerOf?: number; hidden?: boolean; civilian?: { walkOut?: unknown; floorY?: number } }): boolean =>
+  e.passengerOf !== undefined && !e.hidden && (!!e.civilian?.walkOut || e.civilian?.floorY !== undefined);
 /** The door held open for those who get off (SimWorld.doors). */
 export const vehicleDoorId = (id: number): string => `vehicle-${id}`;
