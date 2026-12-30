@@ -160,6 +160,15 @@ def vest(s, D):
                 lip[:, 1] = np.roll(lip[:, 0], -1)
                 lip[:, 2] = step((facing.V[:len(lip), 2] - s.edge.low) / s.edge.way)
     s.add('trunk', *W.thicken(V, F, -1.2, 1.4), mat); s.hides.append(S.hides(s, None) & (neck(M.P, .12 * g) <= 0))
+    if D.get('one'):
+        for q, facing in rolls:
+            if facing: facing.weigh = as_trunk(s)
+
+
+def as_trunk(s):
+    """weights for what lies on the cloth of the trunk or folds over at its edge: those of the trunk at the nearest place. With weights of their own, taken a finger further in, facing and tapes of a stiff vest and the vest itself went through each other on a giant whose arms reach forward"""
+    trunk = next(q for q in s.pieces if q.name.split('_')[-1] == 'trunk' and getattr(q, 'layer', s) is s); on = s.on['trunk']
+    return lambda t, piece, near, P: S.weights(t, trunk, near, np.array([on.near(p)[0] for p in P]))
 
 
 def tapes(s, D):
@@ -168,6 +177,9 @@ def tapes(s, D):
     for front_, top, back in D.get('braces', ()):         # from the ring in front over the shoulder to the ring behind, x in chest widths
         S_, g = s.on['trunk'], s.M.wide; y = float(follow(s.T.at, np.zeros(1), np.array([D['rings'][0]]))[0][0, 2]); d = float(s.M.J['armL'][1]); up = s.T.y0 + .3 * g; Q = [S_.cast((x * g, k * FAR, z), (0, -k, 0)) for k, a, b, r in ((1, front_, top, 1), (-1, top, back, 0)) for q in np.linspace(0, 1, 6) for x, z in [(a + (b - a) * q, (y + (up - y) * q) if r else up + (y - up) * q)]]; Q = Q[:6] + [S_.cast((top * g, d + k * .3 * g, -3 * FAR), (0, 0, 1)) for k in (1, 0, -1)] + Q[6:]; P, N = G.on(S_, [q[0] for q in Q if q], 1.6, 60); P, N = P[1:-1], N[1:-1]
         for m in (1, -1): s.add('tape', *G.tape(S_, P * [m, 1, 1], N * [m, 1, 1], D['width'], 1.1, 6, D.get('up', 1.7)), D['mat'])
+    if s.D.get('one'):
+        for q in s.pieces:
+            if q.name.split('_')[-1] == 'tape': q.weigh = as_trunk(s)
 
 
 def seams(s, D):
@@ -274,7 +286,7 @@ def settle_layers(s, g, n):
             for o in outer:
                 if hasattr(o, 'edge'): x = np.abs(q.V[:, 0]) - o.edge(q.V[:, 2]); q.V = q.V + (S.tucked(o.T, q.V, 1.15 * o.D.get('inner', 4.5)) - q.V) * ((1 - S.step((x + .02 * s.M.wide) / (.17 * s.M.wide)) ** .5) * (1 - S.step((q.V[:, 2] - o.edge.low) / o.edge.way)))[:, None]; below(q, o)
     for o in outer:
-        if not o.D.get('sleeve') and (not hasattr(o, 'edge') or getattr(o, 'rag', 0) >= .35): continue       # through a torn vest one sees the shirt; below .35 only its hem frays (torn.py)
+        if not o.D.get('sleeve') and (not hasattr(o, 'edge') or getattr(o, 'rag', 0)): continue       # through a torn vest one sees the shirt
         for q in mine:
             if q.name.endswith('trunk') and not q.host: show_only(q, o)
             elif o.D.get('sleeve') and 'waist' in (q.name.split('_')[-1], (q.host or '').split('_')[-1]) and q.V[:, 2].max() < o.T.y1 + 24: show_only(q, o)          # and the hem of a shorter shirt
