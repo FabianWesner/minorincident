@@ -242,6 +242,9 @@ def ragged(s, own, amount, rng):
     T = own.T; f = notches(rng, 6); dressed = getattr(s, 'tops', None) or []
     vest = any(hasattr(o, 'edge') for o in dressed[:-1])
     scale = .16 if vest and hasattr(own, 'edge') else .02 if vest and own is dressed[-1] else .50
+    # Both hems have to overlap the waistband even when the jacket lifts.
+    if any(o.tag == 'jacket_' and not o.long for o in dressed):
+        scale = min(scale, .20 if own is dressed[0] else .12)
     A = scale * s.M.wide * amount
     mid = T.at(np.array([0, np.pi]), np.ones(2))[:, 1].mean()
     turn = lambda P: np.arctan2(P[:, 0], P[:, 1] - mid)
