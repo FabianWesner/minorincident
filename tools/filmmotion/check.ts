@@ -847,6 +847,7 @@ if (what.includes('feet')) (await import('./checkStreet')).checkStreet(who, say)
 if (what.includes('feet')) for (const w of who) {
   // A slim one thrown on its back may roll over its shoulder and come to lie on its front: it gets a line of its own, with the same limits.
   const ways = [false, true].map(() => ({ n: 0, quick: 9, most: 0, held: 9, long: 0, short: 9, deep: 0, arm: 0 }));
+  let stood = 0;
   for (const seed of [1, 2, 3, 4, 5, 6]) {
     const p = new Puppet(make(w, new World(), calm(), seed)), { f } = p;
     let m = ways[0], low = 0, from = 0, hand = 0, carried = 0, done = false, was = new Float64Array(f.drawn);
@@ -875,12 +876,14 @@ if (what.includes('feet')) for (const w of who) {
           else if (down) hand++;
           if (up > 60) { done = true; m.quick = Math.min(m.quick, (k - low) * dt); if (!prone) m.held = Math.min(m.held, hand / (k - low)); }
         }
-      } else if (from && f.mode === 'up') { m.long = Math.max(m.long, (k - from) * dt); m.short = Math.min(m.short, (k - from) * dt); break; }
+      } else if (from && f.mode === 'up') { m.long = Math.max(m.long, (k - from) * dt); m.short = Math.min(m.short, (k - from) * dt); stood++; break; }
       was = now;
     }
   }
   const time = make(w, new World(), calm()).sheet.speed.rise;
-  for (const [prone, m] of ways.entries()) if (m.n || !prone) say(m.n > 0 && m.quick >= 0.4 && m.most < 8 && m.held > 0.6 && m.deep < 0.02 && m.arm < 30 && m.long - m.short < 0.05, `${w} gets up from the ${prone ? 'front after rolling over' : 'back'} (${m.n} of 6): chest from 20 to 60 deg in ${m.quick.toFixed(2)} s at least, ${m.most.toFixed(1)} deg in one step at most, an arm ${m.arm.toFixed(0)}, a hand on the ground for ${(m.held * 100).toFixed(0)}% of it and ${(m.deep * 1000).toFixed(0)} mm in it, up after ${m.short.toFixed(2)} to ${m.long.toFixed(2)} s (sheet ${time})`);
+  // A broad one may roll over every time: then that way has to pass, and whichever way it goes, all of them stand in the end.
+  say(stood === 6, `${w} thrown on its back stands again ${stood} of 6 times (${ways[0].n} up from the back, ${ways[1].n} after rolling over)`);
+  for (const [prone, m] of ways.entries()) if (m.n) say(m.quick >= 0.4 && m.most < 8 && m.held > 0.6 && m.deep < 0.02 && m.arm < 30 && m.long - m.short < 0.05, `${w} gets up from the ${prone ? 'front after rolling over' : 'back'} (${m.n} of 6): chest from 20 to 60 deg in ${m.quick.toFixed(2)} s at least, ${m.most.toFixed(1)} deg in one step at most, an arm ${m.arm.toFixed(0)}, a hand on the ground for ${(m.held * 100).toFixed(0)}% of it and ${(m.deep * 1000).toFixed(0)} mm in it, up after ${m.short.toFixed(2)} to ${m.long.toFixed(2)} s (sheet ${time})`);
 }
 // A dead arm falls with the body: once the trunk lies, no hand is up for long, in the first moment as at rest, and none ends inside a leg. On the flank of a thick body it may lie a little higher.
 if (what.includes('corpses')) for (const w of mortal) {
