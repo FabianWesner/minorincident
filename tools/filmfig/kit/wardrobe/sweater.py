@@ -530,7 +530,16 @@ def foot(s, P):
     """share of the skin at the neckline that stays with the collar: a lifted collarbone would push it out between collar and cloth. Below the edge as far as the cloth is sewn to it, above it 5 cm"""
     R = s.T.at(np.linspace(-np.pi, np.pi, 181), np.zeros(181)); m, a, z, _ = ringed(R); d = (P[:, 2] - np.interp(np.arctan2(P[:, 0], P[:, 1] - m), a, z, period=TAU)) * s.M.k * 100; kd = tree(R); k = 1 - away(s.M, np.array([kd.find(q)[2] for q in P]))
     if getattr(s, 'strip', None) is not None: kd = tree(s.strip); k = np.maximum(k, 1 - step((np.array([kd.find(q)[2] for q in P]) / s.M.wide - .08) / .2))          # a shirt tucked in below the hood goes with the collar as a whole, the skin below it too
-    return step((d + 5) / 3.5) * k, step((d + .5) / 2.) * k * (not s.T.open and getattr(s, 'vee', None) is None)
+    low = step((d + .5) / 2.) * k
+    if not s.T.open and getattr(s, 'vee', None) is None and s.D.get('sleeve') and not getattr(s, 'inlet', False):
+        # The sides of the neck lie inside the ring, away from its edge.
+        # Let the collar carry them up to the bend of the neck, so the head
+        # cannot pull the skin through the shoulder when it tilts.
+        side = step((np.abs(P[:, 0]) / s.M.wide - .22) / .16)
+        radius = np.hypot(P[:, 0], P[:, 1] - m) / s.M.wide
+        base = side * (1 - step((radius - .55) / .2))
+        low = np.maximum(low, base * step((d + 4.) / 2.) * (1 - step((d - 2.) / 2.)))
+    return step((d + 5) / 3.5) * k, low * (not s.T.open and getattr(s, 'vee', None) is None)
 
 
 def skin(s, W_):

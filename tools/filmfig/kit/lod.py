@@ -42,13 +42,13 @@ def cull(o, rays=20, keep=2, even=0, block=None):
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS'); bm.to_mesh(o.data); bm.free()
 
 
-def shell(o, tris, voxel, head_z, importance=2.5, thicken=0., fine=(), close=None, block=None, even=0):
+def shell(o, tris, voxel, head_z, importance=2.5, thicken=0., fine=(), close=None, block=None, even=0, out=None):
     """melts o into one closed skin and reduces it. fine = [(place, radius, weight)]: the smaller the weight, the smaller the triangles stay there.
     close = (which(places) -> mask, metres): there gaps narrower than twice that are shut, so that locks of hair become one body instead of a torn rag. block = a tree of what else hides faces; even: hidden faces go in whole patches, small holes are shut"""
     bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
     for _ in range(2): bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)      # voxels need closed bodies: limbs, shirt and shorts are open tubes
     bm.to_mesh(o.data); bm.free()
-    if thicken: _mod(o, 'SOLIDIFY', thickness=thicken, offset=0)     # open shells and thin locks survive the voxels
+    if thicken: _mod(o, 'SOLIDIFY', thickness=thicken, offset=0 if out is None else 2 * out / thicken - 1)     # open shells and thin locks survive the voxels; out: how much of it lies outside
     _mod(o, 'REMESH', mode='VOXEL', voxel_size=voxel, use_smooth_shade=True)
     if close:
         for way in (1, -1):
@@ -66,9 +66,7 @@ def shell(o, tris, voxel, head_z, importance=2.5, thicken=0., fine=(), close=Non
         shells.append(c)
     vol = lambda c: sum(f.verts[0].co.dot(f.verts[1].co.cross(f.verts[2].co)) + (f.verts[0].co.dot(f.verts[2].co.cross(f.verts[3].co)) if len(f.verts) > 3 else 0) for f in {f for v in c for f in v.link_faces})
     drop = [v for c in shells if vol(c) < 0 or len(c) < 40 for v in c]; bmesh.ops.delete(bm, geom=drop, context='VERTS'); bm.to_mesh(o.data); bm.free()
-    cull(o, even=even, block=block)
-    if even:                                              # a small hole left by hidden faces shows the hollow inside: shut it
-        bm = bmesh.new(); bm.from_mesh(o.data); a = len([e for e in bm.edges if e.is_boundary]); bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=60); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4]); print('LOD open edges', a, '->', len([e for e in bm.edges if e.is_boundary])); bm.to_mesh(o.data); bm.free()
+    if not even: cull(o, block=block)          # with even the closed skin of the voxels stays: hidden faces cut away left openings at throat, apron and crotch that the fewer triangles pulled wide
     _mod(o, 'SMOOTH', factor=.5, iterations=2)
     g = o.vertex_groups.new(name='less'); P = np.zeros(len(o.data.vertices) * 3); o.data.vertices.foreach_get('co', P); P = P.reshape(-1, 3)
     for v, z in zip(o.data.vertices, P[:, 2]): g.add([v.index], 1. if z < head_z else 1 / importance, 'REPLACE')

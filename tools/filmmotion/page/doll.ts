@@ -128,6 +128,16 @@ export class Doll {
     // The weapons travel along, not after.
     arsenal ??= arms(shared);
     arsenal.catch(() => {});
+    // Light meshes still bind to the full rig. Decode them first, then publish
+    // all three distances together so that zoom never exposes a missing body.
+    const decoded = new Map<string, Model>();
+    if (background && shared.crowd) {
+      for (const file of [specks[who], lights[who]]) {
+        if (!file) continue;
+        decoded.set(file, await fetched(file, pause));
+        await pause();
+      }
+    }
     const m = await fetched(files[who],background ? pause : undefined);
     await pause();
     if (m.fitted?.skeleton && m.fitted.mark !== running.mark) console.warn(`[film] ${who} was packed with other motion code: pack it again (tools/filmpack/sized.mts)`);
@@ -151,7 +161,7 @@ export class Doll {
     let lightDigest: string | undefined;
     if (shared.crowd) for (const file of [lights[who], specks[who]]) if (file) {
       await pause();
-      const l = await fetched(file,background ? pause : undefined);
+      const l = decoded.get(file) ?? await fetched(file);
       await pause();
       if (file === lights[who]) lightDigest = l.digest;
       l.glow = m.glow;

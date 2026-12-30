@@ -156,6 +156,14 @@ const known = new Map<string, number>(), corner3 = (at: V, n: V, w: Map<number, 
     if (limb(w) > .2 || head(w) > .3 || meant(at)) f = -1;
     else {
       f = side;
+      // A turned collar can lift off the shirt beside the neck. Continue the
+      // lining under that fold only where the skin rides with the collar and
+      // is buried a full seam below cloth. Keep one sample of bare neck.
+      const across = Math.abs(at[0] / arms[0][0]);
+      if (side <= 0 && distance > px && at[1] > arms[0][1] && span(at) < wide && across > .25 && across < .55 && part(w, /^(chest|neck)$/) > .9) {
+        const l = Math.hypot(...n) || 1;
+        if ((cloth(at, n.map(v => v / l) as V, 0, 2 * reach * scale)?.h ?? 0) > slit) f = distance - px;
+      }
       for (const q of came) f = Math.max(f, Math.min(distance - px, slit - Math.hypot(...sub(at, q))));
       if (side <= 0 && f > 0) only.add(name);
     }

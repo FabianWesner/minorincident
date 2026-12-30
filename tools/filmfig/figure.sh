@@ -36,7 +36,7 @@ mine() { s=${1##*/}; s=${s#*-}; s=${s%%?????????-*}; b=$(LC_ALL=C ps -o lstart= 
 turn() { for q in "$Q"/*; do [ "$q" = "$K" ] && return 0; [ -s "$q" ] && mine "$q" && case "$(ps -o command= -p "${q##*-}")" in sh\ *|/bin/sh\ *|bash\ *|/bin/bash\ *) return 1;; esac; done; }
 alone() { A=$(date +%s); K="$Q/$1-$(python3 -c 'import time; print(time.time_ns())')-$$"; echo "$N" > "$K"; while ! turn || [ "$(pgrep -x Blender | wc -l)" -ge "${BLENDERS:-3}" ]; do sleep 1; done; WAIT=$((${WAIT:-0} + $(date +%s) - A)); (sleep 5; : > "$K") & }
 alone "$([ -n "$FIRST" ] && echo 0 || echo 1)"
-FIGURES=$D nice -n 10 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P "$B/figure.py" -- "$@" > "$L" 2>&1 || { grep -a -v "^$\|^Fra\|INFO\|Saved" "$L" | tail -14 | cut -c1-500; exit 1; }
+FIGURES=$D sh "$KIT_HOME/kit/blender.sh" -P "$B/figure.py" -- "$@" > "$L" 2>&1 || { grep -a -v "^$\|^Fra\|INFO\|Saved" "$L" | tail -14 | cut -c1-500; exit 1; }
 grep -a "^T \|TRIANG\|reached\|^atlas\|^LOD" "$L" | cut -c1-400; t build
 python3 "$B/kit/finish.py" "$O" "$N" --shared-strands || exit 1
 [ ! -e "$U" ] || python3 "$U" record "$N" "$O" "$AT${WITH:+ with $WITH}" || exit 1
@@ -46,7 +46,7 @@ sys.path.insert(0, sys.argv[3]); sys.dont_write_bytecode = True
 from kit import proportions as P
 n, o = sys.argv[1:3]; b = json.load(open(f'{o}/{n}.json'))['sizes']; P.SIZES[n] = {k: v for k, v in b.items() if k not in ('base', 'sink')}; sys.exit(P.check([(n, f'{o}/{n}.glb')]) > 0)
 P
-alone 0; nice -n 10 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P "$B/kit/face_check.py" -- "$O/$N.glb" > "$O/teeth.txt" 2>&1 || { STOP="$STOP mouth"; grep -a " outside\|SKIN\|SMILE\|Error" "$O/teeth.txt" | cut -c1-400; echo "  SKIN = the corner of the mouth folds in, in the moods named above; TEETH = teeth come through the lips; SMILE = a grim face smiles. Cure: words under face.set nearer to 0, first worried, grumpy, smile, chin, age"; }
+alone 0; sh "$KIT_HOME/kit/blender.sh" -P "$B/kit/face_check.py" -- "$O/$N.glb" > "$O/teeth.txt" 2>&1 || { STOP="$STOP mouth"; grep -a " outside\|SKIN\|SMILE\|Error" "$O/teeth.txt" | cut -c1-400; echo "  SKIN = the corner of the mouth folds in, in the moods named above; TEETH = teeth come through the lips; SMILE = a grim face smiles. Cure: words under face.set nearer to 0, first worried, grumpy, smile, chin, age"; }
 grep -a TEETH "$O/teeth.txt" | tail -1 | cut -c1-200; t checks
 (cd "$M"; node --import tsx tools/filmmotion/life/rig.ts "$O/$N.glb" "$O/$N.glb" > "$O/rig.txt" 2>&1) || { tail -5 "$O/rig.txt"; exit 1; }
 grep -v '^ ' "$O/rig.txt" | cut -c1-600; python3 "$B/kit/finish.py" "$O" "$N" drop && python3 "$B/kit/surface.py" "$O/$N.glb" "$O/$N.glb" || exit 1
@@ -60,8 +60,8 @@ alone 0; sh "$B/kit/light.sh" "$O/$N.glb" || exit 1; t 'light version'
 export FIGURES=$D          # the checks find a figure by its name, and this one lies aside: a first build has none in its place yet, a later one would be read as the build before
 for C in shoulder layers under stretch; do (cd "$M"; nice -n 10 node --import tsx tools/filmfig/kit/$C.ts "$O/$N.glb"; echo $? > "$O/$C.exit") > "$O/$C.txt" 2>&1 & W="$W $!"; done; wait $W
 for C in shoulder layers under stretch; do cut -c1-200 "$O/$C.txt"; [ "$(cat "$O/$C.exit")" = 0 ] || STOP="$STOP $C"; done; t cloth
-# skin through the clothes of the light bodies: a stop
-[ ! -e "$M/tools/filmfig/kit/light_cloth.ts" ] || (cd "$M"; nice -n 10 node --import tsx tools/filmfig/kit/light_cloth.ts "$O/$N.glb" --picture="$O/light") > "$O/light_cloth.txt" 2>&1 || { tail -4 "$O/light_cloth.txt" | cut -c1-200; STOP="$STOP light_cloth"; }
+# skin through the clothes of the light bodies: a stop, after four tries with another thickness of the cloth
+[ ! -e "$M/tools/filmfig/kit/light_cloth.ts" ] || sh "$B/kit/light_cloth.sh" "$(cd "$B" && pwd)" "$M" "$O/$N.glb" --picture="$O/light" || { tail -4 "$O/light_cloth.txt" | cut -c1-200; STOP="$STOP light_cloth"; }
 # skin through the trousers at a bent knee: a stop (12-29). Skin out of a torn or short leg is told ('look')
 [ ! -e "$M/tools/filmfig/kit/knee.ts" ] || (cd "$M"; nice -n 10 node --import tsx tools/filmfig/kit/knee.ts "$O/$N.glb") > "$O/knee.txt" 2>&1 || STOP="$STOP knee"; [ ! -e "$O/knee.txt" ] || tail -2 "$O/knee.txt" | cut -c1-200
 # soles more than 5 mm off the ground or in it: a stop

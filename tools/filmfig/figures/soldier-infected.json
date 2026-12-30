@@ -1,1 +1,2 @@
-{ "name": "soldier-infected", "from": "soldier", "infected": { "amount": 1, "seed": 11, "sign": "leg right" } }
+{ "name": "soldier-infected", "from": "soldier",
+  "infected": { "amount": 1, "seed": 11, "sign": "leg right" } }
