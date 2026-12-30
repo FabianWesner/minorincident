@@ -4,7 +4,7 @@ import { CircleGeometry, Color, Group, Mesh, MeshBasicNodeMaterial, PlaneGeometr
 import type { LevelView, LevelViewHost } from '../../../render/levelView';
 import { DoorPrint, reception, sortingRoom } from './entryGlass';
 import type { TransientLight } from '../../../render/LightField';
-import { entranceLights, portico, blocksCourier, boards, gate, gateAxis, pillar, lens, signBadge, signs, signText, stands } from './clinic';
+import { entranceLights, portico, blocksCourier, boards, gate, gateAxis, gateSite, pillar, lens, signBadge, signs, signText, stands } from './clinic';
 import { fireDept, apparatusFloor } from '../../../render/district/fireStationPanels';
 import { apron, crewEntry, dutyPane, engineDrive } from '../../../render/district/bayApron';
 import { serviceBay, sill } from './garage';
@@ -226,12 +226,12 @@ export class Frontages implements LevelView {
       this.panel(row, paint(800, 240, signText(site)), [0.012, 0.819, 0.071], 2.326, 0.698).material.maskNode = seeThroughKeepHull();
       this.panel(row, paint(256, 300, signBadge(site)), [-1.688, 0.808, 0.044], 0.588, 0.699).material.maskNode = seeThroughKeepHull();
     }
-    const entry = this.site(66, -10.9);
+    const entry = this.site(gateSite.x, gateSite.z);
     // The top rails sit directly over the district pickets. Use their
     // shared courier-and-dog opening, keeping the two lamps independent.
     this.model(entry, gate(compact));
     for (const side of [-1, 1]) {
-      const post = this.site(66 + side * gateAxis, -10.9);
+      const post = this.site(gateSite.x + side * gateAxis, gateSite.z);
       this.model(post, pillar(compact), 'fixed');
       post.add(new Mesh(lens(), this.lamps));
       this.posts.push(post);
