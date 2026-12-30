@@ -8,6 +8,8 @@ import { B } from '../../core/skeleton';
 type Touch = { by: number; kind: string; body: number; at: number[]; way: number[]; force: number; from: number; until: number };
 export type Source = { touches?: { of(id: number): Touch[] } };
 type Hit = { sourceId: number; tick: number; amount: number; direction?: { x: number; z: number }; knockback?: number };
+/** One number that is none would stay in her body for the rest of the level, and nobody would see her any more. */
+const whole = (v: number[]) => v.every(Number.isFinite);
 
 export class Answers {
   private readonly blows: { tick: number; x: number; z: number; down: number }[] = [];
@@ -24,6 +26,7 @@ export class Answers {
     const landed = new Set<number>();
     let held: Touch | undefined;
     for (const t of touches) {
+      if (!whole(t.at) || !whole(t.way)) continue;
       if (t.until > t.from && (!held || held.force < t.force)) held = t;
       if (this.seen.has(t)) continue;
       this.seen.add(t);
@@ -64,7 +67,7 @@ export class Answers {
     p[P.hip + 1] -= 0.08 * down * scale;
   }
   private push(f: Figure, tick: number, body: number, at: number[], way: number[], force: number) {
-    if (force <= 0) return;
+    if (!(force > 0) || !whole(at) || !whole(way)) return;
     const impulse = Math.min(1.7 * f.s.total, force * 48);
     const speed = impulse / f.s.total;
     this.blows.push({ tick, x: speed * way[0], z: speed * way[2], down: -speed * way[1] });
