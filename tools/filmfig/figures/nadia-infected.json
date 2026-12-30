@@ -1,3 +1,7 @@
-{ "name": "nadia-infected",
-  "from": "nadia",
-  "infected": {"amount": 1, "seed": 12, "sign": "leg right"} }
+{ "name": "nadia-infected", "from": "nadia",
+  "body": { "eye": 6.4 },
+  "face": { "set": { "age": 1, "furrows": 1, "deep": 0.8, "cheeks": 1, "jaw": 0.4 } },
+  "hair": { "tones": ["#302c30", "#807d80", "#dedcdd"] },
+  "change": { "trousers": { "ripped": "hem right", "torn": 0.32, "seed": 121 } },
+  "wear": { "mud_gap": [0.25, 0.35, 0.575, 0.65] },
+  "infected": { "amount": 1, "seed": 12, "sign": "none" } }

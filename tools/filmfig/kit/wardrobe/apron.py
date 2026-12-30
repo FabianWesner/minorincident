@@ -48,6 +48,15 @@ def sheet(s, name, P, D, rule):
 
 def bound(s, P, up, D, rule):
     """the turned-over edge along a line, with its row of stitches"""
+    # Broad panels need the distinct lower rim to support their swing
+    # over the thighs, including in the light meshes.
+    if rule == 'skirt' and np.ptp(P[:, 0]) <= 1.2 * np.ptp(P[:, 2]):
+        # The panel already has a turned lip. Bake its binding onto it
+        # like the stitching, so the trim follows every bend of the hem
+        # instead of bridging several moving rows with a straight chord.
+        if s.film:
+            s.add('hem_binding', *W.tube(P, D.get('bind', 1.7), 8, up=up, flat=1.25), D['trim'], rule, host='skirt')
+        return
     n = len(P); P = catmull(P, 90 if s.film else max(8, n // 2)); up = np.stack([np.interp(np.linspace(0, 1, len(P)), np.linspace(0, 1, n), up[:, k]) for k in range(3)], 1); s.add('binding', *W.tube(P, D.get('bind', 1.7), 8 if s.film else 6, up=up, flat=1.25), D['trim'], rule)
 
 

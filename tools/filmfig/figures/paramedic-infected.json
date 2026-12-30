@@ -1,1 +1,7 @@
-{ "name": "paramedic-infected", "from": "paramedic", "infected": { "amount": 1, "seed": 14, "sign": "leg right" } }
+{ "name": "paramedic-infected", "from": "paramedic",
+  "body": { "eye": 6.4 },
+  "face": { "set": { "age": 0.95, "furrows": 1, "deep": 0.75, "chin": 0.65 } },
+  "hair": { "style": "low-bun" },
+  "change": { "trousers": { "ripped": "hem right", "torn": 0.32, "seed": 141 } },
+  "wear": { "mud_gap": [0.25, 0.35, 0.575, 0.65] },
+  "infected": { "amount": 1, "seed": 14, "sign": "none" } }
