@@ -126,6 +126,10 @@ export class View {
   streetTrim?: import('three').Box3;
   /** Low beams and confined interiors leave no room to rise above obstacles. */
   streetRoom = false;
+  /** A changing sky runs from night (-1) through daylight (0) to sunset (1). */
+  streetHour = 0;
+  /** A level-specific reveal or closing shot owns the camera. */
+  streetCutaway = false;
   get streetLevel(): boolean { return this.streetPreview && this.heroLevel; }
   /** Her body would fill the picture. */
   hideBody = false;

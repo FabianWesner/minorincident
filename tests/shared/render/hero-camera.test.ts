@@ -326,3 +326,18 @@ test('the indoor shoulder stays below beams even beside a low obstacle', () => {
   expect(view.camera.position.y).toBeLessThan(1.9);
   expect(view.camera.position.x).toBeGreaterThan(3.2);
 });
+
+test('a level reveal takes over the street lens and returns to the chosen view', () => {
+  const { view, allow, tick } = stage();
+  view.streetPreview = true;
+  allow('eyes');
+  tick(40);
+  expect(view.eye).toBeDefined();
+  view.streetCutaway = true;
+  tick();
+  expect(view.playLens).toBeUndefined();
+  expect(view.streetLevel).toBe(false);
+  view.streetCutaway = false;
+  tick();
+  expect(view.eye).toBeDefined();
+});

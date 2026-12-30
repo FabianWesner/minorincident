@@ -106,7 +106,7 @@ export class HeroCamera {
     const scripted = !!storyShot(world)?.camera || player.survivor?.diedAt != null;
     // A checkpoint can respawn inside a different building. A fly-through
     // from the previous roof to the new room would cross its ceiling.
-    if (view.streetPreview && (scripted || world.systems.missions?.state.phase === 'result')) {
+    if (view.streetPreview && (scripted || view.streetCutaway || world.systems.missions?.state.phase === 'result')) {
       this.suspended = true;
       this.mode = 'game';
       this.release();

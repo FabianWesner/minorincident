@@ -46,7 +46,7 @@ export const levelViews: LevelViewRegistry = {
   L7: streetViews(levelSevenViews, 'fires'),
   L8: streetViews(levelEightViews, 'moonlight'),
   L9: levelNineViews,
-  L10: levelTenViews,
+  L10: streetViews(levelTenViews, ['moonlight', 'clear', 'sunset']),
 };
 
 /** District art in priority order: the first art whose district the world loads and that answers draws the night accents. */

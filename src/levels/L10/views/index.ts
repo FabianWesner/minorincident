@@ -26,6 +26,7 @@ import { LevelTenEndingView } from './LevelTenEndingView';
 import { LevelTenOverview } from './LevelTenOverview';
 import { l10Of } from '../access';
 import { l10EncountersOf } from '../services';
+import { insideCureHangar } from '../data/story';
 import { crashNight, eveningGrade, eveningProgress, eveningSun } from './cureLighting';
 import { l10Framing, l10RoadFraming } from '../cameraFraming';
 import { l10ClosingPoses } from '../closing';
@@ -190,6 +191,11 @@ class LevelTenSetPieces implements LevelView {
     const x = world.entities.get(1)?.transform.x ?? this.host.view.focus.x;
     this.evening = eveningProgress(x, !!state?.cureFront);
     this.night = crashNight(x, !!state?.cureFront);
+    if (this.host.view.streetPreview) {
+      this.host.view.streetHour = this.night > 0 ? -this.night : this.evening;
+      const player = world.entities.get(1);
+      this.host.view.streetRoom = !!player && insideCureHangar(player.transform, -2);
+    }
     if (rig) eveningSun(rig, this.evening, this.night);
     if (!districts) return;
     if (this.host.world.entities.get(1)?.survivor)
@@ -362,6 +368,7 @@ class LevelTenCamera implements LevelView {
       view.epilogueScale = 1 + 1.3 * k * k * (3 - 2 * k);
     }
     const reveal = world.systems.missions?.state.states['mega-reveal-active'] ? l10PursuitOf(world)?.entity() : null;
+    if (view.streetPreview) view.streetCutaway = !!reveal || released !== undefined;
     if (reveal && !view.spot) {
       const at = player.transform;
       // Lean toward the Mega but keep the courier near the centre (she was pushed off screen while being attacked).
@@ -389,7 +396,9 @@ class LevelTenCamera implements LevelView {
       if (ending) this.host.prepareAround(ending, target, 32);
     }
   }
-  dispose(): void {}
+  dispose(): void {
+    this.host.view.streetCutaway = false;
+  }
 }
 
 export const levelTenViews: LevelViews = {

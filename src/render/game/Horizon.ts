@@ -1,4 +1,5 @@
 import { BackSide, Mesh, MeshBasicNodeMaterial, SphereGeometry } from 'three/webgpu';
+import { mix, texture, uniform } from 'three/tsl';
 import { Rng } from '../../core/Rng';
 import { paint } from '../district/signCanvas';
 import type { View } from '../View';
@@ -14,12 +15,12 @@ export interface SkyPalette {
   trees: string;
 }
 
-/** A continuous equirectangular sky. The horizon rides with the camera, behind the last street. */
-export function horizon(sky: SkyPalette) {
+function panorama(sky: SkyPalette, scale = 1) {
   const width = 4096,
     height = width / 2,
     base = height / 2;
-  const map = paint(width, height, c => {
+  return paint(width * scale, height * scale, c => {
+    c.scale(scale, scale);
     const random = new Rng(831, 'skyline');
     const air = c.createLinearGradient(0, 150, 0, base);
     air.addColorStop(0, sky.zenith);
@@ -76,12 +77,27 @@ export function horizon(sky: SkyPalette) {
       c.fill();
     }
   });
-  const mesh = new Mesh(new SphereGeometry(82, 72, 36), new MeshBasicNodeMaterial({ map, side: BackSide, fog: false }));
+}
+
+/** A continuous equirectangular sky. Blend the three hours on the GPU so
+ * travel and restored checkpoints need no new textures mid-route. */
+export function horizon(sky: SkyPalette, cycle?: { night: SkyPalette; dusk: SkyPalette }) {
+  const map = panorama(sky, cycle ? 0.5 : 1);
+  const material = new MeshBasicNodeMaterial({ map, side: BackSide, fog: false });
+  const hour = uniform(0);
+  const night = cycle && panorama(cycle.night, 0.5);
+  const dusk = cycle && panorama(cycle.dusk, 0.5);
+  if (night && dusk) {
+    const day = mix(texture(map), texture(dusk), hour.smoothstep(0.35, 1));
+    material.colorNode = mix(day, texture(night), hour.negate().clamp(0, 1));
+  }
+  const mesh = new Mesh(new SphereGeometry(82, 72, 36), material);
   mesh.name = 'Street horizon';
   mesh.visible = false;
   return {
     mesh,
     update(view: View) {
+      hour.value = view.streetHour;
       mesh.visible = view.streetLevel;
       if (mesh.visible) mesh.position.copy(view.camera.position);
     },
@@ -90,6 +106,8 @@ export function horizon(sky: SkyPalette) {
       mesh.geometry.dispose();
       mesh.material.dispose();
       map.dispose();
+      night?.dispose();
+      dusk?.dispose();
     },
   };
 }

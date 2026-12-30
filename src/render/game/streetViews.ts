@@ -11,8 +11,10 @@ const skies = {
   moonlight: { zenith: '#0c1330', horizon: '#475989', cloud: '#323965a6', hills: '#253554', town: '#192342', trees: '#112236', sunY: 637, moon: true },
 } satisfies Record<string, SkyPalette>;
 
+type Hour = keyof typeof skies;
+
 /** Add the street backdrop only to a film preview with the extra lenses enabled. */
-export function streetViews(level: LevelViews, hour: keyof typeof skies): LevelViews {
+export function streetViews(level: LevelViews, hour: Hour | [Hour, Hour, Hour]): LevelViews {
   if (!__QA_HOOKS__) return level;
   return {
     ...level,
@@ -37,7 +39,9 @@ export function streetViews(level: LevelViews, hour: keyof typeof skies): LevelV
         },
         update() {
           if (view.streetLevel && !sky) {
-            sky = horizon(skies[hour]);
+            sky = typeof hour === 'string'
+              ? horizon(skies[hour])
+              : horizon(skies[hour[1]], { night: skies[hour[0]], dusk: skies[hour[2]] });
             host.scene.add(sky.mesh);
           }
           sky?.update(view);
@@ -45,6 +49,7 @@ export function streetViews(level: LevelViews, hour: keyof typeof skies): LevelV
         dispose() {
           sky?.dispose();
           view.streetRoom = false;
+          view.streetHour = 0;
           view.streetPreview = false;
         },
       });

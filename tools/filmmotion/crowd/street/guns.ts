@@ -105,7 +105,11 @@ export class Hands {
     const f = this.d.figure, { category } = action(id);
     if (f.mode !== 'up' || carried(id) === undefined) return;
     if (category === 'ranged') this.kick = this.world.tick + 1;
-    else if (category === 'throwable') f.act('throw', 0.05, undefined, toolOf(f.weapon!)), (this.threw = true);
+    // A retry can deliver the throw before the new figure has its weapon.
+    else if (category === 'throwable' && f.weapon) {
+      f.act('throw', 0.05, undefined, toolOf(f.weapon));
+      this.threw = true;
+    }
   }
   /** Every tick. Gives the heading to stand in, if what she aims at decides it. */
   step(e: EntitySnapshot, now: number) {
