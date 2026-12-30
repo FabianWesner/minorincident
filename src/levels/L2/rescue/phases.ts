@@ -103,6 +103,33 @@ export function arrivedPhase(controller: LevelTwoRescue, tick: number, player: E
   }
 }
 
+/** "Chain's going! Stand clear!": whoever heaves at a door steps out of the way of its leaves before they swing open. */
+export function standClear(controller: LevelTwoRescue, tick: number): void {
+  const { s } = controller,
+    { world } = controller.mission;
+  if (tick !== s.atDoorsAt + ticks(l2.rescue.standClearS)) return;
+  for (const id of s.crewIds) {
+    const e = world.entities.get(id),
+      a = e?.civilian?.ally;
+    if (!a || e!.infected || e!.health.current <= 0) continue;
+    const { x, z } = e!.transform;
+    for (const door of Object.values(l2.rescue.doorways)) {
+      const out = (x - door.x) * door.nx + (z - door.z) * door.nz,
+        aside = (x - door.x) * door.nz + (z - door.z) * door.nx,
+        to = aside < 0 ? -1.95 : 1.95,
+        on = Math.max(0.6, Math.min(1.2, out));
+      if (out < 0 || out > 1.8 || Math.abs(aside) > 1.85) continue;
+      a.forceUntil = tick;
+      a.runSpeed = l2.rescue.crewRunMs;
+      a.run = snapToClear(
+        world.systems.infected!.nav,
+        { x: door.x + door.nx * on + door.nz * to, z: door.z + door.nz * on + door.nx * to },
+        0.35,
+      );
+    }
+  }
+}
+
 /** The doors are open: ambush emergence, the trapped people released and the escape checkpoint. */
 export function doorsOpenPhase(controller: LevelTwoRescue, tick: number, player: EntitySnapshot): void {
   const { world, state } = controller.mission,
