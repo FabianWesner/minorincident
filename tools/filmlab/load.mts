@@ -3,6 +3,7 @@
 // SIM_SLOTS=4 GPU=short GPU_NAME=load1 sh tools/sim-lock.sh node --import tsx tools/filmlab/load.mts DIR L2
 // VISITS=1 for cold pairs only, REPEAT=L2,L4 for selected repeats, PLAY=L2 to walk for a minute on the first film visit.
 // PLAIN=1 watches the plain side instead. SHOTS=DIR saves two film frames. OPEN_ONLY=1 omits screenshot readiness.
+// FILM_ONLY=L1,L3 uses prior plain measurements. MODELS supplies the cast except for levels listed in LOCAL_CAST.
 // Each side gets a separate cache. ThreadTime is the renderer main thread in ms, excluding workers and the GPU.
 // Wall includes screenshot readiness. Open ends at loadLevel. A phase is the union of its intervals, phases can overlap.
 import { createServer } from 'node:http';
@@ -33,23 +34,56 @@ if (dir === '--build') {
         transform(code, id) {
           // Only the measurement build gets these timers. Intervals can overlap.
           const span = (label: string, start: string, end: string) => {
-            if (!code.includes(start) || !code.includes(end)) throw Error(id + ' missing timer anchor ' + label);
-            code = code
-              .replace(start, 'const t_' + label + '=performance.now(); ' + start)
-              .replace(end, end + ';performance.measure("load:' + label + '",{start:t_' + label + '});');
+            const at = code.indexOf(start),
+              last = code.indexOf(end, at);
+            if (at < 0 || last < 0) throw Error(id + ' missing timer anchor ' + label);
+            const key = 't_' + label.replace('-', '_'),
+              until = last + end.length;
+            code =
+              code.slice(0, at) +
+              'const ' +
+              key +
+              '=performance.now(); ' +
+              code.slice(at, until) +
+              ';performance.measure("load:' +
+              label +
+              '",{start:' +
+              key +
+              '});' +
+              code.slice(until);
           };
           if (id.endsWith('/street/film.ts')) {
+            span('sync-upload', 'renderer!.initTexture(texture);', 'renderer!.initTexture(texture);');
+            span('sync-batch', 'const { mesh, geometry } = this.batch(m, way);', 'scene.add(copy);');
+            span('sync-rise', "if (!this.beside || who === 'heroine') planRise(stock.skeleton", '1.4, 1, 0);');
+            code = code.replace(
+              'await renderer!.compileAsync(scene, eye);',
+              'const submitted = renderer!.compileAsync(scene, eye); await submitted;',
+            );
+            span('sync-compile', 'const submitted = renderer!', 'compileAsync(scene, eye);');
             span('stock', 'const stock = await Doll.stock', 'undefined : nearby, background);');
             span('cuts', 'if (kinds[who].ill) await Doll.foresee', 'stock, lit, pause, background);');
             span('worker', 'await Promise.all(learnt);', 'await Promise.all(learnt);');
-            span('cloud', "if (who === 'heroine' || kinds[who].ill) prepare", 'model: stock.model });');
+            span('cloud', 'prepare({ figure: { s: stock.skeleton }', 'model: stock.model });');
             span('contacts', 'const hero = this.all.get(1)?.d', 'hip[k] = old[k];');
             span('rehearse', 'if (first) this.rehearse(mid);', 'for (const d of this.extras) d.crowd(1, crowd);');
             code = code.replace('performance.measure("load:rehearse"', 'if (first) performance.measure("load:rehearse"');
             span('cast', 'this.chosen = new Set(cast);', 'this.ready = true;');
+          } else if (id.endsWith('/street/cloud.ts')) {
+            span('sync-cloud', 'const next = work.next();', 'const next = work.next();');
+          } else if (id.endsWith('/filmlab/crowd.ts')) {
+            span('sync-pack', 'const next = work.next();', 'const next = work.next();');
+            span('sync-join', 'const part = parts.next();', 'const part = parts.next();');
+          } else if (id.endsWith('/filmmotion/page/doll.ts')) {
+            span('sync-shape', 'const shape = make();', 'const shape = make();');
+            span('sync-light', 'few.push(lighten(l, m));', 'few.push(lighten(l, m));');
+            span('sync-cut', 'foresee(s.model, limb', 'full?.[limb]);');
+            span('sync-far', 'if (light) foresee(light, limb', 'few?.[limb], queue);');
           } else if (id.endsWith('/filmlab/figure.ts')) {
-            span('mesh', 'const gltf = await new GLTFLoader()', '.loadAsync(url);');
-            span('texture', 'const own = small ? pack(model) : undefined;', 'model.userData.fleck = await fleck;');
+            span('mesh', 'const gltf = await loader', '.loadAsync(url);');
+            span('texture', 'const own = small ? pack(model, digest) : undefined;', 'model.userData.fleck = await fleck;');
+          } else if (id.endsWith('/filmpack/cache.ts')) {
+            code += ';globalThis.filmCache = reuse;';
           } else if (id.endsWith('/game/SceneWarmup.ts')) {
             span('compile', 'if (this.host.postFx) await this.host.postFx.compile(partitions);', 'this.host.postFx ? 2 : 1);');
           } else return;
@@ -70,11 +104,13 @@ const root = resolve(dir),
     '.wasm': 'application/wasm',
     '.png': 'image/png',
   };
+let models = process.env.MODELS;
 const server = createServer(async (q, r) => {
   try {
     const name = decodeURIComponent(q.url!.split('?')[0]),
-      file = resolve(root, name === '/' ? 'index.html' : '.' + name);
-    if (!file.startsWith(root + sep)) throw Error();
+      folder = models && /^\/(film|light)\//.test(name) ? resolve(models) : root,
+      file = resolve(folder, name === '/' ? 'index.html' : '.' + name);
+    if (!file.startsWith(folder + sep)) throw Error();
     const data = await readFile(file);
     r.writeHead(200, { 'Content-Type': mime[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'public,max-age=3600' });
     r.end(data);
@@ -94,10 +130,12 @@ const b = await browser([]),
   }, 115000);
 try {
   outer: for (const level of levels) {
+    models = process.env.LOCAL_CAST?.split(',').includes(level) ? undefined : process.env.MODELS;
+    const solo = process.env.FILM_ONLY?.split(',').includes(level);
     const visits = process.env.REPEAT ? (process.env.REPEAT.split(',').includes(level) ? 2 : 1) : Number(process.env.VISITS ?? 2);
     const contexts = await Promise.all([0, 1].map(() => b.newContext({ viewport: { width: 1600, height: 900 } })));
     for (let visit = 1; visit <= visits; visit++)
-      for (const film of [false, true]) {
+      for (const film of solo ? [true] : [false, true]) {
         if (Date.now() - start > Number(process.env.LAST ?? 100000)) break outer;
         const context = contexts[Number(film)];
         const page = await context.newPage(),
@@ -148,6 +186,7 @@ try {
                 .map(n => [n, union(measures.filter(e => e.name === n))]),
             );
             return {
+              cache: (window as Window & { filmCache?: unknown }).filmCache,
               wall: Math.round(wall),
               open: Math.round(opened),
               startCount: w.film?.order?.first.length,
@@ -227,6 +266,14 @@ try {
             observer.disconnect();
             const order = (window as Probe).film?.order;
             const events = performance.getEntries().filter(e => e.entryType === 'resource' || e.entryType === 'measure');
+            const sums = frames.map(() => 0);
+            let start = t,
+              index = 0;
+            const sync = events.filter(e => e.name.startsWith('load:sync-') || e.name === 'load:cloud');
+            for (const e of sync) {
+              while (index < frames.length && start + frames[index] < e.startTime) start += frames[index++];
+              if (index < frames.length) sums[index] += e.duration;
+            }
             const detail = slow.map(([a, b]) => ({
               at: Math.round(a),
               ms: Math.round(b - a),
@@ -243,6 +290,14 @@ try {
             }));
             const late = performance.getEntries().filter(e => /\/(film|light)\//.test(e.name) || e.name.startsWith('load:'));
             return {
+              longestSteps: Object.fromEntries(
+                [...new Set(sync.map(e => e.name))].map(name => [
+                  name,
+                  Math.max(...sync.filter(e => e.name === name).map(e => e.duration)),
+                ]),
+              ),
+              maxSampledWork: Math.max(...sums),
+              sampledOver3: sums.filter(ms => ms > 3).length,
               substitutions: order?.substitutions,
               pending: order?.later.filter(w => !order.ready.has(w)),
               detail,
