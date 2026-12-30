@@ -5,11 +5,17 @@ import { lookDirection } from './heroPose';
 const swings = [0, 0.3, -0.3, 0.6, -0.6, 0.85, -0.85, 1.05, -1.05, 1.2, -1.2];
 export const steepest = 0.61;
 /** Metres: nearer than `least` her body hides the street or itself; from `enough` on it is a view from behind. */
-export const least = 1.35;
+const least = 1.35;
 const enough = 2.35;
+const back = new Vector3();
+/** How far along `way` from her shoulder the lens is `least` from her head too: round the other side the way there passes her. */
+export function clearOf(head: Vector3, shoulder: Vector3, way: Vector3): number {
+  const off = back.copy(shoulder).sub(head),
+    along = off.dot(way);
+  return Math.max(least, Math.sqrt(Math.max(0, least * least + along * along - off.lengthSq())) - along);
+}
 /** Seconds between two looks around for a better place. */
 const pause = 0.08;
-const back = new Vector3();
 
 /** Where the camera from behind stands when a wall or a fence is at her back: straight behind her, higher, or round her freer side. */
 export class Boom {

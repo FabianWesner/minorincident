@@ -16,7 +16,7 @@ import {
   type HeroPose,
   type PerspectiveMode,
 } from './heroPose';
-import { Boom, least } from './Boom';
+import { Boom, clearOf } from './Boom';
 import { Reticle } from './Reticle';
 
 const nextMode: Record<PerspectiveMode, PerspectiveMode> = { game: 'behind', behind: 'eyes', eyes: 'game' };
@@ -250,7 +250,7 @@ export class HeroCamera {
       }
     }
     // In a corner without any room the lens stands in the hedge or the wall rather than on her head.
-    const free = Math.max(round ? Math.min(least, wanted) : 0, Math.min(limit, freeReach(this.world, scenery, this.pivot, position, limit, trim)));
+    const free = Math.max(round ? Math.min(clearOf(this.side.copy(this.feet).addScaledVector(up, eyeHeight), this.pivot, position), wanted) : 0, Math.min(limit, freeReach(this.world, scenery, this.pivot, position, limit, trim)));
     // In at once, so a wall is never between; out again slowly, so a row of posts does not pump the picture.
     this.reach = free < this.reach || this.glide === 0 ? free : this.reach + (free - this.reach) * (1 - Math.exp(-5 * seconds));
     this.eye.copy(this.pivot).addScaledVector(forward, this.boom.ahead());
