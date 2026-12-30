@@ -50,16 +50,16 @@ export async function installFilmFigures(): Promise<void> {
 
 /** Whoever was a film figure once stays one while only standing, talking and cowering: a fright or a walk between two chats changed the body back and forth in plain sight. */
 const once = new WeakMap<SimWorld, Set<number>>();
-/** An ally whose scene needs the crowd's body keeps it to the end of that sight of him: until he has got in somewhere, or nobody has asked for him for a while. When that was last. */
+/** An ally whose scene needs the crowd's body, and anybody the crowd has drawn talking, keeps it to the end of that sight of him: until he has got in somewhere, or nobody has asked for him for a while. When that was last. */
 const kept = new WeakMap<SimWorld, Map<number, number>>();
-function staysOriginal(e: EntitySnapshot, world?: SimWorld, props?: RoutineProps): boolean {
+export function staysOriginal(e: EntitySnapshot, world?: SimWorld, props?: RoutineProps): boolean {
   const needs = needsOriginal(e, world, props);
-  if (world && props && e.civilian?.ally && !e.infected) {
+  if (world && props && e.civilian && !e.infected) {
     let last = kept.get(world);
     if (!last) kept.set(world, (last = new Map()));
     const stays = world.tick - (last.get(e.id) ?? -Infinity) <= 30;
     if (e.passengerOf !== undefined || e.hidden) last.delete(e.id);
-    else if (needs || stays) return last.set(e.id, world.tick), true;
+    else if ((needs && e.civilian.ally) || stays || (!once.get(world)?.has(e.id) && talks(e, world, props))) return last.set(e.id, world.tick), true;
   }
   if (needs) return true;
   if (!world) return talks(e);
@@ -77,7 +77,7 @@ function needsOriginal(e: EntitySnapshot, world?: SimWorld, props?: RoutineProps
   const c = e.civilian;
   if (!c || e.infected) return false;
   const step = c.schedule?.[c.scheduleStep ?? 0];
-  if ((c.story && c.story.clip !== 'npc-cower' && !plays(e)) || e.appearance?.handProp || c.ally?.weapon === 'hmg') return true;
+  if ((c.story && c.story.clip !== 'npc-cower' && !plays(e)) || (e.appearance?.handProp && !(c.survivor && c.ally?.gun && c.ally.weapon === e.appearance.handProp)) || c.ally?.weapon === 'hmg') return true;
   if (c.state === 'calm' || c.state === 'alarmed') {
     if (step?.prop) return true;
     // Chats at his own post until he is called away, which begins with a climb that only the crowd has.
