@@ -247,7 +247,7 @@ def sweater(s, D):
             q = np.linspace(D.get('edge_from', 0), 1, 60); P, N = follow(T.at, np.array([A(k, side) for k in q]), q, .6); s.add('edge', *W.ribbon(P, N, *D['edge'], 60), rib)
         if D.get('neck_band'): P, N = follow(T.at, A(0., np.linspace(0, 1, 60)), .006, .6); s.add('edge', *W.ribbon(P, N, *D['edge'], 60), rib)
         P, N = follow(T.at, A(.975, np.linspace(0, 1, 90)), .975, .3); s.add('waist', *W.ribbon(P, N, *D['waist_band'], 90), rib)
-    else: P, _, _ = plump.grid(T.at, 220 if film else 34, 200 if film else 22, film); V, F = plump.skin(P)
+    else: P, _, _ = plump.grid(T.at, 220 if film else 34, 200 if film else 22, film); s.trunk_grid = P.shape; V, F = plump.skin(P)
     s.on['trunk'] = s.whole = W.Surface(V, F); s.vee = None
     if D.get('vee') and not T.open: s.vee = vee(D, M, T); V, F = G.trim(*((np.asarray(V), [tuple(f) for f in F]) if film else finer(V, F, s.vee, .07 * M.wide)), s.vee, fair=6 if film else 2); F = W.Faces(F); s.add('trunk', *W.thicken(V, F, -1.2, 1.2), mat); bind(s, V, F, max(G.loops(F), key=lambda L: -abs(field_mean(s.vee, V[L]))), D.get('bind', 1.9), mat)
     else: s.add('trunk', *plump.inside(V, F, min(2.2, M.thick)), mat)
