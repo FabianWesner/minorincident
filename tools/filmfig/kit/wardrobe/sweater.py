@@ -618,7 +618,7 @@ def weights(s, piece, near, P=None):
     P = piece.V if P is None else P; n = len(P); s = getattr(piece, 'layer', s)
     if piece.rule == 'sleeve':
         V = sleeve(s, P)
-        if getattr(s, 'D', {}).get('lined'): k = step((armhole(s.M) - np.abs(P[:, 0])) / (.2 * s.M.wide)); T = cap(s, P, trunk(s, P, near))[0]; V = {j: V.get(j, 0) * (1 - k) + T.get(j, 0) * k for j in set(V) | set(T)}          # and its hidden end, inside the armhole, goes with the cloth that covers it
+        if getattr(s, 'D', {}).get('lined'): k = step((armhole(s.M) - np.abs(P[:, 0])) / (.2 * s.M.wide)) * (1 - step((P[:, 2] - s.M.J['armL'][2]) / (.25 * s.M.wide))); T = cap(s, P, trunk(s, P, near))[0]; V = {j: V.get(j, 0) * (1 - k) + T.get(j, 0) * k for j in set(V) | set(T)}          # and its hidden end, inside the armhole, goes with the cloth that covers it; not in the armpit, there it is pulled out like rubber
         return strapped(s, P, sewn(s, P, V), near)
     if piece.rule == 'leg': from . import trousers; return trousers.leg(getattr(s, 'tailor', s), P, near)
     if piece.rule == 'foot': return shoe_weights(s, P)

@@ -690,6 +690,7 @@ def main():
     for i, o in enumerate(body): o.data.vertices.foreach_set('co', S['P'][off[i]:off[i + 1]].ravel()); o.data.update()
     told = full.j['scenes'][0].get('extras', {}).get('figure', {}).get('areas', {})          # the cuts at their borders want triangles too
     toes = [((T_[n] @ [J[n][0], -J[n][2], J[n][1], 1.])[:3], .13 * scale, .4) for n in ('toeL', 'toeR') if n in J] + [((T_[n] @ [J[n][0], -J[n][2], J[n][1], 1.])[:3], .09 * scale, .35) for n in ('footL', 'footR') if n in J]
+    if small and scale < .85: toes += [((T_[n] @ [J[n][0], -J[n][2], J[n][1] + .07 * scale, 1.])[:3], .11 * scale, .25) for n in ('footL', 'footR') if n in J]          # the low socks of a child: their edge was cut slantwise, bare leg down to the shoe
     if scale > 1.3:                                          # the helmet of a giant: cut down like the rest it shrinks by 2 cm, the chin looks out under the brim and the picture misses its dome
         eye = max(c[2] for c, _ in E.values()); up = S['P'][S['P'][:, 2] > eye + .4 * (S['P'][:, 2].max() - eye)] if S['P'][:, 2].max() > eye + .06 * scale else []
         if len(up) > 200: at = (up.min(0) + up.max(0)) / 2; toes.append((at, 1.15 * float(np.linalg.norm(up - at, axis=1).max()), .08 if small else .3))
