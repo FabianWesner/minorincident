@@ -48,7 +48,7 @@ const picture = (maps: Maps, key: 'map' | 'normalMap' | 'ormMap', at = uv(), lev
   t.update = function ({ material }) { t.value = (material.userData.maps ?? maps)[key]; update.call(t); };
   return t;
 };
-const varied = ['color', 'roughen', 'shed', 'iris', 'irisColor', 'eyeGlow', 'eyeWhite', 'veins', 'cloud', 'lids', 'balls', 'pupil'];
+const varied = ['color', 'rough', 'roughen', 'shed', 'iris', 'irisColor', 'eyeGlow', 'eyeWhite', 'veins', 'cloud', 'lids', 'balls', 'pupil'];
 /** The same text for all materials that may share a shader. */
 export const alike = (kind: SurfaceClass, maps: Maps) => kind + JSON.stringify(Object.keys(maps).filter(k => k !== 'lamp').sort().map(k => {
   const x = maps[k];
@@ -222,7 +222,7 @@ const surface = (kind: SurfaceClass, maps: Maps, { light, ao }: Shared) => Fn(()
   const N = G.toVar(); // form with detail
   const info = attribute('_info', 'vec4'); // curvature 1/m, closeness to the eyeball, |x| and |y| of the rest normal
   const albedo = base(maps).toVar(), painted = maps.wear ? vec3(base({ ...maps, wear: undefined })).toVar() : albedo; // the thread belongs to the colour of the picture, whatever is worn
-  const rough = float(maps.rough ?? rough0).toVar(), metal = float(kind === 'metal' ? 1 : 0).toVar(), cavity = float(1).toVar();
+  const rough = (maps.rough === undefined ? float(rough0) : mine(maps, m => m.rough)).toVar(), metal = float(kind === 'metal' ? 1 : 0).toVar(), cavity = float(1).toVar();
   if (maps.ormMap) {
     const orm = picture(maps, 'ormMap');
     cavity.assign(orm.r);
@@ -396,7 +396,7 @@ const distant = (kind: SurfaceClass, maps: Maps, { light, ao }: Shared) => Fn(()
   const own = kind === 'figure' ? classIn(attribute('_surface', 'vec2')).x.toVar() : null, is = (...names: SurfaceClass[]) => own ? names.map(n => step(own.sub(classes.indexOf(n)).abs(), 0.5)).reduce((a, b) => a.add(b)).toVar() : float(+names.includes(kind));
   const skin = is('skin'), hair = is('hair'), cloth = is('cloth'), denim = is('denim'), leather = is('leather'), teeth = is('teeth'), eye = is('eye'), burning = is('emissive'), woolly = cloth.add(denim);
   const V = normalize(cameraPosition.sub(positionWorld)).toVar(), G = flip(normalWorldGeometry).toVar(), N = G.toVar();
-  const albedo = base(maps).toVar(), rough = float(maps.rough ?? defaults[kind]?.[0] ?? 0.5).toVar(), metal = float(+(kind === 'metal')).toVar(), cavity = float(1).toVar();
+  const albedo = base(maps).toVar(), rough = (maps.rough === undefined ? float(defaults[kind]?.[0] ?? 0.5) : mine(maps, m => m.rough)).toVar(), metal = float(+(kind === 'metal')).toVar(), cavity = float(1).toVar();
   if (maps.ormMap) {
     const orm = picture(maps, 'ormMap');
     cavity.assign(orm.r); metal.assign(orm.b);

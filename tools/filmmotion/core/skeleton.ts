@@ -4,13 +4,14 @@
 import { clamp, ease, qbetween, qconj, qrot, unit } from './math';
 import { closing, fingerOf, type Finger } from './skinning';
 import { outline, type Outline } from './aside';
+import { rind } from './surface';
 
 export const bodies = ['hip', 'belly', 'chest', 'head', 'armL', 'foreArmL', 'handL', 'armR', 'foreArmR', 'handR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR'] as const;
 export const B = { hip: 0, belly: 1, chest: 2, head: 3, arm: [4, 7], fore: [5, 8], hand: [6, 9], leg: [10, 13], shin: [11, 14], foot: [12, 15] } as const;
 export const parentOf = [-1, 0, 1, 2, 2, 4, 5, 2, 7, 8, 0, 10, 11, 0, 13, 14];
 export const N = 16;
 /** The joint a body hangs on. */
-const jointOf = ['hip', 'torso', 'chest', 'neck', 'armL', 'foreArmL', 'handL', 'armR', 'foreArmR', 'handR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR'];
+export const jointOf = ['hip', 'torso', 'chest', 'neck', 'armL', 'foreArmL', 'handL', 'armR', 'foreArmR', 'handR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR'];
 /** Which body carries a joint of the figure. */
 const carrier: [RegExp, number][] = [
   [/^(root|hip)$/, 0], [/^(torso|spine)$/, 1], [/^(chest|clavicle[LR]|backpackSocket)$/, 2], [/^(neck|head|eye[LR]|pony\d|jaw)/, 3],
@@ -69,8 +70,12 @@ export type Skeleton = {
   points: number[][];
   /** Skin points against the joint, closer together, for what the eye sees. */
   shell: Float64Array[];
+  /** The skin of every body all round, for whoever lays a hand on it (surface.ts). */
+  rind: Float32Array[];
   /** Left and right hand with every finger: outer skin against the wrist (the first `few` are enough to touch with), what each finger joint carries of it, and its way from the joint before. */
   hands: { skin: number[]; share: number[]; fingers: (Finger & { on: number; way: number[] })[]; few: number }[];
+  /** The same hands with skin all over, for the clothes beside them: a palm lies round a thigh with its middle, where no outer point is. */
+  palms: { skin: number[]; share: number[]; fingers: (Finger & { on: number; way: number[] })[]; few: number }[];
   /** Limbs: the skin of the upper half in close rings. What stays of a cut limb shows it. */
   upperHalf: number[][];
   /** Rough thickness of every body. */
@@ -222,7 +227,7 @@ export function buildSkeleton(joints: string[], parents: number[], bind: number[
     points[b] = (b < 4 || b === B.leg[0] || b === B.leg[1] ? net : out).flatMap(p => p.map((x, k) => x - com[b][k]));
   }
   // A closed hand has other outer points than an open one: both count, each moved by its fingers.
-  const hands = B.hand.map(b => {
+  const palms: Skeleton['palms'] = [], hands = B.hand.map(b => {
     const mine = joints.flatMap((n, j) => (own[j] === b && fingerOf(n) ? [j] : [])).sort((x, y) => fingerOf(joints[x])!.tip - fingerOf(joints[y])!.tip);
     const fingers = mine.map(j => ({ ...fingerOf(joints[j])!, on: mine.indexOf(parents[j]), way: qrot([0, 0, 0], turn[b], bind[j].map((x, k) => x - (mine.includes(parents[j]) ? bind[parents[j]] : from[b])[k])) as number[] }));
     const carried = (p: number[]) => {
@@ -246,8 +251,10 @@ export function buildSkeleton(joints: string[], parents: number[], bind: number[
     // The palm of a giant is wider than what it lies on: no place of it further than 5 cm from one that is looked at.
     const p = all.skin;
     for (let i = 0; i < p.length; i += 3) if (![...best].some(k => (p[k * 3] - p[i]) ** 2 + (p[k * 3 + 1] - p[i + 1]) ** 2 + (p[k * 3 + 2] - p[i + 2]) ** 2 < 0.0025)) best.add(i / 3);
-    const some = [...best], n = mine.length;
-    return { skin: some.flatMap(i => all.skin.slice(i * 3, i * 3 + 3)), share: some.flatMap(i => all.share.slice(i * n, i * n + n)), fingers, few };
+    const n = mine.length, take = (some: Set<number>) => ({ skin: [...some].flatMap(i => p.slice(i * 3, i * 3 + 3)), share: [...some].flatMap(i => all.share.slice(i * n, i * n + n)), fingers, few }), dense = new Set(best), near = (0.11 * (offset[b][1] ** 2 + offset[b][2] ** 2) ** 0.5) ** 2;
+    for (let i = 0; i < p.length; i += 3) if (![...dense].some(k => (p[k * 3] - p[i]) ** 2 + (p[k * 3 + 1] - p[i + 1]) ** 2 + (p[k * 3 + 2] - p[i + 2]) ** 2 < near)) dense.add(i / 3);
+    palms.push(take(dense));
+    return take(best);
   });
   const load = at.map((joint, b) => {
     let sum = 0;
@@ -270,7 +277,7 @@ export function buildSkeleton(joints: string[], parents: number[], bind: number[
   const grip = ['L', 'R'].map((s, i) => qrot([0, 0, 0], turn[B.hand[i]], bind[J('weaponSocket' + s)].map((x, k) => x - bind[J('hand' + s)][k])) as number[]);
   const inner = Math.max(0.02, ...clouds[12].map(p => -p[0]), ...clouds[15].map(p => p[0]));
   return {
-    inner, girth, rocks: belly[2] - 0.8 * radius[2] > 0.45 * (at[2][1] - at[0][1]), belly, bare, joints, parents, bind, carrier: own, toStand: own.map(b => turn[b].slice()), at, offset, com, mass, inertia, load, points, shell, hands, outline: outline(worn), upperHalf: upper, radius, grip,
+    inner, girth, rocks: belly[2] - 0.8 * radius[2] > 0.45 * (at[2][1] - at[0][1]), belly, bare, joints, parents, bind, carrier: own, toStand: own.map(b => turn[b].slice()), at, offset, com, mass, inertia, load, points, shell, rind: clouds.map(rind), hands, palms, outline: outline(worn), upperHalf: upper, radius, grip,
     total: mass.reduce((a, b) => a + b, 0), height, thigh, shin, ankle,
     upper: Math.hypot(...offset[5]), fore: Math.hypot(...offset[6]), hipDrop: offset[10][1], hipSide: offset[10][0],
     ball: toe[2] - footZ, heel: clamp(heel, 0.02, 1) * 0.85, tip: front, rear: heel, mid: (toe[2] - footZ - heel) / 2, ballHeight: toe[1],

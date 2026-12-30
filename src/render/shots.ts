@@ -8,6 +8,16 @@ export interface Shot {
   frame: readonly [number, number, number, number, number, number, number, number];
 }
 
+/** Side of the line, and whether the view must be free of railings. */
+const tries = [
+  [1, true],
+  [-1, true],
+  [1, false],
+] as const;
+const wideTries = [...tries, [-1, false]] as const;
+/** Beside the target, over the width of two people facing each other. */
+const acrossM = [0, 0.5, -0.5];
+
 /** Camera coordinates are relative to the actors. Keep the chosen side of their line across cuts. */
 export class Shots {
   private side = 1;
@@ -20,7 +30,8 @@ export class Shots {
   cut = false;
   reaction = 0;
   concerned = false;
-  caption?: string;
+  /** Railings the level draws itself, which no other sight test knows. */
+  barred?: (from: Point, to: Point) => boolean;
 
   frame(host: LevelViewHost, a: Point, b: Point, floor: number, shot: Shot, progress: number) {
     const [along, height, angle, distance, rise, fov, travel, fill] = shot.frame;
@@ -39,15 +50,18 @@ export class Shots {
       this.position.set(range * Math.cos(bearing), rise, range * Math.sin(bearing)).add(this.target);
     };
     if (this.cut) {
-      for (let pass = 0; pass < (shot.size === 'wide' ? 2 : 1); pass++) {
-        if (pass) this.side *= -1;
+      // First a place without a railing before the lens, if need be from the other side of the line.
+      const side = this.side;
+      for (const [turn, open] of shot.size === 'wide' ? wideTries : tries) {
+        this.side = side * turn;
         this.choice = options.findIndex((_, i) =>
           [0, 0.5, 1].every(t => {
             place(i, t);
-            return host.world.solids.clear(this.position, 0.19, 1, false) && !scenery?.occludesSegment(this.position, this.target);
+            return host.world.solids.clear(this.position, 0.19, 1, false) && !scenery?.occludesSegment(this.position, this.target) && (!open || this.unbarred());
           }),
         );
         if (this.choice >= 0) break;
+        this.side = side;
       }
     }
     if (this.choice < 0) return undefined;
@@ -55,6 +69,15 @@ export class Shots {
     this.fov = (2 * Math.atan(Math.tan((fov * Math.PI) / 360) * Math.max(1, 1.5 / host.view.camera.aspect)) * 180) / Math.PI;
     this.fill = fill;
     return this;
+  }
+  private readonly aim = new Vector3();
+  private unbarred(): boolean {
+    const { barred } = this;
+    if (!barred) return true;
+    const dx = this.target.x - this.position.x,
+      dz = this.target.z - this.position.z,
+      d = Math.hypot(dx, dz) || 1;
+    return acrossM.every(m => !barred(this.position, this.aim.set(this.target.x - (dz / d) * m, this.target.y, this.target.z + (dx / d) * m)));
   }
   reset(side = 1) {
     this.current = undefined;

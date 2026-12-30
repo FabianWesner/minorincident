@@ -89,6 +89,8 @@ export interface Civilian extends RouteState {
   knockedUntil: number;
   /** Siren: walk to this kerb point and wait, then resume the existing routine. */
   vehicleYield?: { target: Point; until: number };
+  /** On the way out of a building through its open door (npc/walkOut.ts). */
+  walkOut?: import('./walkOut').WalkOut;
   /** Direct attack/release reaction; persisted through checkpoints. */
   dangerUntil?: number;
   /** Shared threat reaction of a held person (threatReaction.ts): the spot, pose and activity it resumes once calm. */

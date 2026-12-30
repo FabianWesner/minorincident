@@ -89,7 +89,8 @@ export class DistrictOcclusion {
     this.courierOccluded = this.courierTucked = false;
     this.vehicleSilhouette = vehicleSilhouette;
     if (player) this.updateRoofs(view.heroLevel ? outside : player);
-    reveal &&= !view.heroLevel;
+    // From behind her, a fence or a wall the lens has to stand beyond is cut like in the game view.
+    reveal &&= !view.heroLevel || (view.streetLevel && !!view.behind);
     seeThrough.floor.value = player ? Math.max(0, player.y - 0.7) : 0;
     seeThrough.cover.value = 0;
     // The shader tests actual foreground fragments, including gates and car roofs that a chest ray misses.

@@ -175,7 +175,8 @@ export class Carried {
     const palm = qmul([0, 0, 0, 1], turn, qaxis(q, 1, 0, 0, -Math.PI / 2));
     for (const i of [0, 1]) {
       const side = i ? -1 : 1, j = B.arm[i];
-      const contact = qrot([0, 0, 0], turn, [side * (halfWidth + 0.013), -0.024, -0.013 - offer * 0.057]);
+      // Only a second pair of hands on the same sides needs room: then hers move back from the tape.
+      const contact = qrot([0, 0, 0], turn, [side * (halfWidth + 0.013), -0.024, -0.013 - (target?.grip ?? 0) * 0.057]);
       const pad = qrot([0, 0, 0], palm, [-side * 0.017, s.grip[i][1], 0]);
       const wrist = at.map((v, k) => v + contact[k] - pad[k]);
       const elbow = qrot([0, 0, 0], turn, [side * 0.54, -1, -0.32]);

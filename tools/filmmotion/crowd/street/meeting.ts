@@ -66,6 +66,14 @@ function joints(f: Figure) {
   }
   return { place, turn };
 }
+/** The worker sends the inertia centres too. They can lag a bending
+ * target substantially. Reconstruct the centre of its visible joint. */
+export function drawnSurface(f: Figure, b: number, sn: number, cs: number, clearance: number) {
+  const { place, turn } = joints(f), j = f.s.joints.indexOf(b === B.head ? 'neck' : b === B.belly ? 'torso' : b === B.chest ? 'chest' : 'shinL');
+  const r = f.s.radius[b], c = qrot([0, 0, 0], turn[j], f.s.com[b]);
+  const dy = b === B.head ? -r * 0.62 : b === B.shin[0] ? f.s.shin * 0.36 : 0;
+  return [place[j][0] + c[0] - sn * (r + clearance), place[j][1] + c[1] + dy, place[j][2] + c[2] - cs * (r + clearance)];
+}
 function pose(f: Figure, mesh: Cloth, skin: ReturnType<typeof joints>, part?: number) {
   const { rest, bone, weight } = mesh, at = new Float32Array(rest.length), v = [0, 0, 0];
   for (let p = 0, i = 0; p < rest.length; p += 3, i += 4) {

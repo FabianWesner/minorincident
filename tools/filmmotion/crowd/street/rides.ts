@@ -74,6 +74,7 @@ export function cabinLens(camera: CourierFrame['camera'], cab: Cab) {
 
 export class RidePose {
   private readonly cycle: Transfer;
+  private readonly rider: Transfer;
   private readonly seated: Seated;
   private readonly controls: Controls;
   private readonly blend: Skinning;
@@ -85,6 +86,7 @@ export class RidePose {
 
   constructor(readonly s: Skeleton) {
     this.cycle = new Transfer(s);
+    this.rider = new Transfer(s);
     this.seated = new Seated(s);
     this.controls = new Controls(s);
     this.blend = new Skinning(s);
@@ -128,6 +130,20 @@ export class RidePose {
     return blend;
   }
 
+  private wheels(bike: RiderContacts, frame: CourierFrame, landing?: number) {
+    const bar = handlebar(frame);
+    return {
+      eyes: false, landing, seat: bike.seat.toArray(), orientation: bike.orientation.toArray(),
+      grips: barCentres(bike, bar.forward, bar.inset, bar.lift), pedals: [bike.footL.toArray(), bike.footR.toArray()],
+    };
+  }
+
+  /** Where the neck of the rider is as she sits on these contacts. */
+  neck(bike: RiderContacts, frame: CourierFrame) {
+    const pose = this.rider.draw(this.last, this.last.hip, true, 1, this.wheels(bike, frame));
+    return pose!.place[this.s.joints.indexOf('neck')];
+  }
+
   draw(walk: Skinning, hip: number[], frame: CourierFrame, cab: Cab | undefined,
     mounted: boolean, weight: number, eyes: boolean, landing?: number, bike?: RiderContacts) {
     const { world, alpha, car } = frame, time = world.tick + alpha;
@@ -157,12 +173,8 @@ export class RidePose {
     this.walking = true;
     this.approach.local.set(walk.local);
     for (let k = 0; k < 3; k++) this.approach.hip[k] = hip[k];
-    const bar = handlebar(frame);
     const seated = eyes && mounted ? 1 : weight;
-    const pose = this.cycle.draw(walk, hip, mounted, seated, bike && {
-      eyes, landing, seat: bike.seat.toArray(), orientation: bike.orientation.toArray(),
-      grips: barCentres(bike, bar.forward, bar.inset, bar.lift), pedals: [bike.footL.toArray(), bike.footR.toArray()],
-    });
+    const pose = this.cycle.draw(walk, hip, mounted, seated, bike && this.wheels(bike, frame, landing));
     if (pose) closeGrip(pose, seated);
     return pose;
   }

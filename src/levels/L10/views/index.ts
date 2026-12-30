@@ -1,3 +1,4 @@
+import { smallRoom } from '../../../render/View';
 import { l10PursuitOf } from '../services';
 /**
  * Level 10 views: the finale perimeter, the ending montage (staged with the district panorama near the console,
@@ -194,7 +195,7 @@ class LevelTenSetPieces implements LevelView {
     if (this.host.view.streetPreview) {
       this.host.view.streetHour = this.night > 0 ? -this.night : this.evening;
       const player = world.entities.get(1);
-      this.host.view.streetRoom = !!player && insideCureHangar(player.transform, -2);
+      this.host.view.streetRoom = player && insideCureHangar(player.transform, -2) ? smallRoom : 0;
     }
     if (rig) eveningSun(rig, this.evening, this.night);
     if (!districts) return;

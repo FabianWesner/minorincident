@@ -2,6 +2,7 @@
 // hip rides over them, the trunk answers the legs, the head stays with what it looks at. There is no walk clip and no run clip:
 // speed changes the share of a step during which a foot stands, and running is what happens when that falls below a half.
 import { clamp, ease, follow, mix, qbetween, qeuler, qmul, qrot, spring, wander, wrap, type Vec } from './math';
+import { carryBody, neutral, responses, type Bearing } from './bearing';
 import { A, L, P, type Pose } from './pose';
 import type { Sheet } from './characters';
 import type { HabitName } from './habit';
@@ -16,6 +17,11 @@ export type Intent = {
   x: number; z: number; vx: number; vz: number; yaw: number;
   /** What it looks at, or nothing. */
   look?: number[];
+  bearing?: Bearing;
+  /** Slower beat and a dragging foot on a walk. */
+  slow?: number;
+  /** Tension interrupts idle habits. For the infected it also brings the hands up. */
+  tension?: number;
   /** 0 to 1 each. */
   tired: number; scared: number; drunk: number; hurtL: number; hurtR: number;
   /** Off balance after a blow, 0 to 1: wide quick steps, arms out. */
@@ -131,6 +137,8 @@ export class Gait {
   private seedStep = 0;
   private back = false;
   private acts = false;
+  private breadth = 1;
+  private readonly bearing = neutral();
   /** Off balance: where the trunk hangs against the feet (x, z in the world) and how fast. */
   readonly sway = [0, 0, 0, 0];
   /** What an action adds to the hip: shift (left, up, ahead, shares of the leg), yaw, pitch, roll. */
@@ -158,10 +166,51 @@ export class Gait {
     return this.world.top(x, z, this.support + (this.scramble ? Math.max(this.high, 0.95 * this.leg) : this.high));
   }
   private high = 1e9;
+  /** Beside a kerb nobody stands half on it: how far the whole of it stands aside, and how far that has come. */
+  private readonly beside = [0, 0, 0, 0];
+  /** Stays where it is told, kerb or not: the player, whose eyes the picture is seen through, and whoever strikes. */
+  exact = false;
+  private stood?: number[];
+  /** Whether a sole lies level there. */
+  private even(x: number, z: number, yaw: number) {
+    const { rear, ball, tip } = this.s, sn = Math.sin(yaw), cs = Math.cos(yaw);
+    let low = Infinity, high = -Infinity;
+    for (const d of [-rear, 0, ball * 0.5, ball, tip]) { const y = this.world.land(x + sn * d, z + cs * d); low = Math.min(low, y); high = Math.max(high, y); }
+    return high - low < 0.035;
+  }
+  /** The place it stands at: its own, or the nearest one where both soles lie level. Steps and stairs (boxes) have their footholds (`fitting`). */
+  private standing(i: Intent, dt: number): Intent {
+    const { beside: b, world, s } = this;
+    if (world.flat || world.boxes.length) return i;
+    if (this.exact || this.moving || this.gone !== undefined || Math.hypot(i.vx, i.vz) > 0.16) {
+      b[0] = b[1] = 0;
+      this.stood = undefined;
+    } else if (!this.stood || Math.hypot(i.x - this.stood[0], i.z - this.stood[1]) + 0.3 * Math.abs(wrap(i.yaw - this.stood[2])) > 0.02) {
+      this.stood = [i.x, i.z, i.yaw];
+      const { stance, free, toeOut, lounge } = this.c, sn = Math.sin(i.yaw), cs = Math.cos(i.yaw);
+      // Whichever leg carries and whichever only rests: every way the feet may stand there.
+      const level = (x: number, z: number) => [-1, 1].every(a => [0, lounge].every(e => {
+        const w = s.hipSide * stance * (1 + free[1] * e) * a, fore = free[0] * e * this.leg - s.mid;
+        return this.even(i.x + x + cs * w + sn * fore, i.z + z - sn * w + cs * fore, i.yaw + a * (toeOut + free[2] * e));
+      }));
+      // Where it stands already it stays.
+      if (!level(b[0], b[1])) {
+        let best: number[] = [0, 0];
+        search: for (let d = level(0, 0) ? 1 : 0.02; d < 0.5 * this.leg; d += 0.02)
+          for (let k = 0; k < 12; k++) { const a = i.yaw + (k * Math.PI) / 6, x = Math.sin(a) * d, z = Math.cos(a) * d; if (level(x, z)) { best = [x, z]; break search; } }
+        b[0] = best[0]; b[1] = best[1];
+      }
+    }
+    const k = dt ? follow(5, dt) : 1;
+    b[2] += (b[0] - b[2]) * k; b[3] += (b[1] - b[3]) * k;
+    return Math.abs(b[2]) + Math.abs(b[3]) < 1e-4 ? i : { ...i, x: i.x + b[2], z: i.z + b[3] };
+  }
   /** Both feet on the ground at once, below the figure. */
   place(i: Intent) {
     this.high = 1e9;
     this.pelvisYaw[0] = i.yaw; this.pelvisYaw[1] = 0;
+    this.stood = undefined;
+    i = this.standing(i, 0);
     for (const side of [0, 1]) {
       const f = this.feet[side];
       this.home(side, i, f.to);
@@ -199,7 +248,7 @@ export class Gait {
     this.catchFoot = { side, x: vx * scale, z: vz * scale, left: 0.33 };
   }
   private home(side: number, i: Intent, out: number[]) {
-    const e = this.eased(side), w = this.s.hipSide * this.c.stance * this.guard[2] * (1 + 0.35 * i.stagger + 0.25 * i.drunk) * (1 + this.c.free[1] * (e - 0.35 * (this.calm - e))) * (side ? -1 : 1), a = this.pelvisYaw[0], fore = this.c.free[0] * e + this.guard[side], mid = this.s.mid * 0.9;
+    const e = this.eased(side), w = this.s.hipSide * this.c.stance * this.breadth * this.guard[2] * (1 + 0.35 * i.stagger + 0.25 * i.drunk) * (1 + this.c.free[1] * (e - 0.35 * (this.calm - e))) * (side ? -1 : 1), a = this.pelvisYaw[0], fore = this.c.free[0] * e + this.guard[side], mid = this.s.mid * 0.9;
     if (this.gone !== undefined) { const x = 0.35 * this.s.hipSide * (side ? -1 : 1); out[0] = i.x + Math.cos(a) * x; out[2] = i.z - Math.sin(a) * x; out[1] = this.top(out[0], out[2]); return out; }
     out[0] = i.x + Math.cos(a) * w + Math.sin(a) * (fore * this.leg - mid); out[2] = i.z - Math.sin(a) * w + Math.cos(a) * (fore * this.leg - mid);
     if (this.catchFoot?.side === side) { out[0] += this.catchFoot.x; out[2] += this.catchFoot.z; }
@@ -367,7 +416,10 @@ export class Gait {
       over = Math.max(over, g - mix(f.from[1] - s.ankle, goal, k));
     }
     f.high = Math.max(f.high, over);
-    f.ankle[0] = mix(f.from[0], lx, e); f.ankle[2] = mix(f.from[2], lz, e);
+    // Back down a step the toes have to be off the upper one before the foot can come down: where they fit in front of it by a hair, it is over its place earlier.
+    const back = (fx - f.from[0]) * Math.sin(f.toYaw) + (fz - f.from[2]) * Math.cos(f.toYaw) < -0.05 && this.top(lx + Math.sin(f.toYaw) * (s.tip + 0.03), lz + Math.cos(f.toYaw) * (s.tip + 0.03)) > goal + 0.05;
+    const goes = back ? mix(e, 1, ease(0.4, 0.75, u)) : e;
+    f.ankle[0] = mix(f.from[0], lx, goes); f.ankle[2] = mix(f.from[2], lz, goes);
     f.ankle[1] = mix(f.from[1], ly, ease(over > 0.03 ? -0.1 : 0, over > 0.03 ? 0.55 : 1, u)) + (clear + f.high * 0.45) * bump;
     qeuler(f.turn, yaw, f.pitch, 0);
     f.toe = clamp(f.pitch, 0, 1.1) * (1 - ease(0, 0.4, u));
@@ -396,7 +448,8 @@ export class Gait {
     f.ankle[1] += low; f.floor = least;
   }
   /** Writes the whole upright pose. */
-  update(dt: number, i: Intent, p: Pose) {
+  update(dt: number, i: Intent, p: Pose, performing = false) {
+    i = this.standing(i, dt);
     const { s, c, feet } = this, leg = this.leg, root = Math.sqrt(9.81 * leg);
     this.t += dt; this.scramble = Math.max(0, this.scramble - dt);
     // To the micrometre: a first step reaches some of the thresholds below exactly, and a rounding error must not decide.
@@ -406,7 +459,15 @@ export class Gait {
     if (c.wind) this.winded = clamp(this.winded + (this.run > 0.4 ? dt / c.wind : -dt / 9), 0, 0.9);
     const run = this.run, rate = ((0.17 + 0.32 * Math.sqrt(n)) * root * c.cadence * (1 + 0.25 * i.stagger + 0.12 * i.scared - 0.08 * tired)) / leg;
     this.stand += (clamp(mix(mix(0.7, 0.58, ease(0.1, 0.55, n)), 0.31, ease(0.6, 1.6, n)) + 0.05 * c.drag, 0.28, 0.75) - this.stand) * (this.moving ? follow(9, dt) : 1);
-    this.cycle = 1 / rate;
+    // Ease back into the stance after a strike. Its contact pose owns the arms and spine.
+    const b = !performing && !this.carry && this.gone === undefined && !this.hiding && i.bearing ? this.bearing : undefined;
+    if (b) {
+      const rate = follow(10, dt);
+      for (const key of responses) b[key] += (i.bearing![key] - b[key]) * rate;
+    } else if (i.bearing) for (const key of responses) this.bearing[key] = 0;
+    this.breadth = b ? 1 + (c.undead ? 0.42 * b.study : 0.82 * b.advance) - 0.32 * b.shrink : 1;
+    this.cycle = (1 + 0.075 * (i.slow ?? 0) * (1 - run)) / rate;
+    if (b) this.cycle *= 1 - ((c.undead ? 0.12 * b.advance : 0) + 0.055 * b.shrink) * (1 - 0.55 * run);
     const lost = this.gone, sole = lost === undefined ? -1 : 1 - lost;
     if (lost !== undefined) {
       // As long in the air as on the ground, and quicker the faster it goes; the foot that is gone counts as one in the air.
@@ -467,7 +528,7 @@ export class Gait {
     if ((this.nextShift -= dt) < 0) (this.shiftTo = -this.shiftTo), (this.nextShift = c.restless * (0.7 + 0.8 * this.random()) * (1 - 0.4 * i.scared));
     // A hurt leg only rests on the ground.
     if (hurt > 0.2) this.shiftTo = i.hurtL > i.hurtR ? -1 : 1;
-    const alert = Math.max(i.scared, i.stagger);
+    const alert = Math.max(i.scared, i.stagger, i.tension ?? 0);
     this.calm = this.acts || this.guard[0] || this.guard[1] || alert > 0.35 || (this.carry && i.look) ? 0 : 1;
     spring(this.shift, !this.moving && (this.calm || this.still > 0.12) ? this.shiftTo * Math.max(c.lounge, 1.3 * hurt) * (1 + 0.4 * tired) * (1 - 0.8 * alert) : 0, 0.75, 0.8, dt);
     const lounge = this.shift[0], breath = Math.sin(this.t * (1.7 + 1.6 * i.scared + 1.3 * go + 0.8 * tired) * (0.6 + 0.4 * c.breath)) * c.breath * (0.6 + 0.6 * tired + 0.5 * i.scared);
@@ -486,7 +547,7 @@ export class Gait {
       ramp = mix(gy, ramp, go);
     }
     spring(this.ground, ramp, 4.5, 1, dt);
-    const bend = c.crouch + 0.004 + 0.012 * go * (1 - run) + 0.06 * run + 0.05 * i.scared + 0.03 * tired + 0.09 * i.stagger + 0.012 * Math.abs(lounge) * (1 - go);
+    const bend = c.crouch + (b ? (c.undead ? 0.23 * b.study : 0) + 0.13 * b.shrink : 0) * (1 - 0.55 * run) + 0.004 + 0.012 * go * (1 - run) + 0.06 * run + 0.05 * i.scared + 0.03 * tired + 0.09 * i.stagger + 0.012 * Math.abs(lounge) * (1 - go);
     const bob = twice * mix(0.024, -0.055, run) * c.bounce * go * stretch + limp * 0.09 * Math.cos(T * (ph - stand / 2)) - uneven * 0.035 * Math.max(0, -over);
     if (sole >= 0) {
       // Up and down as far as the time in the air allows; on landing the knee gives and the trunk nods.
@@ -582,6 +643,9 @@ export class Gait {
       if (c.grope && !(a && this.carry)) {
         // Half raised arms, not the same on both sides, that forget themselves and sink again.
         const g = c.grope * (0.55 + 0.45 * wander(this.t * 0.7, this.seed + a * 4)) * (a === (this.seed & 1) ? 1 : 0.45);
+        const reach = (i.tension ?? 0) * (a === (this.seed & 1) ? 0.75 : 0.38) * (1 - 0.6 * run);
+        p[o + A.swing] += reach;
+        p[o + A.wrist] += 0.25 * reach;
         p[o + A.swing] += g * 0.95; p[o + A.elbow] += g * 0.9; p[o + A.wrist] += g * 0.7; p[o + A.roll] -= g * 0.9;
       }
       if (this.rub > 0.001) {
@@ -602,6 +666,8 @@ export class Gait {
       }
       if (this.jerk[0]) p[o + A.swing] += this.jerk[0] * 0.5 * hand;
     }
+
+    if (b && !this.acts && i.stagger < 0.1) carryBody(p, b, !!c.undead, this.t, strideLeft, go, this.gaze[0], this.nod[0], s.height);
 
     // Something of its own to do.
     if (this.hiding && !this.moving && !this.acts && this.habit.name !== 'hide') this.habit.start('hide', this.random() < 0.5);
@@ -637,7 +703,7 @@ export class Gait {
     }
     this.reach(dt, p, y, speed, dx, dz);
     for (const a of [0, 1]) {
-      const f = feet[a], o = P.leg[a], sg = a ? -1 : 1, out = (f.yaw + yaw) / 2 + wrap(f.yaw - yaw) * 0.15 + sg * (0.05 + 0.1 * Math.max(0, -lounge * sg) * (1 - go) + (c.track > 1 ? 0.12 : 0));
+      const f = feet[a], o = P.leg[a], sg = a ? -1 : 1, out = (f.yaw + yaw) / 2 + wrap(f.yaw - yaw) * 0.15 + sg * (0.05 - 0.42 * (b?.shrink ?? 0) + 0.1 * Math.max(0, -lounge * sg) * (1 - go) + (c.track > 1 ? 0.12 : 0));
       for (let k = 0; k < 3; k++) p[o + L.ankle + k] = f.ankle[k];
       for (let k = 0; k < 4; k++) p[o + L.turn + k] = f.turn[k];
       p[o + L.toe] = f.toe; p[o + L.free] = 0; p[o + L.air] = f.swing ? ease(0, 0.25, f.u) * (1 - ease(0.75, 1, f.u)) : 0;
@@ -697,7 +763,7 @@ export class Gait {
       const beat = (a: number) => { const at = (this.phase + a * 0.5) % 1; return Math.abs(at - stand) < 1e-9 ? stand : at; };
       for (const a of [0, 1]) {
         if (a === this.gone) continue;
-        const f = feet[a], at = beat(a), bad = a ? i.hurtR : i.hurtL, dragged = c.drag * (a === (this.seed & 1) ? 1 : 0);
+        const f = feet[a], at = beat(a), bad = a ? i.hurtR : i.hurtL, dragged = Math.max(c.drag, 0.55 * (i.slow ?? 0) * (1 - run)) * (a === (this.seed & 1) ? 1 : 0);
         // In the air a foot finishes its way, whatever happens to the beat.
         // Behind its time it hurries, but it does not leap; only on stairs it has to be on its step in time.
         const beatU = dt / ((1 - stand) * this.cycle), fast = stairs ? 1 : Math.max(0.13, beatU), own = Math.min(1, f.u + Math.min(fast, beatU * (feet[1 - a].late ? 2 : 1)));
@@ -748,6 +814,8 @@ export class Gait {
         if (was) (f.time = mix(0.16, 0.24, 1 - run) + 0.06 * (1 - f.u)), (f.fromPitch = Math.min(f.fromPitch, 0.6));
         f.pace = dt / f.time;
         f.u = Math.min(1, f.u + f.pace);
+        // Still falling down a step: it lands when the leg gets there.
+        if ((f.far || f.wait > 0.015) && f.u > 0.9 && this.gone === undefined) (f.u = Math.max(Math.min(f.u - f.pace, 0.96), 0.9)), (f.pace = 0.02);
         const k = 1 - ease(0.7, 1, f.u);
         this.home(a, i, v);
         const hx = v[0], hz = v[2];
@@ -770,7 +838,7 @@ export class Gait {
       const f = feet[a];
       this.home(a, i, v);
       // Fresh out of a run the feet may stay apart for a moment; later they tidy up.
-      const e = Math.hypot(f.x - v[0], f.z - v[2]) / (leg * 0.16) + Math.abs(wrap(i.yaw + this.toe(a) - f.yaw)) / 0.42;
+      const e = Math.hypot(f.x - v[0], f.z - v[2]) / (leg * 0.16) + Math.abs(wrap(i.yaw + this.toe(a) - f.yaw)) / 0.42 + ((this.beside[0] || this.beside[1]) && !this.even(f.x, f.z, f.yaw) ? 2 : 0);
       // The leg that carries is moved only if it really has to.
       if (e * (this.eased(1 - a) > 0.3 ? 0.62 : 1) > worst) (worst = e * (this.eased(1 - a) > 0.3 ? 0.62 : 1)), (pick = a);
     }

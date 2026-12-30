@@ -9,7 +9,7 @@ import { shapes } from './names';
 
 type Part = { name: string; x: Float64Array; uv: Float64Array; joint: Float64Array; weight: Float64Array; at: Float64Array; d: Map<string, Float64Array>; tint: number[]; picture?: { w: number; h: number; rgb: Buffer } };
 /** What one shows: weights in the order of `shapes`; turn and place of every joint. */
-export type Pose = { weight: number[]; turn: number[][]; place: number[][] };
+export type Pose = { pale?: number; weight: number[]; turn: number[][]; place: number[][] };
 /** A figure as it stands, its face and what hangs on it included. */
 export function poseOf(f: Figure, life: Life): Pose {
   const { s, skin: { local, hip } } = f, turn: number[][] = [], place: number[][] = [];
@@ -20,9 +20,9 @@ export function poseOf(f: Figure, life: Life): Pose {
     if (s.joints[j] === 'hip') return void place.push(Array.from(hip));
     place.push((qrot([0, 0, 0], turn[up], [0, 1, 2].map(k => s.bind[j][k] - s.bind[up][k])) as number[]).map((v, k) => v + place[up][k]));
   });
-  return { weight: Array.from(life.face.weight), turn, place };
+  return { pale: !f.sheet.undead && life.mood?.anger !== undefined ? life.mood.cower : 0, weight: Array.from(life.face.weight), turn, place };
 }
-export type Look = { azimuth: number; elevation: number; /** Metres from top to bottom. */ tall: number; w: number; h: number; /** Of the picture's middle above the head joint. */ lift?: number };
+export type Look = { center?: number[]; azimuth: number; elevation: number; /** Metres from top to bottom. */ tall: number; w: number; h: number; /** Of the picture's middle above the head joint. */ lift?: number };
 const kinds: Record<number, [number, number]> = { 5120: [1, 127], 5121: [1, 255], 5122: [2, 32767], 5123: [2, 65535], 5125: [4, 1], 5126: [4, 1] }, width: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 
 export class Portrait {
@@ -72,7 +72,7 @@ export class Portrait {
   draw(pose: Pose, look: Look): Buffer {
     const { w, h } = look, img = Buffer.alloc(w * h * 3, 105), z = new Float32Array(w * h).fill(-1e9), scale = h / look.tall, { azimuth: a, elevation: e } = look;
     const eye = [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)], right = [Math.cos(a), 0, -Math.sin(a)], up = [eye[1] * right[2] - eye[2] * right[1], eye[2] * right[0] - eye[0] * right[2], eye[0] * right[1] - eye[1] * right[0]];
-    const { bind } = this, H = pose.place[this.head], c = [H[0], H[1] + (look.lift ?? 0.09), H[2]], sun = [0.35, 0.8, 0.5], sl = Math.hypot(...sun);
+    const { bind } = this, H = pose.place[this.head], c = look.center ?? [H[0], H[1] + (look.lift ?? 0.09), H[2]], sun = [0.35, 0.8, 0.5], sl = Math.hypot(...sun);
     // As `Shown` hands them to the graphics card: lids go round the eye, and torn open eyes have a shape of their own.
     const on = new Map<string, number>(shapes.map((n, i) => [n, pose.weight[i]])), l = (v: number) => Math.min(1, Math.max(0, v));
     on.set('wide', l(-1.5 * (pose.weight[0] + pose.weight[1])));
@@ -116,6 +116,8 @@ export class Portrait {
             const u = uv[A * 2] * s + uv[B * 2] * t + uv[C * 2] * r, vv = uv[A * 2 + 1] * s + uv[B * 2 + 1] * t + uv[C * 2 + 1] * r, o = (Math.min(tex.h - 1, Math.floor((vv - Math.floor(vv)) * tex.h)) * tex.w + Math.min(tex.w - 1, Math.floor((u - Math.floor(u)) * tex.w))) * 3;
             rgb = [0, 1, 2].map(k => tex.rgb[o + k] * (hair ? flat[k] / 170 : 1));
           }
+          // Approximate the crowd's linear skin tint in this unlit RGB preview.
+          if (pose.pale && p.name === 'skin') rgb = [rgb[0], rgb[1] * (1 + 0.09 * pose.pale), rgb[2] * (1 + 0.15 * pose.pale)];
           for (let k2 = 0; k2 < 3; k2++) img[q * 3 + k2] = Math.min(255, rgb[k2] * k * (hair && !tex ? 1 : Math.sqrt(tint[k2])));
         }
       }

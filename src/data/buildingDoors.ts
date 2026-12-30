@@ -22,6 +22,10 @@ export interface BuildingDoor {
   leaves: { node: string; open: number; closed?: number }[];
   /** Story opens the door explicitly; nearby onlookers keep it open only while occupying its sweep. */
   scripted?: boolean;
+  /** Only a story opens it (SimWorld.doors): whoever passes on the pavement does not. */
+  onCue?: boolean;
+  /** Floor behind the sill, metres over the ground. */
+  sill?: number;
   /**
    * Infected can come out of this door (HouseEmergence: L1 beat-9 residents, the lab-accident staff). `floor` is the
    * porch deck and stair treads walked from the door plane outward: [until metres (local x past `x`), height], ground
@@ -33,6 +37,29 @@ export interface BuildingDoor {
 }
 
 export const buildingDoors: Record<string, BuildingDoor> = {
+  // Front doors of the walk-up and of the church, set back between their posts; they open inwards, so no leaf stands in the street.
+  'bld.apartment-block-a': {
+    x: 4.25,
+    z: 0,
+    width: 1.1,
+    lane: 0,
+    inside: 2.35,
+    apron: 5.3,
+    onCue: true,
+    sill: 0.27,
+    leaves: [{ node: 'door_front', open: 1.6 }],
+  },
+  'bld.church': {
+    x: 8.6,
+    z: 0,
+    width: 1.4,
+    lane: 0,
+    inside: 6.4,
+    apron: 9.9,
+    onCue: true,
+    sill: 0.27,
+    leaves: [{ node: 'door_front', open: 1.6 }],
+  },
   // Shopfront door rests open at 65 degrees (hinge at Blender y 1.35, leaf tip swung out to y 0.78): the lane keeps
   // 0.4 m off the aperture centre toward the A-frame side (A-frame at Blender y -0.70, outside the lane).
   // The GLB rests 65° open: remove that rotation when closed and retain it while someone crosses.

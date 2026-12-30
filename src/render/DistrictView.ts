@@ -866,7 +866,7 @@ export class DistrictView extends Group {
   }
   /** Scene Lab probe: current detail band of every static instance (`culled` outside the frustum), district-local positions. */
   /** The QA view of the built district's LOD batches. */
-  diagnostics(): DistrictDiagnostics { return { lodBatches: this.lodBatches }; }
+  diagnostics(): DistrictDiagnostics { return { lodBatches: this.lodBatches, occludes: (camera, at) => this.occludesBar(camera, at), ground: (x, z) => this.groundAt(x, z) }; }
   lodState() { return districtLodState(this.lodBatches); }
   placeholderDraws() { return districtPlaceholderDraws(this.lodBatches); }
   getState() {

@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 // Film figures at the places of the game's bodies. Reads the simulation, writes nothing into it.
 import { Box3, BufferAttribute, BufferGeometry, DefaultLoadingManager, Group, type Matrix4, MeshBasicNodeMaterial, DoubleSide, Mesh, Scene, SkinnedMesh, Vector3, WebGPUCoordinateSystem, WebGPURenderer } from 'three/webgpu';
 import { cameraNear, cameraPosition, cameraProjectionMatrix, color, float, mix, normalView, positionView, positionWorld, uniform, vec3, vec4 } from 'three/tsl';
@@ -5,6 +6,7 @@ import type { CrowdView as LiveCrowd } from '../../../../src/render/CrowdView';
 import type { Lighting } from '../../../../src/render/Lighting';
 import { pickBodies } from '../../../../src/render/characters/PickBodies';
 import type { View } from '../../../../src/render/View';
+import { Fists } from './fists';
 import { Answers, type Source } from './answers';
 import { catalog } from '../../../../src/data/actions/catalog';
 import { meleeChains } from '../../../../src/data/meleeCombos';
@@ -21,7 +23,10 @@ import { isLoad } from '../../core/carried';
 import { planRise } from '../../core/down';
 import { World } from '../../core/world';
 import { armoury, Doll, files, lights, readAhead, specks } from '../../page/doll';
+import { sleeves } from '../../page/sleeves';
 import type { Stock } from '../../page/stock';
+import { assaultOf } from './assault';
+import { type Prey, preyOf } from './attacks';
 import { Beside } from './beside';
 import { remembered } from './ground';
 import { guns, Hands } from './guns';
@@ -30,12 +35,18 @@ import { Moves, type One as Moved } from './moves';
 import { casting, film as kinds, eyes } from './given';
 import { Solids } from './solids';
 import { endsOf, mirror, play } from './tape';
+import { Touches } from './touches';
+import { markOf, measures, running } from '../../../filmpack/fitted';
 import { filmed, worn } from './who';
 import { nearby } from '../../../filmlab/thin';
 import { Near } from '../../../filmpack/near';
 
 /** From config.ts. */
+const code = import.meta.glob<string>(['../../core/{aside,math,pose,skeleton,skinning,surface}.ts', '../../page/joints.ts'], { query: '?raw', import: 'default', eager: true });
+running.mark = markOf(measures.map(n => code[Object.keys(code).find(f => f.endsWith(`/${n}.ts`))!]));
 for (const [who, { motion, light }] of Object.entries(kinds)) enlist(who, { file: '', motion }), (files[who] = `/film/${who}.glb`), light && ((lights[who] = `/light/${who}.glb`), (specks[who] = `/light/${who}.lod2.glb`));
+// She is in every level: read while the menu is open, and again for the next one as soon as a level is over.
+readAhead('heroine');
 shelf.at = '/film/';
 hands.shield = '/film/riot-shield.glb'; hands.stick = '/film/cane.glb';
 for (const g of guns) armoury.add(g);
@@ -92,13 +103,19 @@ class StreetLight extends RigLight {
       };
     }
   }
+  /** The first shader of each sort and kind. */
+  private readonly worn = new Map<string, ReturnType<typeof vec4>>();
   /** Who presses around her stands darker in every light where the game wants it so, as in PaletteMaterial: that is how one finds her in a crowd. */
   press(meshes: Iterable<{ material: unknown }>, sort: string) {
-    type Drawn = { colorNode: ReturnType<typeof vec4> };
+    type Drawn = { name: string; colorNode: ReturnType<typeof vec4> };
     const g = this.game, close = positionWorld.xz.sub(g.hero.xz).length().smoothstep(3.4, 1.6).mul(g.heroSurfaceFill.greaterThan(0).select(0.55, 0)).oneMinus();
-    for (const own of new Set([...meshes].map(m => m.material as { userData: { sort?: string; again?: (...a: unknown[]) => Drawn } }))) {
+    for (const own of new Set([...meshes].map(m => m.material as Drawn & { userData: { sort?: string; alike?: string; again?: (...a: unknown[]) => Drawn } }))) {
       const again = own.userData.again;
       own.userData.sort = sort;
+      // Limbs that fly wear these: one shader for all as well. An eye keeps its own, its pupil belongs to one body.
+      const key = `${sort} ${own.userData.alike}`, first = this.worn.get(key);
+      if (first) own.colorNode = first;
+      else if (own.userData.alike && !/eye|emissive/.test(own.name)) this.worn.set(key, own.colorNode);
       if (again) own.userData.again = (...a) => { const m = again(...a); m.colorNode = vec4(m.colorNode.rgb.mul(close), m.colorNode.a); return m; };
     }
   }
@@ -172,6 +189,7 @@ const v3 = new Vector3();
 let now: Film | undefined;
 const { bounds, top } = { bounds: pickBodies.bounds.bind(pickBodies), top: pickBodies.top.bind(pickBodies) }, box = new Box3();
 pickBodies.bounds = (id: number, out: Box3, onto?: Matrix4) => now?.bounds(id, out, onto) ?? bounds(id, out, onto);
+export const headOf = (id: number, out: Vector3) => now?.head(id, out) ?? false;
 pickBodies.top = (id: number, onto: Matrix4) => now?.bounds(id, box, onto)?.max.y ?? top(id, onto);
 
 export class Film {
@@ -228,6 +246,8 @@ export class Film {
     // In a level of the game whoever falls comes to rest against its walls and cars.
     if (casting?.strict) this.moves.solids = new Solids(world, this.ground).put;
     if (apart) (this.beside = new Beside(world, this.land)), (this.moves.mine = o => o.e.id === 1);
+    this.moves.asks = e => assaultOf(world, e);
+    this.touches = new Touches(world, id => this.all.get(id)?.d.figure);
     this.stopHits = world.events.on('combat.hit', s => {
       if (s.type !== 'combat.hit') return;
       if (s.targetId === 1 && world.entities.get(s.sourceId)?.infected) {
@@ -263,21 +283,28 @@ export class Film {
     out.expandByPoint(v3.fromArray(place[at[0]]).setY(v3.y + 0.24 * k));
     return onto ? out.applyMatrix4(onto) : out;
   }
+  /** The middle of a head; false: not one of ours. */
+  head(id: number, out: Vector3) {
+    const f = this.all.get(id)?.d.figure;
+    if (!f) return false;
+    out.fromArray(f.skin.place[f.s.joints.indexOf('head')]).y += 0.11 * f.s.height / 1.8;
+    return true;
+  }
   /** The muzzle of whoever fires now, as the next picture shows it. */
   fires(id: number) { const o = this.all.get(id); if (o && !o.out && !o.laid) this.moves.fires(o); }
   /** The figures of this level; nothing: all there are. Whoever is not among them stays the game's for good. */
   chosen?: ReadonlySet<string>;
   async load(cast = Object.keys(kinds)) {
     this.chosen = new Set(cast);
-    const sorts = new Map<string, Shared>();
+    const sorts = new Map<string, Shared>(), learnt: Promise<void>[] = [], ahead = 8;
     backend.gl = renderer!.coordinateSystem !== WebGPUCoordinateSystem;
     for (const s of [this.shared.light.key, this.shared.light.rim]) s.zScale.value.set(...((backend.gl ? [0.5, 0.5] : [1, 0]) as [number, number]));
     // The loading bar counts files. A figure is as much work as many of them.
     const steps = cast.flatMap(who => Array.from({ length: 12 }, (_, i) => `film:${who}:${i}`)), step = (n: number) => { while (n--) DefaultLoadingManager.itemEnd(steps.pop()!); };
     for (const s of steps) DefaultLoadingManager.itemStart(s);
     try { for (const [i, who] of cast.entries()) {
-      if (i + 4 < cast.length) readAhead(cast[i + 4]);
-      if (!i) cast.slice(0, 4).forEach(readAhead);
+      if (i + ahead < cast.length) readAhead(cast[i + ahead]);
+      if (!i) cast.slice(0, ahead).forEach(readAhead);
       // One light for each sort: its nodes are part of the shader that all of them share.
       const sort = who === 'heroine' ? who : kinds[who].ill ? 'ill' : 'well', lit = sorts.get(sort) ?? ({ ...this.shared, light: (this.shared.light as StreetLight).for(who) } as Shared);
       sorts.set(sort, lit);
@@ -293,13 +320,15 @@ export class Film {
       // Where a hand finds hold to get up from the back is searched once for each build of body.
       planRise(stock.skeleton, new World(), [0, 0.12, 0], [0, 0.12, 0.3], [0, 1, 0], 1.4, 1, 0);
       this.stocks.set(who, stock);
+      if (this.beside && who === 'heroine') this.beside.skin = { rind: stock.skeleton.rind, height: stock.skeleton.height };
       if (this.beside && who !== 'heroine') {
         const d = new Doll(lit, stock, who, this.ground);
-        await this.beside.learn({ who, motion: kinds[who].motion, skeleton: stock.skeleton, spec: d.shown.spec, rich: d.shown.life.face.rich, load: (stock.model.meshes as Mesh[]).filter(m => isLoad(m.name)).flatMap(m => [...(m.userData.rest as Float32Array)]), thing: stock.carried?.cloud });
+        learnt.push(this.beside.learn({ who, motion: kinds[who].motion, skeleton: stock.skeleton, spec: d.shown.spec, rich: d.shown.life.face.rich, load: (stock.model.meshes as Mesh[]).filter(m => isLoad(m.name)).flatMap(m => [...(m.userData.rest as Float32Array)]), thing: stock.carried?.cloud }));
         d.dispose();
       }
       step(4);
-    } } finally { step(steps.length); }
+    }
+    await Promise.all(learnt); } finally { step(steps.length); }
     for (const s of [this.shared.light.key, this.shared.light.rim]) s.camera.layers.mask = (1 << layers.shade) | (1 << casts);
     if (places) (this.near = new Near(this.crowd, places, renderer)).add(this.stocks);
     this.ready = true;
@@ -328,11 +357,14 @@ export class Film {
   private tell(n: number, eye: number[], scale: number, all: boolean, alpha: number) {
     const beside = this.beside!, X = this.all.get(1)?.d.figure.body.X, drawn = beside.alpha;
     if (beside.broken) return this.home(), 1;
+    const hers = new Float64Array(160), me = X && (this.me = preyOf(this.all.get(1)!.d.figure, this.me));
+    if (me) hers.set(X!), hers.set(me.at, 48), hers.set(me.turn, 96);
     const planes = new Float64Array(24), { view } = this.crowd as unknown as { view: { planes: { normal: Vector3; constant: number }[] } };
     view.planes.forEach(({ normal: v, constant }, i) => planes.set([v.x, v.y, v.z, constant], i * 4));
-    beside.tell({ entry: this.moves.entry, n, eye, scale, pictures: this.pictures, large: this.moves.large, planes, her: X ? Float64Array.from(X) : new Float64Array(48), patience: this.patience, all }, [...this.all.values()], alpha);
+    beside.tell({ entry: this.moves.entry, n, eye, scale, pictures: this.pictures, large: this.moves.large, planes, her: hers, patience: this.patience, all }, [...this.all.values()], alpha);
     return drawn;
   }
+  private me?: Prey;
   /** What has come from the worker since the last picture. */
   private take() {
     for (const m of this.beside!.back()) {
@@ -348,7 +380,10 @@ export class Film {
     this.moves.mine = () => true;
     for (const id of [...this.all.keys()]) this.leave(id);
   }
+  /** Who has whom in his hands or teeth (core/touch.ts). */
+  readonly touches: Touches;
   private readonly stopShots: () => void;
+  private readonly fists = new Fists();
   private readonly answers = new Answers();
   private readonly stopHits: () => void;
   private readonly stopHers: () => void;
@@ -424,7 +459,11 @@ export class Film {
     const life = this.moves.cost.life;
     this.moods.step(!!eyes.courier?.sight);
     const player = this.all.get(1);
-    if (n && player) this.answers.step(player.d.figure, this.world.tick, this as Source);
+    if (n && player) {
+      const f = player.d.figure;
+      this.answers.step(f, world.tick, this as Source);
+      f.guard = player.e.weapons && !eyes.courier?.occupied && !eyes.courier?.sight && !eyes.stage?.exchange ? this.fists.step(world) : 0;
+    }
     this.moves.step(n, [eye.x, eye.y, eye.z], scale, this.pictures);
     // What has been cut off a dead one may still roll when he lies still.
     if (n) for (const { d, still } of this.all.values()) if (still >= 60 && !d.gore.rests) for (let k = 0; k < n; k++) d.gore.tick(step, this.ground);
@@ -455,6 +494,11 @@ export class Film {
         o.d.concerned = !!view.filmShot?.concerned;
       }
       o.d.crowd(t, crowd, id === 1, id === 1 ? eyes.courier?.contacts(o.d, t) : undefined);
+      const pale = !o.e.infected && o.mood?.anger !== undefined ? o.mood.cower : 0;
+      if (o.d.row >= 0 && (pale || o.d.pale)) crowd.wear(o.d.row, o.d.colours, (o.d.pale = pale));
+      // Without a head before her own eyes, but with one in her shadow.
+      if (id === 1 && view.eye) for (const m of o.d.model.meshes)
+        if (m.visible && sleeves(m, o.d.skeleton)?.geometry.index?.count !== m.geometry.index?.count) crowd.add(m, o.d.row, 0, 0, 0, 'shade', o.d.row);
     }
     if (!first) for (const { d } of this.all.values()) if (crowd.prepare(d)) break;
     crowd.end();
@@ -532,7 +576,7 @@ export class Film {
     r.setRenderTarget(was);
   }
   dispose() {
-    this.stopShots(); this.stopHers(); this.stopHits();
+    this.stopShots(); this.stopHers(); this.stopHits(); this.touches.dispose();
     for (const id of [...this.all.keys()]) this.leave(id);
     for (const d of this.extras.splice(0)) d.dispose();
     this.beside?.dispose();
@@ -546,5 +590,6 @@ export class Film {
     this.shared.light.dispose();
     if (now === this) now = undefined;
     if ((globalThis as { film?: Film }).film === this) delete (globalThis as { film?: Film }).film;
+    readAhead('heroine');
   }
 }

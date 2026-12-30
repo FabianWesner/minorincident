@@ -13,9 +13,9 @@ export class StoryCaptions {
     const left = (id: string): boolean => !!this.voice()?.left(id);
     this.spoken = new ReadableLines<string>(id => !left(id) && !!this.voice()?.has(id), left);
   }
-  update(tick: number, say: SpokenLine<string> | undefined): SpokenLine<string> | undefined {
-    this.read.update(tick, say);
-    const shown = this.spoken.update(tick, say);
+  update(tick: number, say: SpokenLine<string> | undefined, drawn = true): SpokenLine<string> | undefined {
+    this.read.update(tick, say, drawn);
+    const shown = this.spoken.update(tick, say, drawn);
     this.spoken.forget(this.read.lost);
     return shown && this.voice()?.left(shown.id) ? this.spoken.catchUp(this.read) : shown;
   }

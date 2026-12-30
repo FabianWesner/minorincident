@@ -5,6 +5,7 @@ import { routeLength } from '../../../core/polyline';
 import { feetOffset } from '../../../render/View';
 import type { LevelViewHost } from '../../../render/levelView';
 import { Shots, type Shot } from '../../../render/shots';
+import { throughBars } from './clinic';
 
 // A friendly morning. The weight of the cold box surprises her, then she smiles.
 const pickup: Shot[] = [
@@ -25,7 +26,7 @@ const across: Shot[] = [
 ];
 
 // He checks the street before taking the box. She catches the look.
-const delivery: Shot[] = [
+export const delivery: Shot[] = [
   { size: 'wide', frame: [1, 1.38, 147, 6.4, 0.56, 35, -0.45, 0.5] },
   { size: 'two', frame: [0.72, 1.04, 113, 3.72, 0.3, 32, -0.16, 0.58] },
   { size: 'close', frame: [1.27, 1.55, 137, 2.08, 0.09, 32, -0.12, 0.54] },
@@ -62,6 +63,7 @@ export class ParcelShots {
       this.meet.z = annex ? state.hz : beat.mz;
       const dx = beat.mx - player.transform.x;
       this.table = annex ? delivery : Math.abs(dx) > Math.abs(beat.mz - player.transform.z) ? across : pickup;
+      this.shots.barred = annex ? throughBars : undefined;
       this.shots.reset(this.table === across && dx < 0 ? -1 : 1);
       this.walk = Math.round((routeLength((annex ? state.techRoute : state.clerkRoute) ?? []) * 60) / 1.6);
       this.skipped = false;
@@ -88,13 +90,13 @@ export class ParcelShots {
       : [0, Math.round(this.walk * 0.55), contact - 10, contact + 18, contact + 71, end];
     const i = cuts.findIndex(end => end > t) - 1;
     const progress = (t - cuts[i]) / (cuts[i + 1] - cuts[i]);
-    this.shots.caption = state.say && world.tick < state.say.until ? state.say.text : undefined;
     this.shots.reaction = (t - contact - (annex ? 0 : 48)) / 60;
     this.shots.concerned = annex;
     if (!annex) this.coldLid((t - contact) / 60);
     emotionField(world).speakingToCourier = true;
     view.filmShot = this.shots.frame(this.host, p, this.meet, p.y - feetOffset, this.table[i], progress);
     view.filmFallback = !view.filmShot;
+    if (view.filmShot && state.say) view.filmLine.say(state.say, world.tick);
   }
   // A short puff of condensation rides the lid as she takes the weight.
   private coldLid(age: number) {

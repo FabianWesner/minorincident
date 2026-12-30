@@ -902,16 +902,18 @@ export class Hud {
       this.storyLines.reset();
     }
     // Every line stays up for its reading time, and a later line waits instead of replacing an unread one.
-    const say = this.storyLines.update(tick, presentationOf(world).story?.bubble?.(world), drawn);
+    const { filmLine } = this.game.view.view,
+      bubble = presentationOf(world).story?.bubble?.(world);
+    const say = this.storyLines.update(tick, filmLine.said(bubble) ? undefined : bubble, drawn);
     const opacity = say ? Math.min(1, (tick - say.at) / 10, 1 - (tick - say.until) / lineFadeOutTicks) : 0;
-    setHidden(this.storyBubble, !drawn || !say || opacity <= 0);
+    setHidden(this.storyBubble, !drawn || !say || filmLine.said(say) || opacity <= 0);
     if (!say || this.storyBubble.hidden) return;
     text(this.storyBubble, say.text);
     style(this.storyBubble, 'opacity', String(Math.max(0, opacity)));
-    const street = this.game.view.view.streetLevel;
+    const { streetLevel: street, talkLeft } = this.game.view.view;
     if (street || say.id === 0) {
-      style(this.storyBubble, 'left', street ? '67%' : '50%');
-      style(this.storyBubble, 'top', street ? '20%' : '78%');
+      style(this.storyBubble, 'left', street ? (talkLeft ? '27%' : '67%') : '50%');
+      style(this.storyBubble, 'top', street ? (talkLeft ? '34%' : '20%') : '78%');
       return;
     }
     const speaker = world.entities.get(say.id);

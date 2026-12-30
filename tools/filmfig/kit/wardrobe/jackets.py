@@ -36,7 +36,7 @@ def hanging(M, D):
 
 
 def jacket(s, D):
-    s.long = (LAND[D['hem']] if isinstance(D['hem'], str) else D['hem']) < .78; S.sweater(s, {'show': 1.35, 'rows_up': 1.5, 'seam_up': 1.8, **hanging(s.M, D)})
+    s.long = (LAND[D['hem']] if isinstance(D['hem'], str) else D['hem']) < .78; S.sweater(s, {'show': 1.35 if s.long else np.pi, 'rows_up': 1.5, 'seam_up': 1.8, **hanging(s.M, D)})
 
 
 def fine(s, gap):
@@ -214,7 +214,18 @@ def legs(s, g):
 def finish(s):
     """when all layers are sewn, before they are torn"""
     for g in getattr(s, 'tops', None) or []:
-        if g.tag == 'jacket_': hooded(s, g); collared(s, g) if hasattr(g, 'fold') else None; legs(s, g) if g.long else None
+        if g.tag != 'jacket_': continue
+        if not g.long:
+            # The shirt shows all round under a swinging short hem. Leave its
+            # lower rows intact, trimming the hidden back only above the waist.
+            inner = s.tops[s.tops.index(g) + 1:]
+            for q in s.pieces:
+                if q.host or not q.name.endswith('trunk') or getattr(q, 'layer', None) not in inner: continue
+                t = g.T.t(q.V[:, 2])
+                cut(q, (q.V[:, 2] >= g.T.y0 + 22) & (q.V[:, 2] < s.M.z(LAND['waist'])) & (np.abs(polar(s, q.V)[1]) > S.gap(g.D)(t) + 1.35))
+        hooded(s, g)
+        if hasattr(g, 'fold'): collared(s, g)
+        if g.long: legs(s, g)
 
 
 def settle(s):
@@ -257,17 +268,25 @@ def skin(s, W_):
     keep = s.T.y1; s.T.y1 = min(keep, float(s.M.z(LAND['hip']))); W_ = S.skin(s, W_); s.T.y1 = keep; return W_
 
 
-BODY = ['trunk', 'hood', 'waist', 'pouch', 'tee', 'yoke', 'neck', 'collar', 'strip', 'button', 'pocket', 'edge', 'facing', 'binding', 'badge', 'print', 'flapL', 'flapR', 'flapbuttonL', 'flapbuttonR', 'pocket_stud']
+BODY = ['trunk', 'hood', 'waist', 'pouch', 'tee', 'yoke', 'neck', 'collar', 'strip', 'button', 'pocket', 'edge', 'facing', 'binding', 'badge', 'print', 'flapL', 'flapR', 'flapbuttonL', 'flapbuttonR', 'pocket_stud', 'frayhem', 'frayhole']
 def moving(s):
-    """from the waist down it swings: a ring round the body, open in front. A short one lies on belly and chest too: bent forward or on the back the hoodie else came out through its front. Not a long one: pushed from behind, the seat of the trousers came out below the half belt. It has a body for the seat instead, between belly and thighs, where the life rig has none"""
-    T, M = s.T, s.M; on = list(dict.fromkeys(q.name for q in s.pieces if getattr(q, 'layer', None) is s and q.rule in ('trunk', 'lapel') and not q.host)); top = float(M.z(1.05 if s.long else 1.12)); z = [float(M.m([0, 0, top + (T.y1 - 3 - top) * q])[2]) for q in ((0, .30, .64, 1.) if s.long else (0, .5, 1.))]
+    """from the waist down it swings: a ring round the body, open in front. A short one lies on belly and chest too: bent forward or on the back the hoodie else came out through its front. Both lengths need the seat between belly and thighs, or a shirt or trousers come through the back when the jacket folds"""
+    T, M = s.T, s.M; on = list(dict.fromkeys(q.name for q in s.pieces if getattr(q, 'layer', None) is s and q.rule in ('trunk', 'lapel') and not q.host))
+    # A hip-length jacket is fitted below the waist. Only its last section
+    # swings free, or it rides up beyond the band of the shirt in a run.
+    top = float(M.z(1.05 if s.long else .99))
+    z = [float(M.m([0, 0, top + (T.y1 - 3 - top) * q])[2]) for q in ((0, .30, .64, 1.) if s.long else (0, .5, 1.))]
+    # The fringe of the shirt underneath stays on it even where it touches the jacket.
     apart = [t + n for t in ('', 'top_', 'vest_') for n in BODY] + ['legL', 'legR', 'hemL', 'hemR', 'band', 'loop', 'patch', 'belt', 'buckle', 'skirt', 'skirtband', 'tie', 'tieknot']
     own = S.moving(s)
     for m in own: m.on = tuple('jacket_' + n for n in m.on)
-    return own + [Moving('ring', 'skirt', 'skirtcoat', 'hip', tuple(on), dict(levels=z, columns=8, apart=apart, hits=['legL', 'legR'] + (['shinL', 'shinR', 'seat'] if s.long else ['belly', 'chest'])))]
+    return own + [Moving('ring', 'skirt', 'skirtcoat', 'hip', tuple(on), dict(levels=z, columns=8, apart=apart, hits=['legL', 'legR'] + (['shinL', 'shinR', 'seat'] if s.long else ['belly', 'chest', 'seat'])))]
 
 
 def more(s):
     """the seat, measured on what is worn below. Its oval lies inside the corners of the trousers: on narrow hips it counts in full, or the lying coat sank into the seat and the belt came through it (technician, crawling). On wide hips four fifths: there the coat has 1 cm of air, and a body of full size pushed it up like a swim ring (voss)"""
     hips = s.M.ring(LAND['hip'])[0] / s.M.wide          # half width of hips to chest: technician 1.13, voss 1.63
-    return dict(solids=[('seat', 'hip', 'torso', (), round(float(np.clip(1 - .2 * (hips - 1.15) / .45, .8, 1)), 3))]) if s.long else {}
+    share = float(np.clip(1 - .2 * (hips - 1.15) / .45, .8, 1))
+    # A short hem also rests on the belly. A full seat would flip it up.
+    if not s.long: share *= .9
+    return dict(solids=[('seat', 'hip', 'torso', (), round(share, 3))])

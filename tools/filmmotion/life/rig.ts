@@ -4,7 +4,7 @@
 //   node --import tsx tools/filmmotion/life/rig.ts [heroine|zombie|alpha|resident] [IN.glb OUT.glb]  the first four, by the table in parts.ts
 // Only weights near the moving parts change. What the simulation needs to know travels in the file (scene extras `life`).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { Triangle, Vector3 } from 'three';
+import { Ray, Triangle, Vector3 } from 'three';
 import { pixar } from '../../filmlab/root';
 import type { Character } from '../cast';
 import { readGlb } from '../measure';
@@ -395,20 +395,20 @@ export function rig(who: Character | undefined, file: string, out: string) {
   }
   for (const p of list.map(fit).sort((a, z) => Number(a.kind === 'blob') - Number(z.kind === 'blob'))) (build[p.kind] as (p: Part) => void)(p);
   cut();
-  // On the bend between hip and swinging skirt even a button a millimetre off the
-  // placket can get quite different weights. Sew its centre to the finished triangle.
-  if (tells && list.some(p => p.kind === 'ring')) for (const i of islands) {
-    if (!i.piece || !/^(button_waist|(?:top_|vest_)?button)$/.test(i.piece)) continue;
-    const prefix = i.piece.slice(0, -'button'.length);
-    const hosts = i.piece === 'button_waist' ? ['band'] : [prefix + 'strip', prefix + 'edge'];
-    const point = new Vector3(...i.mid), tri = new Triangle(), hit = new Vector3(), bary = new Vector3();
-    let best = 0.012;
+  // Sample the host after the four-joint cut. A facing a few millimetres
+  // inside the armhole can otherwise keep a flank instead of the clavicle.
+  const sample = (point: Vector3, hosts: string[], ray?: Ray) => {
+    const tri = new Triangle(), hit = new Vector3(), bary = new Vector3();
+    let best = ray ? 0.035 : 0.012;
     const weights = new Map<number, number>();
     for (const m of meshes) for (let k = 0; k < m.index.length; k += 3) {
       if (!hosts.includes(piece(m, m.index[k]))) continue;
       const v = m.index.subarray(k, k + 3);
       tri.a.fromArray(m.p, 3 * v[0]); tri.b.fromArray(m.p, 3 * v[1]); tri.c.fromArray(m.p, 3 * v[2]);
-      const d = tri.closestPointToPoint(point, hit).distanceTo(point);
+      if (ray) {
+        if (!ray.intersectTriangle(tri.c, tri.b, tri.a, true, hit)) continue;
+      } else tri.closestPointToPoint(point, hit);
+      const d = hit.distanceTo(point);
       if (!(d < best) || !tri.getBarycoord(hit, bary)) continue;
       best = d;
       weights.clear();
@@ -416,13 +416,60 @@ export function rig(who: Character | undefined, file: string, out: string) {
         for (let q = 4 * corner; q < 4 * corner + 4; q++) weights.set(m.joint[q], (weights.get(m.joint[q]) ?? 0) + bary.getComponent(c) * m.weight[q]);
       });
     }
+    return weights;
+  };
+  const sew = (m: Mesh, vertices: number[], weights: Map<number, number>) => {
     const kept = [...weights].filter(([, w]) => w > 0).sort((a, b) => b[1] - a[1]).slice(0, 4), total = kept.reduce((n, [, w]) => n + w, 0);
-    if (!total) continue;
-    for (const v of i.v) for (let k = 0; k < 4; k++) {
-      i.m.joint[v * 4 + k] = kept[k]?.[0] ?? 0;
-      i.m.weight[v * 4 + k] = (kept[k]?.[1] ?? 0) / total;
+    if (!total) return;
+    for (const v of vertices) for (let k = 0; k < 4; k++) {
+      m.joint[v * 4 + k] = kept[k]?.[0] ?? 0;
+      m.weight[v * 4 + k] = (kept[k]?.[1] ?? 0) / total;
     }
-    touched.add(i.m);
+    touched.add(m);
+  };
+  if (tells) for (const i of islands) {
+    if (i.piece === 'vest_facing') {
+      for (const v of i.v) sew(i.m, [v], sample(new Vector3(...at(i.m, v)), ['vest_trunk']));
+    }
+  }
+  // A shirt under the facing follows the same bend.
+  if (tells?.pieces.includes('vest_facing')) for (const { m, piece: name, v } of islands) {
+    if (name !== 'top_trunk' || m.attributes.NORMAL === undefined) continue;
+    const normals = read(m.attributes.NORMAL);
+    for (const i of v) {
+      const p = new Vector3(...at(m, i)), n = new Vector3().fromArray(normals, 3 * i);
+      sew(m, [i], sample(p, ['vest_facing'], new Ray(p, n)));
+    }
+  }
+  // The tailor omits the band when a loose top covers it. Follow the
+  // shirt along the trouser normal, fading back to the leg at the hem.
+  if (tells && !tells.pieces.includes('band') && tells.pieces.includes('top_trunk')) {
+    const hem = Math.min(...islands.filter(i => i.piece === 'top_trunk').map(i => i.lo[1]));
+    for (const { m, piece: name, v } of islands) {
+      if (name !== 'legL' && name !== 'legR') continue;
+      if (m.attributes.NORMAL === undefined || hem > bind[J(name)][1]) continue;
+      const normals = read(m.attributes.NORMAL);
+      const rows = v.filter(i => m.p[3 * i + 1] >= hem - .04).map(i => {
+        const p = new Vector3(...at(m, i)), n = new Vector3().fromArray(normals, 3 * i);
+        return { i, p, w: sample(p, ['top_trunk'], new Ray(p, n)) };
+      });
+      const bare = rows.filter(q => !q.w.size);
+      for (const { p, i, w } of rows) {
+        if (!w.size) continue;
+        const share = smooth(0, .03, Math.min(...bare.map(q => p.distanceTo(q.p))));
+        for (const [j, x] of w) w.set(j, share * x);
+        for (let k = i * 4; k < i * 4 + 4; k++) w.set(m.joint[k], (w.get(m.joint[k]) ?? 0) + (1 - share) * m.weight[k]);
+        sew(m, [i], w);
+      }
+    }
+  }
+  // On the bend between hip and swinging skirt even a button a millimetre off the
+  // placket can get quite different weights. Sew its centre to the finished triangle.
+  if (tells && list.some(p => p.kind === 'ring')) for (const i of islands) {
+    if (!i.piece || !/^(button_waist|(?:top_|vest_)?button)$/.test(i.piece)) continue;
+    const prefix = i.piece.slice(0, -'button'.length);
+    const hosts = i.piece === 'button_waist' ? ['band'] : [prefix + 'strip', prefix + 'edge'];
+    sew(i.m, i.v, sample(new Vector3(...i.mid), hosts));
   }
   // Skirts move first, what lies on them after.
   const ring = spec.chains.filter(c => c.follow && c.follow.length > 1), rest = spec.chains.filter(c => !ring.includes(c)), skirt = parts[who ?? 'zombie'].find(p => p.kind === 'ring' && p.name === 'skirt');
