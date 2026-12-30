@@ -448,6 +448,18 @@ export class Crowd {
   }
   /** Joins the meshes of a dressed figure that wear the same material, and keeps the shapes of the face here. */
   join(f: Figure) {
+    const parts = this.joinParts(f, false);
+    parts.next();
+  }
+  async joinLater(f: Figure, pause: () => Promise<unknown>) {
+    const parts = this.joinParts(f, true);
+    for (;;) {
+      const part = parts.next();
+      if (part.done) return;
+      await pause();
+    }
+  }
+  private *joinParts(f: Figure, split: boolean) {
     const groups = new Map<unknown, SkinnedMesh[]>();
     for (const m of f.meshes as SkinnedMesh[]) {
       if (!m.isSkinnedMesh || !m.visible || !m.geometry.index) continue;
@@ -470,14 +482,17 @@ export class Crowd {
           } else for (let i = 0; i < a.count; i++) for (let k = 0; k < s; k++) d[at++] = a.getComponent(i, k);
         }
         made.setAttribute(name, new BufferAttribute(d, s));
+        if (split) yield;
       }
       const id = new Float32Array(count).fill(-1), index = new Uint32Array(list.reduce((n, m) => n + m.geometry.index!.count, 0));
       let from = 0, cursor = 0;
       for (const m of list) {
+        if (split) yield;
         const g = m.geometry, shapes = faces.map(n => m.morphTargetDictionary?.[n] ?? -1), n = g.attributes.position.count;
         for (const k of g.index!.array) index[cursor++] = from + k;
         shapes.forEach((k, s) => k >= 0 && (known[faces[s]] = s));
         if (g.morphAttributes.position) for (let i = 0; i < n; i++) {
+          if (split && i % 512 === 0) yield;
           let v = -1;
           shapes.forEach((k, s) => {
             if (k < 0) return;

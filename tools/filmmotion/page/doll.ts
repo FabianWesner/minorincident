@@ -139,7 +139,9 @@ export class Doll {
     await pause();
     // Drawn with others the face is no mesh of its own.
     const before = shared.crowd?.filled ?? 0;
-    if (shared.crowd) shared.crowd.join(m); else part(m);
+    if (background && shared.crowd) await shared.crowd.joinLater(m, pause);
+    else if (shared.crowd) shared.crowd.join(m);
+    else part(m);
     const after = shared.crowd?.filled ?? 0;
     // Before the cuts are worked out, so that what is left has few triangles as well.
     if (shared.crowd && fewer && !known) for (const x of m.meshes) await shared.crowd.shorten(x as Mesh, fewer[(x.material as { name: string }).name] ?? fewer.film_figure);
@@ -153,7 +155,8 @@ export class Doll {
       l.glow = m.glow;
       dress(l, shared, false, true);
       await pause();
-      shared.crowd.join(l);
+      if (background) await shared.crowd.joinLater(l, pause);
+      else shared.crowd.join(l);
       few.push(lighten(l, m));
       await swatch(few.at(-1)!);
     }
