@@ -1104,7 +1104,9 @@ export class Figure {
     }
     // Up something steep in one go the trunk would swing on over the hip: it braces for a moment.
     this.brace = Math.max(this.brace - dt, this.mode === 'up' ? 1.2 * ease(1.6, 2.6, this.gait.ground[1] / this.gait.leg) : 0);
-    const brace = 1 + 2 * ease(0, 0.6, this.brace);
+    // Under a steep landing, resist the chest continuing forward over the feet.
+    const tip = b.Q[8] ** 2 + b.Q[10] ** 2;
+    const brace = 1 + (2 + 8 * ease(0.23, 0.29, tip)) * ease(0, 0.6, this.brace);
     b.holdPlace[0] = 6 * hold * (1 + this.actor.effort); b.holdTurn[0] = 4 * hold * brace * (1 + 2 * this.actor.effort); b.holdForce[0] = 6 * w * hold * this.strength;
     const firm = this.mode === 'rise' ? 2.5 : brace + 6 * this.actor.effort;
     b.holdTurn[1] = 1.2 * hold * firm; b.holdTurn[2] = 1.6 * hold * firm; b.holdTurn[3] = 1 * hold;

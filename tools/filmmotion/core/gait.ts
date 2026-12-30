@@ -434,10 +434,13 @@ export class Gait {
     if (!l.swing || !r.swing) this.support = l.swing ? r.y : r.swing ? l.y : Math.max(l.y, r.y);
     this.steps(dt, i, speed, dx, dz, n, back);
 
-    // Trunk against speed: starts pull it back, stops throw it forward, and it swings out.
+    // Let the last steps take the braking force. Only a small part reaches
+    // the spine, which damps the movement as the feet come home.
+    const braking = Math.hypot(this.sway[0], this.sway[1]) < 0.001 && speed < Math.hypot(this.slowX, this.slowZ) - 0.001;
     this.slowX += (i.vx - this.slowX) * follow(7, dt); this.slowZ += (i.vz - this.slowZ) * follow(7, dt);
     const ax = (i.vx - this.slowX) * 7, az = (i.vz - this.slowZ) * 7, sn = Math.sin(yaw), cs = Math.cos(yaw), fore = ax * sn + az * cs, right = -(ax * cs - az * sn);
-    spring(this.lean, clamp((fore / 9.81) * 0.42, -0.34, 0.34), c.sway2[0], c.sway2[1], dt);
+    if (braking) spring(this.lean, clamp(fore * 0.0075, -0.11, 0.11), 3.5, 1, dt);
+    else spring(this.lean, clamp((fore / 9.81) * 0.42, -0.34, 0.34), c.sway2[0], c.sway2[1], dt);
     spring(this.side, clamp((right / 9.81) * 0.5, -0.32, 0.32), c.sway2[0], c.sway2[1], dt);
 
     const ph = this.phase - this.behind, stand = this.stand, T = 2 * Math.PI, over = Math.cos(T * (ph - stand / 2)), twice = Math.cos(2 * T * (ph - stand / 2));
@@ -656,6 +659,8 @@ export class Gait {
   private steps(dt: number, i: Intent, speed: number, dx: number, dz: number, n: number, back: boolean) {
     const { feet, c, s, leg, stand } = this, yaw = this.pelvisYaw[0], was = this.moving, run = this.run;
     this.moving = speed > (was ? 0.08 : 0.16);
+    // Finish bringing the feet home before shifting weight to the other side.
+    if (was && !this.moving && !i.stagger) this.nextShift = Math.max(this.nextShift, 1.2);
     for (const f of feet) f.may = 0.3;
     const strike = (back ? 0.3 : mix(-0.36, -0.02, Math.max(run, 1 - ease(0.1, 0.35, n)))) * (back ? 1 : c.heel), clear = leg * c.lift * mix(0.075, 0.3, run) * mix(0.6, 1, ease(0.05, 0.4, n));
     if (this.moving) {
@@ -734,7 +739,7 @@ export class Gait {
         this.home(a, i, v);
         const hx = v[0], hz = v[2];
         f.to[0] = mix(f.to[0], hx, k * (was ? 0.5 : 0.6)); f.to[2] = mix(f.to[2], hz, k * (was ? 0.5 : 0.6));
-        const lx = f.to[0] - i.x, lz = f.to[2] - i.z, far = Math.hypot(lx, lz), most = leg * 0.62;
+        const lx = f.to[0] - i.x, lz = f.to[2] - i.z, far = Math.hypot(lx, lz), most = leg * mix(0.62, 0.4, ease(0.2, 0.45, run));
         if (far > most) (f.to[0] = i.x + (lx * most) / far), (f.to[2] = i.z + (lz * most) / far);
         f.toYaw = this.turnTo(a, i.yaw);
         this.fly(f, leg * c.lift * 0.06 * (0.6 + 0.8 * i.stagger), 0.08, 0);

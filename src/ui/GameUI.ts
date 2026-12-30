@@ -543,6 +543,8 @@ export class GameUI {
   }
   /** Show the laser aim marker only in live mouse gameplay, never over menus, cards, cinematics or touch UI. */
   private syncAimCursor(): void {
+    // Every card and menu needs the pointer; the ticks that would free it stand still behind them.
+    if (this.game.clock.paused) this.game.input.pointer.unlock();
     const cursor = this.aimCursor;
     if (!cursor) return;
     const body = document.body,

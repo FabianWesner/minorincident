@@ -63,6 +63,10 @@ export class InputSystem implements Lifecycle {
     this.hint.textContent = '';
     this.setScheme(on && this.drivingContext && this.scheme === 'mouse-only' ? 'mouse-keyboard' : this.scheme);
   }
+  /** Hold-to-drive steers toward the cursor, so a ride without a gun never takes the mouse away. */
+  get steersByCursor(): boolean {
+    return this.drivingContext && !this.vehicleGunContext;
+  }
   private gunDriving(): boolean {
     return this.drivingContext && this.vehicleGunContext;
   }
@@ -516,7 +520,9 @@ export class InputSystem implements Lifecycle {
   /** Pointer aim from the projected cursor, or keyboard arrow aim turning at one turn per second. */
   private sampleAim(frame: InputFrame, player: Vec2, dt: number, keyboardFireOwnsAim: boolean): void {
     if ((this.scheme === 'mouse-only' || this.scheme === 'mouse-keyboard') && this.pointer.valid && !keyboardFireOwnsAim) {
-      const point = this.cursor.project(this.pointer.x, this.pointer.y);
+      let point = this.cursor.project(this.pointer.x, this.pointer.y);
+      // Low cameras see the sky: a cursor above the horizon still steers the ride left or right.
+      if (!point && this.steersByCursor) point = this.cursor.project(this.pointer.x, innerHeight * 0.75);
       if (point) {
         frame.aimPoint = this.cursorPoint;
         this.cursorPoint.x = point.x;

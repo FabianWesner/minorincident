@@ -595,7 +595,8 @@ export class GameView implements Lifecycle {
   /** Living, shown people (courier, pedestrians, story actors, infected) for the automatic street doors. */
   private *doorBodies(): Generator<{ x: number; z: number }> {
     for (const e of this.world.entities.iterate())
-      if (!e.hidden && e.health.current > 0 && (e.id === 1 || e.civilian || e.infected)) yield e.transform;
+      // An actor waiting for a free spot still walks through the door in the picture.
+      if (!(e.pendingAdmission ? e.pendingAdmission.hidden : e.hidden) && e.health.current > 0 && (e.id === 1 || e.civilian || e.infected)) yield e.transform;
   }
   advance(seconds: number): void {
     this.cameraFrame.advance(seconds, {

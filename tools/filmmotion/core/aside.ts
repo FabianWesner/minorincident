@@ -129,10 +129,10 @@ export class Aside {
     // Hands on the hips are meant to touch: they come to rest at the side, just not in it.
     const beside = freely ? go * (1 - run) : 0, hips = ease(0.7, 1.1, p[o + A.out]), d = this.deep[a] + (0.02 * arm - 0.003) * (1 - 0.6 * beside) + (freely ? 0 : 0.025) * go * (1 - run) + 0.002 * hips;
     // Setting off, the elbows go out before the first swing: what the cloth asks for would come too late.
-    const sets = run > 0 && run < 0.98;
+    const sets = go > 0 && run > 0 && run < 0.98;
     if (sets && way[0] < 0.32) way[0] += (0.32 - way[0]) * follow(14, dt);
     // And the forearms come up: the first strides are low ones, their thighs rise to where a hanging hand is.
-    this.up[a] += ((sets ? 1 : 0) - this.up[a]) * follow(sets ? 14 : 5, dt);
+    this.up[a] += ((sets ? 1 : 0) - this.up[a]) * follow(sets ? 14 : go ? 5 : 10, dt);
     // A hand already brushing cloth on the forward swing needs a little more lift.
     const lift = sets && freely ? 0.1 * ease(0, 0.04, this.deep[a]) * ease(-0.15, 0, p[o + A.swing]) : 0;
     p[o + A.elbow] += Math.max(0, 1.5 + lift - p[o + A.elbow]) * this.up[a] * share;
