@@ -183,7 +183,8 @@ export function runPlan(world: SimWorld, e: EntitySnapshot, plan: FollowPlan, pa
     const safe = fleeBiter(world, e, nav ?? world.systems.infected!.nav, plan.fleesBiterM);
     if (safe) {
       c.state = 'flee';
-      c.panic!.target = null;
+      // Rescued allies have no flight record (L8, the monkey at the waiting place).
+      if (c.panic) c.panic.target = null;
       walk(safe, pace.baseMs, 0.2);
       return settle('walked');
     }
