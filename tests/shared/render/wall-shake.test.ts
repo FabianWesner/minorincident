@@ -25,3 +25,10 @@ test.each([0.03, 0.12])('a body that a wall pushes %s m to and fro does not shak
     for (const q of rows) expect(Math.abs(q.z - q.t * 0.05)).toBeLessThan(0.06);
   }
 });
+
+test('one push out of a wall is eased, a quick turn at a run is not held back', () => {
+  const push = run(t => ({ x: t < 60 ? 0 : 0.14, z: t * 0.075 }), every);
+  expect(Math.max(...push.slice(1).map((q, i) => Math.abs(q.x - push[i].x)))).toBeLessThan(0.03);
+  expect(push.at(-1)!.x).toBeCloseTo(0.14, 2);
+  for (const q of run(t => ({ x: Math.max(0, t - 60) * 0.075, z: Math.min(60, t) * 0.075 }), every)) expect(q.x).toBeCloseTo(Math.max(0, q.t - 60) * 0.075, 9);
+});

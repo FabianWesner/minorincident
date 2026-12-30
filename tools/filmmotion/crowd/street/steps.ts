@@ -8,6 +8,7 @@ const degree = Math.PI / 180, turn = 2 * Math.PI;
 const steady = 12;
 type Move = { up: number; side: number; roll: number; nod: number };
 const none = (): Move => ({ up: 0, side: 0, roll: 0, nod: 0 });
+const blend = (a: Move, b: Move, t: number): Move => ({ up: mix(a.up, b.up, t), side: mix(a.side, b.side, t), roll: mix(a.roll, b.roll, t), nod: mix(a.nod, b.nod, t) });
 const at = new Vector3(), right = new Vector3();
 
 export class Steps {
@@ -15,7 +16,9 @@ export class Steps {
   landed = 0;
   /** Where her eyes are without it. */
   readonly eye = new Vector3();
-  private was = none(); private now = none();
+  private now = none();
+  /** The last ticks, oldest first. */
+  private past: { tick: number; move: Move }[] = [];
   private tick = -1;
   /** Steps taken, as a clock that runs through each of them; what it still has to catch up with the foot; which foot an even one is. */
   private beat = 0; private late = 0; private even = 0;
@@ -31,7 +34,7 @@ export class Steps {
     const n = tick - this.tick, { gait } = f, { feet } = gait;
     this.tick = tick;
     if (n < 0 || n > 6 || f.mode !== 'up') {
-      this.was = none(); this.now = none();
+      this.now = none(); this.past = [];
       this.go = this.late = this.climb = 0; this.since = 9; this.ground = gait.support;
       feet.forEach((foot, i) => (this.air[i] = foot.swing));
       return;
@@ -70,17 +73,26 @@ export class Steps {
     };
     // No jerk where a foot comes sooner than its beat.
     const soft = 1 - Math.exp(-45 * dt), { now } = this;
-    const all = { up: mix(now.up, next.up, soft), side: mix(now.side, next.side, soft), roll: mix(now.roll, next.roll, soft), nod: mix(now.nod, next.nod, soft) }, last = 1 - 1 / n;
-    // A picture that waited for two ticks: `was` is one tick ago, not two.
-    this.was = { up: mix(now.up, all.up, last), side: mix(now.side, all.side, last), roll: mix(now.roll, all.roll, last), nod: mix(now.nod, all.nod, last) };
-    this.now = all;
+    this.now = blend(now, next, soft);
+    this.past.push({ tick, move: this.now });
+    if (this.past.length > 4) this.past.shift();
   }
 
-  /** Moves the lens as her head goes; `share`: how much of it. */
-  move(camera: PerspectiveCamera, alpha: number, share: number) {
+  /** What was at a time between two ticks. */
+  private when(time: number): Move | undefined {
+    const { past } = this, i = past.findIndex(p => p.tick >= time);
+    if (i < 1) return past.at(i)?.move;
+    const a = past[i - 1], b = past[i];
+    return blend(a.move, b.move, (time - a.tick) / (b.tick - a.tick));
+  }
+
+  /** Moves the lens as her head goes; `time`: tick and share of the next one; `share`: how much of it. The lens is set before the
+   * figure of this picture is solved, so it takes the movement one tick late: with uneven ticks it stood still and jumped. */
+  move(camera: PerspectiveCamera, time: number, share: number) {
     this.eye.copy(camera.position);
-    const { was, now } = this, of = (k: keyof Move) => mix(was[k], now[k], alpha) * share;
-    if (!share || (!now.up && !was.up && !now.side && !was.side)) return;
+    const move = share ? this.when(time - 2) : undefined;
+    if (!move || (!move.up && !move.side)) return;
+    const of = (k: keyof Move) => move[k] * share;
     camera.getWorldDirection(at).multiplyScalar(steady).add(camera.position);
     right.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize();
     camera.position.addScaledVector(right, of('side'));
