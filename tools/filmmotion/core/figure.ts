@@ -1960,6 +1960,7 @@ export class Figure {
       // A hand or a foot that points down: the whole limb bends to lift it.
       const left = (this.deep(b) - out) * free;
       if (left > 0.002) this.raise(b - 2, left);
+      if (b >= 10 && this.dead && this.mode === 'fall') this.settles(b);
     }
     if (this.dead && this.mode === 'fall') for (const b of B.arm) if (this.body.alive[b]) this.sink(b);
   }
@@ -2283,6 +2284,24 @@ export class Figure {
     if (far > 0.35) qslerp(own, before, own, 0.35 / far);
     return swings || far > 0.35;
   }
+  /** A dead foot whose trouser leg holds the shin up does not stay in the air: it sinks in its ankle, slowly, until the shoe lies or the joint ends. */
+  private settles(b: number) {
+    const { shown } = this, drop = this.drops[b === B.foot[0] ? 0 : 1], o = shown.subarray(b * 4, b * 4 + 4), was = o.slice(), step = 0.012;
+    const at = (x: number, z: number) => { const l = Math.hypot(x, z); qmul(o, was, l > 1e-9 ? qaxis(q, x / l, 0, z / l, l) : [0, 0, 0, 1]); this.body.human(b, shown); this.place(b); return this.gap(b); };
+    const now = at(drop[0], drop[1]);
+    if (now > 0.006) {
+      // The way it goes down fastest, bent or turned over sideways.
+      let least = now - 1e-4, by = [0, 0];
+      for (const way of [[step, 0], [-step, 0], [0, step], [0, -step]]) { const y = at(drop[0] + way[0], drop[1] + way[1]); if (y < least) { least = y; by = way; } }
+      drop[0] += by[0]; drop[1] += by[1];
+    } else if (now < 0) {
+      const l = Math.hypot(drop[0], drop[1]), k = l > step ? 1 - step / l : 0;
+      drop[0] *= k; drop[1] *= k;
+    }
+    at(drop[0], drop[1]);
+  }
+  /** How far each dead foot has sunk in its ankle: bent and turned over, rad. */
+  private readonly drops = [[0, 0], [0, 0]];
   /** Lifts the end of limb b by bending it at its middle joint, which stays on its side. */
   private raise(b: number, up: number) {
     const { shown, joint } = this, goal = [0, 0, 0], side = [0, 0, 0], leg = b >= 10;
