@@ -2,8 +2,8 @@
   "body": { "base": "man-square", "head": 28.5, "eye": 7.6, "shape": { "shoulders": 1.02, "waist": 1.05, "hips": 1.0 } },
   "face": { "base": "man", "skin": "pale-2", "eyes": "grey-blue", "teeth": "even", "set": { "jaw": 0.6, "nose": 0.4, "age": 0.4, "stubble": 1 } },
   "hair": { "style": "short-full", "tones": "brown-dark", "brows": "thick" },
-  "outfit": [ ["trousers", { "cut": "hazmat", "torn": 0.3 }], ["sweater", { "cut": "hazmat", "torn": 0.3 }],
-              ["shoes", { "cut": "boot" }], ["gloves", { "cut": "work" }], ["hat", { "cut": "gas-mask" }] ],
+  "outfit": [ ["trousers", { "cut": "hazmat", "torn": 0.3, "ease": 0.96 }], ["sweater", { "cut": "hazmat", "torn": 0.3, "ease": 1.04 }],
+              ["shoes", { "cut": "boot" }], ["gloves", { "cut": "turnout", "strap": null }], ["hat", { "cut": "gas-mask" }] ],
   "wear": { "dirt": 0.3, "worn": 0.3 },
   "infected": { "amount": 1, "seed": 7, "sign": "none" },
   "motion": { "persona": "firm", "voice": "man-1" } }
