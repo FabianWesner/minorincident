@@ -210,7 +210,26 @@ def tear(s, line, amount, seed, sign=None):
             pull(q, (x * h[:, None]) * m)
         a = np.linspace(0, TAU, 16, endpoint=False); P = np.array([follow_(L.at, k, 1.)[0] for k in a]); N = np.array([follow_(L.at, k, 1.)[1] for k in a]); P = P - x * lift(P)[:, None] + x * long * .8; fringe('fraycuff' + 'LR'[side < 0], P * m, np.tile(x * m, (16, 1)), N * m, 'sleeve', .15)
         if ripped: half_sleeve(s, Q, side, rng); Q = [q for q in s.pieces if q.line == line]
-        s.bare |= (M.b.parts['arm'] > .3) & (np.sign(M.P[:, 0]) == side) & ((M.P * m - c) @ x > -A - .3 * g)
+        arm = M.b.parts['arm']
+        ids = np.flatnonzero((arm > .3) & (np.sign(M.P[:, 0]) == side))
+        p = M.P[ids] * m
+        along = (p - c) @ x
+        if amount > 0 and not ripped and own.D.get('sleeve') and own.D['sleeve'][-1][0] <= 1:
+            # Marking the whole band above the deepest notch as bare also
+            # cancels the yoke's clearance inside the armpit. Follow the
+            # actual cuff, keeping a cloth thickness under its edge.
+            depth = long - A * f(turn(p)) - along
+            s.bare[ids] |= depth < M.thick
+            # The inside of a short sleeve folds against the trunk. Taper
+            # the arm under that fold, leaving its exposed outline intact.
+            radius = float(L.R[-1].mean())
+            lower = step(((p - c) @ u / radius + .2) / .55)
+            inside = step(depth / (.22 * radius)) * (1 - step((depth / radius - .45) / .45))
+            inset = np.zeros(len(arm))
+            inset[ids] = .16 * radius * inside * lower * step((arm[ids] - .3) / .4)
+            s.lines[line]['back'].append(inset)
+        else:
+            s.bare[ids] |= along > -A - .3 * g
     if 'leg' in kinds and hasattr(s, 'legs'):
         L = s.legs; knee = M.J['shinL'][2]; top = max(knee + .25 * (L.y1 - knee), L.c + .5 * (L.y1 - L.c))
         for k in (1, -1):
