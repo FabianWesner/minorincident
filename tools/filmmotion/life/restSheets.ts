@@ -5,6 +5,10 @@ import { load } from '../load';
 import { find } from '../recipes';
 import { type Rest, stances, type Stance } from '../core/repose';
 import { poseOf, Portrait, sheet } from './portrait';
+import { Matrix4, Quaternion, Vector3, type InstancedMesh } from 'three/webgpu';
+import { RoutineProps } from '../../../src/render/npc/RoutineProps';
+import { Held } from '../crowd/street/things';
+import { things } from '../core/repose';
 import { Double, register, Scene } from './scene';
 
 const folder = pixar + '/step5/calm', [what = 'talk', names = 'clerk,sam'] = process.argv.slice(2);
@@ -14,8 +18,40 @@ const natures: Record<string, Rest['nature']> = {
   hot: { courage: 0.6, temper: 0.9, company: 0.5, wits: 0.4, expression: 0.7 }, kind: { courage: 0.5, temper: 0.2, company: 0.9, wits: 0.7, expression: 0.6 }, dull: { courage: 0.4, temper: 0.4, company: 0.4, wits: 0.1, expression: 0.1 },
 };
 const up = Math.PI / 2;
+if (what === 'things') {
+  for (const name of names.split(',')) {
+    register(name);
+    const temp = `${folder}/tmp-${name}`, rows: Row[] = [], props = new RoutineProps(), held = new Held();
+    mkdirSync(temp, { recursive: true });
+    const tints: Record<string, number[]> = { coffee: [1.2, 1.1, 0.7, 1], phone: [0.1, 0.1, 0.3, 1], bag: [0.8, 0.5, 0.2, 1], parcel: [0.8, 0.4, 0.2, 1], 'watering-can': [0.3, 0.8, 0.7, 1], cane: [0.4, 0.2, 0.1, 1] };
+    for (const [n, thing] of things.entries()) if (!process.argv[4] || process.argv[4].includes(thing)) for (const talks of thing === 'phone' ? [false, true] : [false]) {
+      const portrait = new Portrait(find(name).file, temp), mesh = props.children.find(m => (m as InstancedMesh).geometry && (props as unknown as { meshes: Map<string, unknown> }).meshes.get(thing) === m) as InstancedMesh, g = mesh.geometry;
+      const at = g.index ? g.index.array : Array.from({ length: g.getAttribute('position').count }, (_, i) => i), joint = portrait.add(g.getAttribute('position').array, at, tints[thing]);
+      const o = new Scene(name), line: Row = [], f = o.body.figure, c = o.me.civilian!;
+      for (let k = 1; k <= 520; k++) {
+        c.scheduleStep = 0; c.activityUntil = 9999; c.activityStarted = 100;
+        c.schedule = [{ activity: talks ? 'chat' : thing === 'watering-can' ? 'water' : 'stand', anchor: '', target: { x: o.me.transform.x, z: o.me.transform.z }, ticks: 1, facing: { x: 0, z: 0.8 }, prop: thing }];
+        if (k > 400) o.me.transform.z += 1.2 / 60, (c.schedule[0].activity = 'walk');
+        o.tick({});
+        const game = line.length % 2 === 1;
+        if (![130, 131, 145, 150, 159, 160, 330, 331, 450, 470].includes(k)) continue;
+        const pose = poseOf(f, o.body.shown.life);
+        props.begin();
+        held.lay({ skeleton: f.s, figure: f, visible: true, joint(j: number, p: { fromArray(a: ArrayLike<number>, n: number): unknown }, q: typeof p) { p.fromArray(pose.place[j], 0); q.fromArray(pose.turn[j], 0); } } as never, o.moves.all.get(40)!.rest, 40, props);
+        const m = new Matrix4(), p = new Vector3(), q = new Quaternion();
+        if (mesh.count) mesh.getMatrixAt(0, m); else m.setPosition(0, -9, 0);
+        m.decompose(p, q, new Vector3());
+        pose.place[joint] = p.toArray(); pose.turn[joint] = q.toArray();
+        line.push({ img: portrait.draw(pose, { azimuth: game ? 0.7 : [0.3, 0, 0.9, 0, 0.3, 0, -0.9, 0, 1.4, 0.3][line.length], elevation: game ? 0.75 : 0.1, tall: f.s.height * (game ? 1.5 : 1.2), lift: -0.34 * f.s.height, w: 200, h: 270 }), w: 200, h: 270, label: `${thing} ${(k / 60).toFixed(1)} ${o.moves.all.get(40)!.rest!.lift?.toFixed(1) ?? ''}` });
+      }
+      rows.push(line);
+      void n;
+    }
+    sheet(`${folder}/things-${name}.jpg`, temp, rows);
+  }
+} else
 /** Two who chat, or one who sits down and gets up again, in the game's own terms: through moods.ts, rest.ts, settle.ts and moves.ts. */
-if (what === 'chat' || what === 'sit') {
+if (what === 'chat' || what === 'sit' || what === 'lie') {
   const all = names.split(',');
   for (const n of all) register(n);
   const portraits = all.map(n => { const temp = `${folder}/tmp-${n}`; mkdirSync(temp, { recursive: true }); return new Portrait(find(n).file, temp); });
@@ -31,18 +67,25 @@ if (what === 'chat' || what === 'sit') {
   for (let k = 0; k <= 900; k++) {
     for (const [i, { e }] of them.entries()) {
       const c = e.civilian!, sits = k > 60 && k < 600;
+      if (what === 'lie') {
+        // First on foot, then to bed and up again.
+        c.story = sits ? { clip: 'death-side', start: 60 } as never : undefined;
+        const poses = o.props.stagedPoses as Map<number, object>;
+        if (sits) poses.set(e.id, { x: i * 3, y: seat + 0.7, z: 0, yaw: -up }); else poses.delete(e.id);
+        continue;
+      }
       c.scheduleStep = 0; c.activityUntil = 99999; c.activityStarted = sits ? 60 : k < 60 ? 0 : 600;
       c.schedule = [what === 'chat' ? { activity: 'chat', anchor: '', target: { x: e.transform.x, z: e.transform.z }, ticks: 1, facing: { x: 0, z: 0 } }
         : { activity: sits ? 'sit' : 'stand', anchor: '', target: { x: i * 3, z: 0.9 }, ticks: 1, seat: { x: i * 3, z: 0 }, facing: { x: i * 3, z: 3 }, seatLift: seat - 0.31 }];
     }
     o.tick({});
-    const line = what === 'chat' ? k >= 120 && k % 78 === 0 : k >= 60 && (k < 180 ? (k - 60) % 15 === 0 : k < 600 ? k % 140 === 0 : k < 720 && k % 15 === 0);
+    const line = what === 'chat' ? k >= 120 && k % 78 === 0 : k >= 60 && (what === 'lie' ? k < 330 ? (k - 60) % 26 === 0 : k > 590 && k < 800 && k % 26 === 0 : k < 180 ? (k - 60) % 15 === 0 : k < 600 ? k % 140 === 0 : k < 720 && k % 15 === 0);
     if (!line) continue;
     const row: Row = [];
     for (const { d, portrait } of them) for (const game of [false, true]) {
       const w = game ? 190 : 260, h = 300, tall = d.figure.s.height;
       const y = d.figure.skin.place[d.figure.s.joints.indexOf('head')][1];
-      row.push({ img: portrait.draw(poseOf(d.figure, d.shown.life), { azimuth: game ? 0.7 : 0.9, elevation: game ? 0.75 : 0.1, tall: tall * (game ? 1.5 : 1.25), lift: 0.55 * tall - y, w, h }), w, h, label: `${(k / 60).toFixed(1)} ${o.moves.all.get(d === o.body ? 40 : 47)?.rest?.does ?? ''}` });
+      row.push({ img: portrait.draw(poseOf(d.figure, d.shown.life), { azimuth: game ? 0.7 : 0.9, elevation: game ? 0.75 : 0.1, tall: tall * (game ? 1.5 : 1.25), lift: (what === 'lie' ? 0.35 : 0.55) * tall - y, w, h }), w, h, label: `${(k / 60).toFixed(1)} ${o.moves.all.get(d === o.body ? 40 : 47)?.rest?.does ?? ''}` });
     }
     rows.push(row);
   }
@@ -67,9 +110,17 @@ if (what === 'chat' || what === 'sit') {
     f.calm(rest);
     if (what === 'stances') f.repose!.only = label as Stance;
     for (let k = 1; k <= 420; k++) {
-      f.calm({ ...rest, said: k / 60, turn: 1 });
+      // The parts of scenes as the game gives them, faces and all; the rest by the figure's own terms.
+      if (what === 'clips') o.me.civilian!.story = { clip: `npc-${label}`, start: 0 } as never;
+      else f.calm({ ...rest, said: k / 60, turn: 1 });
       f.intent.look = undefined;
       o.tick({});
+      if (what === 'clips') {
+        // One second of it, eight pictures, and the same from the game's height.
+        if (k >= 200 && k < 249 && (k - 200) % 7 === 0) line.push(shot(o, `${label} ${(k / 60).toFixed(2)}`, false, 0.9));
+        if (k === 249) line.push(shot(o, label, true));
+        continue;
+      }
       if (k >= 90 && (k - 90) % 45 === 0 && line.length < 7) line.push(shot(o, `${label} ${(k / 60).toFixed(1)}`, line.length > 4, what === 'stances' ? [0.5, 1.4, -0.6, 2.6, 3.6][line.length] : undefined));
     }
     rows.push(line);

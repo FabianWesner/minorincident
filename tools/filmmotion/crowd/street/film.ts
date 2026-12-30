@@ -32,6 +32,7 @@ import { remembered } from './ground';
 import { guns, Hands } from './guns';
 import { Moods } from './moods';
 import { Rests } from './rest';
+import { Held } from './things';
 import { Moves, type One as Moved } from './moves';
 import { casting, film as kinds, eyes } from './given';
 import { Solids } from './solids';
@@ -205,6 +206,7 @@ export class Film {
   private readonly moves: Moves<Doll>;
   private readonly moods: Moods;
   private readonly rests: Rests;
+  private readonly held = new Held();
   get all() { return this.moves.all; }
   /** The worker, if it has one. */
   beside?: Beside;
@@ -483,6 +485,7 @@ export class Film {
     crowd.begin(camera, view.viewportHeight);
     if (first) this.rehearse(mid); else if (this.pictures === 4 && this.extras.length) for (const d of this.extras.splice(0)) d.dispose();
     for (const d of this.extras) d.crowd(1, crowd);
+    const routine = casting?.props?.(world);
     for (const [id, o] of this.all) if (!o.laid) {
       const t = o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha;
       // A late crowd pose can still cross the lens after the boom tested
@@ -498,12 +501,14 @@ export class Film {
         o.d.concerned = !!view.filmShot?.concerned;
       }
       o.d.crowd(t, crowd, id === 1, id === 1 ? eyes.courier?.contacts(o.d, t) : undefined);
+      if (o.rest?.thing !== undefined && routine) this.held.lay(o.d, o.rest, id, routine);
       const pale = !o.e.infected && o.mood?.anger !== undefined ? o.mood.cower : 0;
       if (o.d.row >= 0 && (pale || o.d.pale)) crowd.wear(o.d.row, o.d.colours, (o.d.pale = pale));
       // Without a head before her own eyes, but with one in her shadow.
       if (id === 1 && view.eye) for (const m of o.d.model.meshes)
         if (m.visible && sleeves(m, o.d.skeleton)?.geometry.index?.count !== m.geometry.index?.count) crowd.add(m, o.d.row, 0, 0, 0, 'shade', o.d.row);
     }
+    this.held.end(routine);
     if (!first) for (const { d } of this.all.values()) if (crowd.prepare(d)) break;
     crowd.end();
     crowd.whole = whole; crowd.near = middle; crowd.speck = speck;
