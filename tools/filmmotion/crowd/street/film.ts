@@ -376,7 +376,9 @@ export class Film {
     this.chosen = new Set(cast);
     if (casting?.strict && casting.table && this.world.level && !places) {
       const here = this.world.entities.get(1)?.transform;
-      const approach = here && horizon(this.world.level.id, this.world.entities.iterate(), here, filmed);
+      // The measured approaches begin at the start of a level. After a checkpoint somebody else may step up at any moment (the Mega two seconds in).
+      const resumed = Object.values(this.world.systems.missions?.state.steps ?? {}).some(step => step.status === 'completed');
+      const approach = here && !resumed ? horizon(this.world.level.id, this.world.entities.iterate(), here, filmed) : undefined;
       const opening = new Set<string>();
       if (!approach) {
         for (const e of this.world.entities.iterate()) {
