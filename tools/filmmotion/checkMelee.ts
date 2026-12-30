@@ -7,6 +7,7 @@ import type { Character } from './cast';
 import { calm } from './core/gait';
 import { B } from './core/skeleton';
 import { World } from './core/world';
+import { Fists } from './crowd/street/fists';
 import { Hands, type Holder } from './crowd/street/guns';
 import { Moves, type Body } from './crowd/street/moves';
 import { load, make } from './load';
@@ -79,7 +80,32 @@ export function duel(target: Character, id: string, combo: number, distance: num
   return { beat, miss, pain, speed };
 }
 
+/** Switching during recovery must not leave the old weapon in her hands
+ * when the game retains the last attack for the next combo. */
+function changeHands(say: (ok: boolean, text: string) => void) {
+  const f = make('heroine'), fists = new Fists();
+  const attack = { actionId: 'weapon.bat', combo: 0, started: 0, activeAt: 5, recoveryAt: 9, endsAt: 20 };
+  const her = { id: 1, health: { current: 100 }, transform: { x: 0, z: 0 }, weapons: {}, survivor: { attack } } as EntitySnapshot;
+  const game = {
+    tick: 0, entities: { get: () => her, iterate: () => [] },
+    systems: { combat: { runner: { loadout: { state: {}, current: () => ({ id: 'weapon.fists' }) } } } },
+  } as unknown as SimWorld;
+  const hands = new Hands({ figure: f, hold: name => f.wield(name === 'none' ? undefined : name) }, game);
+  const height = () => ['handL', 'handR'].map(n => f.skin.place[f.s.joints.indexOf(n)][1] - f.skin.hip[1]);
+  for (let t = 0; t <= 235; t++) {
+    game.tick = t;
+    f.guard = fists.step(game);
+    hands.step(her, t);
+    f.tick(1 / 60);
+    if (t === 5) say(!!f.weapon && !!f.actor.name, 'bat stays in hand through the swing');
+    if (t === 20) say(!f.weapon, 'empty rack after bat recovery');
+    if (t === 48) say(height().every(y => y > 0.21), 'hands raised after bat, metres above hip ' + height().join(' '));
+    if (t === 235) say(!f.guard && height().every(y => y < 0.18), 'guard down after danger, metres above hip ' + height().join(' '));
+  }
+}
+
 export async function checkMelee(targets: Character[], say: (ok: boolean, text: string) => void) {
+  changeHands(say);
   const { armoury } = await import('./armory');
   if (!targets.length) throw Error('melee needs an infected opponent');
   for (const target of targets) for (const id of ['weapon.fists', 'weapon.kick', 'weapon.bat', 'weapon.fire-axe']) {

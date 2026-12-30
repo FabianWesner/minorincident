@@ -5,6 +5,7 @@ import type { CrowdView as LiveCrowd } from '../../../../src/render/CrowdView';
 import type { Lighting } from '../../../../src/render/Lighting';
 import { pickBodies } from '../../../../src/render/characters/PickBodies';
 import type { View } from '../../../../src/render/View';
+import { Fists } from './fists';
 import { Answers, type Source } from './answers';
 import { catalog } from '../../../../src/data/actions/catalog';
 import { meleeChains } from '../../../../src/data/meleeCombos';
@@ -350,6 +351,7 @@ export class Film {
     for (const id of [...this.all.keys()]) this.leave(id);
   }
   private readonly stopShots: () => void;
+  private readonly fists = new Fists();
   private readonly answers = new Answers();
   private readonly stopHits: () => void;
   private readonly stopHers: () => void;
@@ -425,7 +427,11 @@ export class Film {
     const life = this.moves.cost.life;
     this.moods.step(!!eyes.courier?.sight);
     const player = this.all.get(1);
-    if (n && player) this.answers.step(player.d.figure, this.world.tick, this as Source);
+    if (n && player) {
+      const f = player.d.figure;
+      this.answers.step(f, world.tick, this as Source);
+      f.guard = player.e.weapons && !eyes.courier?.occupied && !eyes.courier?.sight && !eyes.stage?.exchange ? this.fists.step(world) : 0;
+    }
     this.moves.step(n, [eye.x, eye.y, eye.z], scale, this.pictures);
     // What has been cut off a dead one may still roll when he lies still.
     if (n) for (const { d, still } of this.all.values()) if (still >= 60 && !d.gore.rests) for (let k = 0; k < n; k++) d.gore.tick(step, this.ground);

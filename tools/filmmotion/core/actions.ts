@@ -876,6 +876,20 @@ export class Actor {
     const kick = this.what?.tip === 'none', reach = this.name === 'knee' ? 0.29 : kick ? this.leg + 0.08 : this.arm + this.tool.reach + 0.04;
     advance(plan, i, this.target, this.leg, reach, this.t, this.hitAt, kick);
   }
+  /** A loose guard underneath the strike. The hands swing back to this
+   * position between blows while the legs keep walking. */
+  raise(p: Pose, weight: number) {
+    if (this.name && this.what?.lead === undefined) return;
+    for (const i of [0, 1]) {
+      const a = P.arm[i], set = (k: number, v: number) => { p[k] += (v - p[k]) * weight; };
+      set(a + A.swing, i ? 0.44 : 0.68);
+      set(a + A.elbow, i ? 2.25 : 2);
+      set(a + A.out, 0.22);
+      set(a + A.twist, -0.26);
+      set(a + A.wrist, 0);
+      set(P.curl + i, 0.92);
+    }
+  }
   /** Keep the striking knuckles on course as the shoulder turns. */
   punch(s: Solved) {
     const a = this.what;

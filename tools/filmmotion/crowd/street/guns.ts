@@ -118,16 +118,19 @@ export class Hands {
     const f = this.d.figure, run = this.world.systems.combat?.runner;
     if (f !== this.of) (this.of = f), (this.at = undefined), (this.threw = false);
     if (f.mode !== 'up' || !run) return void (this.at = undefined);
+    // The game retains the last attack for the combo. Only an ongoing
+    // swing takes precedence over what is in the rack now.
+    const last = e.survivor?.attack, a = last && now < last.endsAt ? last : undefined;
     // clearLoadout detaches the inventory but keeps the runner's default rack.
-    if ((!e.weapons && !e.survivor?.attack) || eyes.courier?.occupied) {
+    if ((!e.weapons && !a) || eyes.courier?.occupied) {
       if (f.weapon) this.d.hold('none');
       this.at = undefined;
       return;
     }
-    const side = run.loadout.state.selectedSide, slot = run.loadout.current(side), def = action(slot.id), has = carried(e.survivor?.attack?.actionId ?? slot.id), until = slot.reloadUntil;
+    const side = run.loadout.state.selectedSide, slot = run.loadout.current(side), def = action(slot.id), has = carried(a?.actionId ?? slot.id), until = slot.reloadUntil;
     // Another one is taken once the last is thrown.
     if (f.weapon !== (has && held(has, f.sheet.weapons)) || (this.threw && !f.actor.name)) this.d.hold(has ?? 'none'), (this.at = undefined), (this.threw = false);
-    const a = e.survivor?.attack, { x, y, z } = { x: f.intent.x, y: f.skin.hip[1], z: f.intent.z };
+    const { x, y, z } = { x: f.intent.x, y: f.skin.hip[1], z: f.intent.z };
     // The rack clip tests the bat once after lifting it. Reuse the film
     // swing so the weapon follows both hands throughout the gesture.
     const pose = eyes.stage?.pose;
