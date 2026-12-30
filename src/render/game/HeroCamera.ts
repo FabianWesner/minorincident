@@ -5,6 +5,7 @@ import { storyShot } from '../../sim/missions/story';
 import type { DistrictOcclusion } from '../district/DistrictOcclusion';
 import { feetOffset, playerSteers, type View } from '../View';
 import { ClearEye, clearEye, eyeHeight } from './eyeClearance';
+import { HeadRoom } from './headRoom';
 import { WallShake } from './wallShake';
 import {
   behindFraming,
@@ -61,6 +62,7 @@ export class HeroCamera {
   private readonly boom = new Boom();
   private readonly clear = new ClearEye();
   private readonly shake = new WallShake();
+  private readonly heads = new HeadRoom();
   private readonly reticle = typeof document === 'undefined' ? undefined : new Reticle();
   private readonly lens = { position: this.shown.position, target: this.target, frame: () => this.shown.fov };
   private readonly cycle = (): void => {
@@ -225,6 +227,7 @@ export class HeroCamera {
         const retreat = Math.min(freeReach(this.world, scenery, eye, back, need, trim), passingReach(this.world, eye, back, need));
         eye.addScaledVector(back, retreat);
       }
+      this.heads.place(this.world, eye, forward.set(-Math.cos(this.heading), 0, -Math.sin(this.heading)), seconds, this.glide === 0);
     }
     this.wanted.fov = eyesFov + (preview ? this.lookDown * (riding ? 70 : 50) : 0) + portraitWiden(this.view.camera.aspect) + (this.view.playerZoom - 1) * 24;
   }
