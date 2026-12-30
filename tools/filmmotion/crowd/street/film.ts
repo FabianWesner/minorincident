@@ -11,7 +11,7 @@ import { catalog } from '../../../../src/data/actions/catalog';
 import { meleeChains } from '../../../../src/data/meleeCombos';
 import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
-import { Crowd, layers } from '../../../filmlab/crowd';
+import { Crowd, layers, ready } from '../../../filmlab/crowd';
 import { shelf } from '../../../filmlab/figure';
 import { backend, RigLight } from '../../../filmlab/light';
 import { rigs } from '../../../filmlab/rigs';
@@ -123,6 +123,8 @@ class StreetLight extends RigLight {
     return l;
   }
 }
+/** The limbs whose loss is prepared, each also without the head. */
+const tears = ['armL', 'armR', 'legL', 'legR'] as const;
 /** `?near=10`: the whole bodies of so many kinds lie on the graphics card at once, of those that stand near. Without it those of all. */
 const places = Number(new URLSearchParams(location.search).get('near') ?? 0);
 /** Whatever only throws a shadow is one shape for each kind, whatever it wears: one draw instead of one for each material. */
@@ -297,8 +299,8 @@ export class Film {
       else (this.shared.light as StreetLight).press([...stock.model.meshes, ...(stock.light ?? []), ...(stock.speck ?? [])], sort);
       step(4);
       for (const few of [stock.light, stock.speck]) if (few) this.crowd.single(few);
-      // The first cut of each limb worked out before play begins; whoever dies in the street loses one more often than not.
-      if (kinds[who].ill) await Doll.foresee(who, stock, lit, async () => {});
+      // The first cut of each limb is worked out ahead; whoever dies in the street loses one more often than not.
+      if (kinds[who].ill) await this.foresee(who, stock, lit);
       step(4);
       // Where a hand finds hold to get up from the back is searched once for each build of body.
       planRise(stock.skeleton, new World(), [0, 0.12, 0], [0, 0.12, 0.3], [0, 1, 0], 1.4, 1, 0);
@@ -364,7 +366,39 @@ export class Film {
   private readonly stopHits: () => void;
   private readonly stopHers: () => void;
   private readonly extras: Doll[] = [];
-  /** Of each kind that can lose limbs one without the head and each arm or leg, with every weapon in hand, for the first pictures only: else the first cuts of the game would wait for their shapes and shaders. */
+  /** Work that may wait until the level is open: one piece a picture while nobody plays, else one in forty pictures. Whoever loses a limb before its turn has it worked out then. */
+  private readonly later: (() => void)[] = [];
+  private quiet = 0;
+  private since = 0;
+  private catchUp(went: number) {
+    this.quiet = went ? 0 : this.quiet + 1;
+    // The first pictures belong to the shaders.
+    if (this.pictures < 4 || (this.quiet < 4 && ++this.since < 40)) return;
+    this.since = 0;
+    this.later.shift()?.();
+  }
+  /** The first of each set of clothes loses its limbs in the first pictures, for the shaders (`rehearse`). The others take over what it leaves, and their shapes come later. */
+  private readonly torn = new Map<string, string>();
+  private async foresee(who: string, stock: Stock, lit: Shared) {
+    const set = stock.model.meshes.map(m => [(m.material as { userData: { alike?: string } }).userData.alike, ...Object.keys(m.geometry.attributes).sort()].join()).filter(k => !this.torn.has(k));
+    for (const k of set) this.torn.set(k, who);
+    // What it lost long ago is missing from the first picture on.
+    if (set.length || stock.cuts.old) return Doll.foresee(who, stock, lit, async () => {});
+    const turn = () => new Promise<void>(go => this.later.push(go));
+    void turn().then(() => Doll.foresee(who, stock, lit, turn)).then(async () => {
+      for (const limb of tears) {
+        await turn();
+        const d = new Doll(lit, stock, who, this.ground);
+        d.cut(limb);
+        await turn();
+        for (const m of d.model.meshes) ready(m.geometry, 'all');
+        await turn();
+        d.cut('head');
+        d.dispose();
+      }
+    });
+  }
+  /** Of each set of clothes among those that can lose limbs one without the head and each arm or leg, with every weapon in hand, for the first pictures only: else the first cuts of the game would wait for their shapes and shaders. */
   private rehearse({ x, z }: { x: number; z: number }) {
     if (this.extras.length) return;
     const extra = (who: string) => {
@@ -375,7 +409,7 @@ export class Film {
     };
     // A member of the cast can be outside the camera throughout loading.
     for (const [who, stock] of this.stocks) if (stock.light) extra(who);
-    for (const who of this.stocks.keys()) if (kinds[who].ill) for (const limb of ['armL', 'armR', 'legL', 'legR'] as const) {
+    for (const who of new Set(this.torn.values())) for (const limb of tears) {
       const d = extra(who);
       d.cut(limb); d.cut('head');
       d.gore.dry();
@@ -432,6 +466,7 @@ export class Film {
     this.owed = Math.min(5, this.owed + went);
     const n = went ? Math.max(Math.min(2, this.owed), this.owed - 2) : 0;
     this.owed -= n;
+    this.catchUp(went);
     const life = this.moves.cost.life;
     this.moods.step(!!eyes.courier?.sight);
     const player = this.all.get(1);
@@ -546,6 +581,7 @@ export class Film {
     this.stopShots(); this.stopHers(); this.stopHits();
     for (const id of [...this.all.keys()]) this.leave(id);
     for (const d of this.extras.splice(0)) d.dispose();
+    this.later.length = 0;
     this.beside?.dispose();
     this.root.removeFromParent();
     // The next level brings its own light, so nothing that was dressed for this one may live on.

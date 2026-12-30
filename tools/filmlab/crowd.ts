@@ -113,8 +113,8 @@ function pack(from: BufferGeometry, how: 'light' | 'bare' | 'all'): Packed {
   lay(third, '_joint', 4, 0, true); lay(third, '_weight', 4, 4, true);
   return (kept[how] = { attributes, index: new BufferAttribute(out, 1) });
 }
-/** Works out ahead what `batch` needs of a light body, so that the picture which first shows it does not wait. */
-export function ready(g: BufferGeometry) { pack(g, 'light'); pack(g, 'bare'); }
+/** Works out ahead what `batch` needs of a light body, or of a whole one (`all`), so that the picture which first shows it does not wait. */
+export function ready(g: BufferGeometry, how: 'light' | 'all' = 'light') { pack(g, how); pack(g, 'bare'); }
 /** Colours by area as the shader takes them: `was` is what the pictures show, `to` what is worn instead. */
 export function turned(to: Partial<Record<Area, string>>, was: Partial<Record<Area, string>>) {
   const out = new Float32Array(areas.length * 4), a = new Color(), b = new Color();
