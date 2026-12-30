@@ -66,11 +66,14 @@ function decide(w: SimWorld, e: EntitySnapshot) {
     }
   }
   const { target: chosen, rescue } = pickTarget(w, e);
-  // Whoever calls has already chosen.
-  const caller = friends.find(o => o.mind?.intent === 'attack together' && o.mind.partner === e.id && !o.mind.stage);
+  // Whoever calls has already chosen. Anybody near may answer.
+  const calls = (o: EntitySnapshot) => o.mind?.intent === 'attack together' && !o.mind.stage;
+  const caller = friends.find(o => calls(o) && o.mind!.partner === e.id) ?? friends.find(calls);
   const called = caller && foes.find(o => o.id === caller.mind!.target);
   const target = called && !rescue ? called : chosen;
-  const partner = caller ?? friends.find(o => target && dist(o.transform, target.transform) < neighbourly.seeM);
+  // The bold first.
+  const near = (o: EntitySnapshot) => !!target && dist(o.transform, target.transform) < neighbourly.seeM;
+  const partner = caller ?? friends.find(o => near(o) && willing(w, o)) ?? friends.find(near);
   const beside = armed + Number(!!target && her.health.current > 0 && dist(her.transform, target.transform) < neighbourly.sideM);
   const { c: traits, f } = feel(
     e,
@@ -93,8 +96,8 @@ function decide(w: SimWorld, e: EntitySnapshot) {
     e.health.current > e.health.max * 0.4 &&
     odds <= 2 + Number(beside > 0) &&
     (rescue
-      ? traits.courage > (backed ? 0.52 : 0.62) && reach < neighbourly.helpM
-      : !pair && traits.courage > 0.56 && odds === 1 && backed && reach < neighbourly.helpM && target?.infected!.human?.targetId === 1);
+      ? traits.courage > (backed ? 0.42 : 0.55) && reach < neighbourly.helpM
+      : !pair && traits.courage > 0.52 && odds === 1 && backed && reach < neighbourly.helpM && target?.infected!.human?.targetId === 1);
   const fetch = rested && !!frozen && nearest > 4 && traits.company > 0.5 && traits.courage > 0.38;
   const opening = tick - c.panic!.noticed < 24 && c.state === 'alarmed';
   // Answer a direct invitation on the next personal beat. Otherwise keep a plan for two beats; fright lasts longer, until somebody comes or the danger is close.
@@ -118,6 +121,7 @@ function decide(w: SimWorld, e: EntitySnapshot) {
   const buddy = intent === 'attack together' ? partner : intent === 'fetch' ? frozen : intent === 'flee' && traits.company > 0.5 ? runner : undefined;
   const m = (e.mind = { ...old, intent, since: old?.intent === intent ? old.since : tick, target: target?.id ?? 0, partner: buddy?.id });
   if (intent === 'fetch') frozen!.mind!.partner = e.id;
+  if (intent === 'attack together' && called) caller!.mind!.partner = e.id;
   if (opening && intent === 'flee' && traits.courage < 0.45) c.until = Math.min(c.until, tick + 3);
   // The bold look round for company before they run.
   else if (intent === 'flee' && rested && c.state === 'alarmed' && nearest > 5 && willing(w, e) && tick - c.panic!.noticed < neighbourly.lingerTicks)

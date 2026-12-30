@@ -166,3 +166,18 @@ test('the brave leave their hiding place for a neighbour who is held; people und
     expect(!!a.civilian!.panic!.haven).toBe(ordered);
   }
 });
+
+test('a call is open: whoever answers first goes along', async () => {
+  const w = await arena(),
+    a = adult(w, 9, -2),
+    deaf = adult(w, 9, 0),
+    b = adult(w, 9, 2),
+    z = zombie(w, 4);
+  a.mind = { intent: 'attack together', target: z.id, partner: deaf.id, since: 0 };
+  a.feelings = { fear: 0, anger: 0, resolve: 0.5, at: 0 };
+  let joined = false;
+  play(w, [a, b], 60, () => {
+    if (a.mind?.partner === b.id && b.mind?.partner === a.id && a.mind.stage === 'go') joined = true;
+  });
+  expect(joined).toBe(true);
+});

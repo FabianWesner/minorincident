@@ -14,7 +14,9 @@ const ids: number[] = [];
 /** How long each plan is kept, in ticks: long enough to be read. */
 export const spells = { wait: 36, 'fall back': 30, call: 78, circle: prowl.ticks, rush: 24, flank: 24 } as const;
 /** The beat before the attack falls inside the picture of the usual camera: further out it comes on (m). */
-export const beat = { nearM: 3.4, farM: 6.8, callM: 16, againTicks: 420 } as const;
+export const beat = { nearM: 3.4, farM: 6.8, callM: 16, againTicks: 420, calledOutM: 2.2 } as const;
+/** Who stands for a beat goes on when she is this close; a call is finished. */
+export const standM = (intent?: string) => (intent === 'call' ? beat.calledOutM : beat.nearM);
 export function freeHunter(e: EntitySnapshot, tick: number) {
   const b = e.infected!;
   return ordinaryZombie(e) && !b.specialAttack && !b.hidden && tick >= (b.spearheadUntil ?? 0) && tick >= (b.human?.focusUntil ?? 0);
@@ -74,7 +76,7 @@ export function packIntent(world: SimWorld, e: EntitySnapshot, player: EntitySna
     loss = tick - (old?.loss ?? -100) < 48;
   const { c, f } = feel(e, tick, Number(!!mate), danger ? 1.2 : 0.2, loss);
   // A spell ends early when she comes too near for it, or runs out of it.
-  const near = distance < beat.nearM || (old?.intent === 'circle' && (distance > prowl.toM || !front));
+  const near = distance < standM(old?.intent) || (old?.intent === 'circle' && (distance > prowl.toM || !front));
   if (old?.target === 1 && tick - old.since < (near ? 24 : spells[old.intent as keyof typeof spells])) return old.intent;
   const inside = distance > beat.nearM && distance < beat.farM;
   // Once when it first gets there; later only when there is somebody new to call.

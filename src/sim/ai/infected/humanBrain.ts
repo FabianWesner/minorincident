@@ -6,7 +6,7 @@ import { barricadeTraitsOf } from '../../../data/barricades';
  * Context (`HumanBrainContext`): active, director, hearing, hooks, humanPerception, infectedNav, rules,
  * speedTiers, world; plus what awareness.ts, bites.ts, bodies.ts, humanSearch.ts, melee.ts, routing.ts need.
  */
-import { beat, packIntent, spells, yieldStrike } from './packIntent';
+import { packIntent, spells, standM, yieldStrike } from './packIntent';
 import { closeFootwork } from './pack';
 import { infectedStrikes } from '../../../data/motionTimings';
 import { infectedContactDistance } from '../CharacterSeparation';
@@ -357,7 +357,7 @@ function chaseCourier(
   const intent = packIntent(sys.world, e, player, distance);
   const lunge = lungeStartRange(sys, e, player, lungeRangeM());
   const spell = sys.world.tick - (e.mind?.since ?? 0);
-  if ((intent === 'wait' || intent === 'fall back' || intent === 'call') && spell < spells[intent] && distance > Math.max(lunge, beat.nearM)) {
+  if ((intent === 'wait' || intent === 'fall back' || intent === 'call') && spell < spells[intent] && distance > Math.max(lunge, standM(intent))) {
     if (intent === 'fall back') {
       const { x, z } = e.transform;
       steerHuman(sys, e, brain, { x: x + (x - target.position.x), z: z + (z - target.position.z) }, brain.wanderSpeed);

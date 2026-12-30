@@ -1,7 +1,7 @@
 /**
  * What residents do for one another (PO 2026-12-30: "some attack a zombie together if chances are good"). residentIntent.ts
  * chooses; here a deed runs its course, in stages long enough to be seen: they look at each other and one calls, they go in
- * from two sides, strike twice, step back, and cheer or run. Somebody frozen is fetched. One rule for every level.
+ * from two sides, strike a few times, step back, and cheer or run. Somebody frozen is fetched. One rule for every level.
  * Their blows weaken and push. Children, story people and those under orders never take part.
  */
 import { dAtan2 } from '../../core/deterministicMath';
@@ -24,7 +24,7 @@ export const neighbourly = {
   /** They take on whom they see this near, with somebody this near. */
   seeM: 10,
   partnerM: 9,
-  helpM: 7.5,
+  helpM: 9,
   /** Every infected this close to the chosen one, or to oneself, counts against the odds. */
   crowdM: 4.5,
   /** The courier fights: within this range of her people are bolder by `backing`. */
@@ -38,11 +38,13 @@ export const neighbourly = {
   /** The one who called waits this long for the other. */
   answerTicks: 30,
   calledOn: 0.5,
-  blows: 2,
+  blows: 3,
   goTicks: 240,
   backTicks: 36,
   cheerTicks: 48,
+  /** Rest after a deed; one that came to nothing is soon tried again. */
   restTicks: 300,
+  triedTicks: 48,
   lingerTicks: 60,
   frozenTicks: 72,
   fetchM: 6,
@@ -136,7 +138,9 @@ function call(w: SimWorld, e: EntitySnapshot) {
 }
 /** It is over: now they run like the others. */
 function done(w: SimWorld, e: EntitySnapshot, m: Mind, partner?: number) {
-  e.mind = { intent: 'flee', target: m.target, partner, since: w.tick, doneAt: w.tick, frozeAt: m.frozeAt, nextAttack: m.nextAttack, swingAt: m.swingAt };
+  const did = !!m.blows || m.intent === 'cheer' || partner !== undefined;
+  const doneAt = did ? w.tick : w.tick - neighbourly.restTicks + neighbourly.triedTicks;
+  e.mind = { intent: 'flee', target: m.target, partner, since: w.tick, doneAt, frozeAt: m.frozeAt, nextAttack: m.nextAttack, swingAt: m.swingAt };
   e.civilian!.until = Math.min(e.civilian!.until, w.tick);
   return false;
 }
@@ -201,7 +205,7 @@ function attackOf(e: EntitySnapshot) {
 /** Whether the other one still stands by it: about to answer, at it, or just through with it. */
 function together(w: SimWorld, m: Mind, other: EntitySnapshot | undefined) {
   const o = other?.mind;
-  return !!other && available(w, other) && follows(w, other) && o?.target === m.target && (o.intent === 'attack together' || o.intent === 'cheer');
+  return !!other && available(w, other) && follows(w, other) && o?.target === m.target && (o.intent === 'attack together' || o.intent === 'help' || o.intent === 'cheer');
 }
 
 function approach(w: SimWorld, e: EntitySnapshot, target: EntitySnapshot, m: Mind, d: number, other?: EntitySnapshot) {
