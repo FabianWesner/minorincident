@@ -1608,6 +1608,10 @@ export class Figure {
         if (j === e) { if (far > most) { body.human(e, shown); const a = body.bend(e, shown); for (let c = 0; c < 3; c++) this.wrist[i][c] = a[c]; } continue; }
         const roll = 2 * Math.atan2(turn[1] * (turn[3] < 0 ? -1 : 1), Math.abs(turn[3])), over = roll - clamp(roll, -0.48, 0.48);
         if (over) { held = true; qmul(o, o, qaxis(q, 0, 1, 0, -over)); }
+        // Each of the two within its bound, the elbow between them may still snap: a crawling arm that comes to its end stretches no faster than an elbow can.
+        if (j === b || this.mode !== 'crawl') continue;
+        const had = qrel([0, 0, 0, 1], prior.subarray(b * 4 - 16, b * 4 - 12), p), has = qrel([0, 0, 0, 1], shown.subarray(b * 4, b * 4 + 4), o), folds = 2 * Math.acos(Math.min(1, Math.abs([0, 1, 2, 3].reduce((n, c) => n + had[c] * has[c], 0))));
+        if (folds > 0.6) { held = true; qmul(o, shown.subarray(b * 4, b * 4 + 4), qslerp([0, 0, 0, 1], had, has, 0.6 / folds)); }
       }
       // The next step is measured against what is drawn, not against what came before the wrist.
       if (held || this.mode === 'crawl') for (const j of [b, b + 1, e]) was.set(shown.subarray(j * 4, j * 4 + 4), j * 8);
