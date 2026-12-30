@@ -451,6 +451,8 @@ export class Face {
           // Pressed: nothing opens, or the teeth show at the corners. Fear makes the mouth narrow; so much of `smile` only gives it back its width, the corners stay well below rest. (It lifts the lower lids too: the upper ones hang less for it.)
           if (p.lips) (want[S.open] *= 1 - g), (want[S.sneer] = mix(want[S.sneer], 0.8, g)), (want[S.fear] = mix(want[S.fear], 0.6 + 0.3 * up, g)), (want[S.smile] = mix(want[S.smile], 0.65, g));
         }
+        // In the game it has to be read from above and far away: steep brows, the mouth open and its corners down.
+        if (mood) (much = Math.max(much, g)), least(S.browDown, 1.9 * g), (want[S.open] = mix(want[S.open], 0.5, g)), (want[S.smile] = mix(want[S.smile], -0.2, g)), least(S.frown, 0.9 * g), (want[S.press] *= 1 - g);
         squint = Math.max(squint, mix(0.88, p.lips ? 0.45 : 0.55, p.plead ? ease(0.45, 0.65, this.wince) : ease(1.4, 2.6, this.wince)) * g * (1 - 0.6 * this.fright));
       }
     }

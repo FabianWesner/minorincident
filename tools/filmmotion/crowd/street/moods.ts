@@ -24,7 +24,7 @@ export class Moods {
     if (tick === this.tick) return;
     this.tick = tick;
     this.threats = [];
-    for (const e of this.world.entities.iterate()) if (e.faction === 'infected' && !e.hidden && !e.infected?.hidden && !e.corpse && e.health.current > 0) this.threats.push(e);
+    for (const e of this.world.entities.iterate()) if (e.faction === 'infected' && !e.hidden && !e.infected?.hidden && !e.pendingAdmission?.hidden && !e.corpse && e.health.current > 0) this.threats.push(e);
     for (const o of this.drawn.values()) o.mood = this.of(o, dt, blind && o.e.id === 1);
     if (tick % 600 === 0) for (const [id, m] of this.minds) if (tick - m.at > 600) this.minds.delete(id);
   }

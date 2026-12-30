@@ -95,7 +95,7 @@ const people: Record<string, Case> = {
   watchful: { from: 3, long: 4, foes: () => [[4, 13]], rule: bright },
   scared: { from: 4.5, long: 4, foes: ring, act: flees, rule: s => bright(s) ?? (s.mid('browUp') < 1.2 || s.mid('fear') < 0.7 ? 'brows not up and together' : s.lids > -0.15 ? 'eyes not wide' : s.off > 25 ? `looks ${s.off.toFixed(0)} deg past them` : undefined) },
   attacks: { from: 5, long: 4, foes: ring, act: strike, rule: s => bright(s) ?? (s.mid('browDown') < 1.4 || s.mid('browUp') > 0.4 ? 'brows not down' : s.lids < -0.12 ? 'eyes torn open' : undefined) },
-  hit: { from: 2.58, long: 0.35, foes: ring, act: hurt, still: 0.12, rule: s => bright(s) ?? (s.kid ? (s.mid('sneer') > 0.4 || s.mid('fear') < 0.6 ? 'a child in pain' : undefined) : s.most('sneer') < 0.7 || s.shut < 0.4 ? 'no pain in it' : undefined) },
+  hit: { from: 2.58, long: 0.35, foes: ring, act: hurt, still: 0.12, rule: s => bright(s) ?? (s.kid ? (s.mid('sneer') > 0.4 || s.mid('fear') < 0.6 ? 'a child in pain' : undefined) : s.most('sneer') < 0.5 || s.shut < 0.4 || s.most('browDown') < 1.4 || s.most('frown') < 0.6 ? 'no pain in it' : undefined) },
   relief: { from: 5.9, long: 1.5, foes: ring, act: gone, rule: s => bright(s) ?? (s.mid('browDown') > 0.4 || s.mid('browUp') < 0.5 || s.most('open') < 0.3 ? 'no breath let out' : undefined) },
   grief: { from: 1.4, long: 2.5, act: (o, t) => { const e = o.list.get(60) ?? o.add(60, 'civilian', 0.6, 2, { civilian: { state: 'calm' } }); if (t > 0.5) e.health.current = 0; }, rule: s => bright(s) ?? (s.mid('fear') < 0.6 || s.mid('frown') < 0.5 || s.mid('browDown') > 0.5 ? 'not sad' : undefined) },
 };
