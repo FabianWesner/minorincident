@@ -317,9 +317,10 @@ def build(H, D, level=0, near=None):
     for i, m in enumerate(ms):
         m['id'] = i
         if 'p' in m and D.get('height') and not m.get('round'): m['p'] = m['p'] * [1, 1, D['height']]     # the whole style flatter or higher
-    lod = {1: dict(rings=6, sides=2, budget=1500), 2: dict(rings=3, sides=2, budget=200)}.get(level); lod = lod and {**lod, **D.get('lods', {}).get(level, {})}; fit = lod and max(lod['budget'] // ((lod['rings'] - 1) * lod['sides'] * 2), 4)
+    lod = {1: dict(rings=6, sides=2, budget=1500), 2: dict(rings=3, sides=2, budget=200)}.get(level); lod = lod and {**lod, **(D.get('lods', {}).get(level) or D.get('lods', {}).get(str(level), {}))}; fit = lod and max(lod['budget'] // ((lod['rings'] - 1) * lod['sides'] * 2), 4)
     if level == 2 and len(ms) > fit and not near: ms = [ms[i] for i in np.linspace(0, len(ms) - 1, fit).round().astype(int)]
-    wide = lod and np.clip(1 if near else len(st.masses()) / max(len(ms), 1), 1, 1.5)
+    if lod and 'locks' in lod and not near and len(ms) > lod['locks']: ms = [ms[i] for i in np.linspace(0, len(ms) - 1, lod['locks']).round().astype(int)]
+    wide = lod and np.clip(1 if near else len(st.masses()) / max(len(ms), 1), 1, lod.get('most', 1.5))
     cap(H, D, M, *((D.get('cap_rim', 72 if D.get('onskin') else 36), 6) if level == 0 else (12, 3))) if level < 2 or near is None else None; A = []
     if near and level == 2: shell(H, D, M, near, 12, 6); ms = [{**m, 'w': m['w'] * 1.7} for m in ms if 'tail' in m][::2]; lod['rings'] = 5
     if near and level == 2 and not ms: under(H, D, M, level); return M, ms, A
