@@ -1,8 +1,10 @@
+import { priority } from './priority';
+import { split } from './horizon';
 import type { FigureTable, FilmFigure } from '../../../../src/render/characters/film/figureTable';
 import arrivals from './arrivals.json' with { type: 'json' };
 
-// Only interchangeable roles may wait. Everyone else (including named people,
-// children, specialists and new roles) must be ready even on an early trigger.
+// Levels without measured approaches use the conservative schedule. Only
+// interchangeable roles may wait on that path.
 const groups = [
   ['resident-a', 'neighbour-man'],
   ['neighbour-woman', 'office-woman'],
@@ -13,7 +15,17 @@ const groups = [
 ];
 type Pair = Pick<FilmFigure, 'file' | 'turned'>;
 type RecordOfTime = Record<string, Record<string, Record<string, number>>>;
-export function schedule(id: string, cast: string[], table: FigureTable, opening: Set<string>, times: RecordOfTime = arrivals) {
+export function schedule(id: string, cast: string[], table: FigureTable, opening: Set<string>, times: RecordOfTime = arrivals, approach?: Map<string, number>) {
+  if (approach) {
+    const { first, later } = split(cast, approach);
+    const ready = new Set(first);
+    // Keep ownership even while a distant body loads. The same entity ID
+    // selects the same variant on approach and when turning.
+    function choose(_id: number, pair: Pair, infected: boolean) {
+      return infected && pair.turned ? pair.turned : pair.file;
+    }
+    return { first, later, ready, choose, substitutions: [], ...priority(later, ready) };
+  }
   const ticks = new Map<string, number>(),
     pairs = new Map<string, Pair>();
   const includes = new Set(cast);
@@ -64,5 +76,5 @@ export function schedule(id: string, cast: string[], table: FigureTable, opening
     }
     return infected && used.turned ? used.turned : used.file;
   }
-  return { first, later, ready, choose, substitutions };
+  return { first, later, ready, choose, substitutions, ...priority(later, ready) };
 }

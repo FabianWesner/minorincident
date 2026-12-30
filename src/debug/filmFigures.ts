@@ -23,7 +23,7 @@ export async function installFilmFigures(): Promise<void> {
   const routines = new WeakMap<SimWorld, RoutineProps>();
   let staged: RoutineProps | undefined;
   give(await served.json(), { table: figureTable, strict: true, facing: e => staged?.stagedPoses.get(e.id)?.yaw, props: world => routines.get(world), original: (e, world) => staysOriginal(e, world, world && routines.get(world)) });
-  const [{ CharacterView }, { CrowdView }, { ActionView }, { filmed }, { headOf }] = await Promise.all([
+  const [{ CharacterView }, { CrowdView }, { ActionView }, { filmed }, { headOf, prepareOpening }] = await Promise.all([
     import('../../tools/filmmotion/crowd/street/CharacterView'),
     import('../../tools/filmmotion/crowd/street/CrowdView'),
     import('../../tools/filmmotion/crowd/street/ActionView'),
@@ -31,6 +31,7 @@ export async function installFilmFigures(): Promise<void> {
     import('../../tools/filmmotion/crowd/street/film'),
   ]);
   viewProbes.figures = {
+    prepare: prepareOpening,
     CharacterView,
     CrowdView,
     ActionView,

@@ -44,6 +44,7 @@ import { prepare, prepareLater } from './cloud';
 import { FollowThrough } from './followThrough';
 import { Touches } from './touches';
 import { markOf, measures, running } from '../../../filmpack/fitted';
+import { expected, horizon } from './horizon';
 import { schedule } from './schedule';
 import { filmed, lookOf, person, worn } from './who';
 import { Riders } from './riders';
@@ -56,6 +57,12 @@ import { Near } from '../../../filmpack/near';
 /** From config.ts. */
 const code = import.meta.glob<string>(['../../core/{aside,down,math,pose,skeleton,skinning,surface}.ts', '../../page/joints.ts'], { query: '?raw', import: 'default', eager: true });
 running.mark = markOf(measures.map(n => code[Object.keys(code).find(f => f.endsWith(`/${n}.ts`))!]));
+export function prepareOpening(id: string) {
+  for (const who of expected(id)) {
+    if (kinds[who]) readAhead(who);
+  }
+}
+
 const riseVersion = running.mark + ':' + markOf([code[Object.keys(code).find(f => f.endsWith('/down.ts'))!]]);
 async function readHolds(who: string): Promise<Prepared | undefined> {
   if (who === 'heroine') return;
@@ -169,14 +176,14 @@ const places = Number(new URLSearchParams(location.search).get('near') ?? 0);
 /** Whatever only throws a shadow is one shape for each kind, whatever it wears: one draw instead of one for each material. */
 class Throng extends Crowd {
   // Compile detached copies. Live batches have zero instances until somebody wears them.
-  async warm(stock: Stock, camera: View['camera'], pause: () => Promise<void>) {
+  async warm(stock: Stock, live: LiveCrowd, camera: View['camera'], pause: () => Promise<void>) {
     const scene = new Scene(), eye = camera.clone();
     eye.layers.enableAll();
     for (const texture of pictures([...stock.model.meshes, ...(stock.light ?? []), ...(stock.speck ?? [])])) {
       await pause();
       renderer!.initTexture(texture);
     }
-    for (const [parts, ways] of [[stock.model.meshes,['film']], [stock.light,['picture','small']], [stock.speck,['small']]] as const) {
+    for (const [parts, ways] of [[stock.speck,['small']], [stock.light,['small','picture']], [stock.model.meshes,['film']]] as const) {
       if (!parts) continue;
       for (const m of parts) for (const way of ways) {
         if (!m.visible || this.batches[way].has(m.geometry)) continue;
@@ -190,7 +197,9 @@ class Throng extends Crowd {
         copy.frustumCulled = false;
         scene.add(copy);
         await pause();
-        await renderer!.compileAsync(scene, eye);
+        // The game queue compiles against the real scene, HDR target and capture passes.
+        if (live.warmBatch) await live.warmBatch(copy);
+        else await renderer!.compileAsync(scene, eye);
         copy.removeFromParent();
       }
     }
@@ -366,11 +375,15 @@ export class Film {
   async load(cast = Object.keys(kinds)) {
     this.chosen = new Set(cast);
     if (casting?.strict && casting.table && this.world.level && !places) {
+      const here = this.world.entities.get(1)?.transform;
+      const approach = here && horizon(this.world.level.id, this.world.entities.iterate(), here, filmed);
       const opening = new Set<string>();
-      for (const e of this.world.entities.iterate()) {
-        if (person(e)) opening.add(lookOf(e));
+      if (!approach) {
+        for (const e of this.world.entities.iterate()) {
+          if (person(e)) opening.add(lookOf(e));
+        }
       }
-      this.order = schedule(this.world.level.id, cast, casting.table, opening);
+      this.order = schedule(this.world.level.id, cast, casting.table, opening, undefined, approach);
       cast = this.order.first;
     }
     const learnt: Promise<void>[] = [threads], ahead = 8;
@@ -440,15 +453,22 @@ export class Film {
       if (this.cancelled) throw Error('Level closed');
       start = performance.now();
     };
-    for (const who of this.order.later) {
+    for (let remaining = this.order.later.length; remaining > 0; remaining--) {
+      const who = this.order.next(this.world.entities.iterate(), view.cameraTarget, filmed);
       try {
         await pause();
         const learnt: Promise<void>[] = [];
         const stock = await this.stock(who,learnt,()=>{},pause,true);
         await Promise.all(learnt);
-        await this.crowd.warm(stock,view.camera,pause);
+        try {
+          await this.crowd.warm(stock, this.live, view.camera, pause);
+        } catch (error) {
+          if (this.cancelled) return;
+          // The complete model can still use the renderer's normal first draw.
+          console.warn('[film] warm-up failed', who, error);
+        }
         await pause();
-        this.order.ready.add(who);
+        this.order.complete(who);
       } catch (error) {
         if (this.cancelled) return;
         console.warn('[film] late stock',who,error);
@@ -607,6 +627,7 @@ export class Film {
       let wait = 0;
       for (const e of world.entities.iterate()) {
         const far = Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z), who = this.all.has(e.id) || !this.seen(e) || ((e.id !== 1 || !staged) && far > near) ? undefined : filmed(e);
+        if (who && this.order && !this.order.admitted(who)) continue;
         if (who) { come.push([e, who]); if (far > 18 || this.moves.dead(e)) wait++; }
       }
       const all = this.pictures < 4 || wait > 12;
