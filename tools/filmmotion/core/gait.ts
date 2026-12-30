@@ -590,6 +590,12 @@ export class Gait {
     const hunch = c.hunch + 0.2 * this.winded + 0.14 * tired + 0.1 * i.scared + 0.06 * run;
     p[P.belly] = hunch * 0.35 + leanRun * 0.25 + this.lean[0] * 0.55 + 0.02 * twice * run + swayF * 0.9; p[P.belly + 1] = -roll * 0.95 + side * 0.3 - swayR * 0.4; p[P.belly + 2] = chestTurn * 0.45;
     p[P.chest] = hunch * 0.65 + leanRun * 0.1 + this.lean[0] * 0.5 - 0.034 * breath - 0.03 * twice * go + swayF * 0.9; p[P.chest + 1] = -roll * 0.75 + side * 0.2 - swayR * 0.4 - uneven * 0.1 * over - limpRoll; p[P.chest + 2] = chestTurn * 0.55;
+    // However fast it runs and however bent it is by nature, it does not run with its trunk lying in the air.
+    const bow = p[P.pitch] + p[P.belly] + p[P.chest];
+    if (bow > 0.6) {
+      const k = mix(1, (0.6 + 0.2 * Math.tanh((bow - 0.6) / 0.2)) / bow, run);
+      for (const at of [P.pitch, P.belly, P.chest]) p[at] *= k;
+    }
 
     // Head: looks.
     let gy2 = 0, gn = 0;
