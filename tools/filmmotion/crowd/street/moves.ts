@@ -384,7 +384,7 @@ export class Moves<D extends Body = Body> {
       }
       if (e.civilian?.ally) (o.signs ??= new Signs()).step(d, e, now, strikes(e), this.away(e, e.civilian.ally.targetId));
       let to = o.hands?.step(e, now, this.contact(f, e, now)) ?? o.stick?.step(e, now, this.aim(e, e.civilian!.ally!.strikeTarget), o.rest?.thing !== undefined || !!o.rest?.grips || !!o.rest?.rise);
-      if (e.civilian && !e.civilian.ally && !o.gun && !o.stick && (o.neighbour || e.mind?.strikeAt || club(e))) to ??= (o.neighbour ??= new Neighbour()).step(d, e, now, e.mind?.strikeTarget ? this.aim(e, e.mind.strikeTarget) : undefined);
+      if (e.civilian && !e.civilian.ally && !o.gun && !o.stick && (o.neighbour || e.mind?.strikeAt || club(e) || o.mood?.gesture)) to ??= (o.neighbour ??= new Neighbour()).step(d, e, now, e.mind?.strikeTarget ? this.aim(e, e.mind.strikeTarget) : undefined, o.mood?.gesture);
       if (o.stick?.busy) o.gun?.rest(); else to ??= o.gun?.step(e, now, turned + up, this.aim(e), (o.rest?.rise ?? 0) > 0.03);
       to ??= aimed;
       if (o.hands && eyes.courier?.sight && !e.riding && !e.survivor?.attack) to = up - eyes.courier.sight.heading;

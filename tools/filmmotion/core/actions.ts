@@ -113,6 +113,16 @@ const own = {
       { at: 2 },
     ],
   },
+  /** Both fists up over the head, twice, and up on the toes. */
+  cheer: {
+    grip: 'fist', tip: 'none', after: 0.6, fore: [0.06, -0.04], wide: 1.25, curl: 1, stare: 0.4, keys: [
+      { at: 0.5, hip: [0, -0.1, 0], back: [0.16, 0, 0], ...both({ az: 0.5, rad: 0.45, h: -0.1, dir: [0.2, 1.3], pole: [1.7, -0.9] }) },
+      { at: 1, hip: [0, 0.03, 0], back: [-0.2, 0, 0], ...both({ az: 0.95, rad: 0.38, h: 1.12, dir: [0.2, 1.5], pole: [1.9, 0.1] }) },
+      { at: 1.35, hip: [0, -0.05, 0], back: [-0.04, 0, 0], ...both({ az: 0.85, rad: 0.5, h: 0.42, dir: [0.2, 1.4], pole: [1.9, -0.3] }) },
+      { at: 1.7, hip: [0, 0.03, 0], back: [-0.2, 0, 0], ...both({ az: 0.95, rad: 0.38, h: 1.12, dir: [0.2, 1.5], pole: [1.9, 0.1] }) },
+      { at: 2 },
+    ],
+  },
   /** Both hands on a bar in a door, one boot ahead, the back in it; the hands go where the bar goes. */
   pry: {
     grip: 'fist', tip: 'hands', after: 0.4, held: true, fore: [0.3, -0.26], wide: 1.25, curl: 1, keys: [

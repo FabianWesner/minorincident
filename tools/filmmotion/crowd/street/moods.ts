@@ -72,8 +72,8 @@ export class Moods {
   /** MINDS supplies the pair and the decision clock. Older snapshots have neither. */
   private together(e: EntitySnapshot & { mind?: { intent: string; partner?: number; target: number; since: number; strikeAt?: number } }, m: Mood, spot: number[]) {
     const plan = e.mind;
-    if (!plan?.partner || !plan.target || (plan.intent !== 'attack together' && plan.intent !== 'flee' && plan.intent !== 'call')) return;
-    const glance = !plan.strikeAt && this.world.tick - plan.since < 18;
+    if (!plan?.partner || !plan.target || (plan.intent !== 'attack together' && plan.intent !== 'flee' && plan.intent !== 'call' && plan.intent !== 'fetch' && plan.intent !== 'cheer')) return;
+    const glance = !plan.strikeAt && (this.world.tick - plan.since < 18 || plan.intent === 'fetch' || plan.intent === 'cheer');
     if (!glance && plan.intent === 'flee') return;
     const at = this.world.entities.get(glance ? plan.partner : plan.target);
     if (!at || at.hidden || at.health.current <= 0 || Math.hypot(at.transform.x - e.transform.x, at.transform.z - e.transform.z) > (glance ? 6 : sight)) return;
