@@ -11,6 +11,8 @@ import type { Area } from './crowd';
 import { type Fitted, fittedOf } from '../filmpack/fitted';
 import { identity as contentHash, read, remember } from '../filmpack/cache';
 import { pack, packable, packSheet } from '../filmpack/pictures';
+import { describe } from './rest';
+import { preparationPool } from './preparationPool';
 import { pixar } from './root';
 import { classed, classOf, crowdMaterial, filmMaterial, type Maps, type Shared, type SurfaceClass } from './surfaces';
 
@@ -70,9 +72,10 @@ function sheet(name: string, { parser }: GLTF, small: boolean) {
   }
   return s;
 }
+const positions = preparationPool(() => new Worker(new URL('./rest.worker.ts', import.meta.url), {type:'module'}), 1);
 let decoding = false;
 export async function loadFigure(url: string, albedoUrl?: string, pause?:()=>Promise<unknown>): Promise<Figure> {
-  if (pause && !decoding && typeof Worker !== 'undefined') {
+  if ((pause || /^\/(film|light)\//.test(url)) && !decoding && typeof Worker !== 'undefined') {
     decoding = true;
     MeshoptDecoder.useWorkers(2);
   }
@@ -128,14 +131,16 @@ export async function loadFigure(url: string, albedoUrl?: string, pause?:()=>Pro
   const box = new Box3(),
     v = new Vector3(),
     identity = new Matrix4();
-  const prepared = await geometry;
+  const cached = await geometry;
+  const prepared = cached ?? (restKey && typeof Worker !== 'undefined' && meshes.every(m => (m as SkinnedMesh).isSkinnedMesh)
+    ? await positions<Float32Array[]>(describe(meshes)) : undefined);
   for (const [i, m] of meshes.entries()) {
     if (pause) await pause();
     const rest = prepared?.[i] ?? restPositions(m, identity);
     for (let i = 0; i < rest.length; i += 3) box.expandByPoint(v.fromArray(rest, i));
     m.userData.rest = rest;
   }
-  if (restKey && !prepared) {
+  if (restKey && !cached) {
     const data = meshes.map(m => m.userData.rest as Float32Array);
     void remember(restKey, data, data.reduce((n, a) => n + a.byteLength, 1024));
   }

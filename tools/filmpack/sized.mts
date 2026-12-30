@@ -30,3 +30,5 @@ for (const who of whos.filter(w => w !== 'heroine')) for (const v of ['', '.lod1
   if (existsSync(file)) writeFileSync(file, await fit(readFileSync(file), find(who).motion.kg ?? 0, v !== ''));
 }
 console.log('fitted for the street');
+
+execFileSync('node', ['--import', 'tsx', 'tools/filmpack/bake.mts', models, ...whos.map(w => w === 'heroine' ? her?.file ?? w : w)], { stdio: 'inherit' });

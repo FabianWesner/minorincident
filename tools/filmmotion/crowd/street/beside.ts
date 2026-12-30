@@ -12,7 +12,7 @@ import { type remembered, type Tile, Tiles } from './ground';
 import { size, Words, write } from './letter';
 
 /** What every figure of a kind has in common. */
-export type Kind = { who: Character; motion: Entry['motion']; skeleton: Skeleton; spec: Spec; rich: boolean; /** Points of the box on its back, and of what it has in hand (core/carried.ts). */ load: number[]; thing?: Float32Array };
+export type Kind = { holds?: import('../../core/down').Holds; who: Character; motion: Entry['motion']; skeleton: Skeleton; spec: Spec; rich: boolean; /** Points of the box on its back, and of what it has in hand (core/carried.ts). */ load: number[]; thing?: Float32Array };
 export type Seen = { sweepSteps?: import('../../core/boxing').EntryStep[]; entry?: import('../../core/boxing').EntryStep; n: number; eye: number[]; scale: number; pictures: number; /** Large ones that move on the page. */ large: number; /** The six sides of the last picture. */ planes: Float64Array; /** Her bodies: their middles, the joints they hang on, their turns. */ her: Float64Array; /** Milliseconds for laying down the dead. */ patience: number; all: boolean };
 export type Letter = Seen & { picture: number; tick: number; bodies: Float64Array; words: string[]; tiles: Tile[]; /** Who has come, as whom, and who has gone (without a name), in order. */ moved: [id: number, who?: Character][]; shots: number[]; impacts: Impact[]; /** Her skin, once (core/surface.ts). */ skin?: Pick<Skeleton, 'rind' | 'height'>; back?: Float64Array<ArrayBuffer> };
 export type Block = { picture: number; data: Float64Array<ArrayBuffer>; n: number; ms: number; missed: number; by: Record<string, number>; count: Record<string, number> };

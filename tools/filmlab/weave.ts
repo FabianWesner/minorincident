@@ -52,8 +52,7 @@ function loops(n = 900) {
   return h;
 }
 let made: DataArrayTexture | undefined;
-export function weaveTexture() {
-  if (made) return made;
+function generate() {
   const names = Object.keys(weaves) as Weave[], data = new Uint8Array(N * N * 4 * names.length);
   for (const name of names) {
     const h = name === 'terry' ? loops() : new Float32Array(N * N).map((_, i) => height[name](((i % N) + 0.5) / N, (Math.floor(i / N) + 0.5) / N));
@@ -71,7 +70,14 @@ export function weaveTexture() {
         data[o + 3] = byte(0.5 + (at(x, y) - mean) * 0.5); // half: neither lighter nor darker on average
       }
   }
-  const t = (made = new DataArrayTexture(data, N, N, names.length));
+  return data;
+}
+
+export function weaveTexture(prepared?: Uint8Array<ArrayBuffer>) {
+  if (made) return made;
+  const layers = Object.keys(weaves).length;
+  const data = prepared?.length === N * N * 4 * layers ? prepared : generate();
+  const t = (made = new DataArrayTexture(data, N, N, layers));
   t.format = RGBAFormat;
   t.type = UnsignedByteType;
   t.wrapS = t.wrapT = RepeatWrapping;
