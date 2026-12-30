@@ -129,11 +129,12 @@ class StreetLight extends RigLight {
   press(meshes: Iterable<{ material: unknown }>, sort: string) {
     type Drawn = { name: string; colorNode: ReturnType<typeof vec4> };
     const g = this.game, close = positionWorld.xz.sub(g.hero.xz).length().smoothstep(3.4, 1.6).mul(g.heroSurfaceFill.greaterThan(0).select(0.55, 0)).oneMinus();
-    for (const own of new Set([...meshes].map(m => m.material as Drawn & { userData: { sort?: string; alike?: string; again?: (...a: unknown[]) => Drawn } }))) {
+    for (const own of new Set([...meshes].map(m => m.material as Drawn & { userData: { sort?: string; threat?: number; alike?: string; again?: (...a: unknown[]) => Drawn } }))) {
       const again = own.userData.again;
-      own.userData.sort = sort;
+      own.userData.sort = 'crowd';
+      own.userData.threat = Number(sort === 'ill');
       // Limbs that fly wear these: one shader for all as well. An eye keeps its own, its pupil belongs to one body.
-      const key = `${sort} ${own.userData.alike}`, first = this.worn.get(key);
+      const key = own.userData.alike ?? '', first = this.worn.get(key);
       if (first) own.colorNode = first;
       else if (own.userData.alike && !/eye|emissive/.test(own.name)) this.worn.set(key, own.colorNode);
       if (again) own.userData.again = (...a) => { const m = again(...a); m.colorNode = vec4(m.colorNode.rgb.mul(close), m.colorNode.a); return m; };
@@ -146,7 +147,11 @@ class StreetLight extends RigLight {
       const k = (n as unknown as ReturnType<typeof vec3>).dot(cameraPosition.sub(positionWorld).normalize().add(vec3(0, 0.6, 0)).normalize()).mul(0.5).add(0.5);
       return mix(vec3(0.66, 0.66, 0.72), vec3(1, 0.97, 0.9), k.mul(k)).mul(this.own).add(this.street(n, this.crowd).mul(0.2));
     }) as never;
-    else if (kinds[who].ill) l.fill = ((n: never) => this.street(n, this.crowd.mul(this.game.nightThreat.mul(this.night).add(1)) as never)) as never;
+    else {
+      const fallback = Number(kinds[who].ill);
+      const threat = uniform(fallback).onObjectUpdate(({ material }) => material?.userData.threat ?? fallback);
+      l.fill = ((n: never) => this.street(n, this.crowd.mul(this.game.nightThreat.mul(this.night).mul(threat).add(1)) as never)) as never;
+    }
     return l;
   }
 }

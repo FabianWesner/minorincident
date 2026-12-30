@@ -48,7 +48,7 @@ const picture = (maps: Maps, key: 'map' | 'normalMap' | 'ormMap', at = uv(), lev
   t.update = function ({ material }) { t.value = (material.userData.maps ?? maps)[key]; update.call(t); };
   return t;
 };
-const varied = ['color', 'rough', 'roughen', 'shed', 'iris', 'irisColor', 'eyeGlow', 'eyeWhite', 'veins', 'cloud', 'lids', 'balls', 'pupil'];
+const varied = ['knit', 'silk', 'paintBump', 'color', 'rough', 'roughen', 'shed', 'iris', 'irisColor', 'eyeGlow', 'eyeWhite', 'veins', 'cloud', 'lids', 'balls', 'pupil'];
 /** The same text for all materials that may share a shader. */
 export const alike = (kind: SurfaceClass, maps: Maps) => kind + JSON.stringify(Object.keys(maps).filter(k => k !== 'lamp').sort().map(k => {
   const x = maps[k];
@@ -232,7 +232,7 @@ const surface = (kind: SurfaceClass, maps: Maps, { light, ao }: Shared) => Fn(()
   if (kind === 'teeth') rough.assign(max(rough, 0.34)); // enamel in a mouth, not chrome
   if (maps.normalMap) N.assign(mapped(N, maps, maps.silk ? 0.55 : 1, fleck?.xy)); // full depth looks like wood grain on hair close up
   if (own) rough.assign(max(rough, teeth.mul(0.34)));
-  if (maps.paintBump) N.assign(bump(N, luminance(picture(maps, 'map', uv(), 1).rgb).sqrt().mul(maps.paintBump)));
+  if (maps.paintBump) N.assign(bump(N, luminance(picture(maps, 'map', uv(), 1).rgb).sqrt().mul(mine(maps, m => m.paintBump))));
   if (fleck) albedo.mulAssign(fleck.z.mul(0.4).add(1));
   if (own && maps.weaves) {
     const t = threads(N, painted, maps.weaves);
@@ -249,7 +249,8 @@ const surface = (kind: SurfaceClass, maps: Maps, { light, ao }: Shared) => Fn(()
     N.assign(t.normal);
     albedo.mulAssign(t.shade);
   } else if (kind === 'cloth' || kind === 'denim') {
-    const weave = maps.knit && kind === 'cloth' ? knitted(maps.knit) : woven(kind === 'denim' ? 1 : 0, kind === 'denim' ? (maps.knit ?? 0.0017) : 0.0014);
+    const width = maps.knit ? mine(maps, m => m.knit) : undefined;
+    const weave = width && kind === 'cloth' ? knitted(width) : woven(kind === 'denim' ? 1 : 0, kind === 'denim' ? (width ?? 0.0017) : 0.0014);
     N.assign(bump(N, weave.height));
     albedo.mulAssign(weave.shade);
     if (kind === 'denim') albedo.assign(mix(albedo, albedo.mul(0.75).add(0.05), weave.warp.oneMinus().mul(weave.seen).mul(0.55)));
@@ -325,8 +326,8 @@ const surface = (kind: SurfaceClass, maps: Maps, { light, ao }: Shared) => Fn(()
       if (maps.silk) {
         // Silk: one broad band across every lock, read from its round form, broken only slightly by the strands.
         const h = normalize(V.add(d)), t = normalize(T.add(G.mul(fine.mul(0.05).sub(0.06)))), th = dot(t, h), s = float(1).sub(th.mul(th)).max(0);
-        const across = pow(dot(G, h).max(0), 2.5), band = pow(s, 14).mul(across).mul(glint).mul(maps.silk);
-        const core = pow(s, 60).mul(across).mul(glint.mul(glint)).mul(maps.silk);
+        const across = pow(dot(G, h).max(0), 2.5), band = pow(s, 14).mul(across).mul(glint).mul(mine(maps, m => m.silk));
+        const core = pow(s, 60).mul(across).mul(glint.mul(glint)).mul(mine(maps, m => m.silk));
         return c.mul(diffuse.add(sheen.mul(tone.add(0.10)).mul(band).mul(1.5).add(mix(sheen, vec3(1), 0.12).mul(core).mul(0.20)).mul(facing).mul(vis.x)).add(tone.mul(through)));
       }
       return c.mul(diffuse.add(first.add(second).mul(facing).mul(vis.x)).add(tone.mul(through)));
@@ -431,7 +432,7 @@ const distant = (kind: SurfaceClass, maps: Maps, { light, ao }: Shared) => Fn(()
     const lobe = (d, shift, power) => { const th = dot(normalize(T.add(N.mul(shift))), normalize(V.add(d))); return smoothstep(-1, 0, th).mul(pow(sqrt(max(float(1).sub(th.mul(th)), 0)), power)); };
     const shine = smoothstep(-0.55, 0.6, fine).mul(0.53).add(0.62), t = normalize(T.add(G.mul(fine.mul(0.05).sub(0.06))));
     const lit = silk ? (d, c, nl, vis) => {
-      const h = normalize(V.add(d)), th = dot(t, h), s = float(1).sub(th.mul(th)).max(0), across = pow(dot(G, h).max(0), 2.5).mul(shine).mul(silk);
+      const h = normalize(V.add(d)), th = dot(t, h), s = float(1).sub(th.mul(th)).max(0), across = pow(dot(G, h).max(0), 2.5).mul(shine).mul(maps.silk ? mine(maps, m => m.silk) : silk);
       return c.mul(sheen.mul(albedo.add(0.1)).mul(pow(s, 14)).mul(1.5).add(mix(sheen, vec3(1), 0.12).mul(pow(s, 60)).mul(shine).mul(0.2))).mul(across).mul(smoothstep(-0.25, 0.55, nl)).mul(vis);
     } : (d, c, nl, vis) => c.mul(mix(sheen, vec3(1), 0.18).mul(lobe(d, -0.09, 40).mul(0.13 * glint)).add(sheen.mul(lobe(d, 0.13, 16).mul(0.24)).mul(albedo.add(0.12).mul(1.7))).mul(smoothstep(-0.25, 0.55, nl)).mul(vis));
     out.addAssign(lit(K, light.keyColor, kl, ks).add(lit(R, light.rimColor.mul(light.rimHair), rl, rs)).mul(hair));

@@ -264,7 +264,7 @@ export class Crowd {
       first.userData = {};
       m = first.clone();
       first.userData = kept;
-      m.userData = { cut: own.userData.cut, maps };
+      m.userData = { cut: own.userData.cut, maps, threat: own.userData.threat };
       return (list[at] = m);
     }
     const again = (own.userData as { again?: (pupil: unknown, plain: 0 | 1 | 2, wear?: (area: Chain) => unknown, flash?: unknown) => Material }).again;
@@ -274,7 +274,7 @@ export class Crowd {
       const turn = this.bones.load(ivec2(int(area).add(tones), int(attribute('_slot', 'vec4').w).shiftRight(4))).toVarying();
       return turn.setInterpolation('flat');
     }, this.flashes && way !== 'shade' ? steps.div(100) : undefined) : own.clone();
-    m.userData = { cut: own.userData.cut, maps };
+    m.userData = { cut: own.userData.cut, maps, threat: own.userData.threat };
     if (key) this.looks.set(key, m);
     (m as unknown as { positionNode: unknown }).positionNode = this.places[tangent][face][+(way === 'shade')];
     return (list[at] = m);
@@ -291,6 +291,7 @@ export class Crowd {
     const mesh = new Mesh(geometry, this.twin(m.material as Material, from, way));
     if (way !== 'film') mesh.layers.set(way === 'shade' ? layers.shade : layers.picture);
     mesh.name = m.name;
+    mesh.userData.preRenderShared = true;
     mesh.frustumCulled = mesh.matrixAutoUpdate = false;
     mesh.renderOrder = m.renderOrder;
     this.root.add(mesh);
