@@ -1,6 +1,7 @@
 // A film figure in the page, moved by the motion core: 16 bodies in, bones out.
 import { Group, Matrix4, Mesh, Quaternion, Vector3, type Bone, type BufferGeometry, type Material, type MeshStandardMaterial, type Object3D, SkinnedMesh } from 'three/webgpu';
 import { dress, loadFigure, type Figure as Model } from '../../filmlab/figure';
+import { savedCuts } from '../../filmlab/patterns';
 import { foresee, sever, swatch } from '../../filmlab/cut';
 import type { Shared } from '../../filmlab/surfaces';
 import type { Limit } from '../../filmlab/thin';
@@ -13,7 +14,7 @@ import { calm } from '../core/gait';
 import { Puppet } from '../core/puppet';
 import { B, type Skeleton } from '../core/skeleton';
 import type { World } from '../core/world';
-import { ready, type Crowd } from '../../filmlab/crowd';
+import { packLater, ready, type Crowd } from '../../filmlab/crowd';
 import { alive, faceOrder, Shown } from '../life/show';
 import list from '../play/list.json' with { type: 'json' };
 import type { Skinning } from '../core/skinning';
@@ -27,8 +28,8 @@ import { prepare, Things } from './things';
 
 /** Files asked for before their turn: a cast reads several at once, and still takes them in one by one. */
 const early = new Map<string, ReturnType<typeof loadFigure>>();
-const fetched = (file: string) => {
-  const f = early.get(file) ?? loadFigure(file);
+const fetched = (file: string, pause?:()=>Promise<unknown>) => {
+  const f = early.get(file) ?? loadFigure(file,undefined,pause);
   early.delete(file);
   return f;
 };
@@ -123,11 +124,11 @@ export class Doll {
   }
   static async load(who: Character, shared: Shared, world: World) { return new Doll(shared, await Doll.stock(who, shared), who, world); }
   /** Loads and dresses a figure once. `pause` lets the picture go on in between. `fewer`: with fewer triangles, by the name of the material (`Crowd.shorten`). */
-  static async stock(who: Character, shared: Shared, pause: () => Promise<unknown> = async () => {}, fewer?: Record<string, Limit>): Promise<Stock> {
+  static async stock(who: Character, shared: Shared, pause: () => Promise<unknown> = async () => {}, fewer?: Record<string, Limit>, background = false): Promise<Stock> {
     // The weapons travel along, not after.
     arsenal ??= arms(shared);
     arsenal.catch(() => {});
-    const m = await fetched(files[who]);
+    const m = await fetched(files[who],background ? pause : undefined);
     await pause();
     if (m.fitted?.skeleton && m.fitted.mark !== running.mark) console.warn(`[film] ${who} was packed with other motion code: pack it again (tools/filmpack/sized.mts)`);
     const kg = sheetOf(who).kg, known = m.fitted, s = known?.skeleton && known.kg === kg && known.mark === running.mark ? known.skeleton : skeletonOf(m, kg, known ? 1 : 3);
@@ -138,18 +139,26 @@ export class Doll {
     await pause();
     // Drawn with others the face is no mesh of its own.
     const before = shared.crowd?.filled ?? 0;
-    if (shared.crowd) shared.crowd.join(m); else part(m);
+    if (background && shared.crowd) await shared.crowd.joinLater(m, pause);
+    else if (shared.crowd) shared.crowd.join(m);
+    else part(m);
     const after = shared.crowd?.filled ?? 0;
     // Before the cuts are worked out, so that what is left has few triangles as well.
     if (shared.crowd && fewer && !known) for (const x of m.meshes) await shared.crowd.shorten(x as Mesh, fewer[(x.material as { name: string }).name] ?? fewer.film_figure);
     if (shared.crowd && fewer && !known) shared.crowd.settle(m.meshes as Mesh[], before, after);
     await swatch(m.meshes);
     const few: Mesh[][] = [];
+    let lightDigest: string | undefined;
     if (shared.crowd) for (const file of [lights[who], specks[who]]) if (file) {
-      const l = await fetched(file);
+      await pause();
+      const l = await fetched(file,background ? pause : undefined);
+      await pause();
+      if (file === lights[who]) lightDigest = l.digest;
       l.glow = m.glow;
       dress(l, shared, false, true);
-      shared.crowd.join(l);
+      await pause();
+      if (background) await shared.crowd.joinLater(l, pause);
+      else shared.crowd.join(l);
       few.push(lighten(l, m));
       await swatch(few.at(-1)!);
     }
@@ -167,7 +176,7 @@ export class Doll {
       holder.visible = false;
       socket.add(holder);
     }
-    const made = Object.assign(stock(m, s, ...few), { carried }), old = sheetOf(who).lost;
+    const made = Object.assign(stock(m, s, ...few), { carried, lightDigest }), old = sheetOf(who).lost;
     if (old.length) { made.cuts.old = old; made.lightCuts.old = old; }
     return made;
   }
@@ -183,7 +192,7 @@ export class Doll {
     all(Gore.spare.splice(0));
   }
   /** Works out the first cuts of a kind ahead, about 25 ms each; `pause` lets the picture go on in between. */
-  static async foresee(who: Character, s: Stock, shared: Shared, pause: () => Promise<unknown>) {
+  static async foresee(who: Character, s: Stock, shared: Shared, pause: () => Promise<unknown>, background = false) {
     if (unharmed(who)) return;
     // What it lost long ago is gone from the first picture on, in this order.
     const { lost } = sheetOf(who);
@@ -194,9 +203,28 @@ export class Doll {
       if (shared.crowd) for (const m of one.meshes) ready(m.geometry);
       await pause();
     }
-    for (const limb of Object.keys(limbs) as Limb[]) {
-      foresee(s.model, limb, shared, s.cuts);
-      if (s.light) foresee({ ...s.model, meshes: s.light }, limb, shared, s.lightCuts, false);
+    const names = Object.keys(limbs) as Limb[];
+    const key = s.model.digest;
+    const light = s.light ? { ...s.model, meshes: s.light } : undefined;
+    const [full, few] = await Promise.all([
+      savedCuts(s.model, true, names, background, key && key + '/cuts'),
+      light ? savedCuts(light, false, names, background, key && s.lightDigest && key + '/light/' + s.lightDigest) : undefined,
+    ]);
+    for (const limb of names) {
+      await pause();
+      foresee(s.model, limb, shared, s.cuts, true, full?.[limb]);
+      if (background) await pause();
+      const queue: (() => BufferGeometry | undefined)[] | undefined = background ? [] : undefined;
+      if (light) foresee(light, limb, shared, s.lightCuts, false, few?.[limb], queue);
+      if (queue) for (const make of queue) {
+        await pause();
+        const shape = make();
+        if (!shape) continue;
+        await pause();
+        await packLater(shape, 'light', pause);
+        await pause();
+        await packLater(shape, 'bare', pause);
+      }
       await pause();
     }
   }

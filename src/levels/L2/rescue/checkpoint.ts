@@ -6,10 +6,12 @@ import { l2 } from '../data';
 import { snapToClear } from '../../../core/findClear';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { Point } from '../../../sim/npc/types';
+import { FIXED_DT } from '../../../core/Clock';
 import { ticks } from '../../../core/maths';
 import { thinEvenly } from '../../../sim/missions/kit/relief';
 import { dHypot, dAtan2 } from '../../../core/deterministicMath';
-import { type LevelTwoRescue, RING, hash, SHOUTS } from '../LevelTwoRescue';
+import { type LevelTwoRescue, RING, WALLS, hash, SHOUTS } from '../LevelTwoRescue';
+import { actorRadius } from '../../../sim/world/SolidRegistry';
 import { glassClip, playCue, say } from './phases';
 
 export function clearLurkers(controller: LevelTwoRescue): void {
@@ -97,6 +99,22 @@ export function inZone(p: Point): boolean {
   return ring || (p.x >= l2.checkpoint.gateX + 0.6 && p.z >= z0 + 0.3 && p.z <= z1 - 0.3);
 }
 
+/** Whoever still stands in the gateway steps off the line, to the side he is on, before the gate comes down there. */
+function clearGateway({ world }: LevelTwoRescue): void {
+  const { gateX, gateZ } = l2.checkpoint,
+    nav = world.systems.infected!.nav;
+  for (const e of world.entities.iterate()) {
+    const p = e.transform;
+    if (!e.civilian || e.hidden || e.infected || e.health.current <= 0 || p.z < gateZ[0] || p.z > gateZ[1]) continue;
+    const radius = actorRadius(e),
+      left = WALLS['gate-main'].halfX + radius + 0.05 - Math.abs(p.x - gateX);
+    if (left <= 0) continue;
+    nav.move(p, (p.x < gateX ? -1 : 1) * Math.min(left, 1.6 * FIXED_DT), 0, radius, true);
+    world.solids.wrote(e, 'l2.gateway');
+    world.spatial.set(e.id, p.x, p.z);
+  }
+}
+
 export function checkpointGate(controller: LevelTwoRescue, tick: number, player: EntitySnapshot): void {
   const s = controller.s;
   if (!s.radioAt || s.phase === 'done') return;
@@ -105,6 +123,7 @@ export function checkpointGate(controller: LevelTwoRescue, tick: number, player:
     s.phase = 'checkpoint';
     controller.mission.radio('L2.checkpoint');
   }
+  if (s.crossedAt && !s.gateClosedAt) clearGateway(controller);
   if (
     s.crossedAt &&
     !s.gateClosedAt &&
@@ -153,9 +172,13 @@ export function checkpointGate(controller: LevelTwoRescue, tick: number, player:
       const e = controller.world.entities.get(id),
         h = e?.civilian?.panic?.haven;
       if (!e || !h || inZone(e.transform)) continue;
-      Object.assign(h, snapToClear(controller.world.systems.infected!.nav, { x: g.x, z: g.z[0] + ((k % 9) / 8) * (g.z[1] - g.z[0]) }, 0.35), {
-        leg: Math.min(h.leg, h.route.length),
-      });
+      Object.assign(
+        h,
+        snapToClear(controller.world.systems.infected!.nav, { x: g.x, z: g.z[0] + ((k % 9) / 8) * (g.z[1] - g.z[0]) }, 0.35),
+        {
+          leg: Math.min(h.leg, h.route.length),
+        },
+      );
       if (e.civilian!.state === 'calm' && dHypot(e.transform.x - h.x, e.transform.z - h.z) > 1.5 && h.leg > 0)
         controller.outbreak().panic(e, { x: e.transform.x - 5, z: e.transform.z });
     }

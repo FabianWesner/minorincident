@@ -57,7 +57,8 @@ export class Rests {
     if (!c || e.infected || e.id === 1 || e.hidden || e.corpse || e.health.current <= 0 || (e.passengerOf !== undefined && !boards(e)) || !(c.state === 'calm' || c.state === 'alarmed')) return;
     // Whoever makes up his mind about the infected has no part in any of this.
     if (e.mind && c.state !== 'calm' && now - (e.feelings?.at ?? -99) < 30) return;
-    if (a && (a.targetId || (a.strikeAt ?? 0) > now)) return;
+    // A fight is over with the first foot on the step.
+    if (a && !boards(e) && (a.targetId || (a.strikeAt ?? 0) > now)) return;
     const step = c.schedule?.[c.scheduleStep ?? 0], pose = props?.stagedPoses.get(e.id), moves = props?.stagedMotions.get(e.id), clip = props?.idleClips.get(e.id) ?? c.story?.clip, part = clip === undefined ? undefined : parts[clip];
     const speaks = speakingNpc(this.world, e.id) || bubbleSpeaker(this.world, e.id), alarmed = c.state === 'alarmed';
     // Who cowers in the game's words holds himself or looks about; to crouch is his fear's doing (moods.ts).

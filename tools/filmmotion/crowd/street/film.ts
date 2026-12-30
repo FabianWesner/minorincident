@@ -13,7 +13,7 @@ import { catalog } from '../../../../src/data/actions/catalog';
 import { meleeChains } from '../../../../src/data/meleeCombos';
 import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
-import { Crowd, layers } from '../../../filmlab/crowd';
+import { Crowd, layers, packLater } from '../../../filmlab/crowd';
 import { shelf } from '../../../filmlab/figure';
 import { backend, RigLight } from '../../../filmlab/light';
 import { rigs } from '../../../filmlab/rigs';
@@ -26,7 +26,7 @@ import { World } from '../../core/world';
 import { life, richFace } from '../../life/show';
 import { armoury, Doll, files, lights, readAhead, specks } from '../../page/doll';
 import { sleeves } from '../../page/sleeves';
-import type { Stock } from '../../page/stock';
+import { pictures, type Stock } from '../../page/stock';
 import { assaultOf } from './assault';
 import { type Prey, preyOf, touchOf } from './attacks';
 import { Beside } from './beside';
@@ -40,11 +40,12 @@ import { Moves } from './moves';
 import { casting, film as kinds, eyes } from './given';
 import { Solids } from './solids';
 import { endsOf, mirror, play } from './tape';
-import { prepare } from './cloud';
+import { prepare, prepareLater } from './cloud';
 import { FollowThrough } from './followThrough';
 import { Touches } from './touches';
 import { markOf, measures, running } from '../../../filmpack/fitted';
-import { filmed, worn } from './who';
+import { schedule } from './schedule';
+import { filmed, lookOf, person, worn } from './who';
 import { Riders } from './riders';
 import { nearby } from '../../../filmlab/thin';
 import { Near } from '../../../filmpack/near';
@@ -145,6 +146,33 @@ const overGroup = 1.6;
 const places = Number(new URLSearchParams(location.search).get('near') ?? 0);
 /** Whatever only throws a shadow is one shape for each kind, whatever it wears: one draw instead of one for each material. */
 class Throng extends Crowd {
+  // Compile detached copies. Live batches have zero instances until somebody wears them.
+  async warm(stock: Stock, camera: View['camera'], pause: () => Promise<void>) {
+    const scene = new Scene(), eye = camera.clone();
+    eye.layers.enableAll();
+    for (const texture of pictures([...stock.model.meshes, ...(stock.light ?? []), ...(stock.speck ?? [])])) {
+      await pause();
+      renderer!.initTexture(texture);
+    }
+    for (const [parts, ways] of [[stock.model.meshes,['film']], [stock.light,['picture','small']], [stock.speck,['small']]] as const) {
+      if (!parts) continue;
+      for (const m of parts) for (const way of ways) {
+        if (!m.visible || this.batches[way].has(m.geometry)) continue;
+        await pause();
+        await packLater(m.geometry, way === 'small' ? 'light' : 'all', pause);
+        await pause();
+        const { mesh, geometry } = this.batch(m, way);
+        mesh.visible = false;
+        geometry.instanceCount = 0;
+        const copy = new Mesh(geometry, mesh.material);
+        copy.frustumCulled = false;
+        scene.add(copy);
+        await pause();
+        await renderer!.compileAsync(scene, eye);
+        copy.removeFromParent();
+      }
+    }
+  }
   get draws() { return this.batches; }
   private readonly prepared = new WeakMap<Doll, number>();
   private spare = -1;
@@ -309,9 +337,21 @@ export class Film {
   fires(id: number) { const o = this.all.get(id); if (o && !o.out && !o.laid) this.moves.fires(o); }
   /** The figures of this level; nothing: all there are. Whoever is not among them stays the game's for good. */
   chosen?: ReadonlySet<string>;
+  order?: ReturnType<typeof schedule>;
+  private cancelled = false;
+  private streamed = false;
+  private sorts = new Map<string, Shared>();
   async load(cast = Object.keys(kinds)) {
     this.chosen = new Set(cast);
-    const sorts = new Map<string, Shared>(), learnt: Promise<void>[] = [], ahead = 8;
+    if (casting?.strict && casting.table && this.world.level && !places) {
+      const opening = new Set<string>();
+      for (const e of this.world.entities.iterate()) {
+        if (person(e)) opening.add(lookOf(e));
+      }
+      this.order = schedule(this.world.level.id, cast, casting.table, opening);
+      cast = this.order.first;
+    }
+    const learnt: Promise<void>[] = [], ahead = 8;
     backend.gl = renderer!.coordinateSystem !== WebGPUCoordinateSystem;
     for (const s of [this.shared.light.key, this.shared.light.rim]) s.zScale.value.set(...((backend.gl ? [0.5, 0.5] : [1, 0]) as [number, number]));
     // The loading bar counts files. A figure is as much work as many of them.
@@ -320,33 +360,71 @@ export class Film {
     try { for (const [i, who] of cast.entries()) {
       if (i + ahead < cast.length) readAhead(cast[i + ahead]);
       if (!i) cast.slice(0, ahead).forEach(readAhead);
-      // One light for each sort: its nodes are part of the shader that all of them share.
-      const sort = who === 'heroine' ? who : kinds[who].ill ? 'ill' : 'well', lit = sorts.get(sort) ?? ({ ...this.shared, light: (this.shared.light as StreetLight).for(who) } as Shared);
-      sorts.set(sort, lit);
-      this.lit.set(who, lit);
-      const stock = await Doll.stock(who, lit, undefined, who === 'heroine' ? undefined : nearby);
-      if (who === 'heroine') (this.shared.light as StreetLight).outline(stock.model.meshes);
-      else (this.shared.light as StreetLight).press([...stock.model.meshes, ...(stock.light ?? []), ...(stock.speck ?? [])], sort);
-      step(4);
-      for (const few of [stock.light, stock.speck]) if (few) this.crowd.single(few);
-      // The first cut of each limb worked out before play begins; whoever dies in the street loses one more often than not.
-      if (kinds[who].ill) await Doll.foresee(who, stock, lit, async () => {});
-      step(4);
-      // Where a hand finds hold to get up from the back is searched once for each build of body.
-      planRise(stock.skeleton, new World(), [0, 0.12, 0], [0, 0.12, 0.3], [0, 1, 0], 1.4, 1, 0);
-      this.stocks.set(who, stock);
-      if (who === 'heroine' || kinds[who].ill) prepare({ figure: { s: stock.skeleton }, model: stock.model });
-      if (this.beside && who === 'heroine') this.beside.skin = { rind: stock.skeleton.rind, height: stock.skeleton.height };
-      if (this.beside && who !== 'heroine') {
-        // The worker needs the rig and shape list, both already on the stock.
-        learnt.push(this.beside.learn({ who, motion: kinds[who].motion, skeleton: stock.skeleton, spec: life(stock.model), rich: richFace(stock.model), load: (stock.model.meshes as Mesh[]).filter(m => isLoad(m.name)).flatMap(m => [...(m.userData.rest as Float32Array)]), thing: stock.carried?.cloud }));
-      }
+      await this.stock(who, learnt, step);
       step(4);
     }
     await Promise.all(learnt); } finally { step(steps.length); }
     for (const s of [this.shared.light.key, this.shared.light.rim]) s.camera.layers.mask = (1 << layers.shade) | (1 << casts);
     if (places) (this.near = new Near(this.crowd, places, renderer)).add(this.stocks);
     this.ready = true;
+  }
+  private async stock(who: string, learnt: Promise<void>[], step: (n:number)=>void, pause:()=>Promise<void> = async()=>{}, background = false) {
+      const sorts = this.sorts;
+      // One light for each sort: its nodes are part of the shader that all of them share.
+      const sort = who === 'heroine' ? who : kinds[who].ill ? 'ill' : 'well', lit = sorts.get(sort) ?? ({ ...this.shared, light: (this.shared.light as StreetLight).for(who) } as Shared);
+      sorts.set(sort, lit);
+      this.lit.set(who, lit);
+      const stock = await Doll.stock(who, lit, pause, who === 'heroine' ? undefined : nearby, background);
+      await pause();
+      if (who === 'heroine') (this.shared.light as StreetLight).outline(stock.model.meshes);
+      else (this.shared.light as StreetLight).press([...stock.model.meshes, ...(stock.light ?? []), ...(stock.speck ?? [])], sort);
+      step(4);
+      await pause();
+      for (const few of [stock.light, stock.speck]) if (few) this.crowd.single(few);
+      // The first cut of each limb worked out before play begins; whoever dies in the street loses one more often than not.
+      if (kinds[who].ill) await Doll.foresee(who, stock, lit, pause, background);
+      step(4);
+      await pause();
+      // The motion worker searches for the handhold before acknowledging learn().
+      // Only bodies moved here need the same search on the page.
+      if (!this.beside || who === 'heroine') planRise(stock.skeleton, new World(), [0, 0.12, 0], [0, 0.12, 0.3], [0, 1, 0], 1.4, 1, 0);
+      await pause();
+      if (background && kinds[who].ill) await prepareLater({ figure: { s: stock.skeleton }, model: stock.model }, pause);
+      else if (who === 'heroine' || kinds[who].ill) {
+        prepare({ figure: { s: stock.skeleton }, model: stock.model });
+      }
+      if (this.beside && who === 'heroine') this.beside.skin = { rind: stock.skeleton.rind, height: stock.skeleton.height };
+      if (this.beside && who !== 'heroine') {
+        // The worker needs the rig and shape list, both already on the stock.
+        learnt.push(this.beside.learn({ who, motion: kinds[who].motion, skeleton: stock.skeleton, spec: life(stock.model), rich: richFace(stock.model), load: (stock.model.meshes as Mesh[]).filter(m => isLoad(m.name)).flatMap(m => [...(m.userData.rest as Float32Array)]), thing: stock.carried?.cloud }));
+      }
+      this.stocks.set(who,stock);
+      return stock;
+  }
+  private async stream(view: View) {
+    if (!this.order?.later.length) return;
+    let start = 0;
+    const pause = async () => {
+      if (this.cancelled) throw Error('Level closed');
+      if (performance.now() - start < 0.85) return;
+      await new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve,0)));
+      if (this.cancelled) throw Error('Level closed');
+      start = performance.now();
+    };
+    for (const who of this.order.later) {
+      try {
+        await pause();
+        const learnt: Promise<void>[] = [];
+        const stock = await this.stock(who,learnt,()=>{},pause,true);
+        await Promise.all(learnt);
+        await this.crowd.warm(stock,view.camera,pause);
+        await pause();
+        this.order.ready.add(who);
+      } catch (error) {
+        if (this.cancelled) return;
+        console.warn('[film] late stock',who,error);
+      }
+    }
   }
   /** What people hold, after the game's crowd has laid out what its own hold: once a picture, with the figures as they are drawn in it. */
   things(props: RoutineProps) {
@@ -471,6 +549,10 @@ export class Film {
   private aboard = false;
   update(view: View, alpha: number) {
     if (!this.ready) return;
+    if (!this.streamed && this.pictures >= 4 && this.world.tick > 2) {
+      this.streamed = true;
+      void this.stream(view);
+    }
     const { world, crowd, cost } = this, { camera } = view, mid = view.cameraTarget;
     if (this.beside) { const t = performance.now(); this.take(); cost.motion += performance.now() - t; }
     const staged = eyes.courier?.mark || eyes.courier?.passenger;
@@ -643,6 +725,7 @@ export class Film {
     r.setRenderTarget(was);
   }
   dispose() {
+    this.cancelled = true;
     this.stopShots(); this.stopHers(); this.stopHits(); this.touches.dispose();
     for (const id of [...this.all.keys()]) this.leave(id);
     for (const d of this.extras.splice(0)) d.dispose();

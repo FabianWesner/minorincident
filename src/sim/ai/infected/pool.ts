@@ -207,6 +207,7 @@ function initRecord(
     special: def.special,
     hidden: false,
     deadAt: -1,
+    fallingRadius: undefined,
     recoverAt: -1,
     downedAt: undefined,
     downs: 0,

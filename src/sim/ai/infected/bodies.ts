@@ -9,6 +9,7 @@ import { infectedRecovery, infectedTraits } from '../../../data/infected';
 import { Rng } from '../../../core/Rng';
 import { ticks } from '../../../core/maths';
 import type { EntitySnapshot } from '../../world/types';
+import { actorRadius, alphaCorpseRadius } from '../../world/actorContact';
 import { cancelSpecial, releasePin, type SpecialLifecycleContext } from './specialLifecycle';
 import type { InfectedSystem } from './InfectedSystem';
 import { dCos, dSin, dHypot } from '../../../core/deterministicMath';
@@ -127,8 +128,27 @@ export function recover(sys: BodiesContext, e: EntitySnapshot): void {
   b.goal = -1;
   sys.world.events.emit({ type: 'infected.recovered', tick, sourceId: e.id, targetId: e.id });
 }
+/** How much farther a falling heavy body reaches each tick (m): slower than whoever has to step out of its way. */
+const spreadM = 0.03;
+const beside: number[] = [];
+/** Whether all people round a falling body can step out to `radius`; wedged between others they first have to get away. */
+function roomFor({ world }: BodiesContext, e: EntitySnapshot, radius: number): boolean {
+  const { x, z } = e.transform;
+  world.spatial.query({ x, z, r: radius + 0.6 }, beside, false);
+  return beside.every(id => {
+    const person = world.entities.get(id),
+      p = person?.transform;
+    if (!person || !p || person.infected || !(person.civilian || person.escort) || person.hidden || person.health.current <= 0) return true;
+    const d = dHypot(p.x - x, p.z - z),
+      own = actorRadius(person),
+      step = radius + own - d;
+    return step <= 0 || !d || world.solids.clear({ x: p.x + ((p.x - x) / d) * step, y: p.y, z: p.z + ((p.z - z) / d) * step }, own, id);
+  });
+}
 export function dead(sys: BodiesContext, e: EntitySnapshot): void {
   const b = e.infected!;
+  if (b.fallingRadius !== undefined && roomFor(sys, e, b.fallingRadius + spreadM) && (b.fallingRadius += spreadM) >= alphaCorpseRadius(e))
+    b.fallingRadius = undefined;
   if (b.recoverAt >= 0) {
     if (sys.world.tick >= b.recoverAt) {
       recover(sys, e);
@@ -140,6 +160,7 @@ export function dead(sys: BodiesContext, e: EntitySnapshot): void {
   }
   if (b.state !== 'dead') {
     witnessFall(sys, e);
+    b.fallingRadius = infectedTraits(e.archetype)?.alpha ? actorRadius(e) : undefined;
     b.state = 'dead';
     b.deadAt = sys.world.tick;
     b.grabUntil = 0;

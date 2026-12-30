@@ -547,8 +547,8 @@ export class Actor {
   }
   /** Lets go of a held pose, or ends any action softly from where it is. */
   stop() {
-    if (!this.name || (this.free && !this.what!.held)) return;
-    if (this.free) return;
+    // The page's copy of a figure that moves in the worker knows the name alone.
+    if (!this.name || this.free) return;
     this.free = true;
     const now = this.now.slice(), end = now.slice();
     for (let c = 0; c < 12; c++) end[c] = 0;

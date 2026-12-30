@@ -75,10 +75,27 @@ function coarse(g: BufferGeometry, box: number) {
 }
 type Packed = { attributes: [string, InterleavedBufferAttribute][]; index: BufferAttribute };
 /** The corners an index uses, in a third of the room: the graphics card reads them for each figure, and spent much of its time on that. `bare`: enough for a shadow; `all`: also what only whole bodies have. It stays with the shape. */
-function pack(from: BufferGeometry, how: 'light' | 'bare' | 'all'): Packed {
+type Layout = 'light' | 'bare' | 'all';
+function pack(from: BufferGeometry, how: Layout): Packed {
+  const kept = from.userData.packed?.[how];
+  if (kept) return kept;
+  const result = interleave(from, how, false).next();
+  if (!result.done) throw Error('Incomplete packed geometry');
+  return result.value;
+}
+export async function packLater(from: BufferGeometry, how: Layout, pause: () => Promise<unknown>) {
+  const work = interleave(from, how, true);
+  for (;;) {
+    const next = work.next();
+    if (next.done) return;
+    await pause();
+  }
+}
+function* interleave(from: BufferGeometry, how: Layout, split: boolean): Generator<void, Packed> {
   const kept = (from.userData.packed ??= {}) as Record<string, Packed>, bare = how === 'bare';
   if (kept[how]) return kept[how];
   const index = bare ? coarse(from, 0.03) : from.index?.array ?? Uint32Array.from({ length: from.attributes.position.count }, (_, i) => i), a = from.attributes, to = new Int32Array(a.position.count).fill(-1), corners = new Uint32Array(Math.min(index.length, to.length)), out = new (to.length < 65536 ? Uint16Array : Uint32Array)(index.length), attributes: Packed['attributes'] = [];
+  if (split) yield;
   let n = 0;
   for (let i = 0; i < index.length; i++) {
     const v = index[i];
@@ -91,17 +108,20 @@ function pack(from: BufferGeometry, how: 'light' | 'bare' | 'all'): Packed {
   const floats = how === 'all' ? ['position', ...Object.keys(a).filter(x => x !== 'position' && !short.includes(x) && !idle.test(x))] : names(['position', ...(bare ? [] : ['uv', '_surface', '_shape'])]), wide = floats.reduce((s, x) => s + a[x].itemSize, 0), F = new Float32Array(n * wide), first = new InterleavedBuffer(F, wide);
   let at = 0;
   for (const name of floats) {
+    if (split) yield;
     const s = a[name].itemSize, d = flat(a[name]);
     for (let i = 0, o = at; i < n; i++, o += wide) for (let k = 0, v = corners[i] * s; k < s; k++) F[o + k] = d[v + k];
     lay(first, name, s, at, false);
     at += s;
   }
   const shorts = names(short), stride = shorts.length * 4, H = new Int16Array(n * stride), second = new InterleavedBuffer(H, stride);
-  shorts.forEach((name, j) => {
+  for (const [j, name] of shorts.entries()) {
+    if (split) yield;
     const s = a[name].itemSize, d = flat(a[name]);
     for (let i = 0, o = j * 4; i < n; i++, o += stride) for (let k = 0, v = corners[i] * s; k < s; k++) { const x = d[v + k]; H[o + k] = Math.round((x > 1 ? 1 : x < -1 ? -1 : x) * 32767); }
     lay(second, name, 4, j * 4, true);
-  });
+  }
+  if (split) yield;
   const B = new Uint8Array(n * 8), third = new InterleavedBuffer(B, 8), J = a.skinIndex && flat(a.skinIndex), W = a.skinWeight && flat(a.skinWeight);
   for (let i = 0; i < n; i++) {
     const v = corners[i] * 4, o = i * 8;
@@ -259,7 +279,7 @@ export class Crowd {
     (m as unknown as { positionNode: unknown }).positionNode = this.places[tangent][face][+(way === 'shade')];
     return (list[at] = m);
   }
-  private batch(m: Mesh, way: Way) {
+  protected batch(m: Mesh, way: Way) {
     const from = m.geometry, geometry = new InstancedBufferGeometry(), { attributes, index } = pack(from, way === 'shade' ? 'bare' : way === 'small' ? 'light' : 'all');
     // `film` and `picture` take the same numbers: they lie on the graphics card once.
     for (const [name, a] of attributes) geometry.setAttribute(name, a);
@@ -285,6 +305,8 @@ export class Crowd {
   private scale = 1;
   /** Heights in the picture from which on a figure is drawn whole; a little less is needed to stay so. */
   whole = 300;
+  /** Giants, from 2.2 m on, are drawn whole from this part of that height on: three times as broad as others, they show their corners much earlier. */
+  giants = 0.55;
   /** Below which the smallest body is enough. Giants are few, and one sees more of their folds. */
   speck = 260;
   /** And from which on with threads, pores and strands. */
@@ -302,7 +324,8 @@ export class Crowd {
     this.ball.radius = height * 0.8;
     this.inside = this.view.intersectsSphere(this.ball);
     const tall = (this.tall = (height * this.scale) / this.eye.distanceTo(this.ball.center));
-    if (tall < this.whole * (before > 1 ? 0.95 : 1) || !this.inside) return (tall < this.speck * (before < 1 ? 1 : 0.95) && height < 2.2) || !this.inside ? 0.5 : 1;
+    const whole = this.whole * (height < 2.2 ? 1 : this.giants);
+    if (tall < whole * (before > 1 ? 0.95 : 1) || !this.inside) return (tall < this.speck * (before < 1 ? 1 : 0.95) && height < 2.2) || !this.inside ? 0.5 : 1;
     return tall < this.near * (before > 2 ? 0.95 : 1) ? 2 : 3;
   }
   /** A new picture: nobody is in it yet. */
@@ -448,6 +471,18 @@ export class Crowd {
   }
   /** Joins the meshes of a dressed figure that wear the same material, and keeps the shapes of the face here. */
   join(f: Figure) {
+    const parts = this.joinParts(f, false);
+    parts.next();
+  }
+  async joinLater(f: Figure, pause: () => Promise<unknown>) {
+    const parts = this.joinParts(f, true);
+    for (;;) {
+      const part = parts.next();
+      if (part.done) return;
+      await pause();
+    }
+  }
+  private *joinParts(f: Figure, split: boolean) {
     const groups = new Map<unknown, SkinnedMesh[]>();
     for (const m of f.meshes as SkinnedMesh[]) {
       if (!m.isSkinnedMesh || !m.visible || !m.geometry.index) continue;
@@ -470,14 +505,17 @@ export class Crowd {
           } else for (let i = 0; i < a.count; i++) for (let k = 0; k < s; k++) d[at++] = a.getComponent(i, k);
         }
         made.setAttribute(name, new BufferAttribute(d, s));
+        if (split) yield;
       }
       const id = new Float32Array(count).fill(-1), index = new Uint32Array(list.reduce((n, m) => n + m.geometry.index!.count, 0));
       let from = 0, cursor = 0;
       for (const m of list) {
+        if (split) yield;
         const g = m.geometry, shapes = faces.map(n => m.morphTargetDictionary?.[n] ?? -1), n = g.attributes.position.count;
         for (const k of g.index!.array) index[cursor++] = from + k;
         shapes.forEach((k, s) => k >= 0 && (known[faces[s]] = s));
         if (g.morphAttributes.position) for (let i = 0; i < n; i++) {
+          if (split && i % 192 === 0) yield;
           let v = -1;
           shapes.forEach((k, s) => {
             if (k < 0) return;
