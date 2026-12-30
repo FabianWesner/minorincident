@@ -417,7 +417,12 @@ export class Outbreak {
     // A sheltering cower ends when the person runs again; so does any held story pose (sitting, talking, lying) of an
     // unarmed bystander: a startled person stands up (shared threat rule, npc/threatReaction.ts).
     if (state !== 'calm' && !c.survivor && (c.story?.clip === 'npc-cower' || (c.story && !c.ally))) c.story = null;
-    if (state === 'grabbed' || state === 'finished' || (state === 'calm' && e.mind?.intent !== 'hide')) delete e.mind;
+    if (state === 'grabbed' || state === 'finished' || (state === 'calm' && e.mind?.intent !== 'hide')) {
+      // A new alarm cannot reset an unfinished swing's recovery.
+      const next = e.mind?.nextAttack;
+      if (next && next > this.world.tick) e.mind = { intent: 'flee', target: 0, since: this.world.tick, nextAttack: next };
+      else delete e.mind;
+    }
     if (state === 'finished') e.health.current = 0;
     if (state !== 'flee' && c.panic) resetFlight(c.panic, true);
     c.state = state;
@@ -585,6 +590,9 @@ export class Outbreak {
     if (!c?.panic || c.state !== 'calm' || e.infection) return;
     c.threat.x = threat.x;
     c.threat.z = threat.z;
+    // Explicit escape orders stay in charge until a new natural alarm.
+    c.panic.noticed = -1;
+    delete e.mind;
     c.story = null;
     this.dropProp(e);
     this.state(e, 'flee');

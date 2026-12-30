@@ -18,6 +18,7 @@ function available(w: SimWorld, e: EntitySnapshot) {
   const c = e.civilian;
   return (
     !!c?.panic &&
+    c.panic.noticed >= 0 &&
     !vulnerable(e) &&
     !c.pet &&
     !c.enclosureAnimal &&
@@ -117,7 +118,7 @@ export function residentStep(w: SimWorld, e: EntitySnapshot): boolean {
   if (!available(w, e)) return false;
   if (onBeat(keyed(e), tick, 12)) decide(w, e);
   const m = e.mind;
-  if (!m) return false;
+  if (!m || tick - (e.feelings?.at ?? -24) > 12) return false;
   if (c.story?.clip === 'swing' && tick - c.story.start >= 12) c.story = null;
   if (m.intent !== 'help' && m.intent !== 'attack together') return false;
   const target = w.entities.get(m.target);
