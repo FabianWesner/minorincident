@@ -243,7 +243,7 @@ export class Crawl {
         // It bears once it is there, or it would slide the last bit; the place itself waits.
         const foot = this.ankles[a], far = f.u >= 1 && foot ? Math.hypot(foot[0] - f.at[0], foot[2] - f.at[2]) : 0;
         this.comes[a] = far > 0.02 * leg ? this.comes[a] + dt : 0;
-        if (f.u >= 1 && (!this.comes[a] || this.comes[a] > 0.2)) (f.swing = false), (this.comes[a] = 0);
+        if (f.u >= 1 && (!this.comes[a] || this.comes[a] > 0.2)) { f.swing = false; this.comes[a] = 0; }
       }
       p[l + L.free] = 0;
       for (let c = 0; c < 3; c++) p[l + L.ankle + c] = f.at[c];
