@@ -7,9 +7,17 @@ import type { EntitySnapshot } from './types';
 import type { Point } from './solidTypes';
 
 /** One physical footprint. Reach, crowd spacing and animation envelopes are owned by combat/presentation. */
+/** What a dead Alpha covers once it lies. */
+export function alphaCorpseRadius(e: EntitySnapshot): number {
+  return alphaCorpseRadiusM[e.infected?.variant ?? 'inf.alpha'] ?? 1;
+}
 export function actorRadius(e: EntitySnapshot): number {
   // Corgi uses a 0.88 m wide capsule, with fore/aft probes for its longer body.
-  if (e.health.current <= 0 && infectedTraits(e.archetype)?.alpha) return alphaCorpseRadiusM[e.infected?.variant ?? 'inf.alpha'] ?? 1;
+  if (e.health.current <= 0 && infectedTraits(e.archetype)?.alpha) {
+    // Dead since this tick (its own phase has not seen it yet): it still stands on its living footprint.
+    if (e.infected && e.infected.state !== 'dead') return e.combat?.radius ?? 0.35;
+    return e.infected?.fallingRadius ?? alphaCorpseRadius(e);
+  }
   return e.companion ? 0.44 : e.survivor ? survivor.radius : (e.combat?.radius ?? 0.35);
 }
 export function solidLargeCorpse(e: EntitySnapshot, world?: SimWorld): boolean {

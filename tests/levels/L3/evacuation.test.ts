@@ -21,7 +21,8 @@ test('at the evacuation everybody climbs into the bus one after another and is g
     const buses = l3Dressing.filter(d => d.assetId === 'veh.evac-bus'),
       gone: number[] = [],
       outside: string[] = [],
-      leaps: string[] = [];
+      leaps: string[] = [],
+      pushed = new Set<number>();
     for (let i = 0; i < 60 * 15; i++) {
       const before = new Map(group.map(e => [e.id, { ...e.transform, hidden: !!e.hidden }]));
       world.update();
@@ -30,6 +31,8 @@ test('at the evacuation everybody climbs into the bus one after another and is g
         const { x, y, z } = e.transform,
           p = before.get(e.id)!;
         if (p.hidden) continue;
+        // On the steps he belongs to the bus: otherwise its hull and those behind him throw him back (1.4 m in one tick).
+        if (l3.s.evacFrom?.[e.id] && e.passengerOf === undefined) pushed.add(e.id);
         // The first ticks clear up how this test has put them there.
         if (i > 5 && Math.hypot(x - p.x, z - p.z) > 0.3) leaps.push(`${e.id} ${Math.hypot(x - p.x, z - p.z).toFixed(1)} m`);
         if (!e.hidden) continue;
@@ -40,6 +43,7 @@ test('at the evacuation everybody climbs into the bus one after another and is g
     }
     expect(outside).toEqual([]);
     expect(leaps).toEqual([]);
+    expect([...pushed]).toEqual([]);
     expect(gone.length).toBe(group.length);
     expect(new Set(gone).size).toBe(group.length);
   } finally {

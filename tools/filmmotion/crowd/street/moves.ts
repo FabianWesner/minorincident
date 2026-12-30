@@ -320,10 +320,22 @@ export class Moves<D extends Body = Body> {
     const t = id ? this.world.entities.get(id)?.transform : undefined;
     return t ? Math.hypot(t.x - e.transform.x, t.z - e.transform.z) : 0;
   }
+  /** Flung out of a car, through the air faster than any legs go: it is where the game has it, and no step of its own. */
+  private flies(o: One<D>, ticks: number) {
+    const { d, e, rest } = o, { x, z } = e.transform;
+    if (d.figure.mode !== 'up' || !rest?.rise || !rest.place || Math.hypot(x - o.x, z - o.z) < 0.12 * ticks) return false;
+    this.stand(d, e);
+    d.figure.calm(rest);
+    d.figure.repose!.now();
+    d.figure.tick(step); d.keep(step);
+    o.x = x; o.z = z; o.off = [0, 0]; o.settle = undefined;
+    return true;
+  }
   /** One tick of a figure: where the game has it, what it does there. */
   private act(o: One<D>, ticks: number) {
     const entry = this.sweepSteps?.find(s => s.id === o.e.id && s.start >= (this.entry?.start ?? -1) && this.world.tick < s.tick + 12) ?? this.entry;
     o.d.figure.entry = entry?.id === o.e.id && this.world.tick < entry.tick + 12 ? { step: entry, now: this.world.tick } : undefined;
+    if (this.flies(o, ticks)) return;
     const { d, e } = o, calm = this.settle(o, ticks), f = d.figure, i = f.intent, stage = o.hands && eyes.stage, offset = stage?.exchange?.step;
     const mark = o.hands && eyes.courier?.car;
     const t = mark ?? (stage ? { x: e.transform.x + (offset?.x ?? 0), z: e.transform.z + (offset?.z ?? 0), yaw: stage.facingYaw ?? e.transform.yaw } : calm ?? e.transform), turned = o.hands || calm ? t.yaw : facing(e);
@@ -373,7 +385,7 @@ export class Moves<D extends Body = Body> {
       if (e.civilian?.ally) (o.signs ??= new Signs()).step(d, e, now, strikes(e), this.away(e, e.civilian.ally.targetId));
       let to = o.hands?.step(e, now, this.contact(f, e, now)) ?? o.stick?.step(e, now, this.aim(e, e.civilian!.ally!.strikeTarget), o.rest?.thing !== undefined || !!o.rest?.grips || !!o.rest?.rise);
       if (e.civilian && !e.civilian.ally && !o.gun && !o.stick && (o.neighbour || e.mind?.strikeAt || club(e))) to ??= (o.neighbour ??= new Neighbour()).step(d, e, now, e.mind?.strikeTarget ? this.aim(e, e.mind.strikeTarget) : undefined);
-      if (o.stick?.busy) o.gun?.rest(); else to ??= o.gun?.step(e, now, turned + up, this.aim(e));
+      if (o.stick?.busy) o.gun?.rest(); else to ??= o.gun?.step(e, now, turned + up, this.aim(e), (o.rest?.rise ?? 0) > 0.03);
       to ??= aimed;
       if (o.hands && eyes.courier?.sight && !e.riding && !e.survivor?.attack) to = up - eyes.courier.sight.heading;
       // A click can turn her through half a circle. Share the pivot

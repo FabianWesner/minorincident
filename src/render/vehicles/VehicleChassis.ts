@@ -1,3 +1,5 @@
+import type { Materials } from '../Materials';
+import { RearHatches } from './rearHatch';
 import { presentationOf } from '../../presentation/levelPresentation';
 /** Wheel sampling, suspension interpolation and chassis settling on the rendered ground. */
 import { Matrix4, Vector3, Group, Mesh, type Object3D } from 'three/webgpu';
@@ -23,9 +25,16 @@ export class VehicleChassis {
   readonly wreck = new WreckEffect();
   private readonly tyreContacts = new Map<string, Vector3[]>();
   private readonly contact = new Vector3();
-  constructor(private readonly world: SimWorld) {}
+  private readonly hatches: RearHatches;
+  constructor(
+    private readonly world: SimWorld,
+    materials: Materials,
+  ) {
+    this.hatches = new RearHatches(world, materials);
+  }
   /** Ordinary chassis effects with the owning package's explicit visibility overrides. */
-  poseDamage(entity: Car['entity'], record: Pick<Record, 'door' | 'smoke' | 'fire'>, alpha: number): void {
+  poseParts(entity: Car['entity'], record: Pick<Record, 'door' | 'smoke' | 'fire' | 'model' | 'decay'>, alpha: number): void {
+    if (!record.decay) this.hatches.pose(entity.id, record.model, alpha);
     const state = entity.vehicle!;
     record.smoke.visible = state.damage !== 'normal';
     const visibility = presentationOf(this.world).vehicle?.damageVisibility?.(entity);
