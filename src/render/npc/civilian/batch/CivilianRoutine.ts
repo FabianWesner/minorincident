@@ -184,7 +184,9 @@ export class CivilianRoutine {
     const rising = c.state === 'rising',
       startle = c.state === 'alarmed' && !!c.panic;
     const motion = e.motion ?? this.state.motion.sample(e.id, this.state.world.tick, e.transform.x, e.transform.z);
-    const speed = conversation ? conversationSpeed : workSpeed || (stagedPose || (e.motion && !e.motion.moving) ? 0 : motion.speed);
+    // Staged on his own way he walks it (the L1 technician slid to the hand-over with both feet behind him); anywhere else he stands.
+    const elsewhere = !!stagedPose && Math.hypot(stagedPose.x - e.transform.x, stagedPose.z - e.transform.z) > 0.05;
+    const speed = conversation ? conversationSpeed : workSpeed || (elsewhere || (e.motion && !e.motion.moving) ? 0 : motion.speed);
     const activity = c.schedule?.[c.scheduleStep ?? 0];
     // A sitter that is not at its seat (moved off by a fight/flight) never keeps the sitting pose or the seat lift.
     // Physics keeps the civilian at the clear approach point; the seated
