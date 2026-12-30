@@ -8,7 +8,7 @@ const many = 1.9;
 const few = 0.9;
 const rest = 1.4;
 /** The place the lens would have without them, metres behind her. */
-const place = 1.2;
+const place = 1.55;
 
 /** In a tight group heads stand between the lens and her. Then it looks over them, as it does over a fence, and stays up until the group has thinned out. */
 export class OverHeads {
@@ -23,7 +23,7 @@ export class OverHeads {
     if (!this.raised) this.raised = n > many && room();
     else if (this.thin > rest || !room()) this.raised = false;
     const to = this.raised ? 1 : 0;
-    this.share = fresh ? to : this.share + (to - this.share) * (1 - Math.exp(-(this.raised ? 3.5 : 2) * seconds));
+    this.share = fresh ? to : this.share + (to - this.share) * (1 - Math.exp(-(this.raised ? 4.1 : 2) * seconds));
     if (Math.abs(to - this.share) < 0.002) this.share = to;
     return this.share;
   }
@@ -33,7 +33,9 @@ export class OverHeads {
     for (const e of world.entities.iterate()) {
       if (e.id === 1 || e.hidden || !(e.civilian || e.infected) || e.health.current <= 0) continue;
       const away = Math.hypot(e.transform.x - x, e.transform.z - z);
-      n += Math.min(1, Math.max(0, (2.4 - away) / 1.2));
+      // Two approaching heads need about half a second of lead. One companion
+      // still never raises the lens, even directly on its path.
+      n += Math.min(1, Math.max(0, (3.05 - away) / 1.35));
     }
     return n;
   }

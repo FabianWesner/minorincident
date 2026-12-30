@@ -18,7 +18,7 @@ export function clearOf(head: Vector3, shoulder: Vector3, way: Vector3): number 
   return Math.max(least, Math.sqrt(Math.max(0, least * least + along * along - off.lengthSq())) - along);
 }
 /** Seconds between two looks around for a better place. */
-const pause = 0.08;
+const pause = 0.05;
 
 /** Turns the look to the side until she, at `her` from the lens, is well inside the picture. */
 export function keepInPicture(look: Vector3, her: Vector3): Vector3 {
@@ -49,7 +49,8 @@ export class Boom {
   /** The way from her shoulder to the lens. `free`: metres without anything in between; `fresh`: the picture starts here. */
   direction(heading: number, pitch: number, length: number, seconds: number, fresh: boolean, free: (way: Vector3) => number, out: Vector3): Vector3 {
     this.wait -= seconds;
-    this.roomy = Math.min(enough, length);
+    // Leave room for another stride towards a fence before bars cross the lens.
+    this.roomy = Math.min(enough, length) + (this.roof ? 0 : 0.75);
     if (this.wait <= 0 || fresh) {
       this.wait = pause;
       this.to = this.choose(heading, pitch, free);

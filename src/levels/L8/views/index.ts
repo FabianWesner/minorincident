@@ -163,7 +163,7 @@ export const levelEightViews: LevelViews = {
       { object: landings, update: () => landings.update(host.world), dispose: () => landings.dispose() },
       {
         object: gates,
-        update: () => gates.update(),
+        update: () => gates.update(host.view.streetLevel && !!host.view.behind),
         courierOccluded: (camera, courier) => !host.world.entities.get(1)?.hidden && gates.courierOccluded(camera, courier),
         dispose: () => gates.dispose(),
       },
