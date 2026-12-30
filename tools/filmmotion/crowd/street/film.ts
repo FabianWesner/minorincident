@@ -31,6 +31,7 @@ import { Beside } from './beside';
 import { remembered } from './ground';
 import { guns, Hands } from './guns';
 import { Moods } from './moods';
+import { Rests } from './rest';
 import { Moves, type One as Moved } from './moves';
 import { casting, film as kinds, eyes } from './given';
 import { Solids } from './solids';
@@ -203,6 +204,7 @@ export class Film {
   private readonly land: ReturnType<typeof remembered>;
   private readonly moves: Moves<Doll>;
   private readonly moods: Moods;
+  private readonly rests: Rests;
   get all() { return this.moves.all; }
   /** The worker, if it has one. */
   beside?: Beside;
@@ -241,6 +243,7 @@ export class Film {
     this.ground.land = this.land = remembered((x, z) => live.street?.(x, z) ?? world.systems.districts?.groundHeight(x, z) ?? 0);
     this.moves = new Moves<Doll>(world, this.ground, (at, height) => (!this.crowd.sees(at, height) ? 0 : this.crowd.inside ? 2 : 1));
     this.moods = new Moods(world, this.moves.all);
+    this.rests = new Rests(world, this.moves.all, this.land, () => casting?.props?.(world));
     // There a hit also shows for a moment.
     if (casting?.strict) this.crowd.flashes = new Map();
     // In a level of the game whoever falls comes to rest against its walls and cars.
@@ -458,6 +461,7 @@ export class Film {
     this.owed -= n;
     const life = this.moves.cost.life;
     this.moods.step(!!eyes.courier?.sight);
+    this.rests.step();
     const player = this.all.get(1);
     if (n && player) {
       const f = player.d.figure;

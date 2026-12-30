@@ -4,6 +4,7 @@ import { neutral, responses } from '../../core/bearing';
 import { facing } from './given';
 import type { Assault } from './attacks';
 import { peace, type Mood } from '../../life/moods';
+import { doings, type Rest } from '../../core/repose';
 
 /** Words of the game, the same numbers on both sides; new ones travel with the picture that first has them. */
 export class Words {
@@ -20,11 +21,12 @@ export class Words {
   news() { const w = this.all.slice(this.sent); this.sent = this.all.length; return w; }
 }
 /** Numbers for one body. */
-export const size = 65 + responses.length;
+const resting = 17;
+export const size = 65 + resting + responses.length;
 const number = (x: number | undefined | null) => (x === undefined || x === null ? NaN : x), flag = (x: unknown) => +!!x;
 /** Of a mood, in this order; then the place it looks at. */
 const feels = ['fear', 'resolve', 'pain', 'grief', 'relief', 'guard', 'cower', 'hunger', 'rage', 'anger', 'slow', 'lurk', 'focus'] as const;
-export function write(e: EntitySnapshot, d: Float64Array, n: number, words: Words, mood?: Mood, says?: Assault) {
+export function write(e: EntitySnapshot, d: Float64Array, n: number, words: Words, mood?: Mood, says?: Assault, rest?: Rest) {
   const { transform: t, infected: i, civilian: c, survivor, escort, infectionRise, knockbackSlide: s } = e, a = c?.ally, x = i?.specialAttack, r = e.combat?.reaction, end = n + size;
   d[n++] = e.id; d[n++] = flag(e.hidden); d[n++] = t.x; d[n++] = t.z; d[n++] = facing(e); d[n++] = e.health.current; d[n++] = flag(e.corpse);
   d[n++] = words.number(e.body?.missing.join('|'));
@@ -37,6 +39,11 @@ export function write(e: EntitySnapshot, d: Float64Array, n: number, words: Word
   d[n++] = number(s?.x); d[n++] = number(s?.z);
   d[n++] = words.number(c?.story?.clip); d[n++] = number(c?.story?.start);
   d[n++] = number(says?.on); d[n++] = words.number(says?.move); d[n++] = number(says?.count); d[n++] = number(says?.side); d[n++] = number(says?.ended); d[n++] = number(says?.last); d[n++] = number(says?.reach); d[n++] = number(says?.pace); d[n++] = number(says?.held);
+  d[n++] = rest ? doings.indexOf(rest.does) : -1; d[n++] = number(rest?.turn); d[n++] = number(rest?.said);
+  for (const k of natures) d[n++] = number(rest?.nature[k]);
+  for (let k = 0; k < 3; k++) (d[n + k] = number(rest?.place?.[k])), (d[n + 3 + k] = number(rest?.seat?.[k]));
+  n += 9;
+  d[n - 3] = number(rest?.thing); d[n - 2] = d[n - 1] = NaN;
   d[n++] = flag(mood);
   for (const k of feels) d[n++] = number(mood?.[k]);
   for (let k = 0; k < 3; k++) d[n++] = number(mood?.watch?.[k]);
@@ -70,6 +77,17 @@ export function read(d: Float64Array, n: number, words: string[], into?: EntityS
 }
 /** What the letter says of its attack (assault.ts). */
 export const assaulted = (e: EntitySnapshot) => (e as { assault?: Assault }).assault;
+const natures = ['courage', 'temper', 'company', 'wits', 'expression'] as const;
+/** What the body at `n` does at rest. */
+export function restOf(d: Float64Array, n: number, into?: Rest): Rest | undefined {
+  let at = n + size - responses.length - feels.length - 4 - resting;
+  if (d[at] < 0) return;
+  const r = into ?? ({ nature: {} } as Rest), three = (k: number) => (Number.isNaN(d[k]) ? undefined : [d[k], d[k + 1], d[k + 2]]);
+  r.does = doings[d[at++]]; r.turn = d[at++]; r.said = d[at++];
+  for (const k of natures) r.nature[k] = d[at++];
+  r.place = three(at); r.seat = three(at + 3); r.thing = Number.isNaN(d[at + 6]) ? undefined : d[at + 6];
+  return r;
+}
 /** The mood that travelled with the body at `n`. */
 export function moodOf(d: Float64Array, n: number, into?: Mood): Mood | undefined {
   const at = n + size - responses.length - feels.length - 4;

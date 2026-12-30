@@ -12,7 +12,8 @@ import type { Prey } from './attacks';
 import type { Kind, Letter, Reply } from './beside';
 import { Land } from './ground';
 import type { Mood } from '../../life/moods';
-import { assaulted, moodOf, read, size } from './letter';
+import type { Rest } from '../../core/repose';
+import { assaulted, moodOf, read, restOf, size } from './letter';
 import { type Body, Moves } from './moves';
 import { Tape } from './tape';
 
@@ -53,7 +54,7 @@ class Double implements Body {
   jumped() { tape.jump(this.id); }
 }
 
-const land = new Land(), ground = new World(), words: string[] = [], known = new Map<number, { e: EntitySnapshot; at: number; mood?: Mood }>();
+const land = new Land(), ground = new World(), words: string[] = [], known = new Map<number, { e: EntitySnapshot; at: number; mood?: Mood; rest?: Rest }>();
 ground.flat = false; ground.land = land.at;
 let tick = 0, planes = new Float64Array(24), picture = 0;
 /** As `Crowd.sees`: a ball against the six sides of the picture. */
@@ -91,8 +92,8 @@ globalThis.onmessage = ({ data: m }: MessageEvent<Letter | { kind: Kind }>) => {
   for (const id of m.shots) moves.all.get(id)?.gun?.shot();
   for (let n = 0; n < bodies.length; n += size) {
     const id = bodies[n], k = known.get(id);
-    if (k) read(bodies, n, words, k.e), (k.at = picture), (k.mood = moodOf(bodies, n, k.mood));
-    else known.set(id, { e: read(bodies, n, words), at: picture, mood: moodOf(bodies, n) });
+    if (k) read(bodies, n, words, k.e), (k.at = picture), (k.mood = moodOf(bodies, n, k.mood)), (k.rest = restOf(bodies, n, k.rest));
+    else known.set(id, { e: read(bodies, n, words), at: picture, mood: moodOf(bodies, n), rest: restOf(bodies, n) });
   }
   (her.figure.body.X as Float64Array).set(m.her.subarray(0, 48));
   if (m.skin) hers = { s: m.skin, at: new Float64Array(48), turn: new Float64Array(64) };
@@ -113,7 +114,7 @@ globalThis.onmessage = ({ data: m }: MessageEvent<Letter | { kind: Kind }>) => {
   for (const hit of m.impacts) moves.impact(hit);
   if (m.all) moves.lay(1e9);
   moves.lay(m.patience);
-  for (const [id, o] of moves.all) o.mood = known.get(id)?.mood;
+  for (const [id, o] of moves.all) { const k = known.get(id); o.mood = k?.mood; o.rest = k?.rest; }
   moves.step(m.n, m.eye, m.scale, m.pictures, m.large);
   for (const o of moves.all.values()) if (o.e.id !== 1) tape.state(o);
   if (picture % 600 === 0) for (const [id, k] of known) if (k.at < picture && !moves.all.has(id)) known.delete(id);

@@ -1,0 +1,106 @@
+// What the people of the street do at rest, read from the game once a tick on the page: who chats with whom and whose turn it is, who sits where, which part a
+// scene gives somebody. The film figure plays it itself (core/repose.ts). Nothing here goes back into the game.
+import type { SimWorld } from '../../../../src/sim/root/SimWorld';
+import type { EntitySnapshot } from '../../../../src/sim/world/types';
+import type { RoutineProps } from '../../../../src/render/npc/RoutineProps';
+import { bubbleSpeaker, speakingNpc } from '../../../../src/render/npc/talkingNpc';
+import { characterOf } from '../../../../src/sim/character/character';
+import { sitHipHeight } from '../../../../src/sim/district/seats';
+import type { Doing, Rest } from '../../core/repose';
+import type { One } from './moves';
+
+/** The parts of the game's scenes, by the crowd's clip. */
+const parts: Record<string, Doing | undefined> = {
+  'npc-gesture': 'talk', 'npc-glance': 'glance', 'npc-look-around': 'glance', 'npc-plead': 'plead', 'npc-bang': 'bang', 'npc-press': 'press', 'npc-hug': 'hug', 'npc-give': 'give', 'npc-sign': 'sign', 'npc-wave': 'wave',
+  'npc-sit': 'stand', 'npc-sit-down': 'stand', 'npc-stand-up': 'stand', idle: 'stand',
+};
+/** Whether the film figure has a move for this part. */
+export const played = (e: EntitySnapshot) => { const clip = e.civilian?.story?.clip; return clip === undefined || parts[clip] !== undefined; };
+/** The seat's top under the hip joint of the crowd's sitter. */
+const sunk = 0.12;
+const mixed = (a: number, b: number) => { const x = Math.sin((a % 9973) * 91.7 + (b % 9973) * 47.3) * 24634.6345; return x - Math.floor(x); };
+export class Rests {
+  private readonly own = new Map<number, Rest>();
+  private readonly spots = new Map<number, number[]>();
+  private tick = -1;
+  /** `land`: how high the ground is. */
+  constructor(private readonly world: SimWorld, private readonly drawn: ReadonlyMap<number, One>, private readonly land: (x: number, z: number) => number, private readonly props: () => RoutineProps | undefined) {}
+  /** Every tick, after the moods: whoever has no enemy to look at looks at whom he talks to. */
+  step() {
+    const { tick } = this.world;
+    if (tick === this.tick) return;
+    this.tick = tick;
+    // Who stands together: everybody of a chat faces the same place.
+    const circles = new Map<string, EntitySnapshot[]>(), props = this.props();
+    for (const { e } of this.drawn.values()) {
+      const key = circle(e);
+      if (key) circles.get(key)?.push(e) ?? circles.set(key, [e]);
+    }
+    for (const o of this.drawn.values()) {
+      const rest = (o.rest = this.of(o, circles, props));
+      if (!rest) this.own.delete(o.e.id);
+    }
+    if (tick % 600 === 0) for (const id of this.own.keys()) if (!this.drawn.has(id)) this.own.delete(id), this.spots.delete(id);
+  }
+  private of(o: One, circles: Map<string, EntitySnapshot[]>, props?: RoutineProps): Rest | undefined {
+    const { e } = o, c = e.civilian, a = c?.ally, now = this.world.tick;
+    if (!c || e.infected || e.id === 1 || e.hidden || e.corpse || e.health.current <= 0 || e.passengerOf !== undefined || !(c.state === 'calm' || c.state === 'alarmed')) return;
+    if (a && (a.targetId || (a.strikeAt ?? 0) > now)) return;
+    const step = c.schedule?.[c.scheduleStep ?? 0], pose = props?.stagedPoses.get(e.id), moves = props?.stagedMotions.get(e.id), clip = props?.idleClips.get(e.id) ?? c.story?.clip, part = clip === undefined ? undefined : parts[clip];
+    const speaks = speakingNpc(this.world, e.id) || bubbleSpeaker(this.world, e.id), alarmed = c.state === 'alarmed';
+    let does: Doing = part ?? (alarmed ? 'glance' : 'stand'), turn = c.story?.start ?? c.activityStarted ?? 0, since = turn, to: EntitySnapshot | undefined;
+    if (speaks && !alarmed) {
+      // A line of the story, to her: a new sentence every few seconds.
+      const long = 190 + 70 * mixed(e.id, 3);
+      turn = Math.floor(now / long); since = turn * long; to = this.world.entities.get(1);
+      if (does === 'stand' || does === 'glance') does = 'talk';
+    } else if (!part && !alarmed) {
+      const key = circle(e), all = key ? circles.get(key)! : props?.conversationParticipants.has(e.id) ? [...props.conversationParticipants].map(id => this.drawn.get(id)?.e).filter(x => !!x && Math.hypot(x.transform.x - e.transform.x, x.transform.z - e.transform.z) < 4) as EntitySnapshot[] : [];
+      if (all.length > 1) {
+        // One speaks at a time, for two to six seconds; now and then two sentences in a row.
+        const group = Math.min(...all.map(x => x.id)), at = this.turn(group, now), speaker = all[Math.floor(mixed(group, at.n) * all.length)];
+        turn = at.n; since = at.from;
+        does = speaker === e ? 'talk' : 'listen';
+        to = speaker === e ? all.filter(x => x !== e)[Math.floor(mixed(group, at.n + 50) * (all.length - 1))] : speaker;
+      } else if (key) does = 'talk', ({ n: turn, from: since } = this.turn(e.id, now)), mixed(e.id, turn) < 0.45 && (does = 'listen');
+    }
+    const r = this.own.get(e.id) ?? { does, turn, said: 0, nature: { ...characterOf(e) } };
+    this.own.set(e.id, r);
+    r.does = does; r.turn = turn % 100003; r.said = Math.max(0, now - since) / 60;
+    // A sentence is taken up, not begun in the middle, by whoever has just been seen.
+    r.seat = r.place = undefined;
+    const seat = step?.seat, off = seat && !pose && Math.hypot(e.transform.x - step.target.x, e.transform.z - step.target.z) > 0.75;
+    const sits = pose ? /sit/.test(clip ?? '') || (seat && step.activity === 'sit') : seat && !off && !!c.activityUntil && step.activity === 'sit' && !alarmed;
+    if (sits) {
+      const x = pose?.x ?? seat!.x, z = pose?.z ?? seat!.z, yaw = pose?.yaw ?? (step!.facing ? Math.atan2(seat!.z - step!.facing.z, step!.facing.x - seat!.x) : e.transform.yaw);
+      r.seat = [x, (pose ? pose.y : this.land(e.transform.x, e.transform.z) + (step!.seatLift ?? 0) + sitHipHeight) - sunk, z];
+      r.place = [x, z, yaw];
+    } else if (pose) r.place = [pose.x, pose.z, pose.yaw];
+    else if (moves) r.place = [moves.x, moves.z, moves.yaw];
+    if (to && o.mood && !o.mood.watch && o.mood.guard < 0.5 && Math.hypot(to.transform.x - e.transform.x, to.transform.z - e.transform.z) < 7) {
+      let spot = this.spots.get(e.id);
+      if (!spot) this.spots.set(e.id, (spot = [0, 0, 0]));
+      const X = this.drawn.get(to.id)?.d.figure.body.X, t = to.transform, near = X && Math.hypot(X[9] - t.x, X[11] - t.z) < 1.2;
+      // Whoever speaks looks away while he thinks; whoever listens does so less.
+      const away = does === 'talk' && r.said % 3.4 > 2.5;
+      spot[0] = near ? X[9] : t.x; spot[1] = near ? X[10] : t.y + 0.55; spot[2] = near ? X[11] : t.z;
+      if (away) { const s = mixed(e.id, Math.floor(r.said / 3.4)) < 0.5 ? 1 : -1; spot[0] += s * 1.1 * Math.sin(e.transform.yaw); spot[2] += s * 1.1 * Math.cos(e.transform.yaw); spot[1] -= 0.25; }
+      o.mood.watch = spot;
+    }
+    return r;
+  }
+  /** Whose turn: the same for all of a circle, whenever it is asked. Eight turns of uneven length fill 28 seconds. */
+  private turn(group: number, now: number) {
+    const long = 28 * 60, at = now + Math.floor(mixed(group, 1) * long), round = Math.floor(at / long);
+    let from = round * long, n = 0;
+    for (; n < 7; n++) { const next = round * long + ((n + 0.25 + 0.75 * mixed(group, round * 8 + n)) / 8) * long; if (next > at) break; from = next; }
+    return { n: round * 8 + n, from: from - Math.floor(mixed(group, 1) * long) };
+  }
+}
+/** The place round which somebody chats; only whoever has come to it. */
+function circle(e: EntitySnapshot) {
+  const c = e.civilian, s = c?.schedule?.[c.scheduleStep ?? 0];
+  if (c?.state !== 'calm' || c.story || !s || s.activity !== 'chat' || !c.activityUntil) return;
+  if (!s.facing || Math.hypot(s.target.x - e.transform.x, s.target.z - e.transform.z) > 1) return 'own' + e.id;
+  return `${Math.round(s.facing.x * 2)} ${Math.round(s.facing.z * 2)}`;
+}

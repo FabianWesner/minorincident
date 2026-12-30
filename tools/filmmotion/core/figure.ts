@@ -20,6 +20,7 @@ import { World } from './world';
 import { Hold } from './hold';
 import { Carried } from './carried';
 import { Loose } from './loose';
+import { Repose, type Rest } from './repose';
 import { held, type Weapon, type WeaponName } from './weapons';
 
 const q = [0, 0, 0, 1], e4 = [0, 0, 0, 1], e = [0, 0, 0], v = [0, 0, 0], w3 = [0, 0, 0], keep = [0, 0, 0, 1];
@@ -79,6 +80,10 @@ export class Figure {
   private readonly live = newPose();
   private readonly from = newPose();
   readonly aside: Aside;
+  /** Stands, sits, talks and holds things like people who have time (repose.ts); nothing for whoever never did. */
+  repose?: Repose;
+  /** What it does at rest; nothing: whatever it is getting on with. */
+  calm(rest?: Rest) { if (rest || this.repose) (this.repose ??= new Repose(this.s, this.seed)).rest = rest; }
   private fallTo = [0, 0];
   private limp = 1;
   private readonly flinches: Flinch[] = [];
@@ -674,6 +679,7 @@ export class Figure {
         if (this.since > 0.1 || (this.since === this.time && this.time > 1.5 * dt)) this.aside.look(a, this.shown, this.skin.place, this.fingers[a], dt), this.aside.sleeve(a, this.shown, this.skin.place);
         this.aside.write(plan, a, (1 - clamp(plan[P.arm[a] + A.reach], 0, 1)) * (actor.name ? 0 : 1), this.intent.yaw, clamp(Math.hypot(this.intent.vx, this.intent.vz) / 0.5, 0, 1), gait.run, !this.sheet.undead, dt);
       }
+      this.repose?.write(plan, dt, this.intent, gait, this.busy, solved, !actor.name && !this.hold && !this.wounds.length);
       // The hand that goes to a shot head goes there at once: only the other arm rows for balance.
       const head = this.wounds.find(w => w.body === B.head && w.age < 2), nurse = head ? freeHand(B.head, this.busy, this.body.alive) : -1;
       for (let i = 0; i < 2; i++) this.rowing[i] = i === nurse ? 1 : this.busy[i];
