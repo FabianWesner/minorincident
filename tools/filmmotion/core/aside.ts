@@ -134,7 +134,7 @@ export class Aside {
     // And the forearms come up: the first strides are low ones, their thighs rise to where a hanging hand is.
     this.up[a] += ((sets ? 1 : 0) - this.up[a]) * follow(sets ? 14 : 5, dt);
     // A hand already brushing cloth on the forward swing needs a little more lift.
-    const lift = sets ? 0.1 * ease(0, 0.04, this.deep[a]) * ease(-0.15, 0, p[o + A.swing]) : 0;
+    const lift = sets && freely ? 0.1 * ease(0, 0.04, this.deep[a]) * ease(-0.15, 0, p[o + A.swing]) : 0;
     p[o + A.elbow] += Math.max(0, 1.5 + lift - p[o + A.elbow]) * this.up[a] * share;
     // A hanging hand may already have crossed the cloth by the time it starts to move away.
     if (!freely && !go && !this.pace[a]) this.pace[a] = 30 * dt * ease(0.06, 0.12, way[1]) * ease(0, 0.004, this.deep[a]);
