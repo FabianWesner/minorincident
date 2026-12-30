@@ -1177,8 +1177,8 @@ export class Figure {
       const slack = this.tipped > 0 && this.tipped < 9 ? 1 : 0;
       if (slack) for (let i = 10; i < N; i++) (b.torque[i] *= 0.05), (b.muscle[i] *= 0.4), (b.damp[i] *= 0.2);
     } else this.tipped = 0;
-    // Landed on its back, hand, elbow and head slip on the ground: over an arm that holds on, or between head and feet, the chest would come up again.
-    b.eases = this.mode === 'fall' && !this.dead && this.fallTo[0] < -0.5 ? ease(0.6, 0.9, this.since) : 0;
+    // Landed on its back, hand, elbow and head slip on the ground: over an arm that holds on, or between head and feet, the chest would come up again. Without a leg it needs the arms to turn over.
+    b.eases = this.mode === 'fall' && !this.dead && this.fallTo[0] < -0.5 && [...B.shin, ...B.leg].every(l => b.alive[l]) ? ease(0.6, 0.9, this.since) : 0;
     b.friction = this.mode === 'rise' ? 0.4 : 0.75;
   }
   /** Thrown on its back the living stops itself with arms and legs before it rolls on over its shoulder: a slim one would come to lie on its face every time. */
@@ -1274,6 +1274,7 @@ export class Figure {
       }
       // An elbow folds and opens no further than it can, whatever drew the hand.
       let folds = false;
+      const drew = shown.slice();
       for (const e of B.fore) if (b.alive[e]) {
         const c = b.bend(e, shown).slice(), h = b.bend(e + 1, shown).slice(), at = (o: Float64Array, j: number) => o.subarray(j * 4, j * 4 + 4);
         if (c[0] >= limits[e][0] && c[0] <= limits[e][1] + 0.08) continue;
@@ -1287,8 +1288,15 @@ export class Figure {
         for (const j of [e, e + 1]) this.was.set(at(shown, j), j * 8);
         folds = true;
       }
-      // Opened, it would push a hand it crawls on into the ground: the shoulder gives instead.
-      if (folds && this.mode === 'crawl') this.lay();
+      // Opened, it would push a hand it crawls on into the ground: the shoulder gives instead. Where that would jerk the arm round, the elbow stays as it was for the moment.
+      if (folds && this.mode === 'crawl') {
+        this.lay();
+        for (const a of B.arm) for (const j of [a, a + 1, a + 2]) {
+          if (Math.abs([0, 1, 2, 3].reduce((n, c) => n + shown[j * 4 + c] * this.before[j * 4 + c], 0)) > Math.cos(0.34)) continue;
+          for (const k of [a, a + 1, a + 2]) shown.set(drew.subarray(k * 4, k * 4 + 4), k * 4), this.was.set(drew.subarray(k * 4, k * 4 + 4), k * 8);
+          break;
+        }
+      }
     }
     // The bounds just above may have taken back what lifted a hand out of the ground.
     if (this.mode === 'rise') {
@@ -1524,7 +1532,7 @@ export class Figure {
         const o = shown.subarray(j * 4, j * 4 + 4), p = prior.subarray(j * 4 - 16, j * 4 - 12);
         if (j === e && held) body.set(e, shown, this.wrist[i][0], this.wrist[i][1], this.wrist[i][2]);
         qrel(turn, p, o);
-        const far = 2 * Math.acos(Math.min(1, Math.abs(turn[3]))), most = j === e ? 0.66 : this.mode === 'rise' ? 0.38 : 0.6;
+        const far = 2 * Math.acos(Math.min(1, Math.abs(turn[3]))), most = j === e ? 0.62 : this.mode === 'rise' ? 0.38 : 0.6;
         if (far > most) (held = true), qslerp(o, p, o, most / far), qrel(turn, p, o);
         if (j === e) { if (far > most) { body.human(e, shown); const a = body.bend(e, shown); for (let c = 0; c < 3; c++) this.wrist[i][c] = a[c]; } continue; }
         const roll = 2 * Math.atan2(turn[1] * (turn[3] < 0 ? -1 : 1), Math.abs(turn[3])), over = roll - clamp(roll, -0.48, 0.48);
