@@ -137,7 +137,7 @@ def paint(P, tint, eyes, I, clad=None, at=None):
     if clad is not None: lay('#646a4f', clad * (.42 + .28 * cloud(P, .09, seed + 21)))          # what clothes covered: in the sun it would look like healthy skin through a tear
     over = lambda t, c, w: t * (1 - np.clip(w, 0, 1)[:, None]) + lin(c) * np.clip(w, 0, 1)[:, None]
     if at and I.get('swollen'): tint = stretched(P, tint, I, at['belly'], over)
-    if at and I.get('raw'): r = np.clip(at['sore'] * (.7 + .6 * cloud(P, .03, seed + 51)), 0, 1) * float(I['raw']); tint = over(tint, '#4a2320', .7 * np.clip(3 * r, 0, 1) * (1 - r)); tint = over(over(tint, '#8a3028', .85 * r), '#4a1212', r * step(cloud(P, .03, seed + 52), .55, .8))          # dragged over the road for days
+    if at and I.get('raw'): r = np.clip(at['sore'] * (.7 + .6 * cloud(P, .03, seed + 51)), 0, 1) * float(I['raw']); tint = over(tint, '#4a2320', .7 * np.clip(3 * r, 0, 1) * (1 - r)); tint = over(over(tint, '#7a211b', .9 * r), '#4a1212', r * step(cloud(P, .03, seed + 52), .55, .8))          # dragged over the road for days
     for c, r in eyes.values(): q = P - np.asarray(c, float); d = np.linalg.norm(q * [1, .8, 1.05] - [0, 0, -.12 * r], axis=1) / r; lay('#3f1f30', .85 * (1 - step(d, 1.0, 1.75))); lay('#7a2622', .55 * (1 - step(d, .9, 1.2)))
     v = cloud(P, .045, seed + 5); lay('#3d3f52', .8 * (1 - step(np.abs(v - .5), .01, .045)) * step(cloud(P, .12, seed + 6), .4, .6)); return tint
 
