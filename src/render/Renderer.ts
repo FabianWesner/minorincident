@@ -247,6 +247,8 @@ export class Renderer extends WebGPURenderer {
   }
   /** The loading card permits a complete node build; menu streaming still yields. */
   foregroundCompile = false;
+  /** Called for each object that a compile call takes up; the loading bar moves with it. */
+  compiling: (() => void) | null = null;
   /** Diagnostic count: a rise after the card hides identifies a cold node graph. */
   nodeBuilds = 0;
   readonly nodeBuildMaterials: Record<string, number> = {};
@@ -266,8 +268,10 @@ export class Renderer extends WebGPURenderer {
       this as unknown as { _nodes: { getForRender(object: unknown): unknown; getForRenderAsync(object: unknown): Promise<unknown> } }
     )._nodes;
     const asynchronous = nodes.getForRenderAsync;
-    nodes.getForRenderAsync = object =>
-      this.foregroundCompile ? Promise.resolve(nodes.getForRender(object)) : asynchronous.call(nodes, object);
+    nodes.getForRenderAsync = object => {
+      this.compiling?.();
+      return this.foregroundCompile ? Promise.resolve(nodes.getForRender(object)) : asynchronous.call(nodes, object);
+    };
     this.qa?.afterInit(this);
     return this;
   }
