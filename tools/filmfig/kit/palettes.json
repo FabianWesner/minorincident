@@ -23,6 +23,7 @@
   "drowned": {"top": "#405053", "top2": "#5a645f", "bottom": "#3a3931", "shoes": "#32302b", "extras": "#39474a", "hair": "#77756f", "skin": "#7a9084"},
   "rust":    {"top": "#633a2a", "top2": "#675a48", "bottom": "#3d3931", "shoes": "#392e24", "extras": "#58382a", "hair": "#87452e", "skin": "#8a8e67"},
   "chalk":   {"top": "#777463", "top2": "#696556", "bottom": "#47473d", "shoes": "#3f3930", "extras": "#585547", "hair": "#a5a196", "skin": "#999e84"}},
+ "looks": {"fire-ash": {"top": "#8b8880", "top2": "#77746d", "bottom": "#6f6d68", "shoes": "#5c5955", "extras": "#77746d", "hair": "#b9b5ac", "skin": "#a3a198"}},
  "roles": {"soldier": {"top": "#6c7a42", "top2": "#b3aa82", "bottom": "#8d7d55", "shoes": "#5d422d", "extras": "#53663a"}},
  "skins": ["#f2c4a8", "#edb596", "#e8b193", "#dfa27a", "#d98f5f", "#c99668", "#b07548", "#8a5335", "#6b3d28"],
  "keeps": {"policewoman": ["top", "top2", "bottom", "shoes", "extras"], "heroine": ["skin", "hair", "top", "top2", "bottom", "shoes", "extras"], "trial-alpha": ["skin", "hair", "shoes"], "trial-kid": ["skin", "hair"]}}
