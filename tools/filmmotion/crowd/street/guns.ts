@@ -69,6 +69,8 @@ export class Striker {
   private carry(e: EntitySnapshot, now: number, busy: boolean) {
     const f = this.d.figure, a = e.civilian!.ally!;
     this.drawn ||= !!f.actor.name || !!a.targetId || (a.strikeAt ?? 0) > now || e.civilian!.state !== 'calm';
+    // While he forces a door the bar is laid in both his hands (signs.ts).
+    if (f.actor.name === 'pry') return;
     const want = this.drawn && !busy, has = f.weapon === weapons[this.own!];
     if (want !== has) this.d.hold(want ? this.own! : 'none');
   }

@@ -1,4 +1,5 @@
 // The game's bodies as numbers, for the worker: only what the moves ask for (moves.ts).
+import { club } from './neighbours';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import { neutral, responses } from '../../core/bearing';
 import { facing } from './given';
@@ -33,7 +34,7 @@ export function write(e: EntitySnapshot, d: Float64Array, n: number, words: Word
   d[n++] = words.number(i?.state); d[n++] = number(i?.attackId); d[n++] = number(i?.until);
   d[n++] = words.number(x?.move); d[n++] = words.number(x?.stage); d[n++] = number(x?.startTick); d[n++] = number(x?.activeTick);
   d[n++] = words.number(c?.state); d[n++] = number(c?.until); d[n++] = number(c?.knockedUntil);
-  d[n++] = words.number(a?.role); d[n++] = words.number(a?.weapon); d[n++] = flag(a?.gun); d[n++] = number(a?.targetId); d[n++] = number(a?.strikeTarget); d[n++] = number(a?.strikeAt); d[n++] = flag(a?.baton); d[n++] = number(a?.hits); d[n++] = number(a?.reloadUntil);
+  d[n++] = words.number(a?.role); d[n++] = words.number(a ? a.weapon : club(e)); d[n++] = flag(a?.gun); d[n++] = number(a?.targetId); d[n++] = number((a ?? e.mind)?.strikeTarget); d[n++] = number((a ?? e.mind)?.strikeAt); d[n++] = flag(a?.baton); d[n++] = number(a?.hits); d[n++] = number(a?.reloadUntil);
   d[n++] = number(survivor?.knockdown?.until); d[n++] = number(escort?.knockedUntil); d[n++] = number(infectionRise?.until);
   d[n++] = flag(r); d[n++] = flag(r?.heavy); d[n++] = number(r?.started); d[n++] = number(r?.until); d[n++] = number(r?.downS);
   d[n++] = number(s?.x); d[n++] = number(s?.z);
@@ -66,6 +67,9 @@ export function read(d: Float64Array, n: number, words: string[], into?: EntityS
   const does = word(), then = num(), knocked = num(), role = word();
   const ally = { role, weapon: word(), gun: yes(), targetId: num(), strikeTarget: num(), strikeAt: num(), baton: yes(), hits: num(), reloadUntil: num() };
   e.civilian = does === undefined ? undefined : { state: does, until: then, knockedUntil: knocked, ally: role === undefined ? undefined : ally };
+  // A resident who strikes: whom and when, and with what.
+  e.mind = role === undefined && ally.strikeAt !== undefined ? { strikeAt: ally.strikeAt, strikeTarget: ally.strikeTarget } : undefined;
+  e.appearance = role === undefined && ally.weapon !== undefined ? { handProp: ally.weapon } : undefined;
   const her = num() as number | undefined, led = num() as number | undefined, risen = num() as number | undefined;
   e.survivor = her === undefined ? undefined : { knockdown: { until: her } }; e.escort = led === undefined ? undefined : { knockedUntil: led }; e.infectionRise = risen === undefined ? undefined : { until: risen };
   const reacts = yes(), r = { heavy: yes(), started: num(), until: num(), downS: num() };

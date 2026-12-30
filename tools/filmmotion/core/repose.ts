@@ -423,8 +423,8 @@ export class Repose {
   /** The hips go down to the seat over the feet that stand before it, the trunk bowing first, and the same way up again. */
   private sit(p: Pose, dt: number, seat: number[] | undefined, i: Intent) {
     if (seat) for (let k = 0; k < 3; k++) this.seat[k] = this.sits ? mix(this.seat[k], seat[k], follow(8, dt)) : seat[k];
-    this.flat = clamp(this.flat + (seat && this.rest?.does === 'lie' && this.go === 1 ? dt / 1.6 : -dt / 1.4), 0, 1);
-    if (!this.flat) this.go = clamp(this.go + (seat ? dt / 1.15 : -dt / 0.95), 0, 1);
+    this.flat = clamp(this.flat + (seat && this.rest?.does === 'lie' && this.go === 1 ? dt / 1.6 : -dt / (this.rest ? 1.4 : 0.6)), 0, 1);
+    if (!this.flat) this.go = clamp(this.go + (seat ? dt / 1.15 : -dt / (this.rest ? 0.95 : 0.5)), 0, 1);
     const k = (this.sits = ease(0, 1, this.go));
     if (!k) return;
     const { s } = this, hip = P.hip, top = this.seat[1] + s.radius[B.leg[0]] - s.hipDrop + this.lift, bow = Math.sin(Math.PI * Math.min(1, this.go * 1.12)) * 0.5;

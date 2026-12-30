@@ -75,10 +75,10 @@ function needsOriginal(e: EntitySnapshot, props?: RoutineProps): boolean {
   return (c.state === 'calm' || c.state === 'alarmed') && arms(step?.prop) && step?.prop !== fights;
 }
 /** A weapon, not something of everyday life. */
-const arms = (prop?: string | null) => !!prop && /rifle|pistol|shotgun|pipe|bat|crowbar/.test(prop);
+const arms = (prop?: string | null) => !!prop && /rifle|pistol|shotgun|pipe/.test(prop);
 
-/** An ally's blows, shots, flinches and signs: the film figure has its own (tools/filmmotion/crowd/street/guns.ts, signs.ts), or he changed body with every one. */
-const plays = (e: EntitySnapshot): boolean => !!e.civilian?.ally && (/^(shoot|swing|hurt)$/.test(e.civilian.story?.clip ?? '') || !!signs?.(e));
+/** An ally's blows, shots, flinches and signs, and a resident's blows (neighbours.ts): the film figure has its own (tools/filmmotion/crowd/street/guns.ts, signs.ts), or he changed body with every one. */
+const plays = (e: EntitySnapshot): boolean => (!!e.civilian?.ally || !!e.mind) && (/^(shoot|swing|hurt)$/.test(e.civilian?.story?.clip ?? '') || !!signs?.(e));
 /** What the film figure can do comes with its own code, which only the film loads. */
 export const learn = (signed: typeof signs, parts: typeof played) => void ((signs = signed), (played = parts));
 let signs: ((e: EntitySnapshot) => unknown) | undefined;

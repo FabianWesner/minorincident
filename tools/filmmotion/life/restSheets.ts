@@ -50,6 +50,38 @@ if (what === 'things') {
     sheet(`${folder}/things-${name}.jpg`, temp, rows);
   }
 } else
+/** Calm acting gives way: out of a seat into a run, and out of a chat into pushing an infected off. */
+if (what === 'alarm') {
+  const rows: Row[] = [];
+  for (const name of names.split(',')) for (const part of ['sit', 'chat'] as const) {
+    register(name);
+    const temp = `${folder}/tmp-${name}`, line: Row = [], o = new Scene(name), { me } = o, c = me.civilian!;
+    mkdirSync(temp, { recursive: true });
+    const portrait = new Portrait(find(name).file, temp);
+    if (part === 'sit') me.transform.z = 0.9;
+    for (let k = 0; k <= 320; k++) {
+      c.scheduleStep = 0; c.activityUntil = 99999; c.activityStarted = 0;
+      c.schedule = [{ activity: part, anchor: '', target: { x: 0, z: me.transform.z }, ticks: 1, seat: part === 'sit' ? { x: 0, z: 0 } : undefined, facing: { x: 0, z: 3 }, seatLift: 0, prop: 'coffee' } as never];
+      if (k >= 200) {
+        c.state = 'flee' as never; c.schedule = undefined;
+        me.feelings = { fear: 0.6, anger: 0.2, resolve: 0.3, at: k } as never;
+        if (part === 'sit') me.mind = { intent: 'flee', since: 200, target: 100 }, k > 206 && (me.transform.z += 3.4 / 60);
+        else {
+          me.mind = { intent: 'help', since: 200, target: 100, strikeTarget: 100, strikeAt: k < 226 ? 226 : k > 250 && k < 270 ? 270 : undefined };
+          if (k === 200) o.add(100, 'infected', 0, 0.95, { infected: { state: 'bite' } });
+        }
+      }
+      o.tick({});
+      const row = o.moves.all.get(40)!;
+      if (k >= 198 && k < 290 && (k - 198) % 7 === 0) {
+        const p = poseOf(o.body.figure, o.body.shown.life);
+        line.push({ img: portrait.draw(p, { azimuth: 1.2, elevation: 0.15, tall: 2.3, center: [p.place[0][0], 0.9, o.body.figure.skin.hip[2]], w: 180, h: 270 }), w: 180, h: 270, label: `${((k - 200) / 60).toFixed(2)} ${row.rest?.does ?? '-'} ${o.body.figure.actor.name ?? ''}` });
+      }
+    }
+    rows.push(line);
+  }
+  sheet(`${folder}/alarm-${names.replaceAll(',', '-')}.jpg`, `${folder}/tmp-${names.split(',')[0]}`, rows);
+} else
 /** Up the step at the back of a car and away. */
 if (what === 'climb') {
   const all = names.split(','), rows: Row[] = [];
