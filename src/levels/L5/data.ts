@@ -14,6 +14,7 @@ export {
   type L5Cover,
   type L5Survivor,
 } from '../../content/districts/fairhaven/aftermath';
+import type { HidingPlaces } from '../../sim/outbreak/hiders';
 import { survivorFollow } from '../../data/survivorRoster';
 import { dHypot } from '../../core/deterministicMath';
 
@@ -39,6 +40,33 @@ export const l5 = {
   firstRescue: { route: ['mia', 'okafor'] as readonly string[], pocketM: 28, secondPocketM: 22, corridorM: 9 },
   /** L5-05 (PO: "I can just walk, pick up the survivors and walk away"): a courier who stands still during the search is found.
    * After `afterS` within `moveM` of one spot, the `count` nearest reachable street infected pursue her; again every `everyS` while she stays. */
+  /** A few who never got to the Metro, in ones and twos along the search. */
+  hiding: {
+    most: 4,
+    places: [
+      { at: [-25.5, -8], who: ['bold', 'sociable'] },
+      { at: [-42.5, 4], who: ['bold', 'sociable'] },
+      { at: [-37, 14], who: ['bold', 'sociable', 'timid'] },
+      { at: [-46, 22], who: ['bold', 'sociable'] },
+      { at: [-40, 30], who: ['bold', 'sociable'] },
+      { at: [-50, 36.5], who: ['bold', 'sociable', 'timid'] },
+      { at: [-40, 45], who: ['bold', 'sociable'] },
+      { at: [-33, 43], who: ['bold', 'sociable'] },
+      { at: [-24, 43], who: ['bold', 'sociable', 'timid'] },
+      { at: [-18, 35], who: ['bold', 'sociable'] },
+      { at: [-9, 23], who: ['bold', 'sociable', 'timid'] },
+      { at: [-14, 12], who: ['bold', 'sociable'] },
+      { at: [-5.4, 3.6], who: ['bold', 'sociable'] },
+      { at: [5.7, 7.7], who: ['bold', 'sociable', 'timid'] },
+      { at: [13, 11], who: ['bold', 'sociable'] },
+      { at: [9.5, 20], who: ['bold', 'sociable'] },
+      { at: [10, 35], who: ['bold', 'sociable'] },
+      { at: [21, 37], who: ['bold', 'sociable'] },
+      { at: [28.6, 38.4], who: ['bold', 'sociable', 'timid'] },
+      { at: [37, 38.5], who: ['bold', 'sociable'] },
+      { at: [46, 38], who: ['bold', 'sociable'] },
+    ],
+  } as HidingPlaces,
   idleCall: { afterS: 4, everyS: 20, count: 2, moveM: 4, rescueM: 6, busyM: 6, spawnM: [18, 26] as const, maxSpawned: 6 },
   /** L5-05 (same PO quote; competent runs measured 1.2–3.4 attack starts/min, the bot shot every lone street infected first): once
    * Mia is found, every `everyS` a pack of `count` searchers comes for the courier from off screen (idleCall.spawnM), moving or not,

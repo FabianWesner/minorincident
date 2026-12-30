@@ -32,6 +32,9 @@ export const neighbourly = {
   backing: 0.2,
   /** The courier, and everybody armed, this near the foe counts as one more on their side. */
   sideM: 8,
+  /** Whoever hides holds out while she is this near, and dares to come out once she is right there. */
+  holdOutM: 28,
+  comeOutM: 9.5,
   /** A look at each other before they go; none when the foe is on them. */
   lookTicks: 42,
   lookM: 3.2,
@@ -46,12 +49,12 @@ export const neighbourly = {
   restTicks: 300,
   triedTicks: 48,
   lingerTicks: 60,
-  frozenTicks: 72,
+  frozenTicks: 240,
   fetchM: 6,
   fetchTicks: 150,
   pullTicks: 24,
   /** A blow of a resident holds an infected up at least so much. */
-  push: { knockback: 0.45, stagger: 0.35 },
+  push: { knockback: 0.7, stagger: 0.6 },
   /** No fighters: they reach back first, and take their time between two blows (s). */
   windup: 0.16,
   cooldown: 0.75,
@@ -68,6 +71,11 @@ export function meleeProp(prop: string | null | undefined): prop is CivilianProp
 export function sheltering(e: EntitySnapshot) {
   const c = e.civilian!;
   return !!c.panic?.haven?.cower && (c.state === 'calm' || c.state === 'flee' || c.state === 'alarmed');
+}
+/** The courier is in sight: whoever hides holds out. */
+export function helpNear(w: SimWorld, e: EntitySnapshot) {
+  const her = w.entities.get(1)!;
+  return her.health.current > 0 && dist(her.transform, e.transform) < neighbourly.holdOutM;
 }
 /** Out of the hiding place, for a deed. */
 export function comeOut(w: SimWorld, e: EntitySnapshot) {

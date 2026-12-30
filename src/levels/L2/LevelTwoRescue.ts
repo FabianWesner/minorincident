@@ -3,6 +3,7 @@ import { L2TruckDrive } from './L2TruckDrive';
 import { Rng } from '../../core/Rng';
 import { l2, l2WeaponPickup } from './data';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
+import { hidersStep } from '../../sim/outbreak/hiders';
 import type { Mission } from '../../sim/missions/Mission';
 import { emitBlocker, setWall } from '../../sim/missions/kit/blockers';
 import { snapToClear } from '../../core/findClear';
@@ -515,6 +516,7 @@ export class LevelTwoRescue {
     if (s.phase === 'alarm') alarmPhase(this, tick, player);
     if (s.phase === 'ride') ride(this);
     if (s.pending.length) this.emergePending();
+    if (s.escapeSpawned && !s.crossedAt) hidersStep(world, this.outbreak(), l2.escape.hiding, (s.hidersUsed ??= []));
     if (s.phase === 'arrived') arrivedPhase(this, tick, player);
     if (!s.doorsOpenAt) trappedPanic(this, tick);
     if (s.phase === 'doors') standClear(this, tick);
