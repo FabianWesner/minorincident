@@ -21,7 +21,7 @@ import type { Shared } from '../../../filmlab/surfaces';
 import { enlist } from '../../cast';
 import { hands } from '../../page/things';
 import { isLoad } from '../../core/carried';
-import { planRise } from '../../core/down';
+import { matching, rehearseRise, type Prepared } from '../../../filmpack/holds';
 import { World } from '../../core/world';
 import { life, richFace } from '../../life/show';
 import { armoury, Doll, files, lights, readAhead, specks } from '../../page/doll';
@@ -51,8 +51,18 @@ import { nearby } from '../../../filmlab/thin';
 import { Near } from '../../../filmpack/near';
 
 /** From config.ts. */
-const code = import.meta.glob<string>(['../../core/{aside,math,pose,skeleton,skinning,surface}.ts', '../../page/joints.ts'], { query: '?raw', import: 'default', eager: true });
+const code = import.meta.glob<string>(['../../core/{aside,down,math,pose,skeleton,skinning,surface}.ts', '../../page/joints.ts'], { query: '?raw', import: 'default', eager: true });
 running.mark = markOf(measures.map(n => code[Object.keys(code).find(f => f.endsWith(`/${n}.ts`))!]));
+const riseVersion = running.mark + ':' + markOf([code[Object.keys(code).find(f => f.endsWith('/down.ts'))!]]);
+async function readHolds(who: string): Promise<Prepared | undefined> {
+  if (who === 'heroine') return;
+  try {
+    const response = await fetch('/film/' + who + '.rise.json');
+    if (response.ok) return await response.json();
+  } catch {
+    // Older packs and offline players use the original search.
+  }
+}
 for (const [who, { motion, light }] of Object.entries(kinds)) { enlist(who, { file: '', motion }); files[who] = `/film/${who}.glb`; if (light) { lights[who] = `/light/${who}.glb`; specks[who] = `/light/${who}.lod2.glb`; } }
 // She is in every level: read while the menu is open, and again for the next one as soon as a level is over.
 readAhead('heroine');
@@ -374,6 +384,7 @@ export class Film {
       const sort = who === 'heroine' ? who : kinds[who].ill ? 'ill' : 'well', lit = sorts.get(sort) ?? ({ ...this.shared, light: (this.shared.light as StreetLight).for(who) } as Shared);
       sorts.set(sort, lit);
       this.lit.set(who, lit);
+      const baked = readHolds(who);
       const stock = await Doll.stock(who, lit, pause, who === 'heroine' ? undefined : nearby, background);
       await pause();
       if (who === 'heroine') (this.shared.light as StreetLight).outline(stock.model.meshes);
@@ -387,7 +398,9 @@ export class Film {
       await pause();
       // The motion worker searches for the handhold before acknowledging learn().
       // Only bodies moved here need the same search on the page.
-      if (!this.beside || who === 'heroine') planRise(stock.skeleton, new World(), [0, 0.12, 0], [0, 0.12, 0.3], [0, 1, 0], 1.4, 1, 0);
+      const holds = stock.model.digest && stock.model.fitted?.skeleton === stock.skeleton
+        ? matching(await baked, stock.model.digest, riseVersion) : undefined;
+      if (!this.beside || who === 'heroine') rehearseRise(stock.skeleton, holds);
       await pause();
       if (background && kinds[who].ill) await prepareLater({ figure: { s: stock.skeleton }, model: stock.model }, pause);
       else if (who === 'heroine' || kinds[who].ill) {
@@ -396,7 +409,7 @@ export class Film {
       if (this.beside && who === 'heroine') this.beside.skin = { rind: stock.skeleton.rind, height: stock.skeleton.height };
       if (this.beside && who !== 'heroine') {
         // The worker needs the rig and shape list, both already on the stock.
-        learnt.push(this.beside.learn({ who, motion: kinds[who].motion, skeleton: stock.skeleton, spec: life(stock.model), rich: richFace(stock.model), load: (stock.model.meshes as Mesh[]).filter(m => isLoad(m.name)).flatMap(m => [...(m.userData.rest as Float32Array)]), thing: stock.carried?.cloud }));
+        learnt.push(this.beside.learn({ holds, who, motion: kinds[who].motion, skeleton: stock.skeleton, spec: life(stock.model), rich: richFace(stock.model), load: (stock.model.meshes as Mesh[]).filter(m => isLoad(m.name)).flatMap(m => [...(m.userData.rest as Float32Array)]), thing: stock.carried?.cloud }));
       }
       this.stocks.set(who,stock);
       return stock;

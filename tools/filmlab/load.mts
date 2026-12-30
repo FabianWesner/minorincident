@@ -55,7 +55,7 @@ if (dir === '--build') {
           if (id.endsWith('/street/film.ts')) {
             span('sync-upload', 'renderer!.initTexture(texture);', 'renderer!.initTexture(texture);');
             span('sync-batch', 'const { mesh, geometry } = this.batch(m, way);', 'scene.add(copy);');
-            span('sync-rise', "if (!this.beside || who === 'heroine') planRise(stock.skeleton", '1.4, 1, 0);');
+            span('sync-rise', "if (!this.beside || who === 'heroine') rehearseRise(stock.skeleton", 'stock.skeleton, holds);');
             code = code.replace(
               'await renderer!.compileAsync(scene, eye);',
               'const submitted = renderer!.compileAsync(scene, eye); await submitted;',

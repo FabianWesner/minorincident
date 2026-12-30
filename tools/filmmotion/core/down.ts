@@ -59,7 +59,12 @@ export function flatHand(o: Vec, side: number, yaw: number) {
 }
 export type Rise = { keys: Keys; seconds: number; feet: number[][]; yaw: number; x: number; z: number; prone: boolean; /** Sits there dazed, from this second on and so long. */ dazed: number[] };
 /** Where a hand found its place, by skeleton: on the same ground a body of the same build finds the same one, however it lies on the map. Heights count to half a centimetre. */
-const found = new WeakMap<Skeleton, Map<string, { spot: number[]; a: number; b: number; least: number }>>();
+export type Holds = [string, { spot: number[]; a: number; b: number; least: number }][];
+const found = new WeakMap<Skeleton, Map<string, Holds[number][1]>>();
+export function handholds(s: Skeleton, saved?: Holds): Holds {
+  if (saved) found.set(s, new Map(saved));
+  return [...(found.get(s) ?? [])];
+}
 /**
  * The way up. `hip`, `head`: where they lie; `belly`: which way the front of the chest looks (its height decides the side).
  * The last key is left to the caller: the living, standing pose on `feet`.

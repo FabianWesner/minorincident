@@ -1,7 +1,7 @@
 // The moves of the crowd beside the page's own thread: gets what the game has of each body, sends back the poses (tape.ts).
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import { type Character, enlist, sheetOf } from '../../cast';
-import { planRise } from '../../core/down';
+import { rehearseRise } from '../../../filmpack/holds';
 import { Figure } from '../../core/figure';
 import { calm } from '../../core/gait';
 import type { WeaponName } from '../../core/weapons';
@@ -84,7 +84,7 @@ globalThis.onmessage = ({ data: m }: MessageEvent<Letter | { kind: Kind }>) => {
     kinds.set(who, m.kind);
     sheetOf(who, skeleton);
     // As on the page: the hold for a hand is searched once for each build of body.
-    planRise(skeleton, new World(), [0, 0.12, 0], [0, 0.12, 0.3], [0, 1, 0], 1.4, 1, 0);
+    rehearseRise(skeleton, m.kind.holds);
     return answer({ ready: who });
   }
   const start = performance.now(), { bodies } = m;
