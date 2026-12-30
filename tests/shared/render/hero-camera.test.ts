@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { PerspectiveCamera, Vector3 } from 'three';
-import { View } from '../../../src/render/View';
+import { smallRoom, View } from '../../../src/render/View';
 import { HeroCamera } from '../../../src/render/game/HeroCamera';
 import { behindFraming, freeReach, passingReach, type PerspectiveMode } from '../../../src/render/game/heroPose';
 import { perspectiveChoice, perspectiveKey } from '../../../src/game/perspectives';
@@ -319,7 +319,8 @@ test('a street switch cuts under a roof instead of flying through it', () => {
 
 test('the indoor shoulder stays below beams even beside a low obstacle', () => {
   const { view, player, tick, allow } = stage(at => at.x > 3.2 || at.y > 1.9);
-  view.streetPreview = view.streetRoom = true;
+  view.streetPreview = true;
+  view.streetRoom = smallRoom;
   player.transform.yaw = 0;
   allow('behind');
   tick(40);
@@ -340,4 +341,19 @@ test('a level reveal takes over the street lens and returns to the chosen view',
   view.streetCutaway = false;
   tick();
   expect(view.eye).toBeDefined();
+});
+
+test('in a level with its own eyes the key goes between them and the view from behind', () => {
+  const { view, hero, tick, allow, saved } = stage();
+  view.streetPreview = view.ownEyes = true;
+  allow('game');
+  tick(40);
+  expect(view.eye).toBe(hero);
+  view.cycleCamera!();
+  tick(40);
+  expect(view.behind).toBe(hero);
+  view.cycleCamera!();
+  tick(40);
+  expect(view.eye).toBe(hero);
+  expect(saved).toEqual(['behind', 'eyes']);
 });

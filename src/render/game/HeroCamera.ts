@@ -61,7 +61,8 @@ export class HeroCamera {
   private readonly reticle = typeof document === 'undefined' ? undefined : new Reticle();
   private readonly lens = { position: this.shown.position, target: this.target, frame: () => this.shown.fov };
   private readonly cycle = (): void => {
-    this.view.perspective?.choose(nextMode[this.view.perspective.mode]);
+    const { perspective, ownEyes } = this.view;
+    perspective?.choose(ownEyes ? (perspective.mode === 'behind' ? 'eyes' : 'behind') : nextMode[perspective.mode]);
   };
   constructor(
     private readonly world: SimWorld,
@@ -112,7 +113,8 @@ export class HeroCamera {
       this.release();
       return;
     }
-    this.select(scripted ? 'game' : view.perspective.mode, player, focus);
+    const chosen = view.ownEyes && view.perspective.mode === 'game' ? 'eyes' : view.perspective.mode;
+    this.select(scripted ? 'game' : chosen, player, focus);
     if (this.suspended) {
       this.suspended = false;
       this.glide = 1;
@@ -226,9 +228,9 @@ export class HeroCamera {
     this.side.set(-Math.sin(this.heading), 0, Math.cos(this.heading));
     this.pivot.addScaledVector(this.side, freeReach(this.world, scenery, this.pivot, this.side, framing.side, trim));
     position.copy(forward).negate();
-    const indoors = this.view.streetPreview && this.view.streetRoom && carrier === 'foot';
+    const indoors = this.view.streetPreview && this.view.streetRoom > 0 && carrier === 'foot';
     const liftOverFence = !indoors && this.view.streetPreview && carrier === 'foot';
-    const wanted = indoors ? 1.35 : Math.max(liftOverFence ? 2.3 : 0, framing.back * this.view.playerZoom);
+    const wanted = indoors ? this.view.streetRoom : Math.max(liftOverFence ? 2.3 : 0, framing.back * this.view.playerZoom);
     let limit = wanted;
     if (this.view.streetPreview) {
       limit = passingReach(this.world, this.pivot, position, wanted, this.side);

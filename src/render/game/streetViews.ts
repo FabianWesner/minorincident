@@ -13,8 +13,8 @@ const skies = {
 
 type Hour = keyof typeof skies;
 
-/** Add the street backdrop only to a film preview with the extra lenses enabled. */
-export function streetViews(level: LevelViews, hour: Hour | [Hour, Hour, Hour]): LevelViews {
+/** Add the street backdrop only to a film preview with the extra lenses enabled. Without an hour it is the subway: its own air, and her eyes in place of the view from above. */
+export function streetViews(level: LevelViews, hour?: Hour | [Hour, Hour, Hour]): LevelViews {
   if (!__QA_HOOKS__) return level;
   return {
     ...level,
@@ -23,6 +23,7 @@ export function streetViews(level: LevelViews, hour: Hour | [Hour, Hour, Hour]):
       const { view } = host;
       if (stage !== 'actors' || !viewProbes.figures || !view.perspective) return views;
       view.streetPreview = true;
+      view.ownEyes = !hour;
       let sky: ReturnType<typeof horizon> | undefined;
       views.push({
         async prewarm() {
@@ -33,12 +34,12 @@ export function streetViews(level: LevelViews, hour: Hour | [Hour, Hour, Hour]):
         },
         lighting() {
           const light = host.lighting();
-          if (!view.streetLevel || !light) return;
+          if (!hour || !view.streetLevel || !light) return;
           light.fogNear.value = 25;
           light.fogFar.value = 73;
         },
         update() {
-          if (view.streetLevel && !sky) {
+          if (hour && view.streetLevel && !sky) {
             sky = typeof hour === 'string'
               ? horizon(skies[hour])
               : horizon(skies[hour[1]], { night: skies[hour[0]], dusk: skies[hour[2]] });
@@ -48,9 +49,9 @@ export function streetViews(level: LevelViews, hour: Hour | [Hour, Hour, Hour]):
         },
         dispose() {
           sky?.dispose();
-          view.streetRoom = false;
+          view.streetRoom = 0;
           view.streetHour = 0;
-          view.streetPreview = false;
+          view.streetPreview = view.ownEyes = false;
         },
       });
       return views;
