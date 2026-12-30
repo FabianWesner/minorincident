@@ -10,7 +10,7 @@ export function borderOverWater(scene: Scene) {
   const border = scene.getObjectByName('slice-perimeter');
   const ground: Mesh[] = [];
   scene.traverse(o => {
-    if (o instanceof Mesh && (o.userData.scenery || o.name === 'lake')) ground.push(o);
+    if (o instanceof Mesh && o.parent !== border && (o.userData.scenery || o.name === 'lake')) ground.push(o);
   });
   const isWater = (o?: Object3D) => o?.userData.scenery === 'water-surface' || o?.name === 'lake';
   if (border && ground.some(isWater)) {
