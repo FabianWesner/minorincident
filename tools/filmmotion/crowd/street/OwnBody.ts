@@ -6,10 +6,8 @@ import { Solved } from '../../core/pose';
 import { B, type Skeleton } from '../../core/skeleton';
 import { fingerOf, Skinning } from '../../core/skinning';
 import { closeGrip } from './bars';
-import { tooNear } from './lensRoom';
+import { above, ahead, tooNear } from './lensRoom';
 
-/** The eye is so far ahead of the neck, and at least so far above it: no look angle reaches the open neck. */
-const ahead = 0.085, above = 0.15;
 const palm = 0.05;
 type Local = (x: number, y: number, z: number) => Vec;
 type Pose = { turns: Float64Array; local: Float64Array; hip: number[]; yaw: number };

@@ -16,6 +16,7 @@ import {
   type HeroPose,
   type PerspectiveMode,
 } from './heroPose';
+import { Boom, least } from './Boom';
 import { Reticle } from './Reticle';
 
 const nextMode: Record<PerspectiveMode, PerspectiveMode> = { game: 'behind', behind: 'eyes', eyes: 'game' };
@@ -55,9 +56,7 @@ export class HeroCamera {
   private readonly target = new Vector3();
   private readonly aim = { x: 0, z: 0 };
   private reach = 0;
-  private lift = 0;
-  private tuck = 0;
-  private readonly raised = new Vector3();
+  private readonly boom = new Boom();
   private readonly reticle = typeof document === 'undefined' ? undefined : new Reticle();
   private readonly lens = { position: this.shown.position, target: this.target, frame: () => this.shown.fov };
   private readonly cycle = (): void => {
@@ -135,9 +134,8 @@ export class HeroCamera {
     else if (this.mode === 'eyes' && (carrier !== 'car' || view.streetPreview)) this.eyesPose(carrier, player, seconds, scenery);
     else this.behindPose(carrier, seconds, scenery);
     this.blend(seconds);
-    if (view.streetPreview && scenery && carrier === 'foot' && (this.lift > 0.01 || this.glide < 1)) {
-      // The two legs of a raised boom can both clear a projecting roof
-      // while the diagonal to the player still crosses it.
+    if (view.streetPreview && scenery && carrier === 'foot' && this.glide < 1) {
+      // The flight between two places can cross a projecting roof.
       const centre = this.eye.copy(this.feet).addScaledVector(up, eyeHeight);
       if (scenery.occludesSegment(centre, this.shown.position)) {
         this.glide = 1;
@@ -157,7 +155,8 @@ export class HeroCamera {
     camera.getWorldDirection(this.from.forward);
     this.from.fov = camera.fov;
     this.glide = 0;
-    this.reach = this.lift = this.tuck = 0;
+    this.reach = 0;
+    this.boom.reset();
     if (this.mode === 'game') {
       this.heading = -player.transform.yaw;
       this.pitch = restPitch;
@@ -197,9 +196,10 @@ export class HeroCamera {
     const preview = this.view.streetPreview;
     const riding = carrier === 'bicycle';
     const load = preview && (riding || player.survivor?.carrying);
-    const tilt = load ? (riding ? 0.32 : 0.18) : 0;
+    // A rider looks at the road; the load on the rack and the bar are at the lower edge.
+    const tilt = load ? (riding ? 0.1 : 0.18) : 0;
     this.lookDown += (tilt - this.lookDown) * (1 - Math.exp(-9 * seconds));
-    const height = preview ? eyeHeight + (riding ? -0.265 : -0.07) : eyeHeight;
+    const height = preview ? eyeHeight - 0.07 : eyeHeight;
     const eye = this.wanted.position.copy(this.feet).addScaledVector(up, height);
     clearEye(this.world, eye);
     lookDirection(this.heading, Math.min(pitchLimits.eyes[1], this.pitch + this.lookDown), this.wanted.forward);
@@ -216,7 +216,7 @@ export class HeroCamera {
         eye.addScaledVector(back, retreat);
       }
     }
-    this.wanted.fov = eyesFov + (preview ? this.lookDown * 50 : 0) + portraitWiden(this.view.camera.aspect) + (this.view.playerZoom - 1) * 24;
+    this.wanted.fov = eyesFov + (preview ? this.lookDown * (riding ? 70 : 50) : 0) + portraitWiden(this.view.camera.aspect) + (this.view.playerZoom - 1) * 24;
   }
   private behindPose(carrier: Carrier, seconds: number, scenery?: DistrictOcclusion): void {
     const framing = behindFraming[carrier];
@@ -227,10 +227,17 @@ export class HeroCamera {
     this.pivot.copy(this.feet).addScaledVector(up, high ? 3.4 : framing.up);
     this.side.set(-Math.sin(this.heading), 0, Math.cos(this.heading));
     this.pivot.addScaledVector(this.side, freeReach(this.world, scenery, this.pivot, this.side, framing.side, trim));
-    position.copy(forward).negate();
     const indoors = this.view.streetPreview && this.view.streetRoom > 0 && carrier === 'foot';
-    const liftOverFence = !indoors && this.view.streetPreview && carrier === 'foot';
-    const wanted = indoors ? this.view.streetRoom : Math.max(liftOverFence ? 2.3 : 0, framing.back * this.view.playerZoom);
+    const round = this.view.streetPreview && carrier !== 'car';
+    const wanted = indoors ? this.view.streetRoom : Math.max(round && carrier === 'foot' ? 2.3 : 0, framing.back * this.view.playerZoom);
+    if (round) {
+      const free = (way: Vector3) => freeReach(this.world, scenery, this.pivot, way, Math.min(wanted, 2.5), trim);
+      this.boom.roof = indoors;
+      this.boom.direction(this.heading, this.pitch, wanted, seconds, this.glide === 0, free, position);
+    } else {
+      this.boom.reset();
+      position.copy(forward).negate();
+    }
     let limit = wanted;
     if (this.view.streetPreview) {
       limit = passingReach(this.world, this.pivot, position, wanted, this.side);
@@ -242,51 +249,13 @@ export class HeroCamera {
         limit = passingReach(this.world, this.pivot, position, wanted);
       }
     }
-    const probe = liftOverFence ? limit + 0.35 : limit;
-    const distance = freeReach(this.world, scenery, this.pivot, position, probe, trim);
-    let free = Math.min(distance, limit), rise = 0;
-    if (liftOverFence) {
-      // Rise as a fence comes up behind the shoulder. Test the vertical
-      // leg too, so a low ceiling still wins. Keep looking at the same
-      // stretch of street while the boom settles back after the fence.
-      const need = Math.min(1, Math.max(0, (probe - distance) / 1.35));
-      const height = 1.75 * need;
-      this.lift += (height - this.lift) * (1 - Math.exp(-(height > this.lift ? 14 : 5) * seconds));
-      if (this.lift > 0.01) {
-        this.lift = freeReach(this.world, scenery, this.pivot, up, this.lift, trim);
-        // Tuck over the shoulder at the foot of a fence. A horizontal
-        // boom can clear the top while the sight line still crosses it.
-        this.raised.copy(this.pivot).addScaledVector(up, this.lift);
-        const tight = Math.min(1, Math.max(0, (0.6 - distance) / 0.3));
-        this.tuck += (tight - this.tuck) * (1 - Math.exp(-14 * seconds));
-        const tuck = this.tuck * Math.min(1, this.lift / 1.5);
-        const raisedLimit = limit - Math.max(0, limit - 0.35) * tuck;
-        const clearance = freeReach(this.world, scenery, this.raised, position, raisedLimit, trim);
-        // A full-height wall leaves no extra space above. Keep the
-        // horizontal view instead of staring straight down at her shoes.
-        if (clearance >= free && (clearance > free || free >= 1.2)) {
-          this.pivot.copy(this.raised);
-          free = clearance;
-          rise = this.lift;
-        }
-      }
-    } else this.lift = this.tuck = 0;
+    // In a corner without any room the lens stands in the hedge or the wall rather than on her head.
+    const free = Math.max(round ? Math.min(least, wanted) : 0, Math.min(limit, freeReach(this.world, scenery, this.pivot, position, limit, trim)));
     // In at once, so a wall is never between; out again slowly, so a row of posts does not pump the picture.
     this.reach = free < this.reach || this.glide === 0 ? free : this.reach + (free - this.reach) * (1 - Math.exp(-5 * seconds));
+    this.eye.copy(this.pivot).addScaledVector(forward, this.boom.ahead());
     position.multiplyScalar(this.reach).add(this.pivot);
-    if ((liftOverFence || indoors) && !rise && this.reach < 0.9) {
-      // If the shoulder itself is pinned between two walls, withdraw
-      // the lateral offset too. The player's centre is the walkable line.
-      const centre = this.eye.copy(this.feet).addScaledVector(up, framing.up);
-      position.lerp(centre, 1 - this.reach / 0.9);
-      clearEye(this.world, position);
-    }
-    if (rise) {
-      // The boom can still be extending. Aim from its actual position.
-      const offset = this.side.set(-Math.sin(this.heading), 0, Math.cos(this.heading));
-      forward.multiplyScalar(0.08 + this.reach).addScaledVector(up, -rise)
-        .addScaledVector(offset, -0.4 * this.tuck).normalize();
-    }
+    if (round) forward.copy(this.eye).sub(position).normalize();
     const ground = this.world.systems.districts?.groundHeight(position.x, position.z) ?? 0;
     position.y = Math.max(position.y, ground + 0.25);
     this.wanted.fov = framing.fov + portraitWiden(this.view.camera.aspect);

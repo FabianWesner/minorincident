@@ -156,8 +156,8 @@ export class CharacterView extends Live {
 
   present(blocked: boolean, stage: StagedCourier | undefined, bicycle: BicycleView | null, frame: CourierFrame) {
     this.frame = frame;
-    if (this.riding && this.bike && this.sight && !blocked && !this.needsContacts)
-      bikeLens(frame.camera, frame.world, this.bike);
+    if (this.riding && this.bike && this.sight && this.rides && !blocked && !this.needsContacts)
+      bikeLens(frame.camera, frame.world, this.rides.neck(this.bike, frame));
     this.cab = this.needsContacts ? undefined : cabin(frame);
     if (frame.streetEyes && this.cab && (!this.cab.driver || this.cab.weight === 1 || frame.world.storyLock)) cabinLens(frame.camera, this.cab);
     this.trim.update(this.cab, frame.gun?.getObjectByName('pivot'));

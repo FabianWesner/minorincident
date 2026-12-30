@@ -4,6 +4,9 @@ import type { Vec } from '../../core/math';
 /** Metres before the eye inside which a hand or a weapon hides the street. */
 const room = 0.46;
 const p = new Vector3();
+/** The eye is so far ahead of the neck joint, the way she looks, and so far above it: no look angle reaches the open neck. */
+export const ahead = 0.085, above = 0.15;
+export const overNeck = (neck: Vec, heading: number, eye: Vector3) => eye.set(neck[0] + ahead * Math.cos(heading), neck[1] + above, neck[2] + ahead * Math.sin(heading));
 
 /** How far a point (`radius` thick) has to go away from the eye so that it does not fill the picture. What hangs beside or below the
  * picture may be as near as it likes; from there to its middle it counts more and more, for a swing passes through all of it. */

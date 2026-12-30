@@ -1,0 +1,77 @@
+import { Vector3 } from 'three';
+import { lookDirection } from './heroPose';
+
+/** Radians: the ways round her side to try, and how far down the lens may look from above a fence. */
+const swings = [0, 0.3, -0.3, 0.6, -0.6, 0.85, -0.85, 1.05, -1.05, 1.2, -1.2];
+export const steepest = 0.61;
+/** Metres: nearer than `least` her body hides the street or itself; from `enough` on it is a view from behind. */
+export const least = 1.35;
+const enough = 2.35;
+/** Seconds between two looks around for a better place. */
+const pause = 0.08;
+const back = new Vector3();
+
+/** Where the camera from behind stands when a wall or a fence is at her back: straight behind her, higher, or round her freer side. */
+export class Boom {
+  /** Radians round her side (to her right) and down, as shown now. */
+  swing = 0;
+  pitch = 0;
+  /** A room: its ceiling is not known, so the lens never rises above a fence there. */
+  roof = false;
+  private to = [0, 0];
+  private wait = 0;
+  private hurry = false;
+  private roomy = enough;
+
+  reset(): void {
+    this.swing = this.wait = 0;
+    this.to = [0, 0];
+  }
+
+  /** The way from her shoulder to the lens. `free`: metres without anything in between; `fresh`: the picture starts here. */
+  direction(heading: number, pitch: number, length: number, seconds: number, fresh: boolean, free: (way: Vector3) => number, out: Vector3): Vector3 {
+    this.wait -= seconds;
+    this.roomy = Math.min(enough, length);
+    if (this.wait <= 0 || fresh) {
+      this.wait = pause;
+      this.to = this.choose(heading, pitch, free);
+    }
+    const raised = Math.min(steepest, Math.max(pitch, this.to[1]));
+    // Out of a wall that comes at her back it goes quicker than back again.
+    const tight = this.wait === pause && free(this.way(heading, this.swing, this.pitch, back)) < this.roomy * 0.8;
+    this.hurry = this.wait === pause ? tight : this.hurry;
+    const ease = fresh ? 1 : 1 - Math.exp(-(this.hurry ? 14 : 4) * seconds);
+    this.swing += (this.to[0] - this.swing) * ease;
+    this.pitch = fresh || !this.to[1] && Math.abs(raised - this.pitch) < 0.02 ? raised : this.pitch + (raised - this.pitch) * ease;
+    return this.way(heading, this.swing, this.pitch, out);
+  }
+
+  /** What the lens looks at: the street ahead of her, nearer the further round it stands, so that she stays in the picture. */
+  ahead(): number {
+    return 4 - 2 * Math.abs(this.swing);
+  }
+
+  private way(heading: number, swing: number, pitch: number, out: Vector3): Vector3 {
+    return lookDirection(heading - swing, pitch, out).negate();
+  }
+
+  private choose(heading: number, pitch: number, free: (way: Vector3) => number): number[] {
+    const level = Math.min(steepest, pitch);
+    let best = [0, 0],
+      cheapest = Infinity;
+    for (const swing of swings)
+      for (const raise of [0, 0.36, steepest]) {
+        if (raise && (this.roof || raise <= level)) continue;
+        const kept = swing === this.to[0] && raise === this.to[1];
+        const price = 0.55 * Math.abs(swing) + (raise ? 0.12 + 0.3 * raise : 0) - (kept ? 0.14 : 0);
+        if (price >= cheapest) continue;
+        const room = free(this.way(heading, swing, raise || level, back));
+        const cost = price + 3 * Math.max(0, 1 - room / this.roomy);
+        if (cost < cheapest) {
+          cheapest = cost;
+          best = [swing, raise];
+        }
+      }
+    return best;
+  }
+}
