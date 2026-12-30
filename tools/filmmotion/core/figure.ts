@@ -1542,7 +1542,7 @@ export class Figure {
         const o = shown.subarray(j * 4, j * 4 + 4), p = prior.subarray(j * 4 - 16, j * 4 - 12);
         if (j === e && held) body.set(e, shown, this.wrist[i][0], this.wrist[i][1], this.wrist[i][2]);
         qrel(turn, p, o);
-        const far = 2 * Math.acos(Math.min(1, Math.abs(turn[3]))), most = j === e ? 0.62 : this.mode === 'rise' ? 0.38 : 0.6;
+        const far = 2 * Math.acos(Math.min(1, Math.abs(turn[3]))), most = j === e ? 0.58 : this.mode === 'rise' ? 0.38 : 0.6;
         if (far > most) (held = true), qslerp(o, p, o, most / far), qrel(turn, p, o);
         if (j === e) { if (far > most) { body.human(e, shown); const a = body.bend(e, shown); for (let c = 0; c < 3; c++) this.wrist[i][c] = a[c]; } continue; }
         const roll = 2 * Math.atan2(turn[1] * (turn[3] < 0 ? -1 : 1), Math.abs(turn[3])), over = roll - clamp(roll, -0.48, 0.48);
