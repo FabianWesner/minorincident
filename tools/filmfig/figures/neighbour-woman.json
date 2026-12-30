@@ -1,7 +1,7 @@
 { "name": "neighbour-woman", "grown": 1,
   "body": {"base": "woman-grown", "head": 28, "eye": 7.9, "shape": {"shoulders": 0.84, "waist": 0.8, "hips": 1.02, "hands": 0.86, "legs": 1.02}},
   "face": {"base": "woman", "skin": "tan-1", "eyes": "chestnut", "teeth": "even", "set": {"cheeks": 0.4, "jaw": 0.2, "chin": -0.2, "nose": 0.5, "nosewide": 0.4, "lips": 0.1, "deep": 0.3, "lids": -0.3, "age": 0.8, "cheerful": 0.6}},
-  "hair": {"style": "low-bun", "tones": "red", "brows": "plain"},
+  "hair": {"style": "bob-curls", "tones": "red", "brows": "plain"},
   "outfit": [ ["top", {"cut": "fittee", "stamp": null, "color": "#f0e6d2"}],
               ["sweater", {"cut": "openshirt", "color": "#dc9c2c"}],
               ["trousers", {"cut": "jeans", "color": "#35435e"}],
