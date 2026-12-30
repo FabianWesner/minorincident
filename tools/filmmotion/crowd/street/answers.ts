@@ -10,6 +10,7 @@ export type Source = { touches?: { of(id: number): Touch[] } };
 type Hit = { sourceId: number; tick: number; amount: number; direction?: { x: number; z: number }; knockback?: number };
 
 export class Answers {
+  private readonly blows: { tick: number; x: number; z: number; down: number }[] = [];
   private readonly pending: Hit[] = [];
   private readonly seen = new WeakSet<Touch>();
   add(hit: Hit) {
@@ -18,6 +19,7 @@ export class Answers {
   }
   step(f: Figure, now: number, source: Source) {
     if (f.sheet.unharmed || f.sheet.undead || f.dead) { this.pending.length = 0; return; }
+    while (this.blows.length && (now - this.blows[0].tick >= 20 || now < this.blows[0].tick)) this.blows.shift();
     const touches = source.touches?.of(1) ?? [];
     const landed = new Set<number>();
     let held: Touch | undefined;
@@ -28,19 +30,44 @@ export class Answers {
       const event = this.pending.find(e => e.sourceId === t.by && t.from === e.tick);
       if (event) landed.add(this.pending.indexOf(event));
       const force = t.force * (event ? clamp(Math.sqrt(event.amount / 10), 0.55, 1.4) : 1);
-      this.push(f, t.body, t.at, t.way, force);
+      this.push(f, t.from, t.body, t.at, t.way, force);
     }
     for (const [k, h] of this.pending.entries()) {
       if (landed.has(k) || !h.direction || now - h.tick > 4) continue;
       const { x, z } = h.direction, X = f.body.X, r = f.s.radius[B.chest];
-      this.push(f, B.chest, [X[6] - x * r, X[7] + 0.04, X[8] - z * r], [x, 0, z], 0.27 * Math.sqrt(h.amount) + 0.4 * (h.knockback ?? 0));
+      this.push(f, h.tick, B.chest, [X[6] - x * r, X[7] + 0.04, X[8] - z * r], [x, 0, z], 0.27 * Math.sqrt(h.amount) + 0.4 * (h.knockback ?? 0));
     }
     this.pending.length = 0;
-    f.pressure = held ? p => resist(f, p, held, now) : undefined;
+    f.pressure = held || this.blows.length ? p => {
+      if (held) resist(f, p, held, now);
+      this.recoil(f, p, now);
+    } : undefined;
   }
-  private push(f: Figure, body: number, at: number[], way: number[], force: number) {
+  /** A brief shoulder and head snap before the longer balancing step.
+   * Sum in world space so turning never rotates an earlier blow. */
+  private recoil(f: Figure, p: Pose, now: number) {
+    let x = 0, z = 0, down = 0;
+    for (const b of this.blows) {
+      const t = now - b.tick + 1;
+      const k = ease(0, 4, t) * (1 - ease(5, 15, t)) - 0.18 * ease(10, 15, t) * (1 - ease(15, 20, t));
+      x += b.x * k; z += b.z * k; down += b.down * k;
+    }
+    const sn = Math.sin(p[P.yaw]), cs = Math.cos(p[P.yaw]);
+    const scale = 1 / Math.max(1, Math.hypot(x, z, down) / 1.25);
+    const fore = (x * sn + z * cs) * scale, side = (x * cs - z * sn) * scale;
+    p[P.belly] += 0.14 * fore;
+    p[P.chest] += 0.25 * fore;
+    p[P.belly + 1] -= 0.14 * side;
+    p[P.chest + 1] -= 0.25 * side;
+    p[P.head + 1] += 0.31 * fore;
+    p[P.head + 2] -= 0.29 * side;
+    p[P.hip + 1] -= 0.08 * down * scale;
+  }
+  private push(f: Figure, tick: number, body: number, at: number[], way: number[], force: number) {
     if (force <= 0) return;
     const impulse = Math.min(1.7 * f.s.total, force * 48);
+    const speed = impulse / f.s.total;
+    this.blows.push({ tick, x: speed * way[0], z: speed * way[2], down: -speed * way[1] });
     f.gait.catchStep(way[0] * impulse / f.s.total, way[2] * impulse / f.s.total);
     f.hit(body, at, way.map(n => n * impulse));
   }
