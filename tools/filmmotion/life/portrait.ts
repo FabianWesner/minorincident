@@ -74,6 +74,23 @@ export class Portrait {
     this.parts.push({ name: 'thing', x: Float64Array.from(x), uv: new Float64Array(n * 2), joint: new Float64Array(n * 4).fill(joint), weight: Float64Array.from({ length: n * 4 }, (_, i) => +!(i % 4)), at: Float64Array.from(at), d: new Map(), tint });
     return joint;
   }
+  /** The clothes and skin as they lie in this pose: x y z of every point, by the joint that moves it most. */
+  points(pose: Pose) {
+    const all = new Map<number, number[][]>(), v = [0, 0, 0];
+    for (const { name, x, joint, weight } of this.parts) if (!name.startsWith('hair')) for (let i = 0; i < x.length / 3; i++) {
+      const p = [0, 0, 0];
+      let most = 0, by = 0;
+      for (let k = 0; k < 4; k++) {
+        const w = weight[i * 4 + k], j = joint[i * 4 + k];
+        if (!w) continue;
+        if (w > most) (most = w), (by = j);
+        qrot(v, pose.turn[j], [0, 1, 2].map(a => x[i * 3 + a] - this.bind[j][a]));
+        for (let a = 0; a < 3; a++) p[a] += w * (v[a] + pose.place[j][a]);
+      }
+      all.get(by)?.push(p) ?? all.set(by, [p]);
+    }
+    return all;
+  }
   /** Draws into a picture of three bytes a point. */
   draw(pose: Pose, look: Look): Buffer {
     const { w, h } = look, img = Buffer.alloc(w * h * 3, 105), z = new Float32Array(w * h).fill(-1e9), scale = h / look.tall, { azimuth: a, elevation: e } = look;
