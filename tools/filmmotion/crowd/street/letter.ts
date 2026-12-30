@@ -23,10 +23,10 @@ export class Words {
 }
 /** Numbers for one body. */
 const resting = 23;
-export const size = 65 + resting + responses.length;
+export const size = 66 + resting + responses.length;
 const number = (x: number | undefined | null) => (x === undefined || x === null ? NaN : x), flag = (x: unknown) => +!!x;
 /** Of a mood, in this order; then the place it looks at. */
-const feels = ['fear', 'resolve', 'pain', 'grief', 'relief', 'guard', 'cower', 'hunger', 'rage', 'anger', 'slow', 'lurk', 'focus'] as const;
+const feels = ['fear', 'resolve', 'pain', 'grief', 'relief', 'guard', 'cower', 'hunger', 'rage', 'anger', 'slow', 'lurk', 'focus', 'hides'] as const;
 export function write(e: EntitySnapshot, d: Float64Array, n: number, words: Words, mood?: Mood, says?: Assault, rest?: Rest) {
   const { transform: t, infected: i, civilian: c, survivor, escort, infectionRise, knockbackSlide: s } = e, a = c?.ally, x = i?.specialAttack, r = e.combat?.reaction, end = n + size;
   d[n++] = e.id; d[n++] = flag(e.hidden); d[n++] = t.x; d[n++] = t.z; d[n++] = facing(e); d[n++] = e.health.current; d[n++] = flag(e.corpse);
@@ -102,7 +102,7 @@ export function moodOf(d: Float64Array, n: number, into?: Mood): Mood | undefine
   if (!d[at]) return;
   const m = into ?? peace(), look = at + 1 + feels.length;
   feels.forEach((k, i) => (m[k] = d[at + 1 + i]));
-  if (Number.isNaN(m.anger)) m.anger = m.slow = m.lurk = m.focus = undefined;
+  if (Number.isNaN(m.anger)) m.anger = m.slow = m.lurk = m.focus = m.hides = undefined;
   m.watch = Number.isNaN(d[look]) ? undefined : [d[look], d[look + 1], d[look + 2]];
   if (Number.isNaN(d[look + 3])) m.bearing = undefined;
   else {

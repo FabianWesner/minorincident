@@ -16,6 +16,8 @@ export type Mood = {
   /** Present only for actors with simulation feelings. */
   bearing?: import('../core/bearing').Bearing;
   anger?: number; slow?: number; lurk?: number; focus?: number;
+  /** Crouches behind what is there, arms over the head, while it stays where it is. */
+  hides?: number;
   /** The place in the world to look at. */
   watch?: number[];
 };

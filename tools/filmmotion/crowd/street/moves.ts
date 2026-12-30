@@ -363,6 +363,7 @@ export class Moves<D extends Body = Body> {
     if (o.mood?.anger !== undefined && i.scared < 0.48 && o.mood.cower >= 0.48 && f.mode === 'up' && !f.actor.name && !f.hold)
       f.gait.catchStep(-0.45 * Math.sin(i.yaw), -0.45 * Math.cos(i.yaw));
     i.bearing = o.mood?.bearing;
+    if (e.civilian && e.id !== 1) f.gait.hiding = !!o.mood?.hides && Math.hypot(i.vx, i.vz) < 0.15 && !f.actor.name && !f.hold;
     i.slow = o.mood?.slow;
     i.tension = o.mood?.anger === undefined ? 0 : e.infected ? o.mood.anger : Math.max(o.mood.anger, o.mood.resolve);
     if (o.mood) (i.look = o.mood.watch), (i.scared = o.mood.cower), (d.shown.life.mood = o.mood);
