@@ -18,6 +18,8 @@ export type Mood = {
   anger?: number; slow?: number; lurk?: number; focus?: number;
   /** Crouches behind what is there, arms over the head, while it stays where it is. */
   hides?: number;
+  /** With the arms, standing or on the way: 1 waves others along, 2 cheers. */
+  gesture?: number;
   /** The place in the world to look at. */
   watch?: number[];
 };

@@ -3,7 +3,7 @@ import { characterOf, feelingsOf, type Character, type Feelings } from './charac
 import type { EntitySnapshot } from '../world/types';
 
 export type Hunt = 'rush' | 'wait' | 'flank' | 'circle' | 'fall back' | 'call';
-export type Response = 'flee' | 'hide' | 'freeze' | 'help' | 'attack together';
+export type Response = 'flee' | 'hide' | 'freeze' | 'help' | 'attack together' | 'fetch' | 'cheer';
 export interface Mind {
   intent: Hunt | Response;
   since: number;
@@ -15,6 +15,17 @@ export interface Mind {
   swingAt?: number;
   strikeAt?: number;
   strikeTarget?: number;
+  /** An infected: its call, its last prowl. */
+  calledAt?: number;
+  prowlAt?: number;
+  /** How far a deed with others has come (outbreak/neighbours.ts), and since when. */
+  stage?: 'look' | 'go' | 'back';
+  stageAt?: number;
+  blows?: number;
+  /** The end of the last such deed: nobody starts the next one at once. */
+  doneAt?: number;
+  /** Nobody is rooted to the spot twice in a row. */
+  frozeAt?: number;
 }
 
 const unit = (v: number) => Math.min(1, Math.max(0, v));
@@ -55,6 +66,7 @@ export function huntScores(
 ): Record<Hunt, number> {
   return {
     rush: 0.65 + c.temper * 0.6 + f.anger + f.resolve * 0.35,
+    // One beat short of her, where she can see it: it calls, or hangs back until others are there.
     wait: pause && (danger || (opening && !pack)) ? c.company + f.fear + Number(danger) * 0.6 + 0.35 : -1,
     flank: pack ? 0.65 + c.wits + c.company * 0.4 : -1,
     circle: pack ? 1.15 + c.wits - c.temper * 0.8 : -1,
@@ -63,12 +75,20 @@ export function huntScores(
   };
 }
 
-export function responseScores(c: Character, f: Feelings, opening: boolean, rescue: boolean, pair: boolean): Record<Response, number> {
+export function responseScores(
+  c: Character,
+  f: Feelings,
+  opening: boolean,
+  rescue: boolean,
+  pair: boolean,
+  frozen = false,
+): Record<Exclude<Response, 'cheer'>, number> {
   return {
     flee: 0.75 + f.fear * 0.6 + c.wits * 0.25,
     hide: 0.5 + f.fear + (1 - c.company) * 0.28,
-    freeze: opening ? 0.2 + f.fear + (1 - c.wits) * 0.55 : -1,
+    freeze: opening ? 0.32 + f.fear + (1 - c.wits) * 0.55 : -1,
     help: rescue ? 0.65 + c.courage + f.resolve : -1,
     'attack together': pair ? 0.55 + f.resolve + c.company * 0.6 + f.anger * 0.4 : -1,
+    fetch: frozen ? 0.9 + c.company * 0.6 + c.courage * 0.4 : -1,
   };
 }

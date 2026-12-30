@@ -6,7 +6,7 @@ import { barricadeTraitsOf } from '../../../data/barricades';
  * Context (`HumanBrainContext`): active, director, hearing, hooks, humanPerception, infectedNav, rules,
  * speedTiers, world; plus what awareness.ts, bites.ts, bodies.ts, humanSearch.ts, melee.ts, routing.ts need.
  */
-import { packIntent, yieldStrike } from './packIntent';
+import { beat, packIntent, spells, yieldStrike } from './packIntent';
 import { closeFootwork } from './pack';
 import { infectedStrikes } from '../../../data/motionTimings';
 import { infectedContactDistance } from '../CharacterSeparation';
@@ -33,7 +33,7 @@ import { ticks, ticksCeil } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 import { dAtan2, dHypot, dSin, dCos } from '../../../core/deterministicMath';
 import { restartStall } from '../../steering/route';
-import { flankAim, isFlanker, mayFlank, ring, ringAim, ringMaxTan } from './pursuit';
+import { flankAim, isFlanker, mayFlank, prowl, prowlAim, ring, ringAim, ringMaxTan } from './pursuit';
 
 export type HumanBrainContext = Pick<
   InfectedSystem,
@@ -356,13 +356,22 @@ function chaseCourier(
   const player = sys.world.entities.get(target.id)!;
   const intent = packIntent(sys.world, e, player, distance);
   const lunge = lungeStartRange(sys, e, player, lungeRangeM());
-  if ((intent === 'wait' || intent === 'fall back') && sys.world.tick - e.mind!.since < 18 && distance > lunge) {
+  const spell = sys.world.tick - (e.mind?.since ?? 0);
+  if ((intent === 'wait' || intent === 'fall back' || intent === 'call') && spell < spells[intent] && distance > Math.max(lunge, beat.nearM)) {
     if (intent === 'fall back') {
       const { x, z } = e.transform;
       steerHuman(sys, e, brain, { x: x + (x - target.position.x), z: z + (z - target.position.z) }, brain.wanderSpeed);
     }
     e.transform.yaw = -dAtan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
     return;
+  }
+  if (intent === 'circle' && spell < prowl.ticks && distance > Math.max(lunge, prowl.fromM) && distance < prowl.toM && player.riding == null) {
+    const aim = prowlAim(e.transform, target.position, keyed(e));
+    if (sys.infectedNav.clear(aim.x, aim.z, e.combat!.radius) && sys.infectedNav.visible(e.transform, aim, e.combat!.radius)) {
+      steerHuman(sys, e, brain, aim, prowl.speedMs);
+      e.transform.yaw = -dAtan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
+      return;
+    }
   }
   // Strike with clear sight, or at arm's reach even past a thin post/lamp (no frozen stand-off).
   const strikable = sys.humanPerception!.lineOfSight(e.transform, target.position) || distance <= 1.6;
@@ -407,7 +416,9 @@ function courierAim(
     brain.flanking = false;
     if (distance <= ring.commitM || distance > ring.farM) return target.position;
     const yaw = sys.world.entities.get(target.id)!.transform.yaw;
-    const bearing = intent === 'circle' ? Math.PI - yaw : undefined;
+    // One that flanks goes wide round her to her back; already behind her it takes its own place.
+    const ahead = (e.transform.x - target.position.x) * dCos(yaw) - (e.transform.z - target.position.z) * dSin(yaw);
+    const bearing = intent === 'flank' && ahead > 0 ? Math.PI - yaw : undefined;
     if (intent === 'rush' && (e.feelings?.anger ?? 0) > 0.8) return target.position;
     const aim = ringAim(agent, e.transform, target.position, ringMaxTan(brain.runSpeed, targetMs), bearing);
     return sys.infectedNav.clear(aim.x, aim.z, e.combat!.radius) ? aim : target.position;

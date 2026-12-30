@@ -113,19 +113,19 @@ function draw(title: string) {
 }
 /** What each decides, told by the body: three natures, standing and on the way as the game moves them. */
 function plans() {
-  for (const [name, all] of [['clerk', ['flee', 'hide', 'freeze', 'attack together']], ['clerk-infected', ['rush', 'circle', 'wait', 'fall back', 'call']]] as const) {
+  for (const [name, all] of [['clerk', ['flee', 'hide', 'freeze', 'attack together', 'fetch', 'cheer']], ['clerk-infected', ['rush', 'circle', 'wait', 'fall back', 'call']]] as const) {
     register(name);
     const height = load(name).s.height, portrait = new Portrait(find(name).file, temp), rows: Row[] = [];
     for (const plan of all) {
       const line: Row = [];
-      for (const look of [17, 20, 243]) for (const goes of [0, plan === 'hide' || plan === 'freeze' || plan === 'wait' ? 0 : 1]) {
+      for (const look of [17, 20, 243]) for (const goes of [0, plan === 'hide' || plan === 'freeze' || plan === 'wait' || plan === 'cheer' ? 0 : 1]) {
         const o = scene(name, look), way = plan === 'flee' || plan === 'fall back' ? -1 : 1;
         if (o.me.civilian) o.me.civilian.state = plan === 'flee' && goes ? 'flee' : 'alarmed';
-        Object.assign(o.me, { mind: { intent: plan, since: 0, target: o.me.infected ? 1 : 100 } });
+        Object.assign(o.me, { mind: { intent: plan, since: 0, stage: goes ? 'go' : 'look', target: o.me.infected ? 1 : 100 } });
         for (let k = 1; k <= 110; k++) { o.me.feelings!.at = k; if (goes) o.me.transform.z += (way * 2.2) / 60; o.tick({}); }
         const pose = poseOf(o.body.figure, o.body.shown.life);
         for (const close of goes ? [false] : [true, false]) line.push({ img: portrait.draw(pose, close ? { azimuth: 0.4, elevation: 0.08, tall: 1.3 * height, lift: -0.42 * height, w: 200, h: 230 } : { azimuth: 0.6, elevation: 0.72, tall: (height * 230) / 200, lift: -0.45 * height, w: 170, h: 230 }), w: close ? 200 : 170, h: 230, label: plan + ' ' + look + (goes ? ' goes' : '') });
-        if (plan === 'hide' || plan === 'freeze' || plan === 'wait') break;
+        if (plan === 'hide' || plan === 'freeze' || plan === 'wait' || plan === 'cheer') break;
       }
       rows.push(line);
     }

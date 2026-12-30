@@ -89,6 +89,33 @@ export function ringSlot(agent: AgentIdentity): number {
   return goldenAngle(agent) % (Math.PI * 2);
 }
 
+/** One that circles: a slow arc about her at arm's length and a half, the face on her, until its time is up and it rushes. It
+ * only does so while another one holds her front, so nobody gains a rest by it. */
+export const prowl = {
+  /** Begins and lasts within these distances (m). */
+  fromM: 3.4,
+  toM: 7.5,
+  radiusM: 4.8,
+  speedMs: 1.9,
+  ticks: 96,
+  /** Not again for this long, and never more than so many at once. */
+  restTicks: 480,
+  maxAtOnce: 2,
+} as const;
+
+const prowlPoint = { x: 0, z: 0 };
+/** The next point of the arc, always round the same way. Returns a shared scratch point. */
+export function prowlAim(from: { x: number; z: number }, her: { x: number; z: number }, agent: AgentIdentity): { x: number; z: number } {
+  const dx = from.x - her.x,
+    dz = from.z - her.z,
+    d = dHypot(dx, dz) || 1,
+    a = dAtan2(dz, dx) + sideOf(agent) * 0.35,
+    r = d + Math.max(-0.5, Math.min(0.5, prowl.radiusM - d));
+  prowlPoint.x = her.x + dCos(a) * r;
+  prowlPoint.z = her.z + dSin(a) * r;
+  return prowlPoint;
+}
+
 const ringPoint = { x: 0, z: 0 };
 /** Point this chaser runs at on a slow courier's ring: straight at her inside `commitM`, else `lookAheadM` along the
  * inward spiral toward its slot. Returns a shared scratch point: read it before the next call. */
