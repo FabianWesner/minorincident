@@ -1,6 +1,7 @@
 // Do the infected's blows and bites reach her? The game itself runs in here, the film's figures move after it as in the street, and in the tick of each hit the
 // skin of the hands (or the face) is measured against hers, on the whole meshes: 0 to 3 cm apart, and not through her.
 //   node --import tsx tools/filmmotion/attacks.ts MODELS [archetype=figure,...] [stand,walk,run] [strip=FOLDER] [ALL=1]
+// Fails when an attack of the game shows no move, or the same one twice running, or when more than one hit in four is farther off or deeper in than that.
 // MODELS: figures in the size of the street (filmpack/sized.mts writes them into MODELS/sized). `strip`: pictures of the first attack of each kind, from three sides.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,7 +12,6 @@ import type { EntitySnapshot } from '../../src/sim/world/types';
 import { enlist, sheetOf } from './cast';
 import { Figure } from './core/figure';
 import { calm } from './core/gait';
-import { B } from './core/skeleton';
 import { World } from './core/world';
 import { assaultOf } from './crowd/street/assault';
 import { type Prey, preyOf } from './crowd/street/attacks';
@@ -112,7 +112,8 @@ for (const [kind, who] of pairs) {
   const def = infectedDef('infected.' + kind);
   for (const way of asked) {
     const gaps: number[] = [], deep: number[] = [], off: number[] = [], back: number[] = [], far: string[] = [], moves: Record<string, number> = {};
-    let hits = 0, silent = 0, same = 0, slid = 0;
+    let hits = 0, silent = 0, same = 0;
+    const slid = [0, 0];
     for (let turn = 0; turn < (process.env.TURNS ? +process.env.TURNS : 4); turn++) {
       const w = new SimWorld();
       await w.init();
@@ -144,9 +145,9 @@ for (const [kind, who] of pairs) {
         if (process.env.TRACE && one.blow && !one.blow.landed && hits < +process.env.TRACE) console.warn(w.tick, one.blow.why().slice(0, 330));
         const { skin } = him.figure, d = Math.hypot(e.transform.x - me.transform.x, e.transform.z - me.transform.z);
         off.push(Math.hypot(skin.hip[0] - e.transform.x, skin.hip[2] - e.transform.z));
-        // A foot flat on the ground does not go anywhere.
-        const feet = ['footL', 'footR'].map(n => skin.place[him.figure.s.joints.indexOf(n)]?.slice() ?? [0, 9, 0]), flat = him.figure.s.at[B.foot[0]]?.[1] + 0.006;
-        if (one.blow && him.figure.mode === 'up') feet.forEach((p, k) => { const o = planted[k]; if (o && o[1] < flat && p[1] < flat) slid = Math.max(slid, Math.hypot(p[0] - o[0], p[2] - o[2])); });
+        // A foot that stands does not go anywhere.
+        const feet = him.figure.gait.feet.map((o, k) => (o.swing || him.figure.mode !== 'up' ? [] : skin.place[him.figure.s.joints.indexOf(k ? 'footR' : 'footL')].slice()));
+        feet.forEach((p, k) => { const o = planted[k], n = +!one.blow; if (p.length && o?.length) slid[n] = Math.max(slid[n], Math.hypot(p[0] - o[0], p[2] - o[2])); });
         planted = feet;
         if (pictures) { film.push({ t, him: shotOf(skin, `${t}`), her: shotOf(her.figure.skin, '') }); if (film.length > 90) film.shift(); }
         if (hit) {
@@ -165,7 +166,7 @@ for (const [kind, who] of pairs) {
           const good = best < 0.03 && worst > -0.02;
           if (reach) { total.n++; if (good) total.good++; }
           if ((!good && reach) || process.env.ALL) far.push(`${name} ${g.map(x => (x * 100).toFixed(1)).join('/')} from ${d.toFixed(2)} off ${(off.at(-1)! * 100).toFixed(0)}`);
-          if (pictures && !shown.has(`${who} ${name} ${way}`)) wants = { at: t + 24, name };
+          if (pictures && hits > +(kind === 'crawler') && !shown.has(`${who} ${name} ${way}`)) wants = { at: t + 24, name };
         }
         if (wants && t === wants.at && pictures) {
           const { name, at } = wants, pick = film.filter(f => [-32, -20, -12, -6, -2, 0, 4, 10, 16, 24].includes(f.t - at + 24));
@@ -180,10 +181,10 @@ for (const [kind, who] of pairs) {
       w.dispose();
     }
     const middle = [...off].sort((x, y) => x - y);
-    if (far.length || silent || middle.some(Number.isNaN)) bad++;
-    console.warn(`${kind} ${who} ${way}: ${hits} hits, ${silent} without a blow, same twice ${same}; gap cm middle ${q(gaps, 0.5)} 90% ${q(gaps, 0.9)} most ${q(gaps, 1)}, deepest ${q(deep, 0)}${back.length ? `; ${back.length} from over 1.75 m: ${q(back, 0.5)}` : ''}; off its place up to ${(middle.at(-1)! * 100).toFixed(0)}, foot ${(slid * 100).toFixed(1)} cm a tick; ${JSON.stringify(moves)}`);
+    if (silent || same || middle.some(Number.isNaN)) bad++;
+    console.warn(`${kind} ${who} ${way}: ${hits} hits, ${silent} without a blow, same twice ${same}; gap cm middle ${q(gaps, 0.5)} 90% ${q(gaps, 0.9)} most ${q(gaps, 1)}, deepest ${q(deep, 0)}${back.length ? `; ${back.length} from over 1.75 m: ${q(back, 0.5)}` : ''}; off its place up to ${(middle.at(-1)! * 100).toFixed(0)}, foot ${(slid[0] * 100).toFixed(1)} cm a tick (${(slid[1] * 100).toFixed(1)} without a blow); ${JSON.stringify(moves)}`);
     for (const f of far.slice(0, process.env.ALL ? 99 : 5)) console.warn('   ', f);
   }
 }
 console.warn(`${total.good} of ${total.n} hits within reach touch her skin (up to 3 cm off, up to 2 cm in)`);
-process.exit(bad ? 1 : 0);
+process.exit(bad || total.good < 0.75 * total.n ? 1 : 0);

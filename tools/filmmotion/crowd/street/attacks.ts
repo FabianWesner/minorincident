@@ -23,11 +23,13 @@ const solid = [0, 1, 2, 3, 4, 5, 7, 8, 10, 11, 13, 14], upper = [B.belly, B.ches
 
 /** One attack: its move, and where hands or mouth go. */
 type Plan = { kind: Touch['kind']; name: ActionName | 'grab' | 'snap'; /** Left, right: does this hand take part? */ hands: [boolean, boolean]; mouth: boolean; force: number };
-/** The game's choice of a move as one of the film's. `n`: how many he has made; `special`: heavy ones have blows of their own. */
-export function planOf(a: Pick<Assault, 'move' | 'side' | 'count'>, has: [boolean, boolean], heavy: boolean): Plan {
-  const right = has[1] && (a.side > 0 || !has[0]), one: [boolean, boolean] = [!right, right], k = heavy ? 2 : 1;
+/** What one half of them does where the other half does the one or the other: several at once do not all do the same. */
+const swapped: Partial<Record<InfectedStrike, InfectedStrike>> = { rake: 'stumble', stumble: 'rake', ankle: 'snap', snap: 'ankle' };
+/** The game's choice of a move as one of the film's, for the attacker `by`. */
+export function planOf(by: number, a: Pick<Assault, 'move' | 'side' | 'count'>, has: [boolean, boolean], heavy: boolean): Plan {
+  const right = has[1] && (a.side > 0 === by % 4 < 2 || !has[0]), one: [boolean, boolean] = [!right, right], k = heavy ? 2 : 1;
   // The Alpha's own blow has no name in the game: a rake, a blow from above, a rake with the other hand, a bite.
-  const move = a.move ?? (['rake', 'cleave', 'reach', 'rake', 'bite'] as const)[a.count % 5];
+  const own = a.move ?? (['rake', 'cleave', 'reach', 'rake', 'bite'] as const)[a.count % 5], move = (by % 2 && swapped[own]) || own;
   if (move === 'ankle' || (move === 'snap' && has[0] !== has[1])) return { kind: 'ankle', name: 'grab', hands: one, mouth: false, force: 0.5 };
   if (move === 'snap') return { kind: 'snap', name: 'snap', hands: [false, false], mouth: true, force: 0.5 };
   if (move === 'bite' || !(has[0] || has[1])) return { kind: 'bite', name: 'gnaw', hands: has, mouth: true, force: 0.8 * k };
@@ -71,6 +73,8 @@ function spot(prey: Prey, plan: Plan, from: ArrayLike<number>, h: number, seed: 
     case 'bite': through = go(mix(chest, sh, 0.2), s * 0.1 * tall, 0); lay(-s * 0.35, 0); break;
     default: through = go(mix(chest, sh, 0.2 + 0.7 * odd(seed, 1)), s * 0.04 * tall, 0); lay(-s * 0.55, -0.1);
   }
+  // Short ones strike at the height of their own shoulders, not up at hers: their arms would not get there.
+  if (h < 2 && level && on === upper && plan.kind !== 'hammer') through[1] = clamp(through[1], Math.min(through[1], place(prey, B.belly)[1] + 0.04 * tall), level + 0.06 * tall);
   const body = meet(prey, on, through, way, out, 0.7);
   // A way that passes her by is laid straight at her middle.
   if (body < 0 && Math.abs(way[1]) < 0.9) { lay(0, 0); const b = meet(prey, solid, through.map((n, k) => (k === 1 ? n : (n + sh[k]) / 2)), way, out, 0.7); for (let k = 0; k < 3; k++) out[k] -= way[k] * gap; return b < 0 ? B.chest : b; }
@@ -82,20 +86,22 @@ const nearest = (p: Prey, of: readonly number[], from: ArrayLike<number>) => { c
 
 /** The touch itself, for the body of the one that is hit: the same places as in `Attack`. */
 export function touchOf(by: number, a: Assault, has: [boolean, boolean], heavy: boolean, from: ArrayLike<number>, prey: Prey, tick: number): Touch {
-  const plan = planOf(a, has, heavy), seed = by * 13 + a.count, way = [0, 0, 0], at = [0, 0, 0], hands = plan.hands.map((yes, h) => { const o = [0, 0, 0]; return yes ? (spot(prey, plan, from, h, seed, 0, o, way), o) : undefined; });
+  const plan = planOf(by, a, has, heavy), seed = by * 13 + a.count, way = [0, 0, 0], at = [0, 0, 0], hands = plan.hands.map((yes, h) => { const o = [0, 0, 0]; return yes ? (spot(prey, plan, from, h, seed, 0, o, way), o) : undefined; });
   const first = plan.mouth ? 2 : +!plan.hands[0], body = spot(prey, plan, from, first, seed, 0, at, way), pulls = plan.kind === 'seize' ? -1 : 1;
   const stays = { seize: 14, bite: 24, ankle: 8, snap: 12 }[plan.kind as string] ?? 0;
   return { by, kind: plan.kind, body, at, way: way.map(n => n * pulls), force: plan.force, from: tick, until: Math.max(tick + stays, a.held), hands };
 }
 /** Follows her while he holds on. */
 export function follow(t: Touch, a: Pick<Assault, 'move' | 'side' | 'count'>, has: [boolean, boolean], heavy: boolean, from: ArrayLike<number>, prey: Prey) {
-  const plan = planOf(a, has, heavy), seed = t.by * 13 + a.count, way = [0, 0, 0];
+  const plan = planOf(t.by, a, has, heavy), seed = t.by * 13 + a.count, way = [0, 0, 0];
   t.hands.forEach((o, h) => o && spot(prey, plan, from, h, seed, 0, o, way));
   spot(prey, plan, from, plan.mouth ? 2 : +!plan.hands[0], seed, 0, t.at, way);
 }
 
 /** Metres a figure may leave its place in the game for a blow: half a metre is what apart.js allows. */
 const lunge = 0.36;
+/** And where his hip may be at most. */
+const apart = 0.47;
 /** How far hands stay off the table of her skin, which is up to so much inside the real one (metres, below 0: outside). */
 const soft = -0.01;
 /** One attack of one figure, tick by tick. */
@@ -108,10 +114,11 @@ export class Attack {
   private readonly ways = [[0, 0, 1], [0, 0, 1], [0, 0, 1]];
   private readonly gaps: number[];
   private readonly seed: number;
-  private apart = Infinity;
+  private far = Infinity;
   /** What the step to her is longer or shorter than thought, once the pose is known. */
   private trim = 0;
   private lead = 0;
+  private over = 0;
   private skin?: Float64Array;
   /** It has met her, or the game has ended it. */
   landed = false;
@@ -123,15 +130,16 @@ export class Attack {
     this.lies = f.mode === 'crawl';
     // A picture may still stand where the game already crawls, and the other way round.
     const down = says.move === 'ankle' || says.move === 'snap', move = this.lies ? (down ? says.move : says.count % 3 ? 'ankle' : 'snap') : down ? 'stumble' : says.move;
-    this.plan = planOf({ ...says, move: grips && !this.lies ? 'bite' : move }, has, sheet.heavy);
+    preyOf(f);
+    this.plan = planOf(by, { ...says, move: grips && !this.lies ? 'bite' : move }, has, sheet.heavy);
     this.palms = this.plan.hands.map(yes => (yes ? [0, 0, 0] : undefined));
     this.gaps = [s.radius[B.hand[0]], s.radius[B.hand[1]], 0];
     this.due = until - now;
   }
   /** The ticks still to go to the hit. In a lunge the game lets it land as soon as it is near enough, up to `last`. */
   private wait(now: number, d: number) {
-    const { says } = this, nearer = Math.max(this.apart - d, 0), over = d - says.reach;
-    this.apart = d;
+    const { says } = this, nearer = Math.max(this.far - d, 0), over = d - says.reach;
+    this.far = d;
     if (this.grips) return Math.max(1, this.until - now);
     // It walks on through the windup, then it leaps; it lands in the tick after the one that has brought it near enough.
     const left = Math.max(0, this.until - now), rest = over - nearer * left;
@@ -165,7 +173,9 @@ export class Attack {
     // One long step or a throw of the whole body to where its arms reach; there by the hit, and back slowly.
     const arm = s.upper + s.fore + Math.abs(s.grip[1][1]), back = s.at[4][1] - s.at[0][1], own = plan.mouth ? 0.4 * s.at[3][1] : (plan.kind === 'hammer' ? 0.85 : 0.95) * arm + 0.42 * back;
     // In the pose of the hit the hip is a hand's breadth ahead.
-    const free = room(dx / d, dz / d), near = this.landed ? d : Math.min(d, Math.max(this.says.reach - 0.15, d - (this.says.pace || 0) * this.due)), want = clamp(near - 0.09 * prey.s.height - own - 0.13 * f.gait.leg + this.trim, 0, Math.min(lunge, free));
+    const free = room(dx / d, dz / d), near = this.landed ? d : Math.min(d, Math.max(this.says.reach - 0.15, d - (this.says.pace || 0) * this.due)), want = clamp(near - 0.09 * prey.s.height - own - 0.13 * f.gait.leg + this.trim, 0, Math.min(lunge - this.over, free));
+    // What the pose itself puts the hip ahead counts too.
+    if (!this.landed) this.over = clamp(this.over + 0.4 * (Math.hypot(f.skin.hip[0] - at.x, f.skin.hip[2] - at.z) - apart), 0, 0.2);
     if (!this.landed) {
       // Arms strike and seize best nearly straight, with the elbow a little bent; crammed against her they find no way.
       if (!plan.mouth && actor.name === plan.name && actor.t > 0.05) this.trim = clamp(this.trim + 0.3 * (actor.short + 0.14 * arm), -0.3, 0.12);
@@ -176,12 +186,12 @@ export class Attack {
       this.lead = lead;
     } else {
       off[0] -= (dx / d) * this.lead; off[1] -= (dz / d) * this.lead; this.lead = 0;
-      if (!actor.name || actor.t > actor.hitAt + 0.12) for (const k of [0, 1]) off[k] *= 0.95;
+      if (!actor.name || actor.t > actor.hitAt + 0.12 || Math.hypot(f.skin.hip[0] - at.x, f.skin.hip[2] - at.z) > apart) for (const k of [0, 1]) off[k] *= 0.95;
     }
     // The leap ends where the game lets it: until then everything is aimed from there.
     const from = this.landed ? [i.x, i.z] : [prey.at[mid] - (dx / d) * (near - want), prey.at[mid + 2] - (dz / d) * (near - want)];
     this.gap();
-    for (const h of [0, 1]) { const p = this.palms[h]; if (p) spot(prey, plan, from, h, this.seed, this.gaps[h], p, this.ways[h]); }
+    for (const h of [0, 1]) { const p = this.palms[h]; if (p) spot(prey, plan, from, h, this.seed, this.gaps[h], p, this.ways[h], f.skin.place[joints.get(s)![B.arm[h]]][1]); }
     if (plan.mouth) spot(prey, plan, from, 2, this.seed, this.gaps[2], this.mouth, this.ways[2]);
     if (actor.name === plan.name) {
       const both = this.palms.filter(p => p) as number[][];
