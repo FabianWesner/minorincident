@@ -1,0 +1,9 @@
+{ "name": "butcher",
+  "body": { "base": "giant" },
+  "face": { "base": "heavy", "skin": "rosy", "eyes": "brown", "teeth": "gap", "set": { "brow": -0.3, "nose": 0.4, "jaw": 0.4, "stubble": 1 } },
+  "hair": { "style": "bald-ring", "tones": "brown-dark", "beard": "moustache-thick", "brows": "bushy" },
+  "outfit": [ ["top", { "cut": "workshirt", "color": "#6b7a94", "torn": 0.3 }], ["trousers", { "cut": "heavy", "color": "#4a4d5c" }],
+              ["apron", { "cut": "butcher", "color": "#d8d0be" }], ["shoes", { "cut": "boot" }] ],
+  "wear": { "dirt": 0.4, "worn": 0.4 },
+  "infected": { "amount": 1, "seed": 4, "sign": "" },
+  "motion": { "persona": "firm", "voice": "man-1" } }

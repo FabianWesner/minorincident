@@ -72,7 +72,7 @@ export class LevelTransition {
         first = false;
       }
       if (this.stage === 0.2)
-        this.update(0.2 + (0.55 * (loaded - this.loadedBefore)) / Math.max(1, total - this.loadedBefore), 'Loading assets…');
+        this.update(0.2 + (0.35 * (loaded - this.loadedBefore)) / Math.max(1, total - this.loadedBefore), 'Loading assets…');
       this.previousProgress?.(url, loaded, total);
     };
   }
@@ -82,8 +82,8 @@ export class LevelTransition {
   }
   shaders(completed: number, total: number, id = this.level): void {
     if (id !== this.level) return;
-    this.stage = 0.8;
-    this.update(0.8 + (0.15 * completed) / Math.max(1, total), 'Preparing the scene…');
+    this.stage = 0.6;
+    this.update(0.6 + (0.35 * completed) / Math.max(1, total), 'Preparing the scene…');
   }
   private stopWatching(): void {
     if (!this.watching) return;

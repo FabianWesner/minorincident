@@ -188,10 +188,21 @@ export class Gait {
     const o = this.feet[1 - side], own = o.yaw - this.toe(1 - side);
     return own + clamp(wrap(yaw - own), -1.05, 1.05) + this.toe(side);
   }
+  private catchFoot?: { side: number; x: number; z: number; left: number };
+  /** A blow sends the foot on that side out for one step. The walk takes
+   * over immediately if the player is moving. */
+  catchStep(vx: number, vz: number) {
+    const speed = Math.hypot(vx, vz);
+    if (speed < 0.1 || this.gone !== undefined || this.moving) return;
+    const a = this.pelvisYaw[0], side = vx * Math.cos(a) - vz * Math.sin(a) < 0 ? 1 : 0;
+    const scale = this.leg * clamp(0.17 + speed * 0.12, 0.2, 0.36) / speed;
+    this.catchFoot = { side, x: vx * scale, z: vz * scale, left: 0.33 };
+  }
   private home(side: number, i: Intent, out: number[]) {
     const e = this.eased(side), w = this.s.hipSide * this.c.stance * this.guard[2] * (1 + 0.35 * i.stagger + 0.25 * i.drunk) * (1 + this.c.free[1] * (e - 0.35 * (this.calm - e))) * (side ? -1 : 1), a = this.pelvisYaw[0], fore = this.c.free[0] * e + this.guard[side], mid = this.s.mid * 0.9;
     if (this.gone !== undefined) { const x = 0.35 * this.s.hipSide * (side ? -1 : 1); out[0] = i.x + Math.cos(a) * x; out[2] = i.z - Math.sin(a) * x; out[1] = this.top(out[0], out[2]); return out; }
     out[0] = i.x + Math.cos(a) * w + Math.sin(a) * (fore * this.leg - mid); out[2] = i.z - Math.sin(a) * w + Math.cos(a) * (fore * this.leg - mid);
+    if (this.catchFoot?.side === side) { out[0] += this.catchFoot.x; out[2] += this.catchFoot.z; }
     out[1] = this.top(out[0], out[2]);
     return out;
   }
@@ -223,6 +234,7 @@ export class Gait {
     this.ground[0] = (this.feet[0].y + this.feet[1].y) / 2; this.ground[1] = 0;
     this.moving = false; this.go = 0; this.run = 0; this.slowX = this.slowZ = 0;
     for (const x of [this.lean, this.side, this.dip, this.jerk]) x[0] = x[1] = 0;
+    this.catchFoot = undefined;
     this.sway.fill(0);
   }
   /** Foothold: how far the foot moves along itself so that nothing cuts into a step. Best stands the whole sole, else the ball with the heel free, else heel and middle with the toes over the edge. */
@@ -355,7 +367,10 @@ export class Gait {
       over = Math.max(over, g - mix(f.from[1] - s.ankle, goal, k));
     }
     f.high = Math.max(f.high, over);
-    f.ankle[0] = mix(f.from[0], lx, e); f.ankle[2] = mix(f.from[2], lz, e);
+    // Back down a step the toes have to be off the upper one before the foot can come down: where they fit in front of it by a hair, it is over its place earlier.
+    const back = (fx - f.from[0]) * Math.sin(f.toYaw) + (fz - f.from[2]) * Math.cos(f.toYaw) < -0.05 && this.top(lx + Math.sin(f.toYaw) * (s.tip + 0.03), lz + Math.cos(f.toYaw) * (s.tip + 0.03)) > goal + 0.05;
+    const goes = back ? mix(e, 1, ease(0.4, 0.75, u)) : e;
+    f.ankle[0] = mix(f.from[0], lx, goes); f.ankle[2] = mix(f.from[2], lz, goes);
     f.ankle[1] = mix(f.from[1], ly, ease(over > 0.03 ? -0.1 : 0, over > 0.03 ? 0.55 : 1, u)) + (clear + f.high * 0.45) * bump;
     qeuler(f.turn, yaw, f.pitch, 0);
     f.toe = clamp(f.pitch, 0, 1.1) * (1 - ease(0, 0.4, u));
@@ -659,6 +674,7 @@ export class Gait {
   private steps(dt: number, i: Intent, speed: number, dx: number, dz: number, n: number, back: boolean) {
     const { feet, c, s, leg, stand } = this, yaw = this.pelvisYaw[0], was = this.moving, run = this.run;
     this.moving = speed > (was ? 0.08 : 0.16);
+    if (this.catchFoot && (this.moving || (this.catchFoot.left -= dt) <= 0)) this.catchFoot = undefined;
     // Finish bringing the feet home before shifting weight to the other side.
     if (was && !this.moving && !i.stagger) this.nextShift = Math.max(this.nextShift, 1.2);
     for (const f of feet) f.may = 0.3;
@@ -735,6 +751,8 @@ export class Gait {
         if (was) (f.time = mix(0.16, 0.24, 1 - run) + 0.06 * (1 - f.u)), (f.fromPitch = Math.min(f.fromPitch, 0.6));
         f.pace = dt / f.time;
         f.u = Math.min(1, f.u + f.pace);
+        // Still falling down a step: it lands when the leg gets there.
+        if ((f.far || f.wait > 0.015) && f.u > 0.9 && this.gone === undefined) (f.u = Math.max(Math.min(f.u - f.pace, 0.96), 0.9)), (f.pace = 0.02);
         const k = 1 - ease(0.7, 1, f.u);
         this.home(a, i, v);
         const hx = v[0], hz = v[2];

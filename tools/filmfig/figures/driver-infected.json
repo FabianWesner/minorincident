@@ -23,6 +23,7 @@
  "hair": {
   "style": "short-under-cap",
   "tones": "chestnut",
+  "beard": "moustache",
   "brows": "plain"
  },
  "outfit": [
@@ -42,6 +43,8 @@
    "trousers",
    {
     "cut": "slacks",
+    "ease": 1.1,
+    "torn": 0.3,
     "color": "#6b5842"
    }
   ],
@@ -66,11 +69,7 @@
   [
    "bag",
    {
-    "cut": "satchel",
-    "color": [
-     "#2f4d63",
-     "#c9c0ae"
-    ]
+    "cut": "delivery"
    }
   ],
   [
@@ -87,7 +86,8 @@
  },
  "infected": {
   "amount": 1,
-  "seed": 2
+  "seed": 2,
+  "sign": "none"
  },
  "motion": {
   "persona": "bright",

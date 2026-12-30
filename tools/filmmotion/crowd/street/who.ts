@@ -10,7 +10,7 @@ import { casting, film } from './given';
 
 /** What is asked of the game's own crowd and of the street's film. */
 type Live = { figureKey(e: EntitySnapshot): string; definitions: Map<string, { asset: string }>; world: SimWorld };
-type Street = { live: Live; crowd: { whole: number } };
+type Street = { live: Live; crowd: { whole: number }; chosen?: ReadonlySet<string> };
 const street = () => (globalThis as { film?: Street }).film;
 const animal = /dog|cat|rat|corgi|crow|deer|bear|ape|gorilla|chimp|monkey|horse|tiger|lion|boar/i;
 export function filmed(e: EntitySnapshot): string | undefined {
@@ -22,6 +22,8 @@ export function filmed(e: EntitySnapshot): string | undefined {
   // In the game a person is ours only with the twin he may turn into: nobody changes hands on the way.
   if (casting.strict) {
     if (!who || !film[who] || !film[one.file] || (one.turned && !film[one.turned])) return;
+    const chosen = street()?.chosen;
+    if (chosen && !chosen.has(who)) return void missed(look, who);
     return casting.original?.(e, street()?.live.world) ? undefined : who;
   }
   if (who && film[who]) return who;
@@ -33,6 +35,12 @@ export function filmed(e: EntitySnapshot): string | undefined {
   return other;
 }
 const told = new Set<string>();
+/** Must not happen (tests/shared/render/film-cast.test.ts): the level shows somebody it did not say. He stays the game's. */
+function missed(look: string, who: string) {
+  if (told.has(who)) return;
+  told.add(who);
+  console.error(`[film] ${who} (${look}) is not in the cast of this level`);
+}
 /** The model of the game that would be drawn. */
 function lookOf(e: EntitySnapshot) {
   const own = lookModelOf(e), live = own ? undefined : street()?.live, key = live?.figureKey(e);

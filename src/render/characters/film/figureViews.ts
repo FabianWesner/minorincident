@@ -16,12 +16,19 @@ export interface CourierFrame {
   camera: import('three').PerspectiveCamera;
   alpha: number;
   streetEyes?: boolean;
+  /** How much of her own steps the lens takes on: 1 in her eyes, a trace behind her, 0 without camera shake. */
+  steps: number;
   vehicles: import('../../VehicleView').VehicleView | null;
   car: ReturnType<typeof import('../carTransition').carTransitionPose>;
   gun?: import('three').Object3D;
   coach?: import('three').Object3D;
   mark?: { x: number; z: number; yaw: number };
 }
+
+const calm = typeof matchMedia === 'undefined' ? undefined : matchMedia('(prefers-reduced-motion: reduce)');
+/** How much of her steps the street lens takes on. The setting of the system for less motion switches it off, like the camera shake of the game. */
+export const stepShare = (view: { eye?: unknown; behind?: unknown; cameraShake: boolean }): number =>
+  !view.cameraShake || calm?.matches ? 0 : view.eye ? 1 : view.behind ? 0.3 : 0;
 
 export interface FigureViews {
   readonly CharacterView: typeof CharacterView;
@@ -30,6 +37,10 @@ export interface FigureViews {
   routines(world: SimWorld, props: RoutineProps): void;
   exchange(matrix: import('three').Matrix4): void;
   presentCourier(character: CharacterView, blocked: boolean, stage: StagedCourier | undefined, bicycle: BicycleView | null, frame: CourierFrame): void;
+  /** Feet the drawn courier has set down so far, for the sound of her steps; nothing while she does not walk herself. */
+  footfalls?(): number | undefined;
+  /** The middle of the head of a film figure as last drawn, in the world; false: the crowd draws this body. */
+  head?(id: number, out: import('three').Vector3): boolean;
   /** A film figure draws this body, so the crowd leaves it out. */
   draws(entity: EntitySnapshot): boolean;
 }

@@ -34,6 +34,7 @@
   "inf.construction-worker": {"file": "builder-infected", "turned": null, "stage": "trial"},
   "inf.cashier": {"file": "depot-clerk-infected", "turned": null, "stage": "trial"},
   "inf.college-student": {"file": "student-infected", "turned": null, "stage": "trial"},
+  "inf.delivery-driver": {"file": "driver-infected", "turned": null, "stage": "trial"},
   "inf.baseball-cap": {"file": "baseball-infected", "turned": null, "stage": "trial"},
   "inf.jogger": {"file": "jogger-infected", "turned": null, "stage": "trial"},
   "inf.teen-skater": {"file": "skater-infected", "turned": null, "stage": "trial"},

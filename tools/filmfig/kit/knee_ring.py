@@ -2,7 +2,7 @@
 The game takes the shin off there, so the ring has to stay: it is what one sees in the stump. It goes to two thirds of its width. finish.py does it in every build; a finished file and its pack
 (its light versions are made from what shows at rest, the ring is not in them):
   python3 tools/filmfig/kit/knee_ring.py NAME ..  [--do]     (without --do it only tells; the files of before go to NAME/before-knee; FIGURES=folder)
-Only a closed ring under cloth is touched. Skin that goes on beyond the knee, as in short or torn trousers, stays: there the knee is bare on purpose."""
+On a torn knee only the covered front of the extra skin patch is pressed."""
 import os, shutil, subprocess, sys
 from pathlib import Path
 import numpy as np
@@ -18,6 +18,40 @@ def pieces(P, F):
     while True:
         was = own.copy(); np.minimum.at(own, T.ravel(), np.repeat(own[T].min(1), 3)); own = own[own]
         if (own == was).all(): return own[same]
+
+
+def press_patch(g, side, knee, leg, Q):
+    """The cloth can bridge the bend in one chord. Recess the front of the
+    retained patch, fading out up the thigh and down the shin."""
+    bones = [g.names().index(j + side) for j in ('leg', 'shin')]
+    cloth = []
+    for _, prim, name in g.prims():
+        if name.split('_')[0] not in ('cloth', 'denim', 'figure'): continue
+        a = prim['attributes']
+        P = g.get(a['POSITION'])
+        F = g.raw(prim['indices']).reshape(-1, 3)
+        share = np.isin(g.raw(a['JOINTS_0']), bones) * g.get(a['WEIGHTS_0'])
+        near = (share.sum(1) > .9) & (np.abs(P[:, 1] - knee[1]) < .25 * leg)
+        cloth.extend(P[F[near[F].all(1)]])
+    if not cloth: return False
+    A, B, C = np.asarray(cloth).transpose(1, 0, 2)
+    N = np.cross(B - A, C - A)
+
+    def covered(q, ray):
+        # Cast out to twice the skin radius. A ray through the tear misses.
+        with np.errstate(divide='ignore', invalid='ignore'):
+            t = ((A - q) * N).sum(1) / (N @ ray)
+            hit = q + t[:, None] * ray
+            inside = (t > 0) & (t < 1)
+            for a, b in ((A, B), (B, C), (C, A)):
+                inside &= (np.cross(b - a, hit - a) * N).sum(1) >= 0
+        return inside.any()
+
+    ray = (Q - knee) * [1, 0, 1]
+    t = np.maximum(0, 1 - abs(Q[:, 1] - knee[1]) / (.1 * leg)) * np.clip(ray[:, 2] / (.1 * leg), 0, 1)
+    w = t * t * (3 - 2 * t) * [v > 0 and covered(q, r) for v, q, r in zip(t, Q, ray)]
+    Q -= .12 * w[:, None] * ray
+    return w.any()
 
 
 def draw_in(g, pull=PULL):
@@ -36,7 +70,13 @@ def draw_in(g, pull=PULL):
             knee, leg = place('shin' + side), place('leg' + side)[1] - place('foot' + side)[1]
             for k in np.unique(of[F]):
                 on = of == k; Q = P[on]
-                if np.abs(Q[:, 1] - knee[1]).max() > .1 * leg or np.abs(Q[:, 0].mean() - knee[0]) > .1 * leg: continue
+                if abs(Q[:, 0].mean() - knee[0]) > .1 * leg: continue
+                height = np.abs(Q[:, 1] - knee[1]).max() / leg
+                if height > .1:
+                    if height < .25 and 'frayknee' in info.get('pieces', []) and press_patch(g, side, knee, leg, Q):
+                        P[on] = Q
+                        moved.append(side + ' patch')
+                    continue
                 P[on] = np.where([True, False, True], knee + (Q - knee) * (1 - pull), Q); moved.append(side)
         if moved: g.put(at, P)
     if moved: info['knee_ring'] = pull

@@ -24,6 +24,8 @@ import { AttributeType } from 'three/src/renderers/common/Constants.js';
  * KHR_parallel_shader_compile work on several programs (7.4 s -> 2.3 s under load). */
 export const compileLanes = 6;
 export const warmUpSize = 128;
+/** Part of the preparation's progress that belongs to compiling; the rest are the draws after it. */
+const compileShare = 0.7;
 export const textureUploadBudget = 4 * 1024 * 1024;
 export type CompilePartitions = (() => void)[];
 /** Material, program variant, instancing and exact attribute layout: leaves with one key share a program and vertex-state shape. */
@@ -257,6 +259,7 @@ async function compileInLanes(
   compile: (partitions: CompilePartitions) => Promise<unknown>,
   background: boolean,
   cooperative: boolean,
+  progress: (share: number) => void,
 ): Promise<void> {
   const partitions = Array.from({ length: lanes }, (_, lane) => () => {
     leaves.forEach(leaf => {
@@ -276,9 +279,12 @@ async function compileInLanes(
     // The card still owns the frame budget. Use Three's yielding
     // node builds serially instead of stacking six complete graphs in a task.
     renderer.foregroundCompile = !background && !cooperative;
+    let taken = 0;
+    renderer.compiling = () => progress(Math.min(1, ++taken / candidates.length));
     if (renderer.selectedBackend === 'webgl' || !background) await compile(partitions);
     else if (background) await compile([() => {}]);
   } finally {
+    renderer.compiling = null;
     renderer.foregroundCompile = foregroundCompile;
     for (const leaf of leaves) leaf.visible = true;
   }
@@ -382,7 +388,10 @@ export async function preRender(
     // its 4 MiB paint budget; cold foreground loading has an opaque card.
     if (pause) await uploadAtlases(renderer, leaves, pause, background || cooperative, start);
     progress?.(0, 1);
-    await compileInLanes(renderer, leaves, candidates, cooperative ? 1 : foregroundLanes, compile, background, cooperative);
+    await compileInLanes(renderer, leaves, candidates, cooperative ? 1 : foregroundLanes, compile, background, cooperative, share =>
+      progress?.(compileShare * share, 1),
+    );
+    const drawn = (completed: number, total: number): void => progress?.(compileShare + ((1 - compileShare) * completed) / total, 1);
     // Background (menu-time) warm-up: draw the leaves in small groups, one group per gate slot, so
     // node builds and pipeline creation never form one long task; the full draw below is then cheap.
     // Corpse pages of one palette share their frozen material and exact vertex layout, so the first solo page already
@@ -395,7 +404,7 @@ export async function preRender(
       chunks = pause ? Math.ceil(leaves.length / chunk) : 0,
       total = chunks + Math.ceil(solo.length / soloChunk) * 2 + 3;
     let completed = 1;
-    progress?.(completed, total);
+    drawn(completed, total);
     if (pause) {
       for (let from = 0; from < leaves.length; from += chunk) {
         await pause();
@@ -407,7 +416,7 @@ export async function preRender(
         } finally {
           for (const leaf of leaves) leaf.visible = true;
         }
-        progress?.(++completed, total);
+        drawn(++completed, total);
       }
       performance.measure('L1 warm-up chunks', { start, end: performance.now() });
       await pause();
@@ -415,7 +424,7 @@ export async function preRender(
     const draw = performance.now();
     await prepareDraw();
     await renderer.finishWarmUp();
-    progress?.(++completed, total);
+    drawn(++completed, total);
     performance.measure('L1 warm-up draw', { start: draw, end: performance.now() });
     let phase = performance.now();
     // Three switches from drawArrays/Elements to their instanced variants only above
@@ -423,7 +432,7 @@ export async function preRender(
     for (const { object, matrices } of saved) if (object instanceof InstancedMesh) object.count = matrices!.length;
     await prepareDraw();
     await renderer.finishWarmUp();
-    progress?.(++completed, total);
+    drawn(++completed, total);
     performance.measure('L1 warm-up instanced draw', { start: phase, end: performance.now() });
     phase = performance.now();
     // Opaque district geometry can cover the animated batches in the tiny target.
@@ -435,7 +444,7 @@ export async function preRender(
       await drawSolo(renderer, camera, focus, saved, solo, soloChunk, async () => {
         await prepareDraw();
         await renderer.finishWarmUp();
-        progress?.(++completed, total);
+        drawn(++completed, total);
       });
     performance.measure('L1 warm-up solo draws', { start: phase, end: performance.now() });
     performance.measure('L1 driver warm-up', { start: draw, end: performance.now() });

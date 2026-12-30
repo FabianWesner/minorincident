@@ -63,6 +63,8 @@ export class InputSystem implements Lifecycle {
     this.hint.textContent = '';
     this.setScheme(on && this.drivingContext && this.scheme === 'mouse-only' ? 'mouse-keyboard' : this.scheme);
   }
+  /** The clock stands still (menu, card): the mouse belongs to the page. */
+  paused?: () => boolean;
   /** Hold-to-drive steers toward the cursor, so a ride without a gun never takes the mouse away. */
   get steersByCursor(): boolean {
     return this.drivingContext && !this.vehicleGunContext;
@@ -269,6 +271,8 @@ export class InputSystem implements Lifecycle {
     return (!this.drivingContext && !this.mountedGunContext && !this.pointer.onDelta && arrowMovement[code]) || this.bindings.action(code);
   }
   private readonly key = (code: string, held: boolean): void => {
+    // A browser refuses the mouse for a moment after Escape and without a gesture: every key asks again.
+    if (held && code !== 'Escape' && this.pointer.onDelta && !this.paused?.()) this.pointer.lock();
     if (code === 'ShiftLeft' || code === 'ShiftRight') return;
     if (code === 'KeyG') {
       if (held) this.corgiLureOnce();

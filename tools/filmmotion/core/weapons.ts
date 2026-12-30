@@ -9,6 +9,7 @@ export type Weapon = {
   scale: number; kg: number;
   /** Its handle runs along the model's Y: the model is laid along X where it is loaded, every number here is told as if it were. */
   stands?: boolean;
+  reversed?: boolean;
   /** What meets the target: the muzzle, or the middle of what strikes. Along, up. */
   hit: [number, number];
   /** The right hand sits here instead of at the model's own `grip`. */
@@ -53,6 +54,12 @@ export const weapons = {
   grenade: { kind: 'thrown', model: 'thr.frag-grenade', scale: 0.65, kg: 0.4, hit: [0, 0] },
   'pipe-bomb': { kind: 'thrown', model: 'thr.pipe-bomb', scale: 0.69, kg: 0.6, hit: [0, 0] },
   flashbang: { kind: 'thrown', model: 'thr.flashbang', scale: 0.65, kg: 0.4, hit: [0, 0] },
+  knife: { kind: 'one', model: 'wpn.knife', scale: 1, kg: 0.35, hit: [0.45, 0], back: -0.105 },
+  katana: { kind: 'two', model: 'wpn.katana', scale: 1, kg: 1.2, hit: [1.08, 0.065], second: -0.115 },
+  shovel: { kind: 'two', model: 'wpn.shovel', scale: 1, kg: 2, hit: [0.744, 0], second: -0.12, stands: true, reversed: true },
+  'nail-bat': { kind: 'two', model: 'wpn.nail-bat', scale: 1, kg: 1.4, hit: [0.804, 0], second: -0.11 },
+  'firecracker-lure': { kind: 'thrown', model: 'thr.firecracker-lure', scale: 0.65, kg: 0.2, hit: [0, 0] },
+  'smoke-grenade': { kind: 'thrown', model: 'thr.smoke-grenade', scale: 0.65, kg: 0.4, hit: [0, 0] },
 } satisfies Record<string, Weapon>;
 export type WeaponName = keyof typeof weapons;
 /** How large somebody's own weapons are drawn, instead of `scale`. */

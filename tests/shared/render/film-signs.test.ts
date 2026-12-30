@@ -2,7 +2,8 @@ import { expect, test } from 'vitest';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 import { pryHeight, pryReach } from '../../../src/render/characters/motion/prying';
 import { Signs } from '../../../tools/filmmotion/crowd/street/signs';
-import { read, size, Words, write } from '../../../tools/filmmotion/crowd/street/letter';
+import { moodOf, read, size, Words, write } from '../../../tools/filmmotion/crowd/street/letter';
+import { peace } from '../../../tools/filmmotion/life/moods';
 import { character } from '../../../tools/filmmotion/core/characters';
 import { Figure } from '../../../tools/filmmotion/core/figure';
 import { buildSkeleton } from '../../../tools/filmmotion/core/skeleton';
@@ -77,6 +78,10 @@ test('the part in a scene travels to the worker', () => {
   const words = new Words(), d = new Float64Array(size), e = person('ff-pry');
   expect(write(e, d, 0, words)).toBe(size);
   expect(read(d, 0, words.all).civilian!.story).toEqual({ clip: 'ff-pry', start: 0 });
+  // Beside it the mood, which is counted from the end.
+  write(e, d, 0, words, { ...peace(), fear: 0.3, rage: 0.7, watch: [1, 2, 3] });
+  expect(read(d, 0, words.all).civilian!.story).toEqual({ clip: 'ff-pry', start: 0 });
+  expect(moodOf(d, 0)).toMatchObject({ fear: 0.3, rage: 0.7, watch: [1, 2, 3] });
   write(person(), d, 0, words);
   expect(read(d, 0, words.all).civilian!.story).toBeUndefined();
 });

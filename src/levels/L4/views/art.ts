@@ -60,7 +60,9 @@ function lake(build: DistrictArtBuild) {
   const light = crest.add(streak).smoothstep(1.18, 1.51);
   const material = materials.shaded(mix(bed, color(palette.canvasTan), light));
   ownedMaterials.push(material);
-  return new Mesh(water.geometry(), material);
+  const mesh = new Mesh(water.geometry(), material);
+  mesh.name = 'lake';
+  return mesh;
 }
 
 // The rail by Harbor Street and the rear of the walk-ups both look

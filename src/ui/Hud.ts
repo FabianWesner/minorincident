@@ -910,10 +910,10 @@ export class Hud {
     if (!say || this.storyBubble.hidden) return;
     text(this.storyBubble, say.text);
     style(this.storyBubble, 'opacity', String(Math.max(0, opacity)));
-    const street = this.game.view.view.streetLevel;
+    const { streetLevel: street, talkLeft } = this.game.view.view;
     if (street || say.id === 0) {
-      style(this.storyBubble, 'left', street ? '67%' : '50%');
-      style(this.storyBubble, 'top', street ? '20%' : '78%');
+      style(this.storyBubble, 'left', street ? (talkLeft ? '27%' : '67%') : '50%');
+      style(this.storyBubble, 'top', street ? (talkLeft ? '34%' : '20%') : '78%');
       return;
     }
     const speaker = world.entities.get(say.id);

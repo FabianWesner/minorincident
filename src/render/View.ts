@@ -5,6 +5,8 @@ import { cameraFraming, rocketZoomLimit } from '../data/cameraFraming';
 import { actionTraits } from '../data/actions/catalog';
 import type { PerspectiveChoice } from './game/heroPose';
 
+/** `View.streetRoom` of small rooms: close over her shoulder. */
+export const smallRoom = 1.35;
 /** Player zoom range as a fraction of the default radius: in until the hero is ~1/3.5 of the viewport height. */
 // "End, I can zoom out whihc I shouldn't" (scripted beats lock the framing).
 // "let me generally zoom out a bit more (like +30%)" … "better +50%"
@@ -123,10 +125,14 @@ export class View {
   /** The lens stands among the scenery at her height: no lifted roofs, no holes in walls, the light reaches down the street. */
   heroLevel = false;
   streetPreview = false;
+  /** In the street she, or in her eyes her hands, are on the right of the picture: what is said stands on the left. */
+  talkLeft = false;
+  /** The level shows her own eyes instead of the view from above; the camera key only adds the view from behind. */
+  ownEyes = false;
   /** Solid trim outside the district's navigation and roof meshes. */
   streetTrim?: import('three').Box3;
-  /** Low beams and confined interiors leave no room to rise above obstacles. */
-  streetRoom = false;
+  /** Metres behind her in low rooms and tunnels, where nothing may be passed over; 0 in the open. */
+  streetRoom = 0;
   /** A changing sky runs from night (-1) through daylight (0) to sunset (1). */
   streetHour = 0;
   /** A level-specific reveal or closing shot owns the camera. */
