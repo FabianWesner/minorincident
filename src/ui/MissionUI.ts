@@ -141,7 +141,7 @@ export class MissionUI {
     this.root.hidden = rootHidden;
     this.root.style.visibility = visibility;
   }
-  update(camera: PerspectiveCamera, width: number, height: number, storyShot = false, film?: import('../render/shots').Shots, street = false, left = false): void {
+  update(camera: PerspectiveCamera, width: number, height: number, storyShot = false, film?: import('../render/shots').Shots, street = false, filmLine?: import('../render/filmLine').FilmLine, left = false): void {
     const mission = this.world.systems.missions;
     if (this.displayedMission !== mission) {
       this.reset();
@@ -156,13 +156,15 @@ export class MissionUI {
     this.root.classList.toggle('is-cinematic', !!cinematic);
     // Short tactical cuts keep the full battlefield visible.
     this.root.classList.remove('is-full-frame');
-    const line = this.caption(state.subtitle);
+    const spoken = filmLine?.at(this.world.tick);
+    // A line of the mission waits while that of the film is read.
+    const line = this.caption(state.subtitle, !spoken);
     this.captions.hold(this.lineVoice()?.speak(playing ? line : undefined) ?? 0);
     this.root.classList.toggle('is-film', !!film);
     this.root.classList.toggle('is-street', street);
     this.root.classList.toggle('is-left', street && left);
-    setHidden(this.subtitle, film ? !film.caption : !cinematic && (!line || !playing));
-    this.text(this.subtitle, film?.caption ?? cinematic?.caption ?? (line ? captionText(this.world, line.id, line.text) : ''));
+    setHidden(this.subtitle, film ? !spoken : !spoken && !cinematic && (!line || !playing));
+    this.text(this.subtitle, spoken ?? cinematic?.caption ?? (line ? captionText(this.world, line.id, line.text) : ''));
     attribute(this.subtitle, 'data-line-id', line?.id ?? '');
     // A held result card shows in 'progression' too (levels that continue on their own); the sim phase is unchanged.
     const phase = resultCardVisible(this.world) ? 'result' : state.phase;
@@ -344,12 +346,12 @@ export class MissionUI {
     }
   }
   /** The subtitle to show: each line stays for its reading time and a later line waits behind an unread one. */
-  private caption(subtitle: Mission['state']['subtitle']): SpokenLine<string> | undefined {
+  private caption(subtitle: Mission['state']['subtitle'], drawn: boolean): SpokenLine<string> | undefined {
     const tick = this.world.tick;
     if (subtitle && (subtitle.id !== this.captionSeen.id || subtitle.until !== this.captionSeen.until || tick < this.captionSeen.at))
       this.captionSeen = { id: subtitle.id, until: subtitle.until, at: tick };
     // The record has no start tick: the first tick it was seen stands in. An expired or cleared record is "no line" (not a scene cut).
-    return this.captions.update(tick, subtitle ? { ...subtitle, at: this.captionSeen.at } : undefined);
+    return this.captions.update(tick, subtitle ? { ...subtitle, at: this.captionSeen.at } : undefined, drawn);
   }
   /** Follows the checkpoints of the world being loaded; returns the unsubscriber. */
   listen(): () => void {
