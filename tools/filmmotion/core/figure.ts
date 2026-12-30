@@ -1226,12 +1226,8 @@ export class Figure {
         for (const i of [B.chest, B.head, B.arm[left[1] > 0 ? 0 : 1]]) { b.V[i * 3] += front[0] * r; b.V[i * 3 + 2] += front[2] * r; }
       }
     } else this.tips = 0;
-    if (this.mode === 'fall' && !this.dead && !b.asleep && this.fallTo[0] < -0.5) {
-      this.staysOnBack(dt);
-      // Rolled up on its shoulders, hip and legs come down by their own weight: stiff as a board they would hang up there.
-      const tall = this.s.height, by = 14 * dt * Math.sqrt(tall) * ease(0.01, 0.06, this.gap(0) / tall) * (1 - ease(0.02, 0.05, this.gap(B.chest) / tall)) * ease(0.8, 0.95, qrot([0, 0, 0], b.Q.subarray(B.chest * 4, B.chest * 4 + 4), [0, 0, 1])[1]);
-      if (by > 0) for (const n of [0, ...B.leg, ...B.shin, ...B.foot]) b.V[n * 3 + 1] -= by;
-    }
+    if (this.mode === 'fall' && !this.dead && !b.asleep && this.fallTo[0] < -0.5) this.staysOnBack(dt);
+    if (this.mode === 'fall' && !b.asleep && (this.dead || this.fallTo[0] < -0.5)) this.sinks(dt);
     // On its back it does not: the push would only sit it up again.
     // Tipped over a big belly, the legs swing up with the body once; then their own weight takes them down, faster than the body would rock back.
     if (this.s.rocks && this.mode === 'fall' && !this.dead && this.fallTo[0] > -0.5) {
@@ -1249,6 +1245,18 @@ export class Figure {
     // Landed on its back, hand, elbow and head slip on the ground: over an arm that holds on, or between head and feet, the chest would come up again. Without a leg it needs the arms to turn over.
     b.eases = this.mode === 'fall' && !this.dead && this.fallTo[0] < -0.5 && [...B.shin, ...B.leg].every(l => b.alive[l]) ? ease(0.6, 0.9, this.since) : 0;
     b.friction = this.mode === 'rise' ? 0.4 : 0.75;
+  }
+  /** Once the trunk lies flat, what has swung up behind it comes down by its own weight: stiff as a board hip and legs would hang there, and a dead shin would stand on its knee. */
+  private sinks(dt: number) {
+    const b = this.body, tall = this.s.height, flat = Math.abs(qrot([0, 0, 0], b.Q.subarray(B.chest * 4, B.chest * 4 + 4), [0, 1, 0])[1]);
+    const lies = 14 * dt * Math.sqrt(tall) * (1 - ease(0.02, 0.05, this.gap(B.chest) / tall)) * (this.dead ? 1 - ease(0.5, 0.8, flat) : ease(0.8, 0.95, qrot([0, 0, 0], b.Q.subarray(B.chest * 4, B.chest * 4 + 4), [0, 0, 1])[1]));
+    if (lies <= 0) return;
+    const hip = lies * ease(0.01, 0.06, this.gap(0) / tall);
+    b.V[1] -= hip;
+    for (const a of [0, 1]) {
+      const by = this.dead ? Math.max(hip, lies * Math.max(ease(0.06, 0.16, this.gap(B.foot[a]) / tall), ease(0.03, 0.09, this.gap(B.shin[a]) / tall))) : hip;
+      for (const n of [B.leg[a], B.shin[a], B.foot[a]]) if (b.alive[n]) b.V[n * 3 + 1] -= by;
+    }
   }
   /** Thrown on its back the living stops itself with arms and legs before it rolls on over its shoulder: a slim one would come to lie on its face every time. */
   private staysOnBack(dt: number) {
