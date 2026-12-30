@@ -75,7 +75,7 @@ function needsOriginal(e: EntitySnapshot, props?: RoutineProps): boolean {
   return (c.state === 'calm' || c.state === 'alarmed') && arms(step?.prop) && step?.prop !== fights;
 }
 /** A weapon, not something of everyday life. */
-const arms = (prop?: string | null) => !!prop && /rifle|pistol|shotgun|pipe/.test(prop);
+const arms = (prop?: string | null) => !!prop && /rifle|pistol|shotgun/.test(prop);
 
 /** An ally's blows, shots, flinches and signs, and a resident's blows (neighbours.ts): the film figure has its own (tools/filmmotion/crowd/street/guns.ts, signs.ts), or he changed body with every one. */
 const plays = (e: EntitySnapshot): boolean => (!!e.civilian?.ally || !!e.mind) && (/^(shoot|swing|hurt)$/.test(e.civilian?.story?.clip ?? '') || !!signs?.(e));

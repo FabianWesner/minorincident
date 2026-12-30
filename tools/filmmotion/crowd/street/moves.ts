@@ -265,7 +265,7 @@ export class Moves<D extends Body = Body> {
   private arm(o: One<D>) {
     const gun = o.gun ? undefined : gunOf(o.e);
     if (gun) (o.armed = true), (o.gun = new Gunner(o.d, gun)), (o.stick = gun === 'pistol' && o.e.civilian!.ally!.role === 'officer' ? new Striker(o.d) : undefined);
-    else if (!o.stick && strikes(o.e)) o.stick = new Striker(o.d, 'crowbar');
+    else if (!o.stick && strikes(o.e)) o.stick = new Striker(o.d, strikes(o.e));
   }
   /** The middle of whom somebody fires at, as drawn here. */
   private aim(e: EntitySnapshot, id = e.civilian!.ally!.targetId) {
@@ -345,7 +345,7 @@ export class Moves<D extends Body = Body> {
         const fast = Math.hypot(i.vx, i.vz), k = Math.min(1, 3.2 / (fast || 1));
         i.vx *= k; i.vz *= k;
       }
-      if (e.civilian?.ally) (o.signs ??= new Signs()).step(d, e, now, strikes(e) ? 'crowbar' : undefined);
+      if (e.civilian?.ally) (o.signs ??= new Signs()).step(d, e, now, strikes(e));
       let to = o.hands?.step(e, now, this.contact(f, e, now)) ?? o.stick?.step(e, now, this.aim(e, e.civilian!.ally!.strikeTarget), o.rest?.thing !== undefined || !!o.rest?.grips || !!o.rest?.rise);
       if (e.civilian && !e.civilian.ally && !o.gun && !o.stick && (o.neighbour || e.mind?.strikeAt || club(e))) to ??= (o.neighbour ??= new Neighbour()).step(d, e, now, e.mind?.strikeTarget ? this.aim(e, e.mind.strikeTarget) : undefined);
       if (o.stick?.busy) o.gun?.rest(); else to ??= o.gun?.step(e, now, turned + up, this.aim(e));

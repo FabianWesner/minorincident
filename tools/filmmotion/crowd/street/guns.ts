@@ -5,6 +5,7 @@ import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import { eyes } from './given';
 import { unarmed } from './contact';
+import { club } from './neighbours';
 import { wrap } from '../../core/math';
 import { toolOf, tools, type Tool } from '../../core/actions';
 import { held, weapons, type WeaponName } from '../../core/weapons';
@@ -60,7 +61,11 @@ export class Gunner {
   }
 }
 
-export const strikes = (e: EntitySnapshot) => e.civilian?.ally?.role === 'firefighter';
+/** What an ally strikes with who has no gun. */
+export const strikes = (e: EntitySnapshot): WeaponName | undefined => {
+  const a = e.civilian?.ally;
+  return a?.role === 'firefighter' ? 'crowbar' : a && !a.gun && a.role !== 'officer' ? club(e) : undefined;
+};
 /** Strikes when the game does: a firefighter with his crowbar, an officer at arm's length with the baton, that he has out for that blow only. */
 export class Striker {
   private last = 0;

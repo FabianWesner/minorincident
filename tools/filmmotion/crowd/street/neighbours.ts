@@ -6,10 +6,10 @@ import type { Figure } from '../../core/figure';
 import { weapons, type WeaponName } from '../../core/weapons';
 import type { Holder } from './guns';
 
-/** What a resident has in hand to strike with. */
+/** What somebody who is no firefighter has in hand to strike with. A piece of pipe is held and swung as the baton is. */
 export const club = (e: EntitySnapshot): WeaponName | undefined => {
-  const prop = e.civilian && !e.civilian.ally ? e.appearance?.handProp : undefined;
-  return prop === 'bat' || prop === 'crowbar' ? prop : undefined;
+  const prop = e.civilian ? (e.appearance?.handProp as string | undefined) : undefined;
+  return prop === 'pipe' ? 'baton' : prop === 'bat' || prop === 'crowbar' || prop === 'baton' ? prop : undefined;
 };
 export class Neighbour {
   private last = 0;
