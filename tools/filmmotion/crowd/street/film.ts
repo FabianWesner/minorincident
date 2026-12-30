@@ -18,10 +18,10 @@ import { isLoad } from '../../core/carried';
 import { planRise } from '../../core/down';
 import { World } from '../../core/world';
 import { armoury, Doll, files, lights, readAhead, specks } from '../../page/doll';
+import { sleeves } from '../../page/sleeves';
 import type { Stock } from '../../page/stock';
 import { Beside } from './beside';
 import { remembered } from './ground';
-import { LensRoom } from './lensRoom';
 import { guns, Hands } from './guns';
 import { Moves, type One as Moved } from './moves';
 import { casting, film as kinds, eyes } from './given';
@@ -349,7 +349,6 @@ export class Film {
     this.beside?.leave(id);
   }
   private aboard = false;
-  private readonly lensRoom = new LensRoom();
   update(view: View, alpha: number) {
     if (!this.ready) return;
     const { world, crowd, cost } = this, { camera } = view, mid = view.cameraTarget;
@@ -417,11 +416,14 @@ export class Film {
       }
       if (id === 1) {
         // The subway has a first-person view of its own, without the street lenses.
-        o.d.firstPerson = view.eye ? this.lensRoom.of(o.d.figure, camera) : undefined;
+        o.d.firstPerson = view.eye ? camera : undefined;
         o.d.reaction = view.filmShot?.reaction;
         o.d.concerned = !!view.filmShot?.concerned;
       }
       o.d.crowd(t, crowd, id === 1, id === 1 ? eyes.courier?.contacts(o.d, t) : undefined);
+      // Without a head before her own eyes, but with one in her shadow.
+      if (id === 1 && view.eye) for (const m of o.d.model.meshes)
+        if (m.visible && sleeves(m, o.d.skeleton)?.geometry.index?.count !== m.geometry.index?.count) crowd.add(m, o.d.row, 0, 0, 0, 'shade', o.d.row);
     }
     if (!first) for (const { d } of this.all.values()) if (crowd.prepare(d)) break;
     crowd.end();

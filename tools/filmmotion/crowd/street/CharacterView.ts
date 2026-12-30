@@ -4,11 +4,12 @@ import { Quaternion, Vector3, type Matrix4, type Mesh, type Object3D } from 'thr
 import { CharacterView as Live } from '../../../../src/render/characters/CharacterView';
 import type { StagedCourier } from '../../../../src/render/levelView';
 import { exchangeOffset } from '../../../../src/render/characters/motion/routines';
-import { EyeHands } from '../../core/eyeHands';
 import { Seated } from '../../core/seated';
 import { bikeLens, Rubber } from './bars';
 import { Gesture } from './gesture';
 import { CabTrim } from './cabTrim';
+import { Fists } from './fists';
+import { OwnBody } from './OwnBody';
 import { cabin, cabinLens, handlebar, RidePose } from './rides';
 import type { CourierFrame } from '../../../../src/render/characters/film/figureViews';
 import type { BicycleView } from '../../../../src/render/BicycleView';
@@ -47,7 +48,8 @@ export class CharacterView extends Live {
   get passenger() { return this.cab?.seat; }
   get operating() { return !!this.frame.world.systems.mountedGun?.mounted; }
   private seated?: Seated;
-  private guard?: EyeHands;
+  private own?: OwnBody;
+  private readonly fists = new Fists();
   private riding = false;
 
   override applyRideContacts(...args: Parameters<Live['applyRideContacts']>) {
@@ -110,16 +112,15 @@ export class CharacterView extends Live {
     }
     if (this.rides?.s !== f.s) this.rides = new RidePose(f.s);
     const hip = [d.at(0, t), d.at(1, t), d.at(2, t)];
-    if (this.sight && !this.operating && !this.cab && !this.riding && !this.weight && !this.rideWeight && f.mode === 'up' &&
-      !f.actor.name && (!f.weapon || f.weapon.kind === 'two')) {
-      if (this.guard?.s !== f.s) this.guard = new EyeHands(f.s);
-      // A wall or passer-by can move the eye back from the body centre.
-      // Keep the open ends of the first-person sleeves behind that lens.
-      if (this.frame.streetEyes) {
-        hip[0] = this.sight.x;
-        hip[2] = this.sight.z;
-      }
-      return this.guard.draw(f, hip, this.sight.heading, this.sight.pitch);
+    // Nobody scratches an ear before the player's eyes.
+    f.gait.quietly = !!this.sight;
+    if (this.sight && !this.operating && !this.cab && !this.riding && !this.rideWeight) {
+      const { camera, world, alpha } = this.frame, { heading, pitch } = this.sight;
+      if (this.own?.s !== f.s) this.own = new OwnBody(f.s);
+      const up = this.fists.step(world);
+      if (f.mode === 'up' && !this.weight && !eyes.stage?.exchange) return this.own.draw(f, world.tick, alpha, camera, heading, pitch, up);
+      if (f.mode !== 'up') return this.own.gone(f);
+      if (!eyes.stage?.exchange) hip.splice(0, 3, ...this.own.under(f, camera, heading, hip[1]));
     }
     // The rack takes the parcel on mount. The game returns it after the transfer.
     const walk = !this.riding ? this.parcelPose(d, hip) : undefined;
