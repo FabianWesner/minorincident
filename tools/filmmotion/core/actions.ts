@@ -346,6 +346,7 @@ export class Actor {
   /** Starts an action that lands after `hit` seconds; from another one it goes on without a break. */
   start(name: ActionName, hit: number, target?: number[]) {
     const a: Action = ((this.single || (name === 'aim' && this.broad) || (name === 'overhead' && hit < SUDDEN) || Math.hypot(...this.speed) > RUNS) && solo[name]) || actions[name], from = this.now.slice(), was = !!this.name;
+    this.plant.length = 0;
     this.opponent = false; this.what = a; this.name = name; this.t = 0; this.hitAt = hit; this.target = target; this.free = false;
     this.fix.fill(0); this.shift.fill(0); this.lean = 0; this.gain = 0.8; this.missed.fill(0); this.tried = false;
     this.known = -1; this.swung = []; this.up = undefined;
@@ -878,6 +879,7 @@ export class Actor {
     }
   }
   /** Only the street has a live opponent. Studio blows already have their own approach. */
+  private readonly plant: number[] = [];
   opponent = false;
   approach(plan: Pose, i: Intent) {
     if (!this.name || !this.opponent || !this.target) return;
@@ -890,7 +892,7 @@ export class Actor {
       plan[P.yaw] += wrap(yaw - plan[P.yaw] - (kick ? 0 : chest)) * k;
       plan[P.front] += wrap(i.yaw - plan[P.front]) * k;
     }
-    advance(plan, i, this.target, this.leg, reach, this.t, this.hitAt, kick);
+    advance(plan, i, this.target, this.leg, reach, this.t, this.hitAt, kick, this.plant);
   }
   /** A loose guard underneath the strike. The hands swing back to this
    * position between blows while the legs keep walking. */
