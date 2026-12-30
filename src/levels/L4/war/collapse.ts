@@ -276,7 +276,8 @@ export function descend(war: LevelFourWar): void {
   Object.assign(world.previousPlayer!, player.transform);
   world.spatial.set(1, inn.x, inn.z);
   world.systems.player!.locomotion.reset();
-  world.systems.player!.setCheckpoint(player.transform);
+  // A death down here is retried down here: with the run to the door still to do she would be walled in.
+  war.mission.requestCheckpoint('cellar', inn);
   world.clearInput();
   for (const e of world.entities.iterate())
     if (e.companion) {

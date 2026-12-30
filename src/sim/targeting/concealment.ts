@@ -1,6 +1,7 @@
 /** Concealing placements share point and segment queries across perception, movement and companion warnings.
  * Authored model rosters and world-space strips select the cover; empty rosters leave every query clear. */
 import type { SimWorld } from '../root/SimWorld';
+import type { EntitySnapshot } from '../world/types';
 import type { DistrictLayout, Placement, Point } from '../../content/districts/types';
 import { dHypot } from '../../core/deterministicMath';
 
@@ -23,6 +24,12 @@ function cropIndex(layout: DistrictLayout, models: readonly string[]): CropIndex
     }
   indexes.set(layout, { models, cells: index });
   return index;
+}
+/** Somebody crouched in a hiding place of their own choice is overlooked from farther off than this (m). */
+const crouchedSightM = 3.5;
+export function overlooked(from: { x: number; z: number }, e: EntitySnapshot | undefined): boolean {
+  if (e?.mind?.intent !== 'hide' || !e.civilian?.panic?.haven?.cower) return false;
+  return dHypot(e.transform.x - from.x, e.transform.z - from.z) > crouchedSightM;
 }
 export function concealedAt(world: SimWorld, x: number, z: number): boolean {
   return world.rules.perception.concealingAreas.some(area => {

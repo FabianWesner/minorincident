@@ -4,6 +4,7 @@
  * (orchestrator default, see the E20 report: the 56 m district slabs cannot be joined to the 170 x 110 m D-GROVE).
  * Times in seconds, speeds in m/s. Starting tuning; every number is read by the L2 controller, bots and tests.
  */
+import type { HidingPlaces } from '../../sim/outbreak/hiders';
 import { seatSpecs } from '../../sim/district/seats';
 import { canonicalScale } from '../../content/districts/canonicalScale';
 import { civicAllies } from '../../data/allyRoster';
@@ -217,6 +218,18 @@ export const l2 = {
     ] as readonly (readonly [number, number, number])[],
     /** The central junctions remain open for breaking away. */
     /** People still out on the streets (from the alarm on), kept away from the bridge cluster. */
+    /** Residents who did not make it to the bridge: near the single figures of `scattered`, on both ways east. */
+    hiding: {
+      most: 3,
+      places: [
+        { at: [-34, 31], who: ['bold', 'sociable', 'timid'] },
+        { at: [-7.5, 47.4], who: ['bold', 'sociable'] },
+        { at: [-24, 47.4], who: ['sociable', 'timid'] },
+        { at: [10, 48], who: ['bold', 'sociable'] },
+        { at: [26, 48], who: ['bold', 'sociable'] },
+        { at: [42, 48], who: ['bold', 'sociable'] },
+      ],
+    } as HidingPlaces,
     leashM: 6,
     streetLookS: 15,
     civilians: [

@@ -481,6 +481,9 @@ async function checkFollowerBites() {
         e.hidden = true;
         w.solids.forget(e);
       }
+    // Neither do the residents around oppose it: they would come to the evacuee's aid (neighbours.ts).
+    for (const e of w.entities.iterate())
+      if (e.civilian && e !== follower) e.civilian.ordered = true;
     // Keep this isolated mortality fixture on its only evacuee: the courier
     // must not steal the runner's target between the longer sequence of bites.
     w.debug.inspectionGhost = true;

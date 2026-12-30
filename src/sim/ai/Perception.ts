@@ -1,7 +1,7 @@
 import { vulnerable } from '../targeting/vulnerable';
 import { standardSenses } from './infected/senses';
 import { withinUninfectedHearing } from '../targeting/hearing';
-import { concealedAt, coverBlocksSight } from '../targeting/concealment';
+import { concealedAt, coverBlocksSight, overlooked } from '../targeting/concealment';
 import { visibleCivilianStates } from '../../core/civilianStates';
 import { infectedTraits } from '../../data/infected';
 import type { Vec2 } from '../../core/maths';
@@ -276,6 +276,7 @@ export class Perception {
   }
   /** Detection of a new target by unchanged vision or close hearing. */
   notices(e: EntitySnapshot, target: Vec2, targetId?: number): boolean {
+    if (targetId !== undefined && overlooked(e.transform, this.world.entities.get(targetId))) return false;
     return this.sees(e, target) || this.hears(e, target, targetId);
   }
   /** Closest nearby human, using the same huntable target query as vision. */

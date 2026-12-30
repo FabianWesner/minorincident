@@ -4,6 +4,7 @@ import { levelFiveDialogue as dialogue } from './dialogue';
 import { l5, l5DroppedWeapons, l5Fires, l5Loadout, l5SearchRunner, l5Survivors, l5Wanderers, l5WeaponPickup } from './data';
 import { l5Dressing } from './aftermathLayout';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
+import { hidersStep } from '../../sim/outbreak/hiders';
 import type { Mission } from '../../sim/missions/Mission';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { emitBlocker } from '../../sim/missions/kit/blockers';
@@ -699,6 +700,7 @@ export class LevelFiveAftermath {
     if (s.phase === 'search' && !s.searchRunnerId && tick >= s.startAt + ticks(l5SearchRunner.delayS)) this.spawnSearchRunner();
     if (s.phase === 'search' || s.phase === 'emerged') idleCall(this.mission, s);
     searchCall(this.mission, s);
+    if (s.phase !== 'cellar') hidersStep(world, this.outbreak(), l5.hiding, (s.hidersUsed ??= []));
     if (s.phase === 'cellar' && state.steps.emerge.status === 'completed') this.emerge();
     if (s.phase === 'emerged' && tick >= s.emergedAt + ticks(l5.emerge.objectiveAfterS)) this.startSearch();
     // No marker ever points at a survivor (or at the search area): only the cellar brace and the Metro entrance are marked.

@@ -4,6 +4,7 @@ import type { Point, CivilianActivity, CivilianProp } from '../npc/types';
 import type { SpeedTier } from './types';
 import type { PedestrianOptions } from './Outbreak';
 import { leastCrowdedModel, crowdAppearance, shirtTones } from '../../data/crowdAppearance';
+import { lookOfNature } from '../character/character';
 import { infectedTraits } from '../../data/infected';
 import { civilianRoles, pedestrianLooks, frailLook } from '../../data/npcs';
 import { campaignTuning } from '../../data/campaignTuning';
@@ -75,6 +76,7 @@ export class PedestrianPopulation {
     const e = this.world.entities.get(id)!,
       c = e.civilian!;
     e.agent!.rng = own.rng;
+    if (options.nature) e.agent = { ...e.agent!, look: lookOfNature(e.agent!.look, options.nature) };
     own = e.agent!;
     e.transform.yaw = options.yaw ?? draw(own) * Math.PI * 2;
     const tier: SpeedTier =

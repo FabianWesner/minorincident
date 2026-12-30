@@ -55,6 +55,7 @@ export const levelFourPresentation: LevelPresentation = {
         nests: 'the gun nests',
         armor: 'the armored vehicles',
         'line-break': 'the cellar entrance',
+        cellar: 'the cellar',
       },
       onboardingLessons: [7, 8],
     },

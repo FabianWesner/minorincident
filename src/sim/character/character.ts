@@ -8,7 +8,7 @@
  * Character and feelings choose WHAT somebody does and WHEN. They never change health, damage, reach or top speed, and
  * they do not know levels or picture quality.
  */
-import { personalHash } from '../../core/agent';
+import { mix32, personalHash } from '../../core/agent';
 import { lookOf } from '../world/AgentKeys';
 import type { EntitySnapshot } from '../world/types';
 
@@ -39,9 +39,10 @@ export interface Feelings {
 const salts: Record<keyof Character, number> = { courage: 1201, temper: 1202, company: 1203, wits: 1204, expression: 1205 };
 
 /** The character of `e`: pure, cheap, the same before and after turning. */
-export function characterOf(e: EntitySnapshot): Character {
-  const look = lookOf(e),
-    // The mean of two draws: extremes are rare, so they stand out.
+export const characterOf = (e: EntitySnapshot): Character => characterOfLook(lookOf(e));
+
+function characterOfLook(look: number): Character {
+  const // The mean of two draws: extremes are rare, so they stand out.
     of = (salt: number) => (personalHash(look, salt) + personalHash(look, salt + 50)) / 2;
   return {
     courage: of(salts.courage),
@@ -50,6 +51,20 @@ export function characterOf(e: EntitySnapshot): Character {
     wits: of(salts.wits),
     expression: of(salts.expression),
   };
+}
+
+/** Whom a level casts for a place in the street. */
+export type Nature = 'bold' | 'sociable' | 'timid';
+const natures: Record<Nature, (c: Character) => boolean> = {
+  bold: c => c.courage > 0.62 && c.company > 0.55,
+  sociable: c => c.courage > 0.42 && c.courage < 0.6 && c.company > 0.62,
+  timid: c => c.courage < 0.38 && c.wits < 0.35,
+};
+/** The first look after `look` that belongs to somebody of this nature. */
+export function lookOfNature(look: number, nature: Nature): number {
+  let l = look;
+  for (let i = 0; i < 4096 && !natures[nature](characterOfLook(l)); i++) l = mix32(l + 1) >>> 8;
+  return l;
 }
 
 const calm: Readonly<Feelings> = { fear: 0, anger: 0, resolve: 0, at: -1 };

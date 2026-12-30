@@ -1,10 +1,11 @@
 import { vulnerable } from '../targeting/vulnerable';
-import { meleeProp, sheltering } from './neighbours';
+import { helpNear, meleeProp, sheltering } from './neighbours';
 import { hideAway, residentStep } from './residentIntent';
 import { CivilianSteps } from './CivilianSteps';
 import { ThreatScan } from './ThreatScan';
 export type { Refuge, RefugeApproach } from './types';
 import { activeCivilianStates } from '../../core/civilianStates';
+import type { Nature } from '../character/character';
 import { dropPath } from '../steering/route';
 import { InfectionLifecycle } from './InfectionLifecycle';
 import { PedestrianPopulation } from './PedestrianPopulation';
@@ -53,6 +54,8 @@ interface OutbreakOptions {
   anchors?: Record<string, Vec2>;
 }
 export interface PedestrianOptions {
+  /** Somebody of this nature (character.ts) instead of anybody. */
+  nature?: Nature;
   child?: boolean;
   role?: string;
   model?: string;
@@ -333,7 +336,7 @@ export class Outbreak {
     const c = e.civilian!;
     if (c.ally || c.survivor) return false;
     // A personal hiding spot buys a short crouch. Then the normal evacuation radius applies.
-    const hiding = e.mind?.intent === 'hide' && (c.state === 'flee' || this.world.tick - c.entered < 60);
+    const hiding = e.mind?.intent === 'hide' && (c.state === 'flee' || this.world.tick - c.entered < 60 || helpNear(this.world, e));
     let nearest: EntitySnapshot | undefined,
       best: number = hiding ? 4 : hideFleeM;
     for (const a of this.world.systems.infected?.active ?? []) {
