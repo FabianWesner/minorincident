@@ -15,7 +15,7 @@
     "elder-infected": 4614,
     "neighbour-woman-infected": 4690,
     "resident-a-infected": 4744,
-    "firefighter": 6288
+    "firefighter": 6144
   },
   "L2": {
     "firefighter": 2,
@@ -89,9 +89,8 @@
     "elder": 1666,
     "neighbour-man-infected": 2,
     "okafor": 2106,
-    "sam": 4874,
-    "butcher": 6157,
-    "dale": 7010
+    "sam": 5562,
+    "butcher": 6868
   },
   "L6": {
     "marcus": 2,
