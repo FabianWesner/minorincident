@@ -1,3 +1,4 @@
+// Renew after a cast or encounter change with SIM_SLOTS=4 sh tools/sim-lock.sh node --import tsx tools/filmmotion/crowd/opening.mts
 // First entry into the street renderer's 26 m admission radius, with 6 m for shadows and turns.
 import '../../../src/levels/install';
 import { writeFileSync } from 'node:fs';
