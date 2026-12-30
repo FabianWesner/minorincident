@@ -26,6 +26,7 @@ const restPitch = 0.1;
 /** Metres from her eyes inside which her own body would fill the picture. */
 const bodyClearance = 0.75;
 const eyeSwitch = 0.35;
+const flankRoom = 1.1;
 /** A ride turns the picture with it once the mouse has rested this long. */
 const rideIdleSeconds = 1.2;
 /** How far ahead a shot along the middle of the picture converges when that ray does not meet the ground. */
@@ -207,12 +208,15 @@ export class HeroCamera {
       // The capsule can stop beside a post or another face with the
       // near plane almost touching it. Make space along the same sightline.
       const forward = this.side.set(Math.cos(this.heading), 0, Math.sin(this.heading));
-      const room = 0.45;
-      const trim = this.view.streetTrim;
+      const room = 0.45,
+        trim = this.view.streetTrim;
       const gap = Math.min(freeReach(this.world, scenery, eye, forward, room, trim), passingReach(this.world, eye, forward, room));
-      if (gap < room) {
+      // The flank of a zebra or a gorilla fills the whole picture at arm's length.
+      const flank = passingReach(this.world, eye, forward, flankRoom, undefined, true);
+      const need = Math.max(room - gap, flankRoom - flank);
+      if (need > 0) {
         const back = forward.negate();
-        const retreat = Math.min(freeReach(this.world, scenery, eye, back, room - gap, trim), passingReach(this.world, eye, back, room - gap));
+        const retreat = Math.min(freeReach(this.world, scenery, eye, back, need, trim), passingReach(this.world, eye, back, need));
         eye.addScaledVector(back, retreat);
       }
     }
