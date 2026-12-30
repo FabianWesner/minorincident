@@ -1,11 +1,11 @@
 import { mourn } from './packIntent';
 import { personal, sideOf } from '../../../core/agent';
 import { dAtan2, dCos, dHypot, dSin } from '../../../core/deterministicMath';
+import { ordinaryZombie } from '../../../data/infected';
 import { moveAgent } from '../../locomotion/AgentMotion';
 import { keyed } from '../../world/AgentKeys';
 import type { EntitySnapshot } from '../../world/types';
 import type { BodiesContext } from './bodies';
-import { ordinaryZombie } from './strike';
 
 const neighbours: number[] = [];
 

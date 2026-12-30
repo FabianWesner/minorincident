@@ -4,6 +4,7 @@ import { dAtan2 } from '../../core/deterministicMath';
 import { isLiveInfected } from '../../core/liveInfected';
 import { dist } from '../../core/maths';
 import { action } from '../../data/actions/catalog';
+import { ordinaryZombie } from '../../data/infected';
 import { characterOf } from '../character/character';
 import { choose, feel, responseScores } from '../character/decisions';
 import type { CivilianProp } from '../npc/types';
@@ -11,7 +12,6 @@ import type { SimWorld } from '../root/SimWorld';
 import { storyProtected } from '../targeting/storyProtection';
 import { keyed } from '../world/AgentKeys';
 import type { EntitySnapshot } from '../world/types';
-import { ordinaryZombie } from '../ai/infected/strike';
 import { vulnerable } from '../targeting/vulnerable';
 
 const ids: number[] = [];

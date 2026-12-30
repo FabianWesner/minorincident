@@ -8,7 +8,7 @@ import { isCorgi } from '../../targeting/storyProtection';
 import { moveAgent } from '../../locomotion/AgentMotion';
 import { animalSpine } from '../CharacterSeparation';
 import { noise } from '../../../data/noise';
-import { infectedDef, infectedTraits } from '../../../data/infected';
+import { infectedDef, infectedTraits, ordinaryZombie } from '../../../data/infected';
 import { campaignTuning } from '../../../data/campaignTuning';
 import { combatHeightReachable } from '../../targeting/height';
 import type { EntitySnapshot } from '../../world/types';
@@ -19,7 +19,7 @@ import { ticks, ticksCeil } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dAtan2, dSin, dCos } from '../../../core/deterministicMath';
 import { grabGraceActive } from '../../npc/grabGrace';
-import { chooseStrike, ordinaryZombie } from './strike';
+import { chooseStrike } from './strike';
 import { armsLeft, canGrab } from '../../body/bodyState';
 
 export type MeleeContext = Pick<

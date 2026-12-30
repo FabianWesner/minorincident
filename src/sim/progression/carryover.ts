@@ -4,7 +4,7 @@ import { missionStats, type MissionResult } from '../missions/types';
 import { levelPackage } from '../level/levelRegistry';
 import { autoRewards, carriedRackMax, isForwardCompletion, type CampaignSave } from './Campaign';
 import { type LevelId } from '../level/level';
-import { heldAction } from './selection';
+import { heldAction } from '../combat/Loadout';
 import { actionTraits } from '../../data/actions/catalog';
 
 /** Record the completed run before any result-screen navigation or level unload. Replays update aftermath without granting rewards again.

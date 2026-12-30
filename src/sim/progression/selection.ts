@@ -1,13 +1,8 @@
 import type { Side } from '../../data/actions/schema';
 import { weaponFallbackPriority } from '../../data/weaponKeys';
 import { action, actionTraits } from '../../data/actions/catalog';
-import type { Loadout, LoadoutState } from '../combat/Loadout';
+import type { Loadout } from '../combat/Loadout';
 import type { CampaignSave } from './Campaign';
-
-export function heldAction(state: LoadoutState): string {
-  const side = state[state.selectedSide ?? 'LEFT'];
-  return side.rack[side.index ?? 0]?.id ?? 'weapon.fists';
-}
 
 export function logSelectionFallback(from: string, to: string, reason: string): void {
   (globalThis as { console?: { info(message: string): void } }).console?.info(

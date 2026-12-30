@@ -30,6 +30,11 @@ export interface LoadoutState {
   LEFT: SideState;
   RIGHT: SideState;
 }
+/** The action in the hand she used last. */
+export function heldAction(state: LoadoutState): string {
+  const side = state[state.selectedSide ?? 'LEFT'];
+  return side.rack[side.index ?? 0]?.id ?? 'weapon.fists';
+}
 /** A fresh rack slot (full magazine/charges, no timers), as a pickup or a rack reset creates it. */
 export const rackSlot = (id: string, resolve: (id: string) => ActionDef = action): ActionSlot => {
   const def = resolve(id);

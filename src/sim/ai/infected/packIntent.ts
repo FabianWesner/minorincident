@@ -1,13 +1,13 @@
 import { onBeat } from '../../../core/agent';
 import { dAtan2, dCos, dSin } from '../../../core/deterministicMath';
 import { actionTraits } from '../../../data/actions/catalog';
+import { ordinaryZombie } from '../../../data/infected';
 import { characterOf } from '../../character/character';
 import { choose, feel, huntScores } from '../../character/decisions';
-import { heldAction } from '../../progression/selection';
+import { heldAction } from '../../combat/Loadout';
 import type { SimWorld } from '../../root/SimWorld';
 import { keyed } from '../../world/AgentKeys';
 import type { EntitySnapshot } from '../../world/types';
-import { ordinaryZombie } from './strike';
 
 const ids: number[] = [];
 export function freeHunter(e: EntitySnapshot, tick: number) {
