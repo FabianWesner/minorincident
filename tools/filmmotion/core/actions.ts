@@ -378,6 +378,7 @@ export class Actor {
   /** Starts an action that lands after `hit` seconds; from another one it goes on without a break. */
   start(name: ActionName, hit: number, target?: number[], wide = 1) {
     const a: Action = ((this.single || (name === 'aim' && this.broad) || (name === 'overhead' && hit < SUDDEN) || Math.hypot(...this.speed) > RUNS) && solo[name]) || actions[name], from = this.now.slice(), was = !!this.name;
+    this.plant.length = 0;
     this.opponent = false; this.what = a; this.name = name; this.t = 0; this.hitAt = hit; this.target = target; this.free = false;
     this.fix.fill(0); this.shift.fill(0); this.lean = 0; this.gain = 0.8; this.missed.fill(0); this.tried = false;
     this.known = -1; this.swung = []; this.up = undefined;
@@ -579,6 +580,10 @@ export class Actor {
     return o;
   }
   private readonly atHit = new Float64Array(SIZE);
+  /** Ticks left in the picture that presents an actual hit. */
+  contactIn = 0;
+  /** A full turn driven by the game. The target moves with the sweep. */
+  orbit = false;
   /** Before the feet and the hip are planned. */
   step(dt: number, i: Intent, gait: Gait, base: Pose): void {
     // The kick of a shot runs from the hand through the shoulders into the trunk, each a little later and softer, and swings back by itself.
@@ -594,14 +599,19 @@ export class Actor {
     }
     const a = this.what!;
     if (this.fetch) (this.fetch = false), this.measure(i), this.settle(), this.slopes();
+    // Subdivide the remaining wind-up over this picture. The first
+    // tick of a pair is never drawn on its own.
+    if (this.orbit) this.t = this.hitAt;
+    else if (this.contactIn > 0 && this.toHit > 0) this.t += this.toHit / this.contactIn;
     // Until then the clock runs as the game wants it; while it holds on the action waits, and the last of it follows.
-    if (this.due !== undefined && this.t < this.hitAt) this.t = this.due > 0 ? this.t + (this.hitAt - this.t) / (this.due + 1) : this.hitAt;
+    else if (this.due !== undefined && this.t < this.hitAt) this.t = this.due > 0 ? this.t + (this.hitAt - this.t) / (this.due + 1) : this.hitAt;
     else {
       const n = this.at.indexOf(this.hitAt), first = this.at[n + 1], last = this.at[n + 1 + (a.tip === 'mouth' ? 2 : 1)];
       if (this.cling && this.hold > 0 && this.t >= last) this.drags = -1;
       if (this.t <= first || this.hold <= 0) this.drags = 1;
       this.t += dt * this.drags;
     }
+    this.contactIn = 0;
     if (a.held && !this.free) this.t = Math.min(this.t, this.hitAt);
     if (this.t >= this.at.at(-1)! - 1e-9) return this.cancel(), this.step(0, i, gait, base);
     if (this.palms && this.target && this.t <= this.hitAt + 1e-9) this.nearer(i, base);
@@ -993,11 +1003,37 @@ export class Actor {
     }
   }
   /** Only the street has a live opponent. Studio blows already have their own approach. */
+  private readonly plant: number[] = [];
   opponent = false;
   approach(plan: Pose, i: Intent) {
     if (!this.name || !this.opponent || !this.target) return;
     const kick = this.what?.tip === 'none', reach = this.name === 'knee' ? 0.29 : kick ? this.leg + 0.08 : this.arm + this.tool.reach + 0.04;
-    advance(plan, i, this.target, this.leg, reach, this.t, this.hitAt, kick);
+    if (this.what?.lead !== undefined) {
+      // A stride can still be pointing across the blow. Turn from the
+      // waist over the supporting foot, keeping the authored shoulder turn.
+      const k = this.bell(), yaw = i.yaw + this.now[TURN];
+      const chest = plan[P.belly + 2] + plan[P.chest + 2] - this.now[BACK + 2];
+      plan[P.yaw] += wrap(yaw - plan[P.yaw] - (kick ? 0 : chest)) * k;
+      plan[P.front] += wrap(i.yaw - plan[P.front]) * k;
+    }
+    advance(plan, i, this.target, this.leg, reach, this.t, this.hitAt, kick, this.plant);
+    // A close first victim needs no step. The foot is already down
+    // when the bat reaches a more distant victim later in the turn.
+    if (this.orbit && !this.plant.length) this.plant.push(plan[P.leg[0]], plan[P.leg[0] + 2]);
+  }
+  /** A loose guard underneath the strike. The hands swing back to this
+   * position between blows while the legs keep walking. */
+  raise(p: Pose, weight: number) {
+    if (this.name && this.what?.lead === undefined) return;
+    for (const i of [0, 1]) {
+      const a = P.arm[i], set = (k: number, v: number) => { p[k] += (v - p[k]) * weight; };
+      set(a + A.swing, i ? 0.44 : 0.68);
+      set(a + A.elbow, i ? 2.25 : 2);
+      set(a + A.out, 0.22);
+      set(a + A.twist, -0.26);
+      set(a + A.wrist, 0);
+      set(P.curl + i, 0.92);
+    }
   }
   /** Keep the striking knuckles on course as the shoulder turns. */
   punch(s: Solved) {
@@ -1151,6 +1187,13 @@ export class Actor {
   write(p: Pose, i: Intent, k: Float64Array = this.now, near: Solved = this.solved, own = near === this.solved) {
     if (!this.name) return;
     const a = this.what!, { s, arm } = this, sn = Math.sin(i.yaw), cs = Math.cos(i.yaw), bell = this.bell();
+    if (this.orbit) {
+      // The torso leads the pivot. Ordinary walking limits its turn to
+      // what it can do facing forward between two planted feet.
+      p[P.yaw] = i.yaw + k[TURN];
+      p[P.belly + 2] = p[P.chest + 2] = 0;
+      p[P.front] = i.yaw;
+    }
     this.trunk(p, k, bell);
     const c = this.centre(i, k, e).slice(), up = this.kick[0];
     const clasp = this.clasp();

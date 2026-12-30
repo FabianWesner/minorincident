@@ -3,7 +3,7 @@
 import { getUpS } from '../../../../src/data/motionTimings';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import { meleeChains } from '../../../../src/data/meleeCombos';
-import { meeting } from './meeting';
+import { drawnSurface, meeting } from './meeting';
 import type { EntryStep } from '../../core/boxing';
 import { catalog } from '../../../../src/data/actions/catalog';
 import { answer, approach, surface, zone, type Impact } from './contact';
@@ -59,25 +59,38 @@ export class Moves<D extends Body = Body> {
   /** Predict only during wind-up. The event names the actual victim, even for a late hit. */
   private contact(f: Figure, e: EntitySnapshot, now: number) {
     const a = e.survivor?.attack;
-    if (!a || now >= a.recoveryAt || catalog[a.actionId]?.category !== 'melee') return;
+    if (!a || catalog[a.actionId]?.category !== 'melee') return;
     const hit = this.landed, i = f.intent;
-    let foe = hit && hit.tick >= a.activeAt && hit.tick <= now ? this.all.get(hit.targetId) : undefined;
+    const landed = hit && hit.tick >= a.activeAt && hit.tick > this.tick && hit.tick <= now;
+    if (now >= a.recoveryAt && !landed) return;
+    let foe = hit && landed ? this.all.get(hit.targetId) : undefined;
+    if (a.style === 'roundhouse' && now >= a.activeAt && !foe) {
+      // Combat.sweep advances from the aim through a full turn. Between
+      // victims carry the edge through the middle of this tick's arc.
+      const angle = e.transform.yaw + up + 2 * Math.PI * (now - a.activeAt + 0.5) / (a.recoveryAt - a.activeAt);
+      return [i.x + Math.sin(angle) * 1.3, f.skin.hip[1] + 0.22, i.z + Math.cos(angle) * 1.3];
+    }
     if (!foe) {
+      const facing = e.transform.yaw + up;
       let best = 2.6;
       for (const o of this.all.values()) {
         if (!o.e.infected || o.out || o.d.figure.dead || o.d.figure.sheet.unharmed) continue;
         const x = o.e.transform.x - i.x, z = o.e.transform.z - i.z, d = Math.hypot(x, z);
-        if (d < best && x * Math.sin(i.yaw) + z * Math.cos(i.yaw) > 0.65 * d) best = d, foe = o;
+        if (d < best && x * Math.sin(facing) + z * Math.cos(facing) > 0.65 * d) best = d, foe = o;
       }
     }
     if (!foe) return;
-    const beat = meleeChains[a.actionId]?.[a.combo] ?? '', b = zone(beat), other = foe.d.figure;
+    const beat = a.style === 'roundhouse' ? 'sweep' : meleeChains[a.actionId]?.[a.combo] ?? '', b = zone(beat), other = foe.d.figure;
     const dx = foe.e.transform.x - i.x, dz = foe.e.transform.z - i.z, yaw = Math.atan2(dx, dz);
     const bare = a.actionId === 'weapon.fists' || a.actionId === 'weapon.kick';
     const reach = bare ? beat === 'knee' ? 0.64 : b === B.head ? 0.79 : 0.95 : 0.89 + (f.weapon?.hit[0] ?? 0.6) * (f.weapon?.scale ?? 1) * f.sheet.tool;
     if (now <= a.activeAt && (this.entry?.start !== a.started || this.entry.id !== foe.e.id))
       this.entry = approach(foe.e.id, other, beat, a.started, a.activeAt, dx, dz, reach);
-    const at = surface(other, b, Math.sin(yaw), Math.cos(yaw), bare ? b === B.head ? 0.094 : b === B.belly ? 0.005 : 0.13 : 0.061);
+    const room = bare ? b === B.head ? 0.094 : b === B.belly ? 0.005 : 0.13 : 0.061;
+    // The other body on the page already shows a portion of the step.
+    // On contact follow its clothes instead of adding the step again.
+    if (landed && !this.mine(foe)) return drawnSurface(other, b, Math.sin(yaw), Math.cos(yaw), room);
+    const at = surface(other, b, Math.sin(yaw), Math.cos(yaw), room);
     // The worker may still be showing the beginning of his step. Aim at its end.
     const step = this.entry;
     if (step?.id === foe.e.id && step.start === a.started) {
@@ -320,7 +333,12 @@ export class Moves<D extends Body = Body> {
       if (o.stick?.busy) o.gun?.rest(); else to ??= o.gun?.step(e, now, t.yaw + up, this.aim(e));
       to ??= strikes;
       if (o.hands && eyes.courier?.sight && !e.riding && !e.survivor?.attack) to = up - eyes.courier.sight.heading;
-      i.yaw = wrap(i.yaw + Math.max(-most, Math.min(most, wrap((to ?? t.yaw + up) - i.yaw))));
+      // A click can turn her through half a circle. Share the pivot
+      // between the pictures left before contact, including this one.
+      const a = e.survivor?.attack, turn = wrap((to ?? t.yaw + up) - i.yaw);
+      const pivot = a && to !== undefined && (now < a.recoveryAt || f.actor.orbit) && catalog[a.actionId]?.category === 'melee'
+        ? Math.max(most, Math.abs(turn) * ticks / (ticks + Math.max(0, a.activeAt - now))) : most;
+      i.yaw = wrap(i.yaw + Math.max(-pivot, Math.min(pivot, turn)));
     }
     const me = this.all.get(1), state = e.infected?.state ?? e.civilian?.state ?? '';
     if (me && o !== me && (state === 'chase' || state === 'attack')) { const X = me.d.figure.body.X; i.look = [X[9], X[10], X[11]]; } else i.look = undefined;
@@ -386,6 +404,8 @@ export class Moves<D extends Body = Body> {
       o.span = Math.max(by, o.phase); o.phase = 0; o.late = false;
       f.body.substeps = Math.ceil((steps(f, by) * o.span) / by);
       this.solids?.(o, true);
+      const lands = hero && f.actor.opponent && this.landed && this.landed.tick > this.tick;
+      if (lands) f.actor.contactIn = n - k;
       f.tick(o.span * step);
       this.solids?.(o, false);
       const t = performance.now();
@@ -394,7 +414,7 @@ export class Moves<D extends Body = Body> {
       // Whoever has lain still for two seconds has nothing left that swings.
       o.still = f.dead && f.body.asleep ? o.still + 1 : 0;
       o.d.still = o.still > 60;
-      if (hero && f.actor.opponent && k === n - 1 && this.landed && this.landed.tick > this.tick) striking = o;
+      if (lands && k === n - 1) striking = o;
       else if (o.still < 60) o.d.keep(o.span * step);
       if (o.moved) o.d.jumped(), (o.moved = false);
       const u = performance.now() - t;

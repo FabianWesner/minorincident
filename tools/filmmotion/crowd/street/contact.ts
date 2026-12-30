@@ -25,7 +25,10 @@ export function surface(f: Figure, b: number, x: number, z: number, clearance = 
 export function answer(f: Figure, impact: Impact) {
   if (f.sheet.unharmed || f.dead || !impact.direction) return;
   const { x, z } = impact.direction, b = zone(impact.beat);
-  const impulse = Math.min(115, 14 * Math.sqrt(impact.amount) + 32 * (impact.knockback ?? 0));
+  // A second blow arrives while the first is still folding the trunk.
+  // Leave the full first response and avoid piling three deep bows together.
+  const brace = 1 - 0.45 * f.feel.pain;
+  const impulse = brace * Math.min(115, 14 * Math.sqrt(impact.amount) + 32 * (impact.knockback ?? 0));
   const up = impact.beat === 'uppercut' ? 0.55 : b === B.shin[0] ? -0.3 : 0;
   f.gait.catchStep(x * impulse / f.s.total, z * impulse / f.s.total);
   f.hit(b, surface(f, b, x, z), [x * impulse, up * impulse, z * impulse]);

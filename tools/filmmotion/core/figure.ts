@@ -29,6 +29,7 @@ export type Mode = 'up' | 'fall' | 'rise' | 'crawl';
 export class Figure {
   entry?: { step: EntryStep; now: number };
   private entering = 0;
+  guard = 0;
   pressure?: (p: Pose) => void;
   readonly body: Body;
   readonly gait: Gait;
@@ -655,6 +656,7 @@ export class Figure {
       if (!actor.striking) solved.forget();
       solved.steady = actor.striking;
       plan.set(live);
+      if (this.guard && !this.weapon && !this.sheet.unharmed) actor.raise(plan, this.guard);
       actor.land(live, plan, this.intent);
       actor.approach(plan, this.intent);
       if (this.transfer) {
