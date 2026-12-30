@@ -70,8 +70,10 @@ export class Steps {
     };
     // No jerk where a foot comes sooner than its beat.
     const soft = 1 - Math.exp(-45 * dt), { now } = this;
-    this.was = now;
-    this.now = { up: mix(now.up, next.up, soft), side: mix(now.side, next.side, soft), roll: mix(now.roll, next.roll, soft), nod: mix(now.nod, next.nod, soft) };
+    const all = { up: mix(now.up, next.up, soft), side: mix(now.side, next.side, soft), roll: mix(now.roll, next.roll, soft), nod: mix(now.nod, next.nod, soft) }, last = 1 - 1 / n;
+    // A picture that waited for two ticks: `was` is one tick ago, not two.
+    this.was = { up: mix(now.up, all.up, last), side: mix(now.side, all.side, last), roll: mix(now.roll, all.roll, last), nod: mix(now.nod, all.nod, last) };
+    this.now = all;
   }
 
   /** Moves the lens as her head goes; `share`: how much of it. */
