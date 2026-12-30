@@ -46,6 +46,8 @@ test('the survivors come out of their hiding places on their own feet', async ()
       expect(out(last!), `${r.key} is outside in the end`).toBeGreaterThan(0.9);
       expect([...w.doors.opened.values()].some(d => Math.hypot(d.x - door.x, d.z - door.z) < 0.2)).toBe(true);
     }
+    // The front of the pharmacy has no door that opens: she comes out at its back, 3.3 m behind its middle, and round the corner.
+    if (r.key === 'rosa') expect(first!.z, 'rosa is first behind the house').toBeLessThan(34.2);
     // Behind the wreck or at the shop front, not in front of the courier's feet.
     else expect(Math.hypot(first!.x - ring.x, first!.z - ring.z), r.key).toBeGreaterThan(1);
   }
