@@ -586,6 +586,8 @@ const sharedEventCues = {
   'escort.order': 'ui.switch',
   'escort.downed': 'ui.tick',
   'escort.revived': 'ui.pickup',
+  'escort.scared': 'ui.tick',
+  'escort.calmed': 'ui.pickup',
   'civilian.grabbed': 'telegraph.civilian',
   'infected.prop-thrown': 'prop.wood',
   telegraph: 'telegraph.runner',

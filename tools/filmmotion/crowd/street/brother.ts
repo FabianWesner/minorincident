@@ -33,7 +33,7 @@ export class Children {
       if (!e.escort?.child || e.hidden) continue;
       const { x, y, z, yaw } = e.transform;
       const rise = e.passengerOf === undefined ? 0 : Math.max(0, y - 0.7 - this.ground.land(x, z));
-      this.walk(e.id, x, z, yaw + Math.PI / 2, e.escort.state === 'cover', time, crowd, rise);
+      this.walk(e.id, x, z, yaw + Math.PI / 2, e.escort.state === 'cover' || e.escort.state === 'scared', time, crowd, rise);
     }
     for (const [id, w] of this.walkers) if (w.time !== time) {
       w.d.dispose();
