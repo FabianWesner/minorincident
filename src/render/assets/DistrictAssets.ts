@@ -33,6 +33,7 @@ import staticBakes from '../../assets/staticBakes.json' with { type: 'json' };
 import { decodeStaticBake } from './staticBakeData';
 import { decompressCivilianBake } from './civilianBakeData';
 import { addHighwayRailJoints } from './highwayRailJoints';
+import { embedTrack } from './embeddedTrack';
 import { openFireStationBays } from './fireStationBays';
 import { vehicleDecayFallback } from './vehicleDecay';
 import { lodHeightSlack, occluderMinHeight } from '../SeeThrough';
@@ -320,6 +321,7 @@ export class DistrictAssets {
             if (turned > straight) asset.rotation.y = Math.PI / 2;
           }
           openFireStationBays(id, asset);
+          embedTrack(id, asset);
           // While a level is playable, batching is sliced over frames (one gate slot per slice).
           if (assetView(id)?.splitRoof) asset.userData.splitRoof = true;
           if (assetView(id)?.darkRoofDeck) asphaltRoofDeck(asset, this.materials);
