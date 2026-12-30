@@ -15,7 +15,7 @@ export function interpret(e: EntitySnapshot, scene: Mood, out: Mood, tick: numbe
   m.focus = 0;
   if (e.infected) {
     const hunt = Math.max(scene.hunger, f.resolve, f.anger);
-    m.lurk = quick * (1 - hot) * (0.35 + 0.65 * hunt);
+    m.lurk = quick * (1 - hot) * (1 - 0.55 * brave) * (0.35 + 0.65 * hunt);
     m.focus = +(m.lurk > 0.25 || hunt > 0.45);
     m.hunger = unit(hunt * (0.4 + show * 0.6) * (1 - 0.55 * m.slow));
     m.anger = unit(show * (hot * hunt + f.anger * 0.68) * (1 - 0.55 * f.fear));
@@ -33,10 +33,11 @@ export function interpret(e: EntitySnapshot, scene: Mood, out: Mood, tick: numbe
   m.resolve = Math.max(scene.resolve, compete(resolve, Math.max(fear, anger)));
   m.anger = compete(anger, Math.max(fear, resolve));
   m.fear = compete(fear, Math.max(anger, resolve)) * (1 - m.anger);
-  m.cower = m.fear * (1 - m.resolve) * 0.92;
+  // A hot temper checks the impulse to shrink away even with fear still in the eyes.
+  m.cower = m.fear * (1 - m.resolve) * (0.92 - 0.36 * hot);
   m.focus = +(brave > 0.65 || m.resolve > 0.25 || m.anger > 0.25);
   // A brief glance to either side between looks at the danger.
-  const beat = (tick + Math.floor(c.wits * 154)) % 154;
+  const beat = (tick + Math.floor(c.wits * 154 + c.company * 91)) % 154;
   if (m.watch && m.cower > 0.38 && beat < 21) {
     const a = e.transform.yaw + Math.PI / 2 + (c.company < 0.5 ? -1 : 1) * 0.92;
     m.watch = [e.transform.x + 3 * Math.sin(a), m.watch[1], e.transform.z + 3 * Math.cos(a)];

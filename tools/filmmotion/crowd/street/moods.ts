@@ -12,7 +12,7 @@ import type { One } from './moves';
 
 /** Metres from which an infected is watched, and from which one behind the back turns the head as well. */
 const sight = 11, close = 3.5;
-type Mind = { shown?: Mood; partner?: number; since?: number; emotion: Emotion; mood: Mood; at: number; health: number; act: number; foe: number; spot: number[]; /** Where it was, and how fast it goes: a doll that the worker moves does not know. */ x: number; z: number; speed: number };
+type Mind = { shown?: Mood; emotion: Emotion; mood: Mood; at: number; health: number; act: number; foe: number; spot: number[]; /** Where it was, and how fast it goes: a doll that the worker moves does not know. */ x: number; z: number; speed: number };
 const chases = /^(chase|alerted|attack|bite)$/;
 export class Moods {
   private readonly minds = new Map<number, Mind>();
@@ -27,8 +27,6 @@ export class Moods {
     this.threats = [];
     for (const e of this.world.entities.iterate()) if (e.faction === 'infected' && !e.hidden && !e.infected?.hidden && !e.pendingAdmission?.hidden && !e.corpse && e.health.current > 0) this.threats.push(e);
     for (const o of this.drawn.values()) o.mood = this.of(o, dt, blind && o.e.id === 1);
-    // Wait until every neighbour has chosen a target, regardless of iteration order.
-    for (const o of this.drawn.values()) if (o.e.civilian && o.mood?.anger !== undefined) this.together(o, this.minds.get(o.e.id)!, o.mood);
     if (tick % 600 === 0) for (const [id, m] of this.minds) if (tick - m.at > 600) this.minds.delete(id);
   }
   private of(o: One, dt: number, blind: boolean): Mood {
@@ -43,33 +41,21 @@ export class Moods {
     mind.x = e.transform.x; mind.z = e.transform.z;
     m.pain = lost > 0.004 ? Math.min(1, 0.65 + 3 * lost) : m.pain * Math.exp(-dt / 0.45);
     if (e.infected) this.ill(o, mind, dt); else this.living(o, mind, dt, blind);
-    if (!e.feelings || e.id === 1 || o.who === 'heroine' || o.d.figure.sheet.unharmed) {
-      mind.since = undefined;
-      return m;
-    }
-    return interpret(e, m, mind.shown ??= peace(), now);
+    if (!e.feelings || e.id === 1 || o.who === 'heroine' || o.d.figure.sheet.unharmed) return m;
+    const shown = interpret(e, m, mind.shown ??= peace(), now);
+    if (!o.d.figure.actor.name) this.together(e, shown, mind.spot);
+    return shown;
   }
-  /** On committing to the same threat, check a neighbour once, then keep looking at the target. */
-  private together(o: One, mind: Mind, m: Mood) {
-    const { e } = o, now = this.world.tick, target = e.civilian?.ally?.targetId || mind.foe;
-    if (!target || e.feelings!.resolve < 0.3) { mind.since = undefined; return; }
-    if (!m.watch || o.d.figure.actor.name || mind.speed > 2) return;
-    if (mind.since === undefined) {
-      mind.since = now;
-      mind.partner = undefined;
-      let best = 4;
-      for (const other of this.drawn.values()) {
-        const b = other.e;
-        if (b === e || !b.civilian || !b.feelings || b.feelings.resolve < 0.3 || b.health.current <= 0 || other.d.figure.sheet.unharmed) continue;
-        const foe = b.civilian.ally?.targetId || this.minds.get(b.id)?.foe;
-        if (foe !== target) continue;
-        const d = Math.hypot(b.transform.x - e.transform.x, b.transform.z - e.transform.z);
-        if (d < best) { best = d; mind.partner = b.id; }
-      }
-    }
-    const friend = now - mind.since < 23 && mind.partner && this.world.entities.get(mind.partner);
-    const at = friend && friend.health.current > 0 ? friend : this.world.entities.get(target);
-    if (at) { m.watch = this.headOf(at, mind.spot); m.focus = 1; }
+  /** MINDS supplies the pair and the decision clock. Older snapshots have neither. */
+  private together(e: EntitySnapshot & { mind?: { intent: string; partner?: number; target: number; since: number; strikeAt?: number } }, m: Mood, spot: number[]) {
+    const plan = e.mind;
+    if (!plan?.partner || !plan.target || (plan.intent !== 'attack together' && plan.intent !== 'flee' && plan.intent !== 'call')) return;
+    const glance = !plan.strikeAt && this.world.tick - plan.since < 18;
+    if (!glance && plan.intent === 'flee') return;
+    const at = this.world.entities.get(glance ? plan.partner : plan.target);
+    if (!at || at.hidden || at.health.current <= 0 || Math.hypot(at.transform.x - e.transform.x, at.transform.z - e.transform.z) > (glance ? 6 : sight)) return;
+    m.watch = this.headOf(at, spot);
+    m.focus = 1;
   }
   /** The head of somebody: where it is drawn, or where the game has him. */
   private headOf(e: EntitySnapshot, to: number[]) {
