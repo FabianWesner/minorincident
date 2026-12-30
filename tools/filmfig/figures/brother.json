@@ -2,5 +2,5 @@
   "body": {"base": "child"},
   "face": {"base": "kid", "skin": "rosy", "eyes": "brown", "teeth": "even", "set": {"cheerful": 0.3, "nose": -0.2}},
   "hair": {"style": "short-under-cap", "tones": "brown-dark", "brows": "thin"},
-  "outfit": [["jacket", {"cut": "casual", "color": "#a8322c"}], ["top", {"cut": "tee", "color": "#e6e0d2"}], ["trousers", {"cut": "shorts", "color": "#4a474d", "cloth": "canvas"}], ["socks", {"cut": "striped"}], ["shoes", {"cut": "hightop", "color": "#b0342e"}], ["bag", {"cut": "schoolbag", "patch": null, "size": [0.95, 0.5, 1.25], "color": ["#2c3f6b", "#24345a"]}], ["hat", {"cut": "cap", "color": "#b0342e"}]],
+  "outfit": [["jacket", {"cut": "casual", "color": "#a8322c"}], ["top", {"cut": "tee", "color": "#e6e0d2"}], ["trousers", {"cut": "shorts", "color": "#4a474d", "cloth": "canvas"}], ["socks", {"cut": "striped"}], ["shoes", {"cut": "hightop", "color": "#b0342e"}], ["bag", {"cut": "schoolbag", "patch": null, "strap_at": 0.98, "size": [0.95, 0.5, 1.25], "color": ["#2c3f6b", "#24345a"]}], ["hat", {"cut": "cap", "color": "#b0342e"}]],
   "motion": {"sheet": "child", "persona": "warm", "kg": 31, "voice": "child-1"} }
