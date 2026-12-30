@@ -41,8 +41,6 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
     'Measured vehicle body overlap count is recorded as telemetry and reported uniformly across levels.',
   'src/sim/vehicles/Boarding.ts:BoardingConfig.approachMs':
     'Passenger approach speed sets travel distance per tick in the common boarding movement calculation.',
-  'src/sim/vehicles/Boarding.ts:BoardingConfig.enterTicks':
-    'Passenger entry duration divides elapsed ticks to interpolate the common entry movement.',
   'src/sim/vehicles/Boarding.ts:BoardingConfig.gapTicks':
     'Passenger admission interval is compared with elapsed ticks to pace the common boarding queue.',
   'src/sim/level/levelRules.ts:LevelRules.followers.startDelayScale':
@@ -580,8 +578,6 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/sim/vehicles/Boarding.ts:BoardingConfig.fallback.ms': 'Travel speed used arithmetically by the common fallback boarding walk.',
   'src/sim/vehicles/Boarding.ts:BoardingConfig.farM': 'Distance threshold used to scale the common boarding route budget.',
   'src/sim/vehicles/Boarding.ts:BoardingConfig.stallTicks': 'Duration threshold for the common boarding stall-recovery clock.',
-  'src/sim/vehicles/Boarding.ts:BoardingOrder.doorYaw': 'Authored door facing interpolated during the common boarding transition.',
-  'src/sim/vehicles/Boarding.ts:BoardingOrder.liftM': 'Authored climb height interpolated during the common boarding transition.',
   'src/sim/vehicles/Boarding.ts:BoardingOrder.signals': 'Caller-supplied receipt namespace used by the shared boarding event emitter.',
   'src/sim/vehicles/Boarding.ts:BoardingSpot.vehicleId': 'Destination vehicle identifier associated with an authored boarding position.',
   'src/sim/vehicles/Boarding.ts:BoardingState.assisting': 'Member identifiers receiving the common stalled-boarding recovery walk.',

@@ -13,6 +13,8 @@ export interface WalkOut {
   speed: number;
   /** Floor inside, up to the threshold; outside the ground counts. */
   floor?: number;
+  /** Length of the steps down from it that end half a metre before the door (default: one sill, 30 cm). */
+  steps?: number;
   /** Ticks he has stood behind somebody in the doorway. */
   held?: number;
 }
@@ -61,7 +63,11 @@ function settle(world: SimWorld, e: EntitySnapshot, way: WalkOut): void {
     ground = world.systems.districts?.groundHeight(t.x, t.z) ?? 0,
     out = (t.x - lane.x) * lane.ox + (t.z - lane.z) * lane.oz;
   // The sill is one step: 30 cm to come down from it.
-  t.y = 0.7 + Math.max(ground, (way.floor ?? 0) * Math.max(0, Math.min(1, 1 - (out - 0.35) / 0.3)));
+  const [foot, run] = way.steps ? [0.5, way.steps] : [0.65, 0.3];
+  t.y = 0.7 + Math.max(ground, (way.floor ?? 0) * Math.max(0, Math.min(1, (foot - out) / run)));
+  // What he stands on, or the ground takes him back.
+  if (t.y > ground + 0.701) e.civilian!.floorY = t.y - 0.7;
+  else delete e.civilian!.floorY;
   world.spatial.set(e.id, t.x, t.z);
 }
 /** Somebody stands or walks right in front of him. */
@@ -98,9 +104,10 @@ export function stepWalkOut(world: SimWorld, e: EntitySnapshot): boolean {
   // Bitten, seized or knocked down he belongs to that; in the opening itself the walls let go of him until he is past them.
   if (alive && !walking.has(c.state) && !clearOfWalls(world, e)) return false;
   // Over the sill he need not reach the end of his way: frightened, or with somebody in it, he goes where he can.
-  const enough = out > 0.35 && (c.state !== 'calm' || (way.held ?? 0) >= 20) && clearOfWalls(world, e);
+  const enough = out > (way.steps ? 1.9 : 0.35) && (c.state !== 'calm' || (way.held ?? 0) >= 20) && clearOfWalls(world, e);
   if (alive && walking.has(c.state) && !enough && way.path.length) {
     if (world.tick < way.at) return true;
+    e.hidden = false;
     // Over the threshold he is among the others again: to be pushed, seen and seized.
     if (out > 0.1) delete e.emerging;
     const [to] = way.path,
@@ -122,6 +129,8 @@ export function stepWalkOut(world: SimWorld, e: EntitySnapshot): boolean {
     if (way.path.length) return true;
   }
   delete c.walkOut;
+  delete c.floorY;
+  delete e.passengerOf;
   delete e.emerging;
   delete e.doorLane;
   return false;
