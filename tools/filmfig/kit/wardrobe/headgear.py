@@ -218,9 +218,15 @@ def goggles(s, D, H, put):
 
 def nurse(s, D, H, put):
     """nurse's cap: stiff white cuff with two points, folded up in front, soft crown behind it, one thin stripe"""
-    B = D['band']; film = s.film; m = 97 if film else 37; P, N, U = H.round(B['y'], B['tilt'], B['off'], 96); a = np.linspace(-1, 1, m) * np.radians(D['cuff'][0]); t96 = np.linspace(0, TAU, 96, endpoint=False); at = lambda A, t: np.stack([np.interp(t % TAU, np.r_[t96, TAU], np.r_[A[:, k], A[:1, k]]) for k in range(3)], -1); p, n = at(P, a), unit(at(N, a)); k = np.abs(a / a[-1]); tall = D['cuff'][1] * (1 + .10 * np.cos(np.pi * k) + .42 * sm((k - .62) / .34)) * (1 - .82 * sm((k - .93) / .07)); L = np.stack([p + U * (tall * v)[:, None] + n * (1.5 + D['cuff'][2] * v ** 1.5 * (1 + .7 * k ** 2))[:, None] for v in np.linspace(0, 1, 15 if film else 6)]); put('cuff', *slab(L, 2.4), 'cloth'); i = [int(v * (len(L) - 1)) for v in (.62, .78)] if film else [3, 4]
+    # A folded front sits above the hair. The hat_cuff of a closed hat
+    # would trim the fringe all the way down to the brow (parts.head).
+    B = D['band']; film = s.film; m = 97 if film else 37; P, N, U = H.round(B['y'], B['tilt'], B['off'] + 4., 96); a = np.linspace(-1, 1, m) * np.radians(D['cuff'][0]); t96 = np.linspace(0, TAU, 96, endpoint=False); at = lambda A, t: np.stack([np.interp(t % TAU, np.r_[t96, TAU], np.r_[A[:, k], A[:1, k]]) for k in range(3)], -1); p, n = at(P, a), unit(at(N, a)); k = np.abs(a / a[-1]); tall = D['cuff'][1] * (1 + .10 * np.cos(np.pi * k) + .42 * sm((k - .62) / .34)) * (1 - .82 * sm((k - .93) / .07)); L = np.stack([p + U * (tall * v)[:, None] + n * (1.5 + D['cuff'][2] * v ** 1.5 * (1 + .7 * k ** 2))[:, None] for v in np.linspace(0, 1, 15 if film else 6)]); put('fold', *slab(L, 2.4), 'cloth'); i = [int(v * (len(L) - 1)) for v in (.62, .78)] if film else [3, 4]
     J = p + U * (tall * .70)[:, None] + n * (1.5 + D['cuff'][2] * .70 ** 1.5 * (1 + .7 * k ** 2) + 1.6)[:, None]; q = np.abs(k) < .97; put('stripe', *W.ribbon(J[q], n[q] - U * .2, 3.6, 1., int(q.sum())), 'stripe')
-    q = np.linspace(0, TAU, 120 if film else 36, endpoint=False); b, nb = at(P, q), unit(at(N, q)); c = P.mean(0); T = np.linspace(.06, np.pi / 2, 24 if film else 8); hi = D['crown']; pleat = lambda t: 1.6 * np.cos(q * 26) * sm((deg(q) - 120) / 30) * np.sin(t) ** 3 if film else 0 * q; R = np.stack([c + (b - nb * 2. - c) * np.sin(t) ** .85 + U * (hi * np.cos(t) ** .8 * (1 - .28 * np.sin(t) * -np.cos(q)))[:, None] + nb * pleat(t)[:, None] for t in T]); R = np.concatenate([R, (b - nb * 3. - U * 2)[None]]); put('crown', *closed(R), 'cloth')
+    q = np.linspace(0, TAU, 120 if film else 36, endpoint=False); b, nb = at(P, q), unit(at(N, q)); c = P.mean(0); T = np.linspace(.06, np.pi / 2, 24 if film else 8); hi = D['crown']
+    # Leave room for the scalp under the low rear panel, including when
+    # the light mesh spans it with long, straight chords.
+    rear = sm((deg(q) - 80) / 65)
+    pleat = lambda t: 1.6 * np.cos(q * 26) * sm((deg(q) - 120) / 30) * np.sin(t) ** 3 if film else 0 * q; R = np.stack([c + (b - nb * 2. - c) * np.sin(t) ** .85 + U * (hi * np.cos(t) ** .8 * (1 + .28 * np.sin(t) * np.cos(q) + .50 * np.sin(t) * rear))[:, None] + nb * pleat(t)[:, None] for t in T]); R = np.concatenate([R, (b - nb * 3. - U * 2)[None]]); put('crown', *closed(R), 'cloth')
 
 
 # ---------------------------------------------------------------- gas mask
