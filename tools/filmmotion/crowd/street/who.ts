@@ -89,6 +89,9 @@ const soiled = (c: string) => '#' + [0x3d, 0x3a, 0x30].map((dirt, i) => Math.rou
 export function worn(who: string, sick: boolean, id: number, was?: Colours, role = '', e = street()?.live.world.entities.get(id)) {
   if (!was || casting?.asked) return;
   if (casting?.table) {
+    // A look that is another one's figure in other colours: the Mega under the ash of the bridge.
+    const look = e && casting.table[lookOf(e)]?.palette;
+    if (look) return turned((palettes.looks as Record<string, Colours>)[look], was);
     const first = people.includes(who) || ill.includes(who) || who === 'trial-kid' || who === 'trial-alpha', ordinary = e && !e.infected?.alphaType && !e.civilian?.ally && (!e.infected || e.archetype === 'infected.runner');
     if (!first && !ordinary) return;
   }

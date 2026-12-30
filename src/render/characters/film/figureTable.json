@@ -59,6 +59,6 @@
   "inf.alpha-suit": {"file": "alpha-suit", "turned": null, "stage": "trial"},
   "inf.alpha-fire": {"file": "alpha-fire", "turned": null, "stage": "trial"},
   "inf.mega-alpha": {"file": "mega", "turned": null, "stage": "trial"},
-  "inf.mega-alpha-ashen": {"file": "mega", "turned": null, "stage": "trial"},
+  "inf.mega-alpha-ashen": {"file": "mega", "turned": null, "palette": "fire-ash", "stage": "trial"},
   "inf.mega-alpha-ember": {"file": "mega", "turned": null, "stage": "trial"}
 }

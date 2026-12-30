@@ -11,6 +11,8 @@ export interface FilmFigure {
   readonly turned: string | null;
   /** Others in the same clothes, who take turns with the first by number. The street of tools/filmmotion does so; FigureRoster draws only the first. */
   readonly also?: readonly { readonly file: string; readonly turned: string | null }[];
+  /** The same figure in other colours for this look: a set under `looks` in tools/filmfig/kit/palettes.json. */
+  readonly palette?: string;
   /** 'trial' is drawn in builds for the PO only, 'approved' everywhere. */
   readonly stage: 'trial' | 'approved';
 }
