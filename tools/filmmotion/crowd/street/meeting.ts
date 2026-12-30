@@ -8,10 +8,10 @@ import { isLoad } from '../../core/carried';
 
 export type Cloth = { rest: ArrayLike<number>; index: ArrayLike<number>; bone: ArrayLike<number>; weight: ArrayLike<number> };
 export type ContactModel = { cloth: Cloth[]; edge?: number[][] };
-type Doll = { figure: Figure; model?: { meshes: Mesh[]; root: Object3D }; contactModel?: ContactModel };
+export type Doll = { figure: Figure; model?: { meshes: Mesh[]; root: Object3D }; contactModel?: ContactModel };
 
 const known = new WeakMap<Mesh, Cloth>(), edges = new WeakMap<Object3D, number[][]>();
-function model(d: Doll): ContactModel | undefined {
+export function model(d: Doll): ContactModel | undefined {
   if (d.contactModel) return d.contactModel;
   if (!d.model) return;
   const f = d.figure, cloth: Cloth[] = [];
@@ -51,7 +51,7 @@ function model(d: Doll): ContactModel | undefined {
 
 /** Rebuild joint transforms from the local rotations sent by the worker.
  * Only needed for the two participants, once on the tick of contact. */
-function joints(f: Figure) {
+export function joints(f: Figure) {
   const { local, hip } = f.skin, { bind, parents, joints } = f.s;
   const place = bind.map(() => [0, 0, 0]), turn = bind.map(() => [0, 0, 0, 1]);
   for (let j = 0; j < parents.length; j++) {
@@ -74,7 +74,7 @@ export function drawnSurface(f: Figure, b: number, sn: number, cs: number, clear
   const dy = b === B.head ? -r * 0.62 : b === B.shin[0] ? f.s.shin * 0.36 : 0;
   return [place[j][0] + c[0] - sn * (r + clearance), place[j][1] + c[1] + dy, place[j][2] + c[2] - cs * (r + clearance)];
 }
-function pose(f: Figure, mesh: Cloth, skin: ReturnType<typeof joints>, part?: number) {
+export function pose(f: Figure, mesh: Cloth, skin: ReturnType<typeof joints>, part?: number) {
   const { rest, bone, weight } = mesh, at = new Float32Array(rest.length), v = [0, 0, 0];
   for (let p = 0, i = 0; p < rest.length; p += 3, i += 4) {
     if (part !== undefined && f.s.carrier[bone[i]] !== part) continue;

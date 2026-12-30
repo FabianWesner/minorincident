@@ -35,6 +35,7 @@ import { Moves, type One as Moved } from './moves';
 import { casting, film as kinds, eyes } from './given';
 import { Solids } from './solids';
 import { endsOf, mirror, play } from './tape';
+import { FollowThrough } from './settle';
 import { Touches } from './touches';
 import { markOf, measures, running } from '../../../filmpack/fitted';
 import { filmed, worn } from './who';
@@ -382,6 +383,7 @@ export class Film {
   }
   /** Who has whom in his hands or teeth (core/touch.ts). */
   readonly touches: Touches;
+  private readonly contacts = new WeakMap<Doll, FollowThrough>();
   private readonly stopShots: () => void;
   private readonly fists = new Fists();
   private readonly answers = new Answers();
@@ -479,6 +481,7 @@ export class Film {
     crowd.begin(camera, view.viewportHeight);
     if (first) this.rehearse(mid); else if (this.pictures === 4 && this.extras.length) for (const d of this.extras.splice(0)) d.dispose();
     for (const d of this.extras) d.crowd(1, crowd);
+    const incoming = this.touches.recent(1);
     for (const [id, o] of this.all) if (!o.laid) {
       const t = o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha;
       // A late crowd pose can still cross the lens after the boom tested
@@ -493,7 +496,15 @@ export class Film {
         o.d.reaction = view.filmShot?.reaction;
         o.d.concerned = !!view.filmShot?.concerned;
       }
-      o.d.crowd(t, crowd, id === 1, id === 1 ? eyes.courier?.contacts(o.d, t) : undefined);
+      const hit = incoming.find(h => h.by === id);
+      if (hit && !this.contacts.has(o.d)) this.contacts.set(o.d, new FollowThrough());
+      const correction = player && this.contacts.get(o.d)?.pose(o.d, player.d, world.tick, hit);
+      const skin = o.d.figure.skin, save = correction && skin.local.slice();
+      if (correction) skin.local.set(correction);
+      // Use the very pose the worker correction was measured against.
+      const current = id === 1 && incoming.length > 0;
+      o.d.crowd(current ? 1 : t, crowd, id === 1, id === 1 ? eyes.courier?.contacts(o.d, t) : correction ? skin : undefined);
+      if (save) skin.local.set(save);
       // Without a head before her own eyes, but with one in her shadow.
       if (id === 1 && view.eye) for (const m of o.d.model.meshes)
         if (m.visible && sleeves(m, o.d.skeleton)?.geometry.index?.count !== m.geometry.index?.count) crowd.add(m, o.d.row, 0, 0, 0, 'shade', o.d.row);
