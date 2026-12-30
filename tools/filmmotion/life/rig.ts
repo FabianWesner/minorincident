@@ -441,6 +441,28 @@ export function rig(who: Character | undefined, file: string, out: string) {
       sew(m, [i], sample(p, ['vest_facing'], new Ray(p, n)));
     }
   }
+  // The tailor omits the band when a loose top covers it. Follow the
+  // shirt along the trouser normal, fading back to the leg at the hem.
+  if (tells && !tells.pieces.includes('band') && tells.pieces.includes('top_trunk')) {
+    const hem = Math.min(...islands.filter(i => i.piece === 'top_trunk').map(i => i.lo[1]));
+    for (const { m, piece: name, v } of islands) {
+      if (name !== 'legL' && name !== 'legR') continue;
+      if (m.attributes.NORMAL === undefined || hem > bind[J(name)][1]) continue;
+      const normals = read(m.attributes.NORMAL);
+      const rows = v.filter(i => m.p[3 * i + 1] >= hem - .04).map(i => {
+        const p = new Vector3(...at(m, i)), n = new Vector3().fromArray(normals, 3 * i);
+        return { i, p, w: sample(p, ['top_trunk'], new Ray(p, n)) };
+      });
+      const bare = rows.filter(q => !q.w.size);
+      for (const { p, i, w } of rows) {
+        if (!w.size) continue;
+        const share = smooth(0, .03, Math.min(...bare.map(q => p.distanceTo(q.p))));
+        for (const [j, x] of w) w.set(j, share * x);
+        for (let k = i * 4; k < i * 4 + 4; k++) w.set(m.joint[k], (w.get(m.joint[k]) ?? 0) + (1 - share) * m.weight[k]);
+        sew(m, [i], w);
+      }
+    }
+  }
   // On the bend between hip and swinging skirt even a button a millimetre off the
   // placket can get quite different weights. Sew its centre to the finished triangle.
   if (tells && list.some(p => p.kind === 'ring')) for (const i of islands) {
