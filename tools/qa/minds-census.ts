@@ -1,5 +1,5 @@
 /** What a player gets to see of other people's minds: how often, how long, in the picture of the normal camera and within 20 m of her. The scripted bot plays natively.
- *   node --import tsx tools/qa/minds-census.ts [--seconds 180] [--seeds 1,2,3] [--whole] [--list] [--why] [L1 L2 ...]
+ *   node --import tsx tools/qa/minds-census.ts [--seconds 180] [--seeds 1,2,3] [--whole] [--list] [L1 L2 ...]
  * `--whole` plays each level to its end, for the bot's deaths, damage and time beside the counts of the first seconds. */
 import '../../src/levels/install';
 import { cameraFraming } from '../../src/data/cameraFraming';
@@ -24,7 +24,7 @@ function inPicture(dx: number, dz: number) {
   return depth > 1 && Math.abs(up) < 0.95 * half * depth && Math.abs(right) < 0.95 * half * depth * (16 / 9);
 }
 type Scene = { kind: string; who: string; from: number; last: number; seen: number };
-const readable: Record<string, number> = { together: 2, help: 2, cheer: 0.5, freeze: 1, along: 1, called: 0.4, call: 1.2, circle: 1.2, flank: 1.2, wait: 0.6, 'fall back': 0.6, hide: 1, rush: 0.6, flee: 1 };
+const readable: Record<string, number> = { deed: 2, together: 2, help: 2, cheer: 0.5, freeze: 1, along: 1, called: 0.4, call: 1.2, circle: 1.2, flank: 1.2, wait: 0.6, 'fall back': 0.6, hide: 1, rush: 0.6, flee: 1 };
 const kinds = Object.keys(readable);
 
 function kindOf(world: SimWorld, e: EntitySnapshot): [string, string] | undefined {
@@ -63,9 +63,12 @@ for (const level of levels) {
           if (e.civilian?.panic && !e.civilian.ally && !e.civilian.survivor && ['alarmed', 'flee'].includes(e.civilian.state)) { residents++; if (e.mind) people++; }
           const at = kindOf(world, e);
           if (!at) continue;
-          const key = at.join(' '), s = open.get(key);
-          if (s && ticks - s.last <= 30) { if (s.last !== ticks) s.seen++; s.last = ticks; }
-          else { const fresh = { kind: at[0], who: at[1], from: ticks, last: ticks, seen: 1 }; open.set(key, fresh); scenes.push(fresh); }
+          // `deed`: everybody who takes on the same infected, together or alone, is one scene.
+          for (const [kind, who] of ['together', 'help'].includes(at[0]) ? [at, ['deed', `on ${e.mind!.target}`]] : [at]) {
+            const key = `${kind} ${who}`, s = open.get(key);
+            if (s && ticks - s.last <= 30) { if (s.last !== ticks) s.seen++; s.last = ticks; }
+            else { const fresh = { kind, who, from: ticks, last: ticks, seen: 1 }; open.set(key, fresh); scenes.push(fresh); }
+          }
         }
       },
     }).catch((error: unknown) => { if (error instanceof LevelRunStopped) return; throw error; });
