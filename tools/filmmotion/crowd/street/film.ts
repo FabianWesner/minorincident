@@ -23,6 +23,7 @@ import { hands } from '../../page/things';
 import { isLoad } from '../../core/carried';
 import { planRise } from '../../core/down';
 import { World } from '../../core/world';
+import { life, richFace } from '../../life/show';
 import { armoury, Doll, files, lights, readAhead, specks } from '../../page/doll';
 import { sleeves } from '../../page/sleeves';
 import type { Stock } from '../../page/stock';
@@ -334,9 +335,8 @@ export class Film {
       if (who === 'heroine' || kinds[who].ill) prepare({ figure: { s: stock.skeleton }, model: stock.model });
       if (this.beside && who === 'heroine') this.beside.skin = { rind: stock.skeleton.rind, height: stock.skeleton.height };
       if (this.beside && who !== 'heroine') {
-        const d = new Doll(lit, stock, who, this.ground);
-        learnt.push(this.beside.learn({ who, motion: kinds[who].motion, skeleton: stock.skeleton, spec: d.shown.spec, rich: d.shown.life.face.rich, load: (stock.model.meshes as Mesh[]).filter(m => isLoad(m.name)).flatMap(m => [...(m.userData.rest as Float32Array)]), thing: stock.carried?.cloud }));
-        d.dispose();
+        // The worker needs the rig and shape list, both already on the stock.
+        learnt.push(this.beside.learn({ who, motion: kinds[who].motion, skeleton: stock.skeleton, spec: life(stock.model), rich: richFace(stock.model), load: (stock.model.meshes as Mesh[]).filter(m => isLoad(m.name)).flatMap(m => [...(m.userData.rest as Float32Array)]), thing: stock.carried?.cloud }));
       }
       step(4);
     }
@@ -424,13 +424,14 @@ export class Film {
   private rehearse({ x, z }: { x: number; z: number }) {
     if (this.extras.length) return;
     const extra = (who: string) => {
-      const d = new Doll(this.lit.get(who)!, this.stocks.get(who)!, who, this.ground);
-      d.reset(this.ground, x, z);
+      const d = new Doll(this.lit.get(who)!, this.stocks.get(who)!, who, this.ground, x, z);
       this.extras.push(d);
       return d;
     };
     // A member of the cast can be outside the camera throughout loading.
     for (const [who, stock] of this.stocks) if (stock.light) extra(who);
+    // Weapons use identical geometry and materials on every body. Draw the full set once.
+    this.extras.find(d => !d.figure.sheet.unharmed)?.arm();
     // Warm the three contact paths alongside the other first-use work.
     // Only the extra is posed, with no event or impulse on either body.
     const hero = this.all.get(1)?.d, attacker = this.extras.find(d => kinds[d.who].ill);
@@ -448,7 +449,6 @@ export class Film {
       const d = extra(who);
       d.cut(limb); d.cut('head');
       d.gore.dry();
-      d.arm();
       d.keep();
       this.root.add(d.gore.root);
     }
