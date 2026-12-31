@@ -335,6 +335,9 @@ describe('live-save resume round trip', () => {
           [...checkpointSeams(resumed)].map(([name, seam]) => [name, seam.snapshot()]),
           resumed.tick,
         );
+        // The corgi is set down beside the courier by design (Companion.respawnNear) and starts walking anew.
+        const corgi = live.find(e => e.companion)?.id;
+        before.delete(`e${corgi}.locomotion.updatedAt`);
         expect(changed(before, after)).toEqual([]);
       } finally {
         resumed.dispose();
