@@ -6,6 +6,7 @@ import type { RenderSettings } from './game/renderSettings';
 import { SceneRenderFrame } from './game/SceneRenderFrame';
 import { SceneDistricts } from './game/SceneDistricts';
 import { SceneReveal } from './game/SceneReveal';
+import { PlayClock } from './game/PlayClock';
 import { SceneActors } from './game/SceneActors';
 import { LevelSceneViews } from './game/LevelSceneViews';
 import { SceneWarmup } from './game/SceneWarmup';
@@ -260,9 +261,7 @@ export class GameView implements Lifecycle {
       get generation() {
         return owner.generation;
       },
-      get playSeconds() {
-        return owner.playSeconds;
-      },
+      get playSeconds() { return owner.played.seconds; },
       get levelScene() {
         return owner.levelScene;
       },
@@ -564,7 +563,7 @@ export class GameView implements Lifecycle {
   }
   frame(seconds: number): void {
     const dt = Math.min(1, seconds);
-    this.playSeconds += dt;
+    this.played.seconds += dt;
     this.vfx?.advance(dt);
     for (const view of this.levelScene.list) view.frame?.(dt);
     if (this.cellarBlend && !this.inCellar()) this.cellarBlend *= Math.exp(-8 * dt);
@@ -577,25 +576,25 @@ export class GameView implements Lifecycle {
   private config(): LevelViewConfig {
     return viewConfigOf(this.world);
   }
-  /** Seconds of running play since the level loaded (menus/briefing/pause excluded). */
-  private playSeconds = 0;
+  private readonly played = new PlayClock();
   /** QA: keep the test inspection API but exercise the production pacing waits (lod-pop-probe --production-pacing). */
   private productionPacing = false;
   /** Network-only extras wait until the first playable frames have been presented. */
   get backgroundReady(): boolean {
     return (
       this.world.systems.missions?.state.phase !== 'briefing' &&
-      ((!!this.qa?.testMode && !this.productionPacing) || (!this.warming && !this.background && this.playSeconds > 0.25))
+      ((!!this.qa?.testMode && !this.productionPacing) || (!this.warming && !this.background && this.played.seconds > 0.25))
     );
   }
   /** Required tiers must swap within its two-second walking prefetch horizon.
    * Other levels retain their startup admission; all swaps use the load gate. */
   private async swapSlot(): Promise<void> {
-    while (this.playSeconds < this.config().loading.tierSwapDelayS && (!this.qa?.testMode || this.productionPacing))
+    while (this.played.seconds < this.config().loading.tierSwapDelayS && (!this.qa?.testMode || this.productionPacing))
       await new Promise(resolve => setTimeout(resolve, 250));
     await loadGate.wait();
   }
   advance(seconds: number): void {
+    if (seconds) this.played.step(this.world.tick);
     this.cameraFrame.advance(seconds, {
       districts: this.districtScene.districts,
       entityAssets: this.actors.entityAssets,
@@ -781,7 +780,7 @@ export class GameView implements Lifecycle {
       }
     }
   }
-  private updateFrame(alpha: number): void {
+  private updateFrame(clock: number, alpha = this.played.blend(clock)): void {
     this.vfx?.updateSpecialState();
     if (this.missionHidden && this.missionUI) this.missionUI.root.hidden = true;
     if (this.warming || (this.renderFrame.frozenFrame && !this.renderFrame.frozenUpdates)) {
@@ -796,11 +795,11 @@ export class GameView implements Lifecycle {
     const profileStart = this.renderer.profile ? performance.now() : 0;
     // The rig steps with the sim; render it between the last two tick poses like every other transform.
     if (this.cameraFrame.snap) this.advance(0);
-    this.view.present(alpha);
+    this.view.present(clock);
     syncMissionLighting(this.world, this.districtScene.lighting);
     if (this.districtScene.lighting) this.districtScene.lighting.backdropHaze.value = 0;
     for (const view of this.levelScene.list) view.lightRig?.();
-    if (this.view.inspectionPose) this.view.present(alpha);
+    if (this.view.inspectionPose) this.view.present(clock);
     this.vfx?.blasts.refreshStreetCamera();
     const current = this.world.entities.get(1)?.transform;
     // Descent teleports directly indoors. A paused or stepped render can arrive
@@ -929,7 +928,7 @@ export class GameView implements Lifecycle {
       this.weather.dispose();
       this.weather = null;
     }
-    this.playSeconds = 0;
+    this.played.reset();
     this.generation++;
     this.districtScene.pendingPreparation = null;
     this.levelScene.preparation = null;

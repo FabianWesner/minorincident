@@ -46,6 +46,18 @@ export function deliveryStep(player: { x: number; z: number }, hx: number, hz: n
   };
 }
 
+/** On the shop's step the clerk may only come as far as its edge, out of arm's reach.
+ * Then she goes the rest of the way to the parcel. `arrives`: the tick at which the clerk is there. */
+export function pickupStep(player: { x: number; z: number }, meet: { x: number; z: number }, elapsed: number, arrives: number) {
+  const x = meet.x - player.x,
+    z = meet.z - player.z,
+    distance = Math.hypot(x, z);
+  if (distance < 1.2) return;
+  const weight = ease(arrives - 62, arrives - 8, elapsed),
+    k = ((distance - 1.05) / distance) * weight;
+  return { x: x * k, z: z * k, weight };
+}
+
 type Step = ReturnType<typeof deliveryStep>;
 
 /** Reading the line can unlock input before the technician takes his

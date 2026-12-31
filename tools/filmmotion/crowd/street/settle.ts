@@ -6,7 +6,9 @@ import { B } from '../../core/skeleton';
 
 type Place = { x: number; z: number; yaw: number };
 /** Metres a second to the seat, and how much faster than the game back to it. */
-const slow = 0.9, back = 0.7, chased = 1.8;
+const slow = 0.9, back = 0.15, chased = 1.8;
+/** Seconds somebody who has got up stands before the seat when the game stays where it is. */
+const patient = 2.5;
 export class Settle {
   private of?: Figure;
   private at?: Place;
@@ -35,9 +37,11 @@ export class Settle {
     // Up first, then away.
     if (seat || sits < 0.03) {
       const dx = to.x - p.x, dz = to.z - p.z, d = Math.hypot(dx, dz), game = Math.hypot(t.x - this.was.x, t.z - this.was.z) / dt;
+      // Up from a seat it stands before it until the game goes on, and joins it on the way: two steps there, a stop and a new start would be a shuffle.
+      this.waits = place || !rest || this.fast > 0 || game > 0.3 || d > 0.9 ? 0 : this.waits + dt;
       // Sets off and stops as somebody walks.
-      const wish = Math.min(place ? Math.max(slow, 1.2 * d) : game + (rest ? back : chased) + 0.8 * d, game + 0.15 + 4.5 * d);
-      this.fast = Math.min(wish, this.fast + (rest ? 4 : 14) * dt);
+      const wish = this.waits && this.waits < patient ? 0 : Math.min(place ? Math.max(slow, game, 1.2 * d) : game + (rest ? back + 0.15 * d : chased + 0.8 * d), game + 0.15 + 4.5 * d);
+      this.fast = Math.min(wish, this.fast + (rest ? 3 : 14) * dt);
       const most = this.fast * dt, k = d > most ? most / d : 1;
       p.x += dx * k; p.z += dz * k;
       const turn = wrap(to.yaw - p.yaw);
@@ -50,6 +54,7 @@ export class Settle {
     else f.calm(rest);
     return p;
   }
+  private waits = 0;
   private there = false;
   private fast = 0;
   private readonly was = { x: 0, z: 0 };
