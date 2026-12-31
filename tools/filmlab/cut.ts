@@ -1,6 +1,7 @@
 // Takes a limb off any figure. The meshes are split along a plane across the limb, so that a stub stays; cloth tears further back
 // than skin. On the real outline of the cut grows a wound: torn skin, flesh, bone, drips. `sever` also gives back what flies off.
 import { Bone, BufferAttribute, BufferGeometry, Color, DetachedBindMode, Group, Matrix4, Mesh, MeshStandardMaterial, SRGBColorSpace, Skeleton, SkinnedMesh, Vector3, type Object3D } from 'three/webgpu';
+import { indexedNormals } from '../../src/render/props/indexedNormals';
 import { flat, ready } from './crowd';
 import { dress, type Figure } from './figure';
 import { classes, classOf, type Shared } from './surfaces';
@@ -266,7 +267,7 @@ function wound(p: Place, side: 1 | -1, skeleton: SkinnedMesh['skeleton'], old = 
   g.setAttribute('skinIndex', new BufferAttribute(si, 4));
   g.setAttribute('skinWeight', new BufferAttribute(sw, 4));
   g.setIndex(index);
-  g.computeVertexNormals();
+  indexedNormals(g);
   const m = new SkinnedMesh(g, old ? dried : everybody);
   m.name = 'wound_' + limb;
   m.frustumCulled = false;

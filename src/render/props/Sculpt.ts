@@ -1,5 +1,6 @@
 import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Quaternion, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { indexedNormals } from './indexedNormals';
 
 export type Point = [number, number, number];
 type Ring = [height: number, xRadius: number, zRadius: number, xOffset?: number, zOffset?: number];
@@ -137,7 +138,7 @@ export class Sculpt {
     g.setAttribute('position', new Float32BufferAttribute(this.positions, 3));
     g.setAttribute('color', new Float32BufferAttribute(this.colors, 3));
     g.setIndex(this.indices);
-    g.computeVertexNormals();
+    indexedNormals(g);
     return g;
   }
 }
