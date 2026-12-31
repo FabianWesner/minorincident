@@ -696,6 +696,8 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** a line that waited in the bubble queue during a film was said again after it. `FilmLine` now remembers what the film said.
 - **Mistake:** the first look at four scenes was spoiled by the fixture, not by the scene: people put at y 0.7 under a raised street, a model that was not loaded yet, a passenger without a seat. Place people on `groundHeight`, and let the level run some seconds before the scene starts.
 - **Apply:** a face takes the picture when nothing brighter is near it: hands close to the lens burn out at the fill that suits a face. And two kneeling people need 0.85 m between them, or their heads merge from every side.
+- **Found:** three levels one after the other on one page showed what single starts never did: the L10 ending left its near plane of metres to every level after it. **Apply:** once per batch, play a level after the ending of another one, and restart from a checkpoint in the middle of a film.
+
 ### 2026-12-31 — the car that vanished (lane/ghost-car)
 - **Found:** two causes behind "there is a car in front of me but not shown". Vehicles without damage parts had a plain 80 HP and were taken away whole after two axe swings (explosions already had the rule, blows and shots did not). And the cutaway in the view from behind had no plane at her place, so it also cut the car she faced.
 - **Apply:** a rule for one kind of damage belongs to all (`outlastsHits`), and a new view that uses the cutaway needs `revealFront`.
