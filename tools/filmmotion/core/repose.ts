@@ -321,9 +321,10 @@ export class Repose implements Hands {
         this.goals[1].quick = true; w[0] += 0.4 * (1 - up);
       }
     } else if (does === 'wave') {
-      // The elbow stays, forearm and hand swing about it; a rest after four or five.
+      // The elbow stays, forearm and hand swing about it; a rest after four or five. With the hand that is free.
       const on = ease(-0.75, -0.45, Math.sin(t * 1.5 + 0.9)), k = Math.sin(t * 10.5) * on;
-      this.put(1, 0.5 + 0.24 * k, 0.4 - 0.05 * Math.abs(k), 0.2, [0.75 * k, 1, 0.05], [0, 0, 1], 0.06, 1, 1, [1, -0.5, -0.1]); this.goals[1].quick = true; w[2] += 0.06 * k; w[5] += 0.08 * on;
+      const hand = r.thing === undefined ? 1 : (this.free(r) ?? 1);
+      this.put(hand, 0.5 + 0.24 * k, 0.4 - 0.05 * Math.abs(k), 0.2, [0.75 * k, 1, 0.05], [0, 0, 1], 0.06, 1, 1, [1, -0.5, -0.1]); this.goals[hand].quick = true; w[2] += 0.06 * k; w[5] += 0.08 * on;
     }
   }
   /** The trunk follows its wishes as fast as a blow. */

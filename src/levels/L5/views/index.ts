@@ -1,4 +1,4 @@
-import { cellar } from './cellar';
+import { cellarWalls } from '../../../render/district/cellarWalls';
 import { smallRoom } from '../../../render/View';
 import { streetDebris } from './streetDebris';
 import { ShopFloor } from '../../../render/district/ShopFloor';
@@ -128,7 +128,7 @@ export const levelFiveViews = (square: (c: CanvasRenderingContext2D) => void): L
     ];
     if (host.world.systems.missions?.state.l5) {
       views.push(new MetroShutter(host), new MetroFinaleCamera(host), new MetroGloom(host));
-      if (__QA_HOOKS__ && host.view.perspective && host.materials && host.districts()) views.push(cellar(host));
+      if (__QA_HOOKS__ && host.view.perspective && host.materials && host.districts()) views.push(cellarWalls(host, () => host.world.systems.missions?.state.l5?.phase === 'cellar'));
       if (host.materials && host.districts())
         views.push(new Street(host, undefined, 'ash'), new ShopFloor(host), new Aftermath(host, square), streetDebris(host));
     }

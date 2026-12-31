@@ -148,6 +148,16 @@ export class View {
   get streetLevel(): boolean { return this.streetPreview && this.heroLevel; }
   /** Her body would fill the picture. */
   hideBody = false;
+  /** A film scene was skipped: the story runs on unseen for as long as this holds (`runUnseen`). */
+  hurry?: () => boolean;
+  /** One frame of it. False when there is nothing to hurry through. */
+  runUnseen(step: () => void, budgetMs = 24): boolean {
+    const hurrying = () => !!this.hurry;
+    if (!hurrying()) return false;
+    const until = performance.now() + budgetMs;
+    while (hurrying() && performance.now() < until) step();
+    return true;
+  }
   filmFallback = false;
   filmShot?: import('./shots').Shots;
   /** The line said in the film, below the picture until it is read, also when the film is over by then. No bubble says it again. */
@@ -263,6 +273,7 @@ export class View {
     this.filmFallback = false;
     this.filmShot = this.returning = undefined;
     this.filmLine.clear();
+    this.hurry = undefined;
     this.playLens = undefined;
     this.cycleCamera = undefined;
     this.simPointer = false;
@@ -373,6 +384,7 @@ export class View {
   /** Advances the rig by `seconds` (one fixed sim tick in play) and leaves the camera at the new tick pose.
    * `seconds === 0` re-poses without motion (reset, resize, presets) and snaps the interpolation history. */
   update(player: { x: number; z: number; y?: number }, seconds: number, cut = false): void {
+    if (this.hurry && !this.hurry()) this.hurry = undefined;
     // Mission/checkpoint teleports must be framed before their first presented frame.
     if (!this.blendTarget && !this.spot && Math.hypot(player.x - this.focus.x, player.z - this.focus.z) > 20) {
       this.focus.set(player.x, Math.max(0, (player.y ?? feetOffset) - feetOffset), player.z);
