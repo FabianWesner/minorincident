@@ -4,6 +4,7 @@ import { RevealSubject } from '../../../src/render/game/RevealSubject';
 import { DistrictOcclusion } from '../../../src/render/district/DistrictOcclusion';
 import { lanternCover } from '../../../src/render/district/lampOcclusion';
 import { SubjectOcclusion } from '../../../src/render/SubjectOcclusion';
+import { streetPropRange } from '../../../src/render/lodPolicy';
 import { revealFront } from '../../../src/render/SeeThrough';
 
 type Args = ConstructorParameters<typeof DistrictOcclusion>;
@@ -149,4 +150,12 @@ test('a lamp beside or behind her does not fade, one before her does', () => {
   expect(lanternCover(eye, feet, 1, 1)).toBeGreaterThan(0.9);
   expect(lanternCover(eye, feet, 2.5, -0.5)).toBe(0);
   expect(lanternCover(eye, feet, -1, -1)).toBe(0);
+});
+
+test('ends no prop at eye level while it is still large in the picture', () => {
+  // 270 pixels are half of a 540 line picture; its field of view from behind is 50 degrees.
+  const pixels = (radius: number, look: boolean) => ((2 * radius) / streetPropRange(radius, look)) * (270 / Math.tan((25 * Math.PI) / 180));
+  for (const radius of [1.2, 1.6, 2.5, 4]) for (const look of [true, false]) expect(pixels(radius, look)).toBeLessThan(40);
+  // Small dressing still ends early.
+  expect(streetPropRange(0.3, true)).toBeLessThan(20);
 });
