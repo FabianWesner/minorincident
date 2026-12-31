@@ -2,6 +2,7 @@
 import { smallRoom } from '../../../render/View';
 import { convoyWake } from './convoyWake';
 import { barOut, CellarFilm } from './cellarFilm';
+import { IssueFilm } from './issueFilm';
 import { ConvoyFilm } from './convoyFilm';
 import { cellarBar } from '../../../render/district/cellarBar';
 import { cellarWalls } from '../../../render/district/cellarWalls';
@@ -34,10 +35,14 @@ class FullFrameCinematics implements LevelView {
   private readonly convoy: ConvoyFilm;
   private readonly cellar: CellarFilm;
   constructor(private readonly host: LevelViewHost) {
+  private readonly issue: IssueFilm;
+  readonly object: IssueFilm['object'];
     this.world = host.world;
     this.convoy = new ConvoyFilm(host);
     this.cellar = new CellarFilm(host);
     this.corpses = corpseLayout(this.world);
+    this.issue = new IssueFilm(host);
+    this.object = this.issue.object;
     this.corpses?.configureGroundSearch(corpseSearch);
     const ui = host.missionUI();
     this.stop = ui?.onUpdated(frame => ui.setFullFrame(frame.cinematic));
@@ -57,6 +62,7 @@ class FullFrameCinematics implements LevelView {
     this.convoy.update();
     this.cellar.update();
   }
+    this.issue.update();
   private readonly phase = { ash: 0, fire: 0 };
   lightRig() {
     const light = this.host.lighting();
@@ -93,6 +99,7 @@ class FullFrameCinematics implements LevelView {
     this.convoy.dispose();
     this.cellar.dispose();
     this.corpses?.configureGroundSearch();
+    this.issue.dispose();
   }
 }
 

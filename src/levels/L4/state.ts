@@ -5,6 +5,8 @@ export interface L4State {
   phase: 'convoy' | 'plaza' | 'war' | 'collapse' | 'cellar' | 'done';
   rideAt: number;
   arrivedAt: number;
+  /** She has reported to the quartermaster, who now hands her the gun (`issue.ts`). */
+  issueAt: number;
   gunAt: number;
   turnDueAt: number;
   turnAt: number;
@@ -172,6 +174,7 @@ export interface L4Director {
 /** Tick fields of the L4 state (rebased by Mission.restore through the controller's `stateTicks`). */
 export const l4Ticks = tickFields<L4State>({
   rideAt: 'tick',
+  issueAt: 'tick',
   arrivedAt: 'tick',
   gunAt: 'tick',
   turnDueAt: 'tick',

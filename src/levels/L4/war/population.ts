@@ -212,6 +212,7 @@ export function issueGun(war: LevelFourWar): void {
     actionId: l4.machineGun.id,
     replaced: null,
   });
+  war.mission.setState('gun', true);
   war.world.events.emit({ type: 'l4.gun', tick: war.world.tick });
   war.mission.radio('L4.gun');
   armCivilians(war);

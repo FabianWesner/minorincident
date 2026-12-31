@@ -139,6 +139,9 @@ export const l4 = {
     issueS: 0.6,
   },
   /** E06 section 5.3 campaign gun the army issues (its stats: 'weapon.army-mg' in src/data/actions/catalog.ts). */
+    /** Then he takes the gun from the counter and hands it to her: how long, and where she stands for it. */
+    handOverS: 3.2,
+    counter: [-24.4, 0.6] as P,
   machineGun: { id: 'weapon.army-mg' },
   /** Beat 4: the outbreak follows the convoy. From turn + `fromS` infected come from the street edges, escalating. */
   war: {
@@ -467,7 +470,7 @@ export const l4ConvoyGate = { x: l4.perimeter.x1, z: [6.15, 9.2, 12.25] } as con
 
 /** Soldier posts (hold positions with the direction they face), in the order the controller spawns them. */
 export const l4Posts: readonly { name: string; at: P; face: P; role: 'qm' | 'line' | 'hmg' | 'truck' | 'gate' }[] = [
-  { name: 'qm', at: [-26.6, 0.6], face: [-18, 0.6], role: 'qm' },
+  { name: 'qm', at: [-26.1, 0.6], face: [-18, 0.6], role: 'qm' },
   { name: 'n1', at: [-27, -15.8], face: [-27, -30], role: 'line' },
   { name: 'n2', at: [-22, -15.8], face: [-22, -30], role: 'line' },
   { name: 'n3', at: [-17, -15.8], face: [-17, -30], role: 'line' },

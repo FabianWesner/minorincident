@@ -81,7 +81,8 @@ export function levelFourMission(resolve: (district: DistrictId, name: string) =
     'interact',
     'Report to the quartermaster',
     'l4-quartermaster',
-    { kind: 'interact', anchor: 'l4-quartermaster', seconds: l4.calm.issueS },
+    // Reporting is the interaction; she has the gun when it has been handed over (war/issue.ts).
+    { kind: 'all', triggers: [{ kind: 'interact', anchor: 'l4-quartermaster', seconds: l4.calm.issueS }, state('gun')] },
     after('ride'),
   );
   qm.onComplete = [{ kind: 'grant', item: 'machine-gun' }];
