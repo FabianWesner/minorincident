@@ -645,7 +645,7 @@ export class VehicleView extends Group {
       for (const [i, actorId] of storyCar.crewIds.entries()) {
         const actor = this.world.entities.get(actorId);
         if (actor?.hidden && actor.passengerOf === id)
-          wanted.push({ actorId, seat: i === 0 ? 'driverSeat' : `crewSeat${i}`, driver: false });
+          wanted.push({ actorId, seat: i === 0 ? 'driverSeat' : `crewSeat${i}`, driver: i === 0 });
       }
     }
     return wanted;

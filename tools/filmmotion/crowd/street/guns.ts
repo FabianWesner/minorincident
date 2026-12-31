@@ -119,7 +119,8 @@ export class Hands {
   private struck = -1;
   private nextBare = 0;
   private tried = -1;
-  private threw = false;
+  /** What she has thrown and not yet taken again. */
+  private threw?: ReturnType<typeof carried>;
   /** When her gun kicks: the tick after the shot, or the flash would stay behind where the muzzle was. */
   private kick = 0;
   private of?: object;
@@ -130,15 +131,16 @@ export class Hands {
     if (f.mode !== 'up' || carried(id) === undefined) return;
     if (category === 'ranged') this.kick = this.world.tick + 1;
     // A retry can deliver the throw before the new figure has its weapon.
-    else if (category === 'throwable' && f.weapon) {
-      f.act('throw', 0.05, undefined, toolOf(f.weapon));
-      this.threw = true;
+    else if (category === 'throwable' && (f.weapon || this.threw)) {
+      if (!f.weapon) this.d.hold(carried(id)!);
+      f.act('throw', 0.05, undefined, toolOf(f.weapon!));
+      this.threw = carried(id);
     }
   }
   /** Every tick. Gives the heading to stand in, if what she aims at decides it. */
   step(e: EntitySnapshot, now: number, contact?: number[]) {
     const f = this.d.figure, run = this.world.systems.combat?.runner;
-    if (f !== this.of) { this.of = f; this.at = undefined; this.threw = false; }
+    if (f !== this.of) { this.of = f; this.at = undefined; this.threw = undefined; }
     if (f.mode !== 'up' || !run) return void (this.at = undefined);
     // The game retains the last attack for the combo. Only an ongoing
     // swing takes precedence over what is in the rack now.
@@ -152,7 +154,8 @@ export class Hands {
     }
     const side = run.loadout.state.selectedSide, slot = run.loadout.current(side), def = action(slot.id), has = carried(a?.actionId ?? slot.id), until = slot.reloadUntil;
     // Another one is taken once the last is thrown.
-    if (f.weapon !== (has && held(has, f.sheet.weapons)) || (this.threw && !f.actor.name)) { this.d.hold(has ?? 'none'); this.at = undefined; this.threw = false; }
+    if (this.threw && this.threw === has && f.actor.name === 'throw') { if (f.weapon && f.actor.toHit <= 0) this.d.hold('none'); }
+    else if (f.weapon !== (has && held(has, f.sheet.weapons)) || (this.threw && !f.actor.name)) { this.d.hold(has ?? 'none'); this.at = undefined; this.threw = undefined; }
     const { x, y, z } = { x: f.intent.x, y: f.skin.hip[1], z: f.intent.z };
     // The rack clip tests the bat once after lifting it. Reuse the film
     // swing so the weapon follows both hands throughout the gesture.
