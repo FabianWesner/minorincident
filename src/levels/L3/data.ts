@@ -75,7 +75,7 @@ export const l3 = {
         [-137.6, 1.8],
       ] as readonly P[],
     },
-    stationMinimum: [3, 5, 7] as readonly number[],
+    stationMinimum: [3, 5, 4] as readonly number[],
     /** Stream front-loading (time ~ (i/n)^streamFront): about a quarter of a wave is out within 2 s, so the alarm shows a fight at once. */
     streamFront: 3,
     /** Brief l3-polish (alarm: first infected on screen at 5.8 s; the street fights at the east gate sat just outside the close
