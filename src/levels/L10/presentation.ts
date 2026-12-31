@@ -59,12 +59,15 @@ function listeningInHangar(mission: Mission) {
   return !!courier && insideCureHangar(courier.transform);
 }
 
+/** Who waits in the hangar, on the way to it. */
+const hangarCast = ['npc.lab-tech-b', 'npc.national-guard', 'npc.helicopter-pilot', 'npc.lab-guard'];
 /** At a console resume the wave can immediately restore a crowd around the player. */
 function consoleCrowd(world: SimWorld): readonly string[] {
   const at = world.entities.get(1)?.transform;
   const consoleAt = world.systems.missions?.def.anchors['cure-console'];
   if (!at || !consoleAt || dHypot(at.x - consoleAt.x, at.z - consoleAt.z) > finale.perimeterHalf * 2) return [];
-  return [...pedestrianBodies, 'npc.national-guard', 'npc.paramedic'];
+  // The Mega first: it is he whom the release wakes.
+  return ['inf.mega-alpha', ...pedestrianBodies, 'npc.national-guard', 'npc.paramedic'];
 }
 
 export const levelTenPresentation: LevelPresentation = {
@@ -83,7 +86,8 @@ export const levelTenPresentation: LevelPresentation = {
           !!world.systems.missions?.state.states['twist-bravo'] && !e.infected && l10PursuitOf(world)?.state.id === e.id,
       },
     ],
-    consoleCrowd,
+    world =>
+      /^cure-(military|research-entry)$/.test(world.systems.missions?.state.checkpoint ?? '') ? hangarCast : consoleCrowd(world),
   ),
   actor: {
     telegraphSound: pursuitTelegraphSound,
