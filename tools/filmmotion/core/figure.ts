@@ -245,7 +245,7 @@ export class Figure {
     this.hold = w?.kind === 'long' ? new Hold(this.s, w, w.scale * this.sheet.tool) : undefined;
     // What stands up from the fist goes round the head.
     const k = w ? w.scale * this.sheet.tool : 1;
-    this.actor.room = w?.kind === 'two' ? { back: ((w.second ?? 0) - 0.12) * k, long: (w.hit[0] + 0.1) * k, thick: 0.03 } : w?.kind === 'thrown' ? { back: 0, long: 0.25 * k, thick: 0.02 } : undefined;
+    this.actor.room = w?.kind === 'two' ? { back: Math.min(w.back ?? 0, (w.second ?? 0) - 0.12) * k, long: (w.hit[0] + 0.1) * k, thick: w.wide ?? 0.12 } : w?.kind === 'thrown' ? { back: 0, long: 0.25 * k, thick: 0.02 } : undefined;
     this.gait.carry = w && (w.upright || toolOf(w).stick) ? 1 : 0;
     this.gait.arm = !w || this.sheet.single ? undefined : w.kind === 'two' ? (w.stands ? low.long : low.two) : w.kind === 'one' ? low.one : undefined;
     this.actor.inBoth = !!this.gait.arm && w!.kind === 'two';
@@ -346,7 +346,7 @@ export class Figure {
     }
     if (this.mode === 'up' && (!this.actor.name || (w.kind === 'two' && this.actor.home > 0)) && (w.kind === 'two' || w.kind === 'one') && w.extent && this.armed() && !this.wounds.length && !this.sheet.carries) {
       this.unlifted ??= this.shown.slice(28, 40);
-      lift(this.clearance ??= new Solved(s), solved, this.shown, this.hip, this.world, w.extent, w.scale * this.sheet.tool, w.kind === 'two' ? (this.actor.name ? this.actor.home : 1) : 0);
+      lift(this.clearance ??= new Solved(s), solved, this.shown, this.hip, this.world, w.extent, w.scale * this.sheet.tool, w.kind === 'two' ? (this.actor.name ? this.actor.home : 1) : 0, this.actor.name ? ease(0.25, 0.75, this.actor.home) : 1);
     }
   }
   private hanging?: Hanging;
@@ -925,7 +925,7 @@ export class Figure {
     const before = right.at.map(p => p.slice());
     const half = Math.floor(actor.hitAt / dt / 2 + 0.01), up = hit && steps >= half ? actor.raised(this.intent, this.live, right.at) : undefined;
     this.turnTo(1, asked, dt, sure, up ? steps - half : steps, up ?? hit);
-    if (steps !== 0 && actor.duck(ease(3, 0, steps) * (actor.toHit > 0 ? 1 : 0))) {
+    if (steps !== 0 && actor.duck(ease(1.2, 0, steps) * (actor.toHit > 0 ? 1 : 0))) {
       // Out of the way no faster than an arm turns, and it goes on as it really went, not into what it was led round.
       const most = 0.4 * 60 * dt, held = (w: number[]) => { const n = Math.hypot(...w); return n > most ? w.map(x => (x * most) / n) : w; };
       right.at = numbers(a, now).map((to, k) => held(to.map((x, c) => x - right.at[k][c])).map((x, c) => x + right.at[k][c]));

@@ -2,6 +2,8 @@ import { viewProbes } from '../presentation/ViewQa';
 import { pickBodies } from './characters/PickBodies';
 import { bracedStance } from './characters/motion/civilianPoses';
 import type { DistrictView } from './DistrictView';
+import { worldAssets } from '../content/assets/worldDefinitions';
+import { pressedM } from './district/parkedContact';
 import { assetViewTraits } from '../assets/viewTraits';
 import { groundDepth, groundLayers } from './GroundLayers';
 import { InstancedMesh, Matrix4, MeshBasicNodeMaterial, PlaneGeometry, Vector3, type Object3D } from 'three/webgpu';
@@ -46,6 +48,7 @@ export function appendBodyContact(
 const actorCapacity = 512;
 const footprintSize = 1.4;
 const flatThreshold = 0.988;
+const lyingThreshold = 0.97;
 /** Axles (metres along the vehicle), wheel radius and half the track of the large vehicles. From the street their tyres
  * seemed to float without a shade; the view from above keeps its look. */
 const largeWheels: Record<string, readonly [axles: readonly number[], radius: number, side: number]> = {
@@ -54,7 +57,9 @@ const largeWheels: Record<string, readonly [axles: readonly number[], radius: nu
   'veh.ambulance': [[-1.95, 2.25], 0.52, 1.09],
   'veh.military-apc': [[-2, -0.7, 0.68, 1.97], 0.61, 1.28],
 };
-type ParkedContact = { ref: Object3D; marks: Matrix4[]; origin: readonly [number, number]; road?: { x: number; y: number; z: number } };
+/** A car on its side: metres that its shade goes beyond the body, from the soft outer one to the dark one along the seam. */
+const lyingShades = [1.5, 0.7, 0.35] as const;
+type ParkedContact = { ref: Object3D; marks: Matrix4[]; lying: Matrix4[]; origin: readonly [number, number]; road?: { x: number; y: number; z: number } };
 
 /** Use the same unit quad and upload as the feet. Wheels have four contact
  * points in the vehicle frame plus a broad, soft undercarriage footprint. */
@@ -72,8 +77,16 @@ function parkedContacts(district?: DistrictView | null) {
       new Matrix4().makeScale(width / footprintSize, 1, depth / footprintSize).setPosition(x, y, z);
     const marks = [footprint((front + rear) / 2, 0, front - rear + 3.4, side * 4.52, 0.008)];
     for (const x of axles) for (const z of [-side, side]) marks.push(footprint(x, z, r * 3.48, r * 2.52, 0.009));
+    // The same three shades under its left or right side. The quad's own up is the car's Z there.
+    const { x: length, y: height, z: width } = worldAssets[asset]?.dimensions ?? { x: 0, y: 0, z: 0 };
+    const lying = lyingShades.slice(0, height ? undefined : 0).map((beyond, k) =>
+      new Matrix4()
+        .makeRotationX(-Math.PI / 2)
+        .scale(new Vector3((length + beyond) / footprintSize, 1, (height + beyond) / footprintSize))
+        .setPosition(0, height / 2, width / 2 - pressedM - 0.02 - 0.001 * k),
+    );
     district.eachPlacement(asset, (ref, _groups, _index, origin) => {
-      cars.push({ ref, marks, origin });
+      cars.push({ ref, marks, lying, origin });
     });
   }
   return cars;
@@ -91,7 +104,7 @@ export class ContactShadows extends InstancedMesh {
     const parked = parkedContacts(district);
     const geometry = new PlaneGeometry(footprintSize, footprintSize);
     geometry.rotateX(-Math.PI / 2);
-    super(geometry, contactShadowMaterial(), actorCapacity + parked.reduce((n, car) => n + car.marks.length, 0));
+    super(geometry, contactShadowMaterial(), actorCapacity + parked.reduce((n, car) => n + Math.max(car.marks.length, car.lying.length), 0));
     this.parked = parked;
     this.name = 'figure-contact-shadows';
     this.frustumCulled = false;
@@ -149,14 +162,17 @@ export class ContactShadows extends InstancedMesh {
   }
   private addParked(street?: StreetHeight | null) {
     for (const car of this.parked) {
-      const { ref, marks, origin } = car;
+      const { ref, origin } = car;
       const { propEnabled, destructed, occluder } = ref.userData;
       if (propEnabled === false || destructed || occluder || !ref.visible) continue;
-      if (this.point.set(0, 1, 0).applyQuaternion(ref.quaternion).y < flatThreshold) continue;
+      const upright = this.point.set(0, 1, 0).applyQuaternion(ref.quaternion).y >= flatThreshold,
+        onSide = !upright && this.point.set(0, 0, -1).applyQuaternion(ref.quaternion).y >= lyingThreshold;
+      if (!upright && !onSide) continue;
+      const marks = upright ? car.marks : car.lying;
       this.chassis.compose(ref.position, ref.quaternion, ref.scale);
       this.chassis.elements[12] += origin[0];
       this.chassis.elements[14] += origin[1];
-      if (street) {
+      if (street && upright) {
         // The drawn road can lie a few centimetres over the wheels' floor, which hides the shade.
         const { 12: x, 13: y, 14: z } = this.chassis.elements;
         if (!car.road || Math.abs(car.road.x - x) + Math.abs(car.road.z - z) > 0.02) car.road = { x, z, y: street(x, z) ?? y };

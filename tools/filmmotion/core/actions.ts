@@ -223,19 +223,20 @@ export const actions = { ...own, ...assaults, clawL: mirrored(own.claw) };
 /** After the hit, for whoever carries it low in both hands: down before the body and on to its place. Back over the shoulder an axe would stay in the hair. */
 const lowered: Partial<Record<ActionName, Key[]>> = {
   forehand: [
-    { at: 1.15, hip: [0.05, -0.05, 0.1], yaw: 0.62, pitch: 0.12, roll: -0.07, back: [0.17, -0.12, 0.5], r: { az: 0.7, rad: 0.84, h: -0.35, dir: [1, -0.25], pole: [-0.7, -1] }, l: 'two' },
-    { at: 1.36, hip: [0.05, -0.05, 0.09], yaw: 0.6, pitch: 0.1, roll: -0.06, back: [0.14, -0.1, 0.6], r: { az: 0.72, rad: 0.8, h: -0.4, dir: [1.1, -0.25], pole: [-0.7, -1] }, l: 'two' },
-    { at: 1.7, hip: [0.02, -0.03, 0.03], yaw: 0.2, pitch: 0.05, back: [0.06, -0.03, 0.15], r: { az: 0.1, rad: 0.78, h: -0.45, dir: [0.3, -0.35], pole: [-1.2, -1] }, l: 'two' },
+    { at: 1.15, hip: [0.05, -0.05, 0.1], yaw: 0.62, pitch: 0.12, roll: -0.07, back: [0.17, -0.12, 0.5], r: { az: 0.6, rad: 0.84, h: -0.5, dir: [0.85, -0.4], pole: [-0.9, -1] }, l: 'two' },
+    { at: 1.32, hip: [0.05, -0.05, 0.09], yaw: 0.55, pitch: 0.12, roll: -0.06, back: [0.16, -0.08, 0.4], r: { az: 0.3, rad: 0.76, h: -0.8, dir: [0.6, -0.6], pole: [-1.1, -0.9] }, l: 'two' },
+    { at: 1.7, hip: [0.02, -0.03, 0.03], yaw: 0.2, pitch: 0.06, back: [0.08, -0.03, 0.12], r: { az: 0, rad: 0.74, h: -0.82, dir: [0.05, -0.55], pole: [-1.3, -0.9] }, l: 'two' },
     { at: 2 },
   ],
   overhead: [
-    { at: 1.68, hip: [0, -0.06, 0.03], yaw: 0.05, pitch: 0.1, back: [0.22, 0, 0.04], r: { az: -0.3, rad: 0.82, h: -0.5, dir: [-0.65, -0.35], pole: [-1.4, -1.2] }, l: 'two' },
+    { at: 1.4, hip: [0, -0.14, 0.09], yaw: 0.14, pitch: 0.28, back: [0.5, 0, 0.1], r: { az: -0.05, rad: 0.76, h: -0.7, dir: [-0.05, -0.55], pole: [-1.4, -1.2] }, l: 'two' },
+    { at: 1.68, hip: [0, -0.06, 0.03], yaw: 0.05, pitch: 0.1, back: [0.22, 0, 0.04], r: { az: -0.2, rad: 0.74, h: -0.8, dir: [-0.4, -0.55], pole: [-1.4, -1] }, l: 'two' },
     { at: 2 },
   ],
   backhand: [
-    { at: 1.15, hip: [-0.05, -0.05, 0.08], yaw: -0.6, pitch: 0.1, roll: 0.06, back: [0.12, 0.1, -0.55], r: { az: -1.1, rad: 0.76, h: -0.25, dir: [-1.7, -0.1], pole: [-1.8, -0.8] }, l: 'two' },
-    { at: 1.36, hip: [-0.05, -0.05, 0.06], yaw: -0.55, pitch: 0.08, roll: 0.05, back: [0.1, 0.06, -0.5], r: { az: -1.15, rad: 0.72, h: -0.3, dir: [-1.85, -0.05], pole: [-1.8, -0.8] }, l: 'two' },
-    { at: 1.65, hip: [-0.03, -0.03, 0.03], yaw: -0.25, pitch: 0.05, roll: 0.02, back: [0.06, 0.02, -0.2], r: { az: -0.55, rad: 0.78, h: -0.45, dir: [-1.2, -0.35], pole: [-1.6, -0.9] }, l: 'two' },
+    { at: 1.15, hip: [-0.05, -0.05, 0.08], yaw: -0.6, pitch: 0.1, roll: 0.06, back: [0.12, 0.1, -0.55], r: { az: -1, rad: 0.78, h: -0.45, dir: [-1.4, -0.3], pole: [-1.8, -0.8] }, l: 'two' },
+    { at: 1.32, hip: [-0.05, -0.05, 0.06], yaw: -0.5, pitch: 0.1, roll: 0.05, back: [0.12, 0.06, -0.42], r: { az: -0.8, rad: 0.74, h: -0.75, dir: [-1.25, -0.5], pole: [-1.8, -0.8] }, l: 'two' },
+    { at: 1.65, hip: [-0.03, -0.03, 0.03], yaw: -0.25, pitch: 0.06, roll: 0.02, back: [0.08, 0.02, -0.18], r: { az: -0.4, rad: 0.74, h: -0.82, dir: [-0.9, -0.5], pole: [-1.6, -0.9] }, l: 'two' },
     { at: 2 },
   ],
 };
@@ -374,7 +375,9 @@ export class Actor {
     const to = [this.target![0] - this.speed[0] * go, this.target![1], this.target![2] - this.speed[1] * go];
     s.bend(a, to, o => this.tip(s, o));
     // Among the poses that meet it, one that leaves head and trunk room; at the hit itself it is decided.
-    for (let n = 0; n < 2 && !now && this.duck(0, s); n++) s.bend(a, to, o => this.tip(s, o));
+    // (Unless the body has come out so different from the trial that it would land in the head.)
+    const heads = now && !!this.space && this.clear([0, 0, 0], s) > 0.02;
+    for (let n = 0; n < (now ? 6 : 2) && (!now || heads) && this.duck(0, s); n++) s.bend(a, to, o => this.tip(s, o));
     for (let k = 0; k < 3; k++) qrel(landing[k], s.Q[parentOf[a + k]], s.Q[a + k]);
     s.steady = steady;
     s.numbers(a, landing[0], this.side); this.side[3] = 1;
@@ -984,7 +987,7 @@ export class Actor {
       t.stack();
       for (let k = 0; k < 3; k++) { t.bend(a, end, hand(far), 12); t.bend(a, grip, hand(0), 5); }
       this.duck(0, t);
-      return { to: this.numbers(t), miss: (off(hand(far)([0, 0, 0]), end) + off(hand(0)([0, 0, 0]), grip)) / this.arm };
+      return { to: this.numbers(t), near: this.space ? 40 * (this.clear([0, 0, 0], t) / this.arm) ** 2 : 0, miss: (off(hand(far)([0, 0, 0]), end) + off(hand(0)([0, 0, 0]), grip)) / this.arm };
     });
     t.steady = steady; this.t = hold; goal.forEach((x, k) => (this.goal[k] = x));
     return ways;
@@ -1001,7 +1004,7 @@ export class Actor {
     if (this.swung.length) return;
     const { at, trial } = this, n = at.indexOf(this.hitAt), m = new Float64Array(SIZE), Q = trial.Q.map(q => Array.from(q)), places = trial.at.map(p => Array.from(p)), plain = this.numbers(trial);
     type Way = { t: number; to: number[][]; cost: number; from?: Way };
-    let ways: Way[] = this.ways(i, base, this.sample(this.hitAt, m), this.hitAt, [plain, now, ...around(plain)]).map(({ to, miss }) => ({ t: this.hitAt, to, cost: 4 * miss * miss + 0.1 * apart(to, now) + 0.1 * apart(to, plain) }));
+    let ways: Way[] = this.ways(i, base, this.sample(this.hitAt, m), this.hitAt, [plain, now, ...around(plain)]).map(({ to, miss, near }) => ({ t: this.hitAt, to, cost: near + 4 * miss * miss + 0.1 * apart(to, now) + 0.1 * apart(to, plain) }));
     for (const t of [(at[n] + at[n + 1]) / 2, at[n + 1], (at[n + 1] + at[n + 2]) / 2, at[n + 2]])
       ways = this.ways(i, base, this.sample(t, m), t, [...ways.map(w => w.to), ...around(plain)]).map(({ to, miss }) => {
         const [from, cost] = ways.map(w => [w, w.cost + 0.25 * apart(to, w.to) + this.between(w.to, to)] as const).reduce((u, w) => (w[1] < u[1] ? w : u));
@@ -1017,7 +1020,7 @@ export class Actor {
     if (this.name !== 'overhead' || this.hitAt >= SUDDEN) return;
     if (!this.up) {
       const m = this.row(actions.overhead.keys.find(k => k.at === 0.88)!), hit = this.landing.map((l, k) => this.trial.numbers(B.arm[1] + k, l, [0, 0, 0]));
-      const cost = (w: { to: number[][]; miss: number }) => w.miss * w.miss + 0.25 * (apart(w.to, now) + apart(w.to, hit));
+      const cost = (w: { to: number[][]; miss: number; near: number }) => w.miss * w.miss + w.near + 0.25 * (apart(w.to, now) + apart(w.to, hit));
       this.up = this.ways(i, base, m, this.hitAt / 2, [hit, now, ...around(hit)]).reduce((u, w) => (cost(w) < cost(u) ? w : u)).to;
     }
     return this.up;

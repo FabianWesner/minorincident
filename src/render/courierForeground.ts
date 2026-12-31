@@ -15,22 +15,28 @@ export function crowdSurroundsCourier(at: { x: number; z: number }, figures: Ite
   return false;
 }
 
-/** Conservative camera-to-body capsule samples, covering head and torso overlaps without a crowd-count trigger. */
+/** Metres: half the width of a body that really stands between her and a lens at her height. */
+const bodyHalfWidth = 0.42;
+
+/** Conservative camera-to-body capsule samples, covering head and torso overlaps without a crowd-count trigger.
+ * `atHerHeight`: the lens is in the street, where whoever only stands beside her line of sight hides nothing. */
 export function bodiesOccludeCourier(
   camera: { x: number; y: number; z: number },
   courier: { x: number; y: number; z: number },
   figures: Iterable<EntitySnapshot>,
   world?: SimWorld,
+  atHerHeight = false,
 ): boolean {
   for (const e of figures) {
     if (e.id === 1 || e.hidden || e.infected?.hidden || e.health.current <= 0 || !(e.infected || e.civilian || e.escort)) continue;
-    const radius = presentationOf(world).actor?.occlusionRadius?.(e) ?? (infectedTraits(e.archetype)?.alpha ? 1.4 : 0.8);
-    for (const targetHeight of [0, 0.8]) {
+    const radius = presentationOf(world).actor?.occlusionRadius?.(e) ?? (infectedTraits(e.archetype)?.alpha ? 1.4 : atHerHeight ? bodyHalfWidth : 0.8);
+    // From above any overlap counts. In the street she is hidden when hip and head both are.
+    const covered = [0, 0.8].filter(targetHeight => {
       const dx = courier.x - camera.x,
         dy = courier.y + targetHeight - camera.y,
         dz = courier.z - camera.z;
       const lengthSq = dx * dx + dy * dy + dz * dz;
-      if (lengthSq < 1e-6) continue;
+      if (lengthSq < 1e-6) return false;
       for (const bodyHeight of [-0.2, 0.5, 1.2]) {
         const y = e.transform.y + bodyHeight;
         const t = ((e.transform.x - camera.x) * dx + (y - camera.y) * dy + (e.transform.z - camera.z) * dz) / lengthSq;
@@ -41,7 +47,9 @@ export function bodiesOccludeCourier(
         )
           return true;
       }
-    }
+      return false;
+    }).length;
+    if (covered > (atHerHeight ? 1 : 0)) return true;
   }
   return false;
 }

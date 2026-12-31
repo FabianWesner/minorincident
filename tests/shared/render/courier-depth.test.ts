@@ -74,3 +74,29 @@ test('a foreground runner gets a locator over the courier without lifting her or
     for (const material of [body.material, bat.material, actor, corpse]) material.dispose();
   }
 });
+
+test('in the street she is marked only behind somebody, and never through her own eyes', () => {
+  const view = new View();
+  const current = { x: 0, y: 0.72, z: 0, yaw: 0 };
+  const person = (id: number, x: number, z: number) => ({ id, archetype: 'infected.runner', infected: {}, health: { current: 100 }, transform: { ...current, x, z } });
+  let others: object[] = [];
+  const world = { entities: { get: () => ({ transform: current }), iterate: () => others }, systems: {} } as unknown as SimWorld;
+  const courierMark = new Group();
+  const scene = new SceneReveal(world, view, { courierMark } as unknown as SceneActors, { levels: () => [], probes: () => null, districts: () => null });
+  const marked = (...now: object[]) => {
+    others = now;
+    view.camera.position.set(0, 1.7, 3);
+    scene.updateCourierMark(1, null);
+    return courierMark.visible;
+  };
+  const crowd = [1.2, -1.2, 1.6, -1.6, 0.9].map((x, k) => person(k + 2, x, -0.8));
+  const beside = person(9, 0.6, 1.5);
+  // From above a crowd round her is reason enough.
+  expect(marked(...crowd)).toBe(true);
+  view.heroLevel = true;
+  expect(marked(...crowd)).toBe(false);
+  expect(marked(beside)).toBe(false);
+  expect(marked(person(10, 0.05, 1.5))).toBe(true);
+  view.eye = { heading: 0, pitch: 0, turn: () => {} };
+  expect(marked(person(10, 0.05, 1.5))).toBe(false);
+});

@@ -486,6 +486,39 @@ test('turning back brings the lens round behind her while her way stays straight
   expect(angle(s.hero.heading - back)).toBeCloseTo(0, 5);
 });
 
+test('a turn back is over in 0.6 s: she runs towards the lens for less than half a second and never through it', () => {
+  for (const mode of ['open', 'left', 'right'] as const) {
+    // She looks along +x. A wall runs beside her, 1.2 m to one side.
+    const wall = (z: number) => (mode === 'left' ? z < -4.2 : mode === 'right' ? z > -1.8 : false);
+    const s = stage(at => !wall(at.z));
+    s.view.streetPreview = true;
+    s.player.transform.yaw = 0;
+    s.allow('behind');
+    s.tick(60);
+    s.hero.turnBack();
+    const way = s.hero.course;
+    let towards = 0,
+      side = 0;
+    for (let i = 0; i < 60; i++) {
+      s.player.transform.x += (Math.cos(way) * 4.4) / 60;
+      s.player.transform.z += (Math.sin(way) * 4.4) / 60;
+      walk(s, 0, 1, 1);
+      expect(angle(s.hero.course - way)).toBeCloseTo(0, 5);
+      const lens = s.view.camera.position,
+        { x, z } = s.player.transform;
+      if ((lens.x - x) * Math.cos(way) + (lens.z - z) * Math.sin(way) > 0) towards++;
+      if (Math.abs(lens.z - z) > Math.abs(side)) side = lens.z - z;
+      expect(Math.hypot(lens.x - x, lens.y - 1.4, lens.z - z)).toBeGreaterThan(0.9);
+      expect(wall(lens.z)).toBe(false);
+      if (i === 35) expect(Math.abs(angle(s.hero.heading - way))).toBeLessThan(0.02);
+    }
+    expect(towards).toBeLessThan(30);
+    // It goes round on the side where there is no wall.
+    if (mode === 'left') expect(side).toBeGreaterThan(1.5);
+    if (mode === 'right') expect(side).toBeLessThan(-1.5);
+  }
+});
+
 test('in a seat her eyes look around while the vehicle turns under her', () => {
   const { view, player, hero, allow } = stage();
   view.streetPreview = true;

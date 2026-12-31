@@ -175,11 +175,11 @@ export class Hands {
         const tool: Tool = bare ? tools.none : toolOf(f.weapon!);
         // A swing at nothing goes as far as arms and weapon reach: any nearer, and the hands with the end of the handle would come to her neck.
         // And on the run it is where she will be by then.
-        const hit = Math.max(1, a.activeAt - now + 1) / 60, on = Math.max(0, f.intent.vx * Math.sin(f.intent.yaw) + f.intent.vz * Math.cos(f.intent.yaw)) * hit, far = Math.max(0.8, tool.reach + 1.1 * f.s.upper + f.s.fore) + on;
-        const point = contact ?? (bare ? undefined : [x + Math.sin(f.intent.yaw) * far, y + 0.25, z + Math.cos(f.intent.yaw) * far]);
+        const hit = Math.max(1, a.activeAt - now + 1) / 60, on = Math.max(0, f.intent.vx * Math.sin(f.intent.yaw) + f.intent.vz * Math.cos(f.intent.yaw)) * hit, far = Math.max(0.8, tool.reach + 1.1 * f.s.upper + f.s.fore) + 0.15 + on;
+        const point = contact ?? (bare ? undefined : [x + Math.sin(f.intent.yaw) * far, y + 0.05, z + Math.cos(f.intent.yaw) * far]);
         // The studio mark is the sweet spot, 13 cm below the bat's end.
         if (has === 'bat') tool.reach = 0.752 * f.weapon!.scale;
-        if (has === 'axe') { tool.reach = 0.8 * f.weapon!.scale; tool.long = point && Math.hypot(point[0] - x, point[2] - z) < 0.5 ? tool.reach : undefined; }
+        if (has === 'axe') { tool.reach = 0.8 * f.weapon!.scale; tool.long = tool.reach; }
         // With somebody so near the end of the handle would come to her neck: she hits with the root of the blade.
         if ((has === 'shovel' || has === 'katana') && point && Math.hypot(point[0] - x, point[2] - z) < 1) tool.long = tool.reach;
         f.act(move, hit, point, tool);

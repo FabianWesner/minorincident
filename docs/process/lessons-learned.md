@@ -761,3 +761,8 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** the lines were said on time and shown late, because one queue kept everything in order. A level now declares per line what is urgent, how long it may wait and when it is no longer true (`levels/L*/lineRules.ts`). Compare the tick a line is said with the tick it is shown. A film has its own line, which needs the same rule.
 - **Found:** two soldiers ran shoulder to shoulder for 6 s because their waiting places led to neighbouring posts by the same narrow way. **Apply:** list pairs nearer than 0.85 m over time and draw who waits where by the length of the way, instead of touching the steering.
 - **Mistake:** a general file name in the shared scratchpad (`arch.log`) was written by two lanes at once. **Apply:** begin every scratch file with the name of the lane.
+
+### 2027-01-01 — what she carries between two swings, cars on their sides (lane/hold-turn)
+- **Found:** a check of the hold at rest and of single blows passed while the axe stood at her cheek between two blows. Only whole chains with pauses of many lengths showed it, 48 to 119 bad pictures per weapon.
+- **Apply:** a constant that clears one chain can fail in the next: the poses are searched, so a small change tips them. Try the neighbouring values, one process for each, because a weapon of her own size is kept after its first use.
+- **Apply:** pictures left in a folder by an earlier run look like the new ones. Look at the time of the files before judging a sheet.
