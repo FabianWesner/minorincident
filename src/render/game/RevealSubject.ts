@@ -23,6 +23,8 @@ export interface RevealInput {
   objective: { x: number; z: number } | undefined;
   /** Radius of living infected the disc clears. */
   infectedRadius: number;
+  /** The lens stands behind her: the opening is for her alone. */
+  fromBehind?: boolean;
 }
 
 export class RevealSubject {
@@ -30,11 +32,20 @@ export class RevealSubject {
   readonly subject = new Box3();
   /** Her own body only, slimmer than the subject: the on-foot hull disc. */
   readonly courier = new Box3();
+  /** Everybody the subject is made of, she (and her ride) first. The union also covers ground where nobody is. */
+  readonly members: Box3[] = [];
+  private readonly spare: Box3[] = [];
   private readonly vehicle = new Box3();
   private readonly part = new Box3();
   private readonly near: number[] = [];
   companionId = -1;
   private companionSearch = 0;
+
+  private join(member: Box3): void {
+    const box = (this.spare[this.members.length] ??= new Box3());
+    this.members.push(box.copy(member));
+    this.subject.union(member);
+  }
 
   /** The live companion (found by a scan once a second while none is known). */
   companion(world: SimWorld): EntitySnapshot | undefined {
@@ -59,6 +70,15 @@ export class RevealSubject {
     this.subject.max.set(current.x + 0.55, feet + 1.9, current.z + 0.55);
     this.courier.min.set(current.x - 0.35, feet, current.z - 0.35);
     this.courier.max.set(current.x + 0.35, feet + 1.8, current.z + 0.35);
+    // Seen from behind, the dog, the attackers and the goal are mostly ahead of her, and a bus fills the street. An opening as
+    // wide as all of them took away the fence, the car and the lorry she was heading for. The camera keeps clear of walls itself.
+    if (input.fromBehind) {
+      seeThrough.retain.value =
+        input.seated || input.vehicles?.playerBounds(this.vehicle) || input.entityAssets?.playerBounds(this.vehicle) ? 0.35 : 0;
+      this.members.length = 0;
+      this.join(this.subject);
+      return undefined;
+    }
     if ((world.entities.get(1) as { riding?: number } | undefined)?.riding !== undefined && input.bicycle?.playerBounds(this.vehicle))
       this.subject.union(this.vehicle);
     const inVehicle = !!(input.vehicles?.playerBounds(this.vehicle) || input.entityAssets?.playerBounds(this.vehicle));
@@ -71,10 +91,12 @@ export class RevealSubject {
       : inVehicle || this.subject.max.x - this.subject.min.x > 2 || this.subject.max.z - this.subject.min.z > 2
         ? 0.35
         : 0;
+    this.members.length = 0;
+    this.join(this.subject);
     if (input.objective) {
       this.part.min.set(input.objective.x - 2, 0, input.objective.z - 2);
       this.part.max.set(input.objective.x + 2, 3.2, input.objective.z + 2);
-      this.subject.union(this.part);
+      this.join(this.part);
     }
     // The disc also clears the corgi next to her, else its tail dissolves into occluder dots.
     let revealed: Transform | undefined;
@@ -83,7 +105,7 @@ export class RevealSubject {
       revealed = pet.transform;
       this.part.min.set(pet.transform.x - 0.5, feet, pet.transform.z - 0.5);
       this.part.max.set(pet.transform.x + 0.5, feet + 0.8, pet.transform.z + 0.5);
-      this.subject.union(this.part);
+      this.join(this.part);
     }
     // A prone body extends along the floor. Keep the reveal local even when a level reveals distant attackers.
     if (!world.entities.get(1)?.hidden)
@@ -105,7 +127,7 @@ export class RevealSubject {
           this.part.min.set(x - 0.45, feet, z - 0.45);
           this.part.max.set(x + 0.45, feet + 1.9, z + 0.45);
         } else continue;
-        this.subject.union(this.part);
+        this.join(this.part);
       }
     return revealed;
   }

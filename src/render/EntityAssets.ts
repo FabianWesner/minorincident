@@ -619,7 +619,7 @@ export class EntityAssets extends Group {
   courierOccluded = false;
   updateReveal(subject?: Box3, courier?: Box3, cutHulls?: Set<number>): void {
     this.courierOccluded = false;
-    if (subject && this.view) this.occlusion.setSubject(this.view.camera.position, subject);
+    if (subject && this.view) this.occlusion.setSubject(this.view.camera.position, subject, this.view.heroLevel);
     this.occlusion.setCore(courier);
     const ridden = this.playerVehicle();
     const onFoot = !this.world.entities.get(1)?.hidden;

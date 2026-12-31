@@ -269,11 +269,11 @@ export class DistrictView extends Group {
     target?: { x: number; y: number; z: number },
     subject?: Box3,
     vehicleSilhouette = false,
-    companion?: { x: number; y: number; z: number },
+    companion?: { x: number; y: number; z: number }, members?: readonly Box3[],
   ): void {
     this.foliage.update(view, view.heroLevel ? undefined : player, target);
     const time = this.frameSeconds ? this.phase.value : undefined;
-    this.occlusion.update(view, this.foliage.reveal, player, subject, vehicleSilhouette, companion, time);
+    this.occlusion.update(view, this.foliage.reveal, player, subject, vehicleSilhouette, companion, time, members);
   }
   private frameSeconds = 0;
   /** Enemy bars test drawn solid geometry: navigation boxes intentionally omit roofs and upper walls. */

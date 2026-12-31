@@ -2,7 +2,7 @@ import { palette } from '../../../data/palette';
 import { seeThroughKeep, seeThroughKeepHull } from '../../../render/SeeThrough';
 import { CircleGeometry, Color, Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry, type Texture } from 'three/webgpu';
 import type { LevelView, LevelViewHost } from '../../../render/levelView';
-import { DoorPrint, reception, sortingRoom } from './entryGlass';
+import { DoorPrint, hall, reception, sortingRoom } from './entryGlass';
 import type { TransientLight } from '../../../render/LightField';
 import { entranceLights, portico, blocksCourier, boards, gate, gateAxis, gateSite, pillar, lens, signBadge, signs, signText, stands } from './clinic';
 import { fireDept, apparatusFloor } from '../../../render/district/fireStationPanels';
@@ -248,6 +248,8 @@ export class Frontages implements LevelView {
       const pane = this.panel(door, paint(384, 960, reception(side)), [-0.45 * side, 1.518, 0.056], 0.759, 1.846);
       this.windows.push(pane.material);
     }
+    // Behind the leaves stood a bare violet wall: he carried the parcel into nothing, and the lit room was only on the shut doors.
+    this.windows.push(this.panel(lab, paint(1024, 480, hall), [0, 1.69, -0.63], 5.9, 2.74).material);
     this.panel(lab, paint(1200, 256, annexName), [0.17, 3.31, 2.847], 4.12, 0.865);
     this.dispensary.position.set(-1.38, 1.73, 2.553);
     lab.add(this.dispensary);

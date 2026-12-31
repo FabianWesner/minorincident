@@ -83,9 +83,11 @@ test('from behind her, the car she faces stays whole and only what lies between 
     // The whole front of a car half a metre ahead, out to the corner on the lens side.
     for (const x of [-1.2, 0, 1.2]) expect(plane.x * x + plane.y * -0.5 + plane.z).toBeLessThan(0);
     expect(plane.x * 0.8 + plane.y * 0.5 + plane.z).toBeGreaterThan(0);
+    expect(seeThrough.overShoulder.value).toBe(1);
     expect(revealAnchor({ ...behind, behind: undefined }, her)).toBeUndefined();
     expect(revealAnchor({ ...behind, heroLevel: false, behind: undefined }, her)).toBe(her);
   } finally {
     revealFront(camera);
   }
+  expect(seeThrough.overShoulder.value).toBe(0);
 });

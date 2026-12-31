@@ -698,3 +698,8 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 ### 2026-12-31 — how she carries the axe (lane/axe-hold)
 - **Found:** the axe lay in her ponytail at rest and every check was green: the room round the head (`Actor.clear`) is measured on the head's own skin, and hair that swings belongs to other joints. A blow at nothing aimed at a point 0.8 m off, so the hands with the end of the handle came to her neck.
 - **Apply:** measure what is carried against the drawn skin with hair, over rest, gaits and the whole return of each blow (`checkHold.ts`), at her size in the game and with the real `Hands`, not with the studio's blows alone.
+### 2026-12-31 — what fades from behind and why (lane/see-through)
+- **Found:** the cutaway was made for the view from above: it opens a disc round everybody who matters (she, the ride, the dog, each infected, the goal). From behind, that joint box reaches past the lens and its disc covers the whole picture, so all that stands level with her faded, such as a tanker beside the bus. From behind only she counts, and what is level with her or ahead stays whole.
+- **Found:** street lamps have a mask of their own, and the general disc cut them a second time: the head hung as a round plate over a stump. One thing, one mask.
+- **Found:** a fade was not the only way to vanish. At eye level props ended at a range by size: tents and trees came out of nothing 70 to 90 pixels high.
+- **Apply:** `scene calls` do not show a shader cut. Take each picture twice, with and without the cutaway, and compare.
