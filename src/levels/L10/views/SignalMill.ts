@@ -167,7 +167,7 @@ export class SignalMill extends DistrictDressing {
     const field = this.site.lighting()?.field;
     if (!field?.active) return;
     const { x, z } = mill;
-    for (const [dx, dz, y, intensity, range] of [[0, 1, 6, 7, 16], [1.3, 5, 2, 6, 7]] as const) {
+    for (const [dx, dz, y, intensity, range] of [[0, 1, 6, 7, 16], [1.3, 5, 2, 6, 7], [-4, 12, 5, 3.2, 12]] as const) {
       const light = footprint(
         { type: 'point', color: '#ff8a3a' as never, intensity, range, flicker: 'fire', shadow: 'none', position: [x + dx, y, z + dz], direction: [0, -1, 0] },
         0,

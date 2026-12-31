@@ -6,7 +6,7 @@ export const roadSights = {
   /** Crows pick at spilled grain in the lane and fly up over the fields. */
   crows: { x: 580, z: -1.2, withinM: 8.5 },
   /** A burning sail board falls onto the verge, short of the road. */
-  board: { x: 621, z: -17.6, withinM: 14 },
+  board: { x: 618.4, z: -16.8, withinM: 14 },
   /** The abandoned patrol car, lights still turning, gives one last wail. */
   patrol: { x: 578.1, z: 6, withinM: 9 },
 } as const;

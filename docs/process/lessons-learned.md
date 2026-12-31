@@ -675,3 +675,9 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** all native checks passed, yet in the real L2 bay nobody of the crew did anything: the game puts a cup, a bag or a telephone into their hands (`RoutineProps.preferred`), which only the page knows and the CPU street does not.
 - **Apply:** before tuning, print in one short browser run what each person in the target scene does and why not; and give the check the props the page gives.
 - **Found:** in the browser a hand stood out behind the back for seconds, in no native check. Figures small in the picture take two ticks in one step, and a spring solved step by step blows up there once it is fast. **Apply:** solve springs exactly (`Repose`), and run motion checks at a small scale as well (`checkFar`).
+
+### 2026-12-31 — a landmark in L10 (lane/l10-landmark)
+- **Found:** in the view from above a 13 m tower is cut off at its door: the frame shows about 4 m of height 9 m up-screen. Light and glow do not help. A landmark needs its own moment of the lens (`View.outlook`: display only, the director keeps the follow pose), and the courier must stay above the subtitle box.
+- **Found:** from behind and through her eyes the mill first stood dark. The 128 flame cards were used up by nearer entries of the list, because at eye level the whole street is in view. A level's staged fires now come first.
+- **Mistake:** three small sights were first put where a map says "beside the road". The crows took off outside the picture. Work out from the camera which spot is in the frame at the moment it begins.
+- **Apply:** look at fire in real time, not after stepping: flames are drawn by the render clock and stand in the wrong place in stepped pictures.

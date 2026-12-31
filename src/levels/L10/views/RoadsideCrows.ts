@@ -5,7 +5,7 @@ import { Rng } from '../../../core/Rng';
 import { roadSights, sightTick } from './roadSights';
 
 const count = 11, flightS = 7;
-const black = '#201d2c', sheen = '#3d3c5c', grain = '#ffd987';
+const black = '#201d2c', sheen = '#3d3c5c', grain = '#fff0bd';
 
 function body() {
   const s = new Sculpt(7);
@@ -23,12 +23,13 @@ function wing() {
   return s;
 }
 
-/** A sack that fell off a cart: flat enough to walk over, so it needs no collision. */
+/** Grain spilled off a cart: flat enough to walk over, so it needs no collision. */
 function spill() {
-  const s = new Sculpt(10);
-  s.egg('#c9a878', [-0.55, 0.09, 0], [0.36, 0.12, 0.23]);
-  s.profile(grain, [0.3, 0, 0.05], [[0, 0.75, 0.5], [0.05, 0.5, 0.34], [0.1, 0, 0]], 12);
-  s.profile(grain, [1.05, 0, -0.2], [[0, 0.4, 0.26], [0.035, 0, 0]], 9);
+  const s = new Sculpt(8), rng = new Rng(1231, 'spilled-grain');
+  for (let i = 0; i < 170; i++) {
+    const a = rng.next() * 6.28, r = rng.next() * (0.5 + rng.next() * 1.4);
+    s.box(grain, [Math.cos(a) * r, 0.012, Math.sin(a) * r * 0.8], [0.07, 0.02, 0.045]);
+  }
   return s;
 }
 
@@ -37,7 +38,7 @@ export class RoadsideCrows implements LevelView {
   readonly object = new Group();
   private readonly flock = new Group();
   private readonly parts: InstancedMesh[];
-  private readonly sack: Mesh;
+  private readonly grain: Mesh;
   private readonly birds;
   private readonly at = new Vector3();
   private readonly turn = new Quaternion();
@@ -55,11 +56,10 @@ export class RoadsideCrows implements LevelView {
       this.flock.add(mesh);
       return mesh;
     });
-    this.sack = new Mesh(spill().geometry(), material);
-    this.sack.receiveShadow = true;
-    this.sack.position.set(roadSights.crows.x, 0.02, roadSights.crows.z);
-    this.sack.rotation.y = 0.5;
-    this.object.add(this.flock, this.sack);
+    this.grain = new Mesh(spill().geometry(), material);
+    this.grain.position.set(roadSights.crows.x, 0.02, roadSights.crows.z);
+    this.grain.rotation.y = 0.5;
+    this.object.add(this.flock, this.grain);
     const rng = new Rng(1231, 'roadside-crows');
     this.birds = Array.from({ length: count }, (_, i) => {
       const a = i * 2.4 + rng.next(), r = 0.75 + rng.next() * 1.5;
@@ -97,6 +97,6 @@ export class RoadsideCrows implements LevelView {
       part.geometry.dispose();
       part.dispose();
     }
-    this.sack.geometry.dispose();
+    this.grain.geometry.dispose();
   }
 }
