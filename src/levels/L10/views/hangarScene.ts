@@ -1,0 +1,181 @@
+/**
+ * "The woman whose mistake it was cannot look at her, and hands her the next parcel." The mirror of the parcel in Level 1: the
+ * same framing, but now she knows what she carries. Everything is in the hangar's own coordinates.
+ */
+import type { FilmRole } from '../../../render/filmStage';
+import type { Cut } from '../../../render/FilmScene';
+import type { Shot } from '../../../render/shots';
+import { cureHangar, cureHangarConversation } from '../data/story';
+
+type Point = { x: number; z: number };
+export interface HangarCast {
+  her: number;
+  voss: number;
+  ruiz?: number;
+  sam?: number;
+}
+export type HangarPlaces = { ruiz: Point; sam: Point };
+
+const ease = (from: number, to: number, t: number) => {
+  const k = Math.max(0, Math.min(1, (t - from) / (to - from)));
+  return k * k * (3 - 2 * k);
+};
+/** The game's heading from one place to another. */
+const toward = (from: Point, to: Point) => Math.atan2(from.z - to.z, to.x - from.x);
+
+// The desk and the pedestal stand two metres west of where the game has her use them.
+const desk = { x: cureHangar.terminal.x - 0.85, z: cureHangar.terminal.z + 0.2 },
+  canister = { x: cureHangar.canister.x - 2, z: cureHangar.canister.z };
+const arrives = { x: desk.x + 2.4, z: desk.z + 0.75 };
+/** At two sides of the pedestal, open to the hall. */
+const gives = { x: canister.x + 0.1, z: canister.z - 0.95 },
+  takes = { x: canister.x + 0.98, z: canister.z + 0.35 };
+
+/** When each line begins, in seconds. */
+const starts = cureHangarConversation.reduce<number[]>((all, [, ticks]) => [...all, all[all.length - 1] + ticks / 60], [0]);
+export const hangarLength = starts[starts.length - 1];
+/** From here on she smiles at him. */
+export const smilesAt = hangarLength - 1.5;
+export const hangarSeconds = (line: number, ticks: number) => (starts[line] ?? hangarLength) + ticks / 60;
+
+const place: Shot = { size: 'wide', frame: [1.1, 1.05, 152, 6.4, 0.7, 36, -0.7, 0.5] };
+const apart: Shot = { size: 'two', frame: [1.15, 1.12, 98, 3.5, 0.12, 32, -0.25, 0.6] };
+const ashamed: Shot = { size: 'close', frame: [0.02, 1.27, 72, 1.4, -0.04, 27, -0.12, 0.65] };
+const carried: Shot = { size: 'close', frame: [0.06, 1.3, -24, 1.22, 0.02, 29, -0.05, 0.7] };
+// From here on the pictures of the first parcel.
+const pair: Shot = { size: 'two', frame: [0.8, 1.05, -90, 3.4, 0.26, 31, -0.3, 0.62] };
+const hands: Shot = { size: 'detail', frame: [0.73, 1.12, -90, 1.35, 0.16, 27, -0.12, 0.6] };
+const shoulder: Shot = { size: 'shoulder', frame: [1.1, 1.24, 149, 2.75, 0.36, 33, 0, 0.6] };
+const listens: Shot = { size: 'close', frame: [0.08, 1.31, 39, 1.32, 0.06, 32, -0.12, 0.72] };
+const pleads: Shot = { size: 'close', frame: [0.08, 1.27, -39, 1.42, 0.02, 28, -0.12, 0.65] };
+const weapons: Shot = { size: 'two', frame: [0.8, 1.2, 84, 3.3, 0.14, 32, -0.2, 0.6] };
+const sergeant: Shot = { size: 'close', frame: [0.05, 1.34, 34, 1.5, 0, 28, -0.1, 0.62] };
+const rises: Shot = { size: 'two', frame: [0.55, 0.95, 66, 3, 0.08, 32, -0.15, 0.6] };
+const wounded: Shot = { size: 'close', frame: [0.05, 0.92, 36, 1.4, 0.06, 28, -0.08, 0.62] };
+const smiles: Shot = { size: 'close', frame: [0.06, 1.28, 30, 1.25, 0, 28, -0.08, 0.72] };
+
+/** Where somebody kneels or stands next to another: `m` metres in front of him, on the side the hangar is open. */
+const beside = (p: Point, dx: number, dz: number): Point => ({ x: p.x + dx, z: p.z + dz });
+
+export class HangarScene {
+  readonly cuts: Cut[];
+  private readonly atRuiz: Point;
+  private readonly atSam: Point;
+  private readonly vossAtSam: Point;
+  constructor(
+    private readonly cast: HangarCast,
+    private readonly at: HangarPlaces,
+    private readonly floor: number,
+  ) {
+    this.atRuiz = beside(at.ruiz, -1.7, 0.35);
+    this.atSam = beside(at.sam, -1.25, -0.55);
+    this.vossAtSam = beside(at.sam, 0.55, -1.15);
+    const cut = (shot: Shot, seconds: number, a: Point, b: Point): Cut => ({ shot, seconds, a, b, floor });
+    const ruiz = [cut(weapons, 2.4, at.ruiz, this.atRuiz), cut(sergeant, 2.6, at.ruiz, this.atRuiz)],
+      sam = [cut(rises, 2, at.sam, this.atSam), cut(rises, 3, at.sam, this.atSam), cut(wounded, 1.5, at.sam, this.atSam), cut(smiles, 1.5, this.atSam, at.sam)];
+    this.cuts = [
+      cut(place, 3, arrives, desk),
+      cut(apart, 3, desk, arrives),
+      cut(ashamed, 3, desk, arrives),
+      cut(carried, 2, arrives, desk),
+      cut(pair, 1.5, gives, takes),
+      cut(hands, 1.5, gives, takes),
+      cut(shoulder, 2.7, takes, gives),
+      cut(listens, 2, takes, gives),
+      cut(pleads, 2.3, gives, takes),
+      ...(cast.ruiz === undefined ? [cut(shoulder, 5, takes, gives)] : ruiz),
+      cut(pleads, 3, gives, takes),
+      ...(cast.sam === undefined ? [cut(listens, 8, takes, gives)] : sam),
+    ];
+  }
+  /** Who does what, `t` seconds into the conversation, which began at tick `zero`. */
+  *roles(t: number, zero: number): Generator<[number, FilmRole]> {
+    const { cast, at, floor } = this,
+      line = starts.findIndex(start => start > t) - 1,
+      since = zero + Math.round(starts[Math.max(0, line)] * 60);
+    const spot = (p: Point, to: Point): [number, number, number] => [p.x, p.z, toward(p, to)];
+    const toRuiz = line === 5 && cast.ruiz !== undefined,
+      toSam = line >= 7 && cast.sam !== undefined;
+    if (toSam) {
+      const { sam } = this.at,
+        up = ease(starts[7] + 0.25, starts[7] + 1.2, t) * (1 - ease(starts[8] + 0.1, starts[8] + 0.7, t));
+      yield [
+        cast.sam!,
+        {
+          take: 1,
+          at: spot(sam, this.atSam),
+          does: up > 0.5 ? 'stand' : 'kneel',
+          since,
+          watch: line === 8 ? cast.voss : cast.her,
+          mood: { pain: line === 9 ? 0.25 : 0.55 + 0.4 * up, resolve: line === 7 ? 0.7 : 0, relief: line === 9 ? 0.85 : 0, guard: 0.4 },
+        },
+      ];
+      yield [
+        cast.her,
+        { take: 4, at: spot(this.atSam, sam), does: 'stand', since, watch: cast.sam, mood: { fear: line === 9 ? 0 : 0.3, relief: line === 9 ? 0.95 : 0.1, resolve: line === 9 ? 0.4 : 0 } },
+      ];
+      yield [cast.voss, { take: 3, at: spot(this.vossAtSam, sam), does: line === 8 ? 'talk' : 'stand', since, watch: cast.sam, mood: { resolve: 0.6, grief: 0.1 } }];
+      return;
+    }
+    if (toRuiz) {
+      yield [cast.ruiz!, { take: 1, at: spot(at.ruiz, this.atRuiz), does: 'talk', since, watch: cast.her, mood: { resolve: 0.5, relief: 0.25 } }];
+      yield [cast.her, { take: 3, at: spot(this.atRuiz, at.ruiz), does: 'listen', since, watch: cast.ruiz, mood: { resolve: 0.45, relief: 0.2 } }];
+      return;
+    }
+    if (line < 3) {
+      // Busy with nothing at her desk; only at "not on you" does she look up.
+      const looks = t > starts[2] - 1.1;
+      yield [
+        cast.voss,
+        {
+          take: 1,
+          at: [desk.x, desk.z, toward(desk, { x: desk.x - 0.2, z: desk.z + 0.95 })],
+          does: line === 1 && t > starts[1] + 3 ? 'talk' : 'stand',
+          since,
+          watch: looks ? cast.her : [desk.x - 0.6, floor + 0.95, desk.z + 0.75],
+          mood: { grief: looks ? 0.75 : 0.6, fear: 0.25 },
+        },
+      ];
+      yield [cast.her, { take: 1, at: spot(arrives, desk), does: 'stand', since, watch: cast.voss, mood: { fear: line === 0 ? 0.25 : 0.05, grief: line === 2 ? 0.75 : 0.3, resolve: line === 2 ? 0.45 : 0.1, guard: 0.4 } }];
+      return;
+    }
+    // Both lay their hands on it, as she and the clerk did in the morning.
+    const lays = ease(starts[3] + 0.3, starts[3] + 1, t),
+      answers = ease(starts[3] + 1.5, starts[3] + 2.2, t) * (1 - ease(starts[4] + 2.6, starts[4] + 3.1, t));
+    const hold = (from: Point, w: number) => {
+      if (w < 0.05) return undefined;
+      const dx = from.x - canister.x,
+        dz = from.z - canister.z,
+        d = Math.hypot(dx, dz),
+        far = 0.36 / d,
+        x = canister.x + dx * far,
+        z = canister.z + dz * far,
+        side = 0.13 / d;
+      return [x + dz * side, floor + 1.1, z - dx * side, x - dz * side, floor + 1.1, z + dx * side];
+    };
+    yield [
+      cast.voss,
+      {
+        take: 2,
+        at: spot(gives, takes),
+        does: line === 4 && t > starts[4] + 2.7 ? 'talk' : 'stand',
+        since,
+        watch: line === 3 && t < starts[3] + 1.2 ? [canister.x, floor + 1.1, canister.z] : cast.her,
+        grips: t < starts[4] + 2.7 ? hold(gives, lays) : undefined,
+        mood: { grief: line === 3 ? 0.4 : 0.15, resolve: 0.55, fear: line === 4 ? 0.2 : 0 },
+      },
+    ];
+    yield [
+      cast.her,
+      {
+        take: 2,
+        at: spot(takes, gives),
+        does: 'stand',
+        since,
+        watch: line === 3 || (t > starts[4] + 3.6 && t < starts[4] + 4.6) ? [canister.x, floor + 1.1, canister.z] : cast.voss,
+        grips: hold(takes, answers),
+        mood: { resolve: 0.7, grief: 0.2, guard: 0.3 },
+      },
+    ];
+  }
+}
