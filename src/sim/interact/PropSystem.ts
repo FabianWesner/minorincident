@@ -437,7 +437,7 @@ export class PropSystem {
       }
       this.mirror(item);
       this.momentum(item);
-      if (item.metadata.class === 'heavy') this.moveAside(item);
+      this.moveAside(item);
     }
     if (this.world.tick % 30 === 0) this.updateNavigation();
     const budget = this.world.tick < this.burstUntil ? Math.max(this.awakeBudget, 60) : this.awakeBudget;
@@ -493,7 +493,8 @@ export class PropSystem {
     }
   }
   /** A car flung by a blast shoves whoever it reaches out of its way, step by step. It blocks only once it rests: without
-   * this people stood inside it for half a second and then leapt out by up to a metre. The courier has her own contact. */
+   * this people stood inside it for half a second and then leapt out by up to a metre. The courier has her own contact.
+   * A crate that somebody pushes along (`shoveAhead`) shoves the healthy only: the infected wade through what is light. */
   private moveAside(item: PushProp): void {
     const box = propFootprint(item),
       hull = { ...box, ...box.navFootprint },
@@ -502,7 +503,7 @@ export class PropSystem {
     this.world.spatial.query({ x: box.x, z: box.z, r: item.radius + 1 }, this.nearby);
     for (const id of this.nearby) {
       const e = id === 1 ? undefined : this.world.entities.get(id);
-      if (!e || !actor(e, this.world) || e.health.current <= 0 || box.y - box.halfY > e.transform.y + 0.65) continue;
+      if (!e || (item.metadata.class !== 'heavy' && !e.civilian) || !actor(e, this.world) || e.health.current <= 0 || box.y - box.halfY > e.transform.y + 0.65) continue;
       const { depth, nx, nz } = boxContact(hull, e.transform.x, e.transform.z, actorRadius(e), this.contact);
       if (depth <= tolerance) continue;
       // With somebody right behind him he slips past sideways, on the side he already stands to.
