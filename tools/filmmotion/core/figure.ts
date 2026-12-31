@@ -503,7 +503,39 @@ export class Figure {
     }
     this.gait.gone = this.legs ? [0, 1].find(a => !this.body.alive[B.foot[a]]) : undefined;
     if (body === B.head) this.die();
+    else if (!this.body.alive[B.foot[0]] && !this.body.alive[B.foot[1]]) this.topple();
     else if (!this.legs) this.fall(0, 0);
+  }
+  /** Off only in the check, to see what it would be without. */
+  topples = true;
+  /**
+   * Nothing carries it any more: it pitches over onto its hands as it drops, or on along the fall that has just begun. Straight down it
+   * would stand on its hips, a moment or for good, as if it stuck in the road.
+   */
+  private topple() {
+    const falls = this.mode === 'fall', { yaw } = this.intent;
+    if (falls ? this.since > 0.05 : this.mode === 'crawl') return void this.fall(0, 0);
+    this.fall(Math.sin(yaw) * 0.1, Math.cos(yaw) * 0.1);
+    this.pitch(4);
+  }
+  /**
+   * Turns the trunk over about the hip, by so many radians a second more, but no faster than a trunk tips; forwards slower, so that the
+   * hands come first. It goes where it is about to lean, or the way it falls while it is straight: pushed against its lean it would balance.
+   */
+  private pitch(more: number) {
+    if (!this.topples) return;
+    const { body: { X, V, W }, fallTo: [fore, right] } = this, { yaw } = this.intent, sn = Math.sin(yaw), cs = Math.cos(yaw), size = Math.sqrt(0.66 / this.s.at[0][1]);
+    const c = B.chest * 3, h = [0, 1, 2].map(k => X[c + k] - X[k]), v = [0, 1, 2].map(k => V[c + k] - V[k]);
+    let x = h[0] + 0.1 * v[0], z = h[2] + 0.1 * v[2], l = Math.hypot(x, z);
+    if (l < 0.1 * Math.hypot(l, h[1])) { x = sn * fore - cs * right; z = cs * fore + sn * right; l = Math.hypot(x, z) || 1; }
+    x /= l; z /= l;
+    const on = h[0] * x + h[2] * z, goes = ((v[0] * x + v[2] * z) * h[1] - v[1] * on) / (h[1] ** 2 + on ** 2);
+    const k = clamp((x * sn + z * cs > 0.7 ? 2.5 : 4.5) * size - goes, 0, more * size);
+    for (let b = 0; b < 30; b += 3) {
+      const up = X[b + 1] - X[1], out = (X[b] - X[0]) * x + (X[b + 2] - X[2]) * z;
+      V[b] += x * k * up; V[b + 2] += z * k * up; V[b + 1] -= k * out;
+      if (b <= c) { W[b] += z * k; W[b + 2] -= x * k; }
+    }
   }
   /** Without this limb from now on; nobody feels anything. */
   private part(body: number) {
@@ -743,6 +775,8 @@ export class Figure {
         if (this.gap(B.hip) > 0.015 * this.s.height) for (let i = 0; i < 10; i++) this.body.V[i * 3 + 1] -= 6 * this.gives.sinks * dt * w;
       }
       for (const o of P.arm) p[o + A.out] += this.aside.rest;
+      // Hips alone are no seat: whatever still stands on them goes over, also over an arm it is propped on.
+      if (!this.body.alive[B.leg[0]] && !this.body.alive[B.leg[1]] && !this.body.asleep) this.pitch(45 * dt * ease(0.35, 0.6, qrot([0, 0, 0], this.body.Q.subarray(B.belly * 4, B.belly * 4 + 4), [0, 1, 0])[1]));
       if (this.dead) this.across = lastPose(p, this.fallTo[0], this.fallTo[1], this.since, this.fate, this.s.rocks);
       mixPose(plan, this.from, p, ease(0, this.swept ? 0.08 : 0.16, this.since));
       this.aim();
@@ -1963,7 +1997,7 @@ export class Figure {
       // A hand or a foot that points down: the whole limb bends to lift it.
       const left = (this.deep(b) - out) * free;
       if (left > 0.002) this.raise(b - 2, left);
-      if (b >= 10 && this.dead && this.mode === 'fall') this.settles(b);
+      if (b >= 10 && this.dead && this.mode === 'fall') { this.straightens(b); this.settles(b); }
     }
     if (this.dead && this.mode === 'fall') for (const b of B.arm) if (this.body.alive[b]) this.sink(b);
   }
@@ -2301,8 +2335,28 @@ export class Figure {
       const l = Math.hypot(drop[0], drop[1]), k = l > step ? 1 - step / l : 0;
       drop[0] *= k; drop[1] *= k;
     }
-    at(drop[0], drop[1]);
+    this.air[b === B.foot[0] ? 0 : 1] = at(drop[0], drop[1]);
   }
+  /** And where the ankle is at its end the knee gives: the shin presses its trouser leg flat instead of standing up on it. It opens, or closes a little, but no leg folds up for its shoe. */
+  private straightens(b: number) {
+    const { shown, body } = this, a = b === B.foot[0] ? 0 : 1, shin = b - 1, was = this.knee[a], hangs = this.air[a] > 0.012 * this.s.height && !body.asleep;
+    if (!was && !hangs) return;
+    const own = body.bend(shin, shown).slice(), foot = body.bend(b, shown).slice();
+    const at = (by: number) => { body.set(shin, shown, own[0] + by, own[1], own[2]); body.set(b, shown, foot[0], foot[1], foot[2]); this.place(shin); this.place(b); return this.gap(b); };
+    const now = at(was);
+    if (body.asleep) return;
+    if (this.air[a] < 0 && was) this.knee[a] = Math.abs(was) < 0.012 ? 0 : was - 0.012 * Math.sign(was);
+    else if (hangs) for (const d of [-0.012, 0.012]) {
+      const to = was + d, x = own[0] + to;
+      if (x < limits[shin][0] || x > limits[shin][1] || (d > 0 && x > 1.7) || at(to) > now - 1e-4 || this.gap(shin) < -0.012 * this.s.height) continue;
+      this.knee[a] = to;
+      return;
+    }
+    at(this.knee[a]);
+  }
+  private readonly knee = [0, 0];
+  /** How high each dead shoe was over the ground when its ankle was done. */
+  private readonly air = [0, 0];
   /** How far each dead foot has sunk in its ankle: bent and turned over, rad. */
   private readonly drops = [[0, 0], [0, 0]];
   /** Lifts the end of limb b by bending it at its middle joint, which stays on its side. */
