@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { CaptionHold } from '../../src/ui/hud/CaptionPlace';
+import { CaptionHold, CaptionSide } from '../../src/ui/hud/CaptionPlace';
 import { below, coversFace, figureRects } from '../../src/ui/hud/panelRects';
 import { interactionPromptPosition } from '../../src/ui/promptPosition';
 
@@ -49,6 +49,19 @@ test('a line keeps its place until it has hidden her for more than a second, and
   expect(moves(900, 1500, 1600)).toEqual([]);
   hold.start();
   expect(moves(1600, 1700, 1700)).toEqual([1661]);
+});
+
+test('beside her a line does not change sides with every turn of the view', () => {
+  const side = new CaptionSide();
+  const at = (tick: number, left: boolean, words = 'Get to the station.') => side.of(tick, words, left);
+  expect(at(0, true)).toBe(true);
+  for (let tick = 1; tick < 50; tick++) expect(at(tick, false)).toBe(true);
+  expect(at(50, true)).toBe(true);
+  // She stays under it: it goes over once.
+  expect(at(51, false)).toBe(true);
+  expect(at(112, false)).toBe(false);
+  for (let tick = 113; tick < 400; tick++) expect(at(tick, true)).toBe(false);
+  expect(at(400, true, 'The gate is shut.')).toBe(true);
 });
 
 test('once a line stands, only she can send it away', () => {

@@ -28,6 +28,20 @@ export class CaptionHold {
   }
 }
 
+/** Before a lens at her height a line stands beside her. She changes sides with every turn; the line does not. */
+export class CaptionSide {
+  private words = '';
+  private left = false;
+  private readonly hold = new CaptionHold();
+  of(tick: number, words: string, left: boolean): boolean {
+    const fresh = !words || words !== this.words;
+    this.words = words;
+    if (fresh) this.hold.start();
+    if (fresh || this.hold.gives(tick, left !== this.left)) this.left = left;
+    return this.left;
+  }
+}
+
 const grown = (rects: readonly PromptRect[], by: number): PromptRect[] =>
   rects.map(r => ({ left: r.left - by, top: r.top - by, right: r.right + by, bottom: r.bottom + by }));
 
