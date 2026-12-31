@@ -6,7 +6,9 @@ import { B, type Skeleton } from './skeleton';
 import { deep } from './surface';
 
 /** Each with the seconds it takes. Straps, helmet and survey are for whoever wears a harness and a helmet. */
-export const waits = { watch: 3.6, look: 4.6, rub: 4.2, stretch: 3.8, unbend: 3.6, brow: 2.8, glove: 3.8, crouch: 5.2, point: 3.4, follow: 3.2, beckon: 2.6, strap: 3.4, helmet: 3, survey: 5.4 } as const;
+export const waits = { watch: 3.6, look: 4.6, rub: 4.2, stretch: 3.8, unbend: 3.6, brow: 2.8, glove: 3.8, crouch: 5.2, point: 3.4, follow: 3.2, beckon: 2.6, strap: 3.4, helmet: 3, survey: 5.4,
+  // Of those who sit; the last two are a child's.
+  wrap: 4.2, warm: 4, hark: 3.8, bury: 5, comfort: 4.4, heed: 4, swing: 5, nestle: 5.6 } as const;
 export type Wait = keyof typeof waits;
 export const waiting = (does: string): does is Wait => does in waits;
 
@@ -21,6 +23,12 @@ export type Hands = {
   sink: number;
   put(i: number, x: number, y: number, z: number, tips: Vec, palm: Vec, curl?: number, sure?: number, w?: number, pole?: Vec): void;
   onThigh(i: number, t: number, far: number): void;
+  /** It sits: a hand that is not asked for stays where it lies, and goes back there afterwards. */
+  readonly sat: boolean;
+  /** Where the neighbour's shoulder is, seen from the own chest. */
+  readonly beside?: ArrayLike<number>;
+  /** How much the feet swing that do not reach the ground. */
+  kick: number;
   /** A place seen from the head's joint, as the chest sees it now: always in the same list. */
   seen(p: Vec): ArrayLike<number>;
 };
@@ -87,7 +95,7 @@ export function wait(h: Hands, does: Wait, t: number, side: number, seed: number
       // Along the forehead as round as it is.
       const n = Math.min(3, Math.floor(k * 4)), way = (m: number) => lie('brow' + m, [0.72 - 0.3 * m, 0.55, 1]), a = way(n), b = way(n + 1), u = k * 4 - n;
       head(first, a.map((v, m) => mix(v, b[m], u)), [-0.9, 0.3, 0.4], [0.1, 0.35, 1]); w[1] += left * 0.2 * (0.5 - k); w[0] += 0.12; }
-    else { h.put(first, 0.24, -0.62, 0.28 + 0.06 * Math.sin(t * 16) * (1 - ease(2.1, 2.5, t)), [0.2, -0.9, 0.5], [-0.4, 0.2, -1], 0.12); goals[first].quick = t > 1.95; w[0] -= 0.1; goals[first].shrug = -0.05; }
+    else { h.put(first, 0.24, -0.62, 0.28 + 0.06 * Math.sin(t * 16) * (1 - ease(2.1, 2.5, t)), [0.2, -0.9, 0.5], [-0.4, 0.2, -1], 0.12); goals[first].quick = t > 1.95 && t < 2.45; w[0] -= 0.1; goals[first].shrug = -0.05; }
   } else if (does === 'glove') {
     // One hand held out, the other pulls at its cuff, twice each.
     const second = t > 1.8, a = second ? 1 - first : first, tug = Math.max(0, Math.sin((t - (second ? 2.2 : 0.55)) * 7.5)) * on(second ? 2.1 : 0.45, second ? 3.6 : 1.75);
@@ -126,6 +134,46 @@ export function wait(h: Hands, does: Wait, t: number, side: number, seed: number
     head(first, lie('side', [0.8, 0.36, 0.66]), [-0.3, 0.85, 0.3], [-0.85, -0.2, -0.4]);
     if (one === undefined && overhead) head(1 - first, lie('side', [0.8, 0.36, 0.66]), [-0.3, 0.85, 0.3], [-0.85, -0.2, -0.4]);
     w[2] += 0.13 * k; w[0] += 0.12 - 0.06 * k;
+  } else if (does === 'wrap') {
+    // Takes hold of what it wears or has round it, draws it up to the chest, and a tug more.
+    const up = ease(0.55, 1.3, t), tug = 0.05 * Math.max(0, Math.sin((t - 1.5) * 5)) * on(1.4, 2.9);
+    if (t < 3.6) for (const a of both) { h.put(a, mix(0.02, mid + 0.17, up), mix(-0.5, -0.2, up) - (a === first ? 0 : 0.09) + tug, front + mix(0.42, 0.24, up), [-0.75, 0.55, 0.25], [-0.25, -0.15, -1], 0.8, 0.8, 1, [0.9, -0.9, 0.1]); goals[a].shrug = 0.24 * up; }
+    w[0] += 0.2 * on(0.1, 3.6); w[3] += 0.12 * on(0.1, 3.7); w[4] += 0.05 * Math.sin(t * 2.1) * up;
+  } else if (does === 'warm') {
+    // Palm on palm, to and fro, and a breath into them.
+    const k = Math.sin(t * 9) * on(0.5, 3.2), breath = on(1.6, 2.7);
+    if (t < 3.4) for (const a of both) { const sg = a === first ? 1 : -1; h.put(a, mid + 0.045, -0.36 + 0.12 * breath, front + 0.34 + 0.035 * sg * k, [-0.12, 0.35, 1], [-1, 0, 0], 0.08, 0.8, 1, [0.9, -0.9, 0]); if (t > 0.5 && t < 3) goals[a].quick = true; goals[a].shrug = 0.14; }
+    w[0] += 0.12 + 0.26 * breath; w[3] += 0.12 + 0.08 * breath;
+  } else if (does === 'hark') {
+    // A noise: the head comes up and round at once, holds still, and tries the other side.
+    const to = seed % 2 ? 1 : -1, k = on(0, 3.6);
+    w[1] += to * (t < 1.9 ? 0.75 : -0.5) * k; w[0] -= 0.24 * k; w[3] -= 0.12 * k; w[5] += to * (t < 1.9 ? 0.16 : -0.1) * k; w[2] += to * 0.09 * k;
+  } else if (does === 'bury') {
+    // Bent over, the face in both hands for a few breaths; once they rub it.
+    const k = on(0.15, 4.3), rub = 0.05 * s.radius[B.head] * Math.sin(t * 7) * on(2.2, 3.3);
+    if (t > 0.35 && t < 4.2) for (const a of both) { const p = lie('cheek', [0.42, 0.16, 1]); head(a, [p[0], p[1] + rub, p[2]], [-0.25, 1, 0.25], [0, 0, -1], [0.45, -1, 0.15]); }
+    w[3] += 0.5 * k; w[0] += 0.36 * k; w[4] += 0.03 * Math.sin(t * 1.6) * k;
+  } else if (does === 'comfort') {
+    // The nearer hand on the neighbour's shoulder, a few pats, the head to him.
+    const at = h.beside, a = one ?? (at && at[0] < 0 ? 1 : 0), sg = a ? -1 : 1, k = on(0.2, 3.9), over = ease(0.55, 1.05, t) * (1 - ease(3.1, 3.55, t));
+    if (at && t > 0.2 && t < 3.8 && at[0] * sg > 0) {
+      const pat = 0.06 * long * Math.max(0, Math.sin((t - 1) * 8.5)) * on(1, 2.7), g = goals[a];
+      h.put(a, 0, 0, 0, [0.55, 0.4, 0.75], [0.75, -0.65, -0.1], 0.25, 0.9, 1, [0.6, -1, -0.1]);
+      // Up before the own shoulder first and over from there; the palm comes to lie, the wrist is behind it.
+      const back = 0.75 * s.radius[B.hand[a]], x = [mix(0.1 * long, at[0] * sg - 0.1 * back - broad, over), at[1] - 0.55 * back + pat + 0.1 * long * (1 - over) - s.offset[B.arm[0]][1], mix(front * long + 0.3 * long, at[2] - 0.75 * back, over)], far = Math.min(1, (0.95 * long) / Math.hypot(...x));
+      g.at[0] = broad + x[0] * far; g.at[1] = s.offset[B.arm[0]][1] + x[1] * far; g.at[2] = x[2] * far; g.firm = over > 0.5;
+    }
+    w[4] -= sg * 0.16 * k; w[5] += sg * 0.14 * k; w[2] -= sg * 0.12 * k; w[3] += 0.06 * k; w[0] += t > 1.2 && t < 2.6 ? 0.08 * Math.sin((t - 1.2) * 9) ** 2 : 0;
+  } else if (does === 'heed') {
+    // A hand lies on its shoulder: the head goes down and a little away from it, and nods once.
+    const way = i.look ? wrap(Math.atan2(i.look[0] - i.x, i.look[2] - i.z) - i.yaw) : left, sg = way > 0 ? 1 : -1, k = on(0.1, 3.7);
+    w[0] += 0.3 * k + 0.12 * Math.sin((t - 2) * 5) ** 2 * on(2, 2.6); w[2] += sg * 0.2 * k; w[4] += sg * 0.06 * k; w[3] += 0.08 * k;
+  } else if (does === 'swing') {
+    h.kick = on(0.1, 4.6); w[0] += 0.18 * h.kick; w[2] += 0.12 * Math.sin(t * 2.6) * h.kick; w[4] += 0.05 * Math.sin(t * 2.6) * h.kick;
+  } else if (does === 'nestle') {
+    // The head against whoever sits beside it.
+    const way = i.look ? wrap(Math.atan2(i.look[0] - i.x, i.look[2] - i.z) - i.yaw) : left, sg = way > 0 ? 1 : -1, k = ease(0.1, 1.1, t) * (1 - ease(4.6, 5.4, t));
+    w[4] -= sg * 0.34 * k; w[2] -= sg * 0.3 * k; w[1] -= sg * 0.5 * k; w[0] += 0.12 * k;
   } else {
     // Looks a thing over: bent a little, up and down it, then the hands on the hips and a step back in the trunk.
     const k = on(0.2, 3.4), sure = ease(3.5, 3.9, t);
@@ -134,7 +182,7 @@ export function wait(h: Hands, does: Wait, t: number, side: number, seed: number
   }
   // At the end the hands sink to the thighs, and only there they are let go.
   const end = ease(waits[does] - 0.75, waits[does] - 0.2, t);
-  if (end > 0 && does !== 'crouch') for (const g of goals) if (g.w) {
+  if (end > 0 && does !== 'crouch' && !h.sat) for (const g of goals) if (g.w) {
     const to = [broad + 2 * s.girth, s.offset[B.arm[0]][1] - 0.95 * long, 0.07 * long + 3 * s.girth];
     // From behind the back round the hip.
     if (g.at[2] < 0) to[0] += 0.3 * long * (1 - ease(0.7, 1, end));

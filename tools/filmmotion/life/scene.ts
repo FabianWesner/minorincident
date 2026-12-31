@@ -60,6 +60,12 @@ export class Scene {
     this.me = this.add(id, ill ? 'infected' : 'civilian', 0, 0, name === 'heroine' ? { survivor: {} } : ill ? { infected: { state: 'wander', attackId: 0 } } : { civilian: { state: 'calm' } });
     this.moves.enter(this.me, name, (this.body = new Double(name)));
   }
+  /** Puts somebody on a bench of this height that looks along +Z; `at`: how far along it. */
+  seat(e: EntitySnapshot, at: number, lift = 0.08) {
+    const c = e.civilian!;
+    Object.assign(e.transform, { x: at, z: 0.5, yaw: -up });
+    Object.assign(c, { scheduleStep: 0, activityUntil: 1e6, activityStarted: 0, schedule: [{ activity: 'sit', anchor: '', target: { x: at, z: 0.5 }, ticks: 1, seat: { x: at, z: 0 }, facing: { x: at, z: 3 }, seatLift: lift }] });
+  }
   add(id: number, faction: string, x: number, z: number, more: object) {
     const e = { id, faction, archetype: '', transform: { x, y: 0.7, z, yaw: -up }, health: { current: 100, max: 100 }, combat: {}, ...more } as unknown as EntitySnapshot;
     this.list.set(id, e);

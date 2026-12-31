@@ -9,6 +9,7 @@ import { characterOf } from '../../../../src/sim/character/character';
 import { sitHipHeight } from '../../../../src/sim/district/seats';
 import { type Doing, type Rest, things } from '../../core/repose';
 import { type One, spared } from './moves';
+import { B } from '../../core/skeleton';
 import { club } from './neighbours';
 import { type Turn, Waits } from './waits';
 
@@ -22,7 +23,7 @@ export const played = (e: EntitySnapshot) => { const clip = e.civilian?.story?.c
 /** What a part does to the face: fear, grief, resolve. */
 const faces: Partial<Record<Doing, [number, number, number]>> = { bang: [0.85, 0, 0], plead: [0.6, 0.6, 0], hug: [0.35, 0.75, 0], press: [0.25, 0, 0.9] };
 /** And what somebody does who waits: worried, sure of it, or glad of the company. */
-const miens: Partial<Record<Doing, [fear: number, grief: number, resolve: number, relief: number]>> = { rub: [0.22, 0.3, 0, 0], glance: [0.45, 0, 0, 0], look: [0, 0, 0.35, 0], point: [0, 0, 0.4, 0], survey: [0, 0, 0.45, 0], helmet: [0, 0, 0.3, 0], stretch: [0, 0, 0, 0.5], unbend: [0, 0.3, 0, 0], brow: [0, 0, 0, 0.55] };
+const miens: Partial<Record<Doing, [fear: number, grief: number, resolve: number, relief: number]>> = { wrap: [0.2, 0.25, 0, 0], heed: [0, 0.6, 0, 0.1], hark: [0.35, 0, 0.1, 0], bury: [0.1, 0.8, 0, 0], comfort: [0, 0.15, 0, 0.45], nestle: [0, 0.1, 0, 0.35], swing: [0, 0, 0, 0.4], rub: [0.22, 0.3, 0, 0], glance: [0.45, 0, 0, 0], look: [0, 0, 0.35, 0], point: [0, 0, 0.4, 0], survey: [0, 0, 0.45, 0], helmet: [0, 0, 0.3, 0], stretch: [0, 0, 0, 0.5], unbend: [0, 0.3, 0, 0], brow: [0, 0, 0, 0.55] };
 /** The seat's top under the hip joint of the crowd's sitter. */
 const sunk = 0.12;
 /** The bed's top under the middle of the crowd's body that lies. */
@@ -87,15 +88,15 @@ export class Rests {
     const r = this.own.get(e.id) ?? { does, turn, said: 0, nature: { ...characterOf(e) } };
     this.own.set(e.id, r);
     this.holds(r, e, step?.prop, props);
-    // Nobody to talk to and no part in a scene: it waits as people do, with the hand that is free. Whoever has something in both looks about.
+    // Nobody to talk to and no part in a scene: it waits as people do, with the hand that is free. Whoever has something in both, or was put there by a scene, looks about.
+    const seat = step?.seat, off = seat && !pose && Math.hypot(e.transform.x - step.target.x, e.transform.z - step.target.z) > 0.75, down = step?.activity === 'sit' && !!c.activityUntil && !off;
     const has = r.thing === undefined ? undefined : things[r.thing];
-    const idle: Turn | undefined = does === 'stand' && clip === undefined && !c.story && !alarmed && !pose && !moves && has !== 'watering-can' && step?.activity !== 'sit' && !boards(e)
-      ? this.waits.of({ e, nature: r.nature, child: c.adult === false || spared(o), armed: !!o.gun || !!a?.gun || !!club(e) || has === 'parcel', holds: !!has || !!o.d.figure.sheet.carries, calls: has === 'phone', mood: o.mood }) : undefined;
+    const idle: Turn | undefined = does === 'stand' && clip === undefined && !c.story && !alarmed && !moves && has !== 'watering-can' && (step?.activity !== 'sit' || (down && !pose)) && !boards(e)
+      ? this.waits.of({ e, nature: r.nature, child: c.adult === false || spared(o), armed: !!o.gun || !!a?.gun || !!club(e) || has === 'parcel' || !!pose, sits: down, holds: !!has || !!o.d.figure.sheet.carries, calls: has === 'phone', mood: o.mood }) : undefined;
     if (idle) { ({ does, turn, since } = idle); if (idle.mate) to = this.world.entities.get(idle.mate); }
     r.does = does; r.turn = turn % 100003; r.said = Math.max(0, now - since) / 60;
     // A sentence is taken up, not begun in the middle, by whoever has just been seen.
     r.seat = r.place = undefined;
-    const seat = step?.seat, off = seat && !pose && Math.hypot(e.transform.x - step.target.x, e.transform.z - step.target.z) > 0.75;
     if (step?.activity === 'sit' && !seat && !pose && c.activityUntil && !alarmed) {
       // On whatever is there: the crowd sits at this height everywhere.
       r.seat = [e.transform.x, this.land(e.transform.x, e.transform.z) + sitHipHeight - sunk, e.transform.z];
@@ -119,6 +120,7 @@ export class Rests {
     if (r.rise !== undefined && !onVehicleStep(e)) r.place = [e.transform.x, e.transform.z, e.transform.yaw];
     this.face(o, does);
     r.grips = pose?.bracedWrists ? [...pose.bracedWrists.L, ...pose.bracedWrists.R] : undefined;
+    if (does === 'comfort' && idle?.mate !== undefined) r.grips = this.shoulder(e, idle.mate, r.place);
     if (pose?.waveAt !== undefined && now - pose.waveAt >= 0 && now - pose.waveAt < 44) r.does = 'wave';
     const m = o.mood, mien = idle && miens[does];
     if (m && mien) { m.fear = Math.max(m.fear, mien[0]); m.grief = Math.max(m.grief, mien[1]); m.resolve = Math.max(m.resolve, mien[2]); m.relief = Math.max(m.relief, mien[3]); }
@@ -135,6 +137,21 @@ export class Rests {
     }
     return r;
   }
+  private readonly pats = new Map<number, number[]>();
+  /** The outside of the nearer shoulder, half way up, of whoever sits beside it, for the hand on that side. */
+  private shoulder(e: EntitySnapshot, id: number, own?: number[]) {
+    const f = this.drawn.get(id)?.d.figure, at = this.own.get(id)?.place;
+    if (!f || !at || !own) return;
+    const { s, body: { X } } = f, [ax, ay, az] = s.offset[B.arm[0]], com = s.com[B.chest], a = at[2] + Math.PI / 2, sn = Math.sin(a), cs = Math.cos(a), b = own[2] + Math.PI / 2;
+    // Whose left the other one is at.
+    const mine = (at[0] - own[0]) * Math.cos(b) - (at[1] - own[1]) * Math.sin(b) > 0, sg = (own[0] - at[0]) * cs - (own[1] - at[1]) * sn > 0 ? 1 : -1;
+    let g = this.pats.get(e.id);
+    if (!g) this.pats.set(e.id, (g = new Array(6)));
+    const n = mine ? 0 : 3, round = s.radius[B.arm[0]] + 0.02, x = sg * (Math.abs(ax) + 0.85 * round) - com[0], z = az - com[2];
+    g.fill(NaN);
+    g[n] = X[6] + x * cs + z * sn; g[n + 1] = X[7] + ay - com[1] + 0.5 * round; g[n + 2] = X[8] - x * sn + z * cs;
+    return g;
+  }
   /** The part gives the face as well: who beats against a door is afraid for his life, who holds one shut strains; nobody smiles in either. */
   private face(o: One, does: Doing) {
     const m = o.mood, [fear, grief, resolve] = faces[does] ?? [];
@@ -144,7 +161,8 @@ export class Rests {
   /** What it has in the hand, and how far that is up: a drinker takes a sip every eight seconds, a gardener tips the can as long as it waters. */
   private holds(r: Rest, e: EntitySnapshot, prop: string | undefined, props?: RoutineProps) {
     const c = e.civilian!, now = this.world.tick, name = (c.story ? c.story.prop : prop) ?? props?.preferred.get(e.id) ?? e.appearance?.handProp ?? undefined, i = things.indexOf(name as never);
-    r.thing = i < 0 || c.state !== 'calm' ? undefined : i;
+    // On duty the hands are free: a cup, a bag or a telephone only where the scene itself gives it.
+    r.thing = i < 0 || c.state !== 'calm' || (idle.has(name!) && onDuty(e) && name !== (c.story ? c.story.prop : prop)) ? undefined : i;
     r.lift = undefined;
     if (things[i] === 'coffee') { const t = (now / 60 + (props?.benchTime ?? 0) + e.id * 1.7) % 8; r.lift = t > 5.4 ? Math.sin(Math.PI * Math.min(1, (t - 5.4) / 2.5)) ** 1.2 : 0; }
     const step = c.schedule?.[c.scheduleStep ?? 0];
@@ -158,6 +176,9 @@ export class Rests {
     return { n: round * 8 + n, from: from - Math.floor(mixed(group, 1) * long) };
   }
 }
+const idle = new Set<string>(['coffee', 'bag', 'phone']);
+/** Fire brigade, police and army, by what they are in the game or by the uniform they wear. */
+const onDuty = ({ civilian: c }: EntitySnapshot) => (!!c?.ally && c.ally.role !== 'civilian') || /firefighter|police|guard|soldier/.test(c?.model ?? '');
 /** The place round which somebody chats; only whoever has come to it. */
 function circle(e: EntitySnapshot) {
   const c = e.civilian, s = c?.schedule?.[c.scheduleStep ?? 0];

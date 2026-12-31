@@ -9,7 +9,7 @@ import type { Mood } from '../../life/moods';
 
 const up = Math.PI / 2, mixed = (a: number, b: number) => { const x = Math.sin((a % 9973) * 57.31 + (b % 9973) * 113.7) * 31415.927; return x - Math.floor(x); };
 /** Somebody who has nothing to do. `armed`: both hands are on a gun. */
-export type Idler = { e: EntitySnapshot; nature: Character; child: boolean; armed: boolean; /** One hand is on a stick or a shield. */ holds: boolean; /** It has a telephone in it, and goes on with that. */ calls: boolean; mood?: Mood };
+export type Idler = { e: EntitySnapshot; nature: Character; child: boolean; armed: boolean; /** One hand is on a stick or a shield. */ holds: boolean; /** It has a telephone in it, and goes on with that. */ calls: boolean; /** On a bench, a chair, in a bus. */ sits?: boolean; mood?: Mood };
 type Act = Wait | 'glance' | 'talk' | 'listen';
 /** Two who talk: the ticks at which the other one goes on. */
 type Chat = { of: [number, number]; ends: number[] };
@@ -23,7 +23,7 @@ type Plan = {
 export type Turn = { does: Doing; turn: number; since: number; mate?: number; spot?: number[]; yaw?: number };
 /** Beside whom an arm has no room: only things done before the own body. */
 const tight = 0.85, near = 3.4;
-const twoHands = new Set<Act>(['rub', 'stretch', 'glove', 'crouch', 'strap']);
+const twoHands = new Set<Act>(['rub', 'stretch', 'glove', 'crouch', 'strap', 'wrap', 'warm', 'bury', 'comfort']);
 const slim = new Set<Act>(['watch', 'rub', 'glove', 'glance', 'strap', 'follow', 'listen']);
 /** How much somebody of this nature likes it. */
 const likes = (c: Character): [Act, number][] => [
@@ -33,6 +33,12 @@ const likes = (c: Character): [Act, number][] => [
 const crew: [Act, number][] = [['strap', 1.5], ['helmet', 1.1], ['survey', 1.5], ['beckon', 0.7]];
 /** And a child: quiet things. What it does with its feet it does anyway (core/habit.ts). */
 const small: [Act, number][] = [['look', 0.6], ['glove', 0.8], ['stretch', 0.5]];
+
+/** On a seat, where nobody bumps into the next one: the elbows stay in. */
+const seated = (c: Character): [Act, number][] => [
+  ['wrap', 0.35 + 0.7 * (1 - c.courage)], ['warm', 0.55], ['hark', 0.3 + 0.7 * c.wits], ['bury', 1.1 * (1 - c.courage) - 0.15], ['comfort', 0.2 + 1.1 * c.company], ['watch', 0.1 + 0.6 * c.temper], ['brow', 0.3], ['talk', 0.4 + 2 * c.company],
+];
+const perched: [Act, number][] = [['swing', 1], ['nestle', 0.9], ['hark', 0.6]];
 
 export class Waits {
   private readonly plans = new Map<number, Plan>();
@@ -49,19 +55,22 @@ export class Waits {
   of(who: Idler): Turn | undefined {
     if (this.off) return;
     const { now } = this, { e, mood: m } = who, t = e.transform;
-    if (this.same) return { does: (['watch', 'stretch', 'unbend', 'brow'] as const)[Math.floor(now / 300) % 4], turn: 0, since: now - (now % 300) };
+    if (this.same) return { does: (who.sits ? (['watch', 'wrap', 'warm', 'brow'] as const) : (['watch', 'stretch', 'unbend', 'brow'] as const))[Math.floor(now / 300) % 4], turn: 0, since: now - (now % 300) };
     let p = this.plans.get(e.id);
     if (!p) this.plans.set(e.id, (p = { who, seen: -99, x: t.x, z: t.z, yaw: t.yaw, from: 0, until: 0, n: Math.floor(97 * mixed(e.id, 1)), turned: 0, before: [] }));
     // Just come, on its way, turned round or uneasy: it has its mind on that, and starts anew later.
     const fresh = now - p.seen > 20, away = Math.hypot(t.x - p.x, t.z - p.z) > 0.04 || Math.abs(wrap(t.yaw - p.yaw)) > 0.35, uneasy = !!m && (!!m.watch || m.guard > 0.35 || m.fear > 0.3);
     p.who = who; p.seen = now;
+    // Whoever came here to sit settles first; those who sat there when the level began have done so.
+    const since = e.civilian?.activityStarted ?? 0;
+    if (who.sits && since > 30 && now - since < 540) { this.end(p, 40 + 60 * mixed(e.id, 5)); return; }
     if (fresh || away || uneasy) {
       p.x = t.x; p.z = t.z; p.yaw = t.yaw; p.turned = 0;
       this.end(p, 40 + 200 * mixed(e.id, now % 997));
       return;
     }
     if (now >= p.until) { if (p.does) this.end(p, (70 + 170 * mixed(e.id, p.n + 7)) * (1.25 - 0.55 * who.nature.expression)); else this.choose(p); }
-    const turn = this.told(p), at = p.mate !== undefined && turn && !who.armed ? this.plans.get(p.mate)?.who.e.transform : undefined;
+    const turn = this.told(p), at = p.mate !== undefined && turn && !who.armed && !who.sits ? this.plans.get(p.mate)?.who.e.transform : undefined;
     // Towards whom it talks to, no farther than it can without giving up its place, and slowly.
     const to = at ? Math.max(-0.75, Math.min(0.75, this.turnTo(p, at.x, at.z) * 0.8)) : 0;
     p.turned += Math.max(-0.024, Math.min(0.024, to - p.turned));
@@ -92,7 +101,7 @@ export class Waits {
   /** How far it has to turn to a place, to the left above 0. */
   private turnTo(p: Plan, x: number, z: number) { const { x: a, z: b } = p.who.e.transform; return wrap(Math.atan2(x - a, z - b) - up - p.yaw); }
   private choose(p: Plan) {
-    const { e, nature, child, armed, holds, calls } = p.who, { x, z, y } = e.transform, id = e.id, luck = (k: number) => mixed(id + 31 * k, p.n);
+    const { e, nature, child, armed, holds, calls, sits } = p.who, { x, z, y } = e.transform, id = e.id, luck = (k: number) => mixed(id + 31 * k, p.n);
     // Who stands about it, the nearest first.
     const by: { o: Plan; far: number }[] = [];
     for (const o of this.plans.values()) if (o !== p && this.now - o.seen < 5) { const far = Math.hypot(o.who.e.transform.x - x, o.who.e.transform.z - z); if (far < 6) by.push({ o, far }); }
@@ -105,10 +114,10 @@ export class Waits {
       if (mate) p.mate = mate.o.who.e.id; else p.spot = this.spot(p, (luck(2) - 0.5) * 2, y);
       return;
     }
-    const role = e.civilian?.ally?.role === 'firefighter', close = by.some(b => b.far < tight), list = child ? small : role ? [...likes(nature).map(([a, w]): [Act, number] => [a, w * 0.6]), ...crew] : likes(nature), good: [Act, number][] = [];
+    const role = e.civilian?.ally?.role === 'firefighter', close = by.some(b => b.far < tight), list = child ? (sits ? perched : small) : sits ? seated(nature) : role ? [...likes(nature).map(([a, w]): [Act, number] => [a, w * 0.6]), ...crew] : likes(nature), good: [Act, number][] = [];
     for (const [act, w] of list) {
       // Never what one beside it does, or has just done, nor what it did itself before.
-      if (w <= 0 || p.before.includes(act) || (close && !slim.has(act)) || (holds && twoHands.has(act)) || (calls && act === 'talk') || by.some(({ o, far }) => far < near && act !== 'talk' && (o.does === act || (o.before[1] === act && this.now - o.from < 60)))) continue;
+      if (w <= 0 || p.before.includes(act) || (close && !sits && !slim.has(act)) || (holds && twoHands.has(act)) || (calls && act === 'talk') || by.some(({ o, far }) => far < near && act !== 'talk' && (o.does === act || (o.before[1] === act && this.now - o.from < 60)))) continue;
       good.push([act, w * (0.4 + 1.2 * mixed(id, act.length * 7 + act.charCodeAt(0)))]);
     }
     let left = luck(3) * good.reduce((s, g) => s + g[1], 0), act = good.at(-1)?.[0];
@@ -117,6 +126,16 @@ export class Waits {
       const mate = by.find(({ o, far }) => free(o) && far > 0.45 && far < 2.8 && sees(p, o, 1.75) && sees(o, p, 1.75));
       if (mate) return this.talk(p, mate.o, luck);
       act = undefined;
+    }
+    if (act === 'comfort' || act === 'nestle') {
+      // Whoever sits right beside it and does nothing just now.
+      const mate = by.find(({ o, far }) => o.who.sits && far < 0.95 && Math.abs(this.turnTo(p, o.who.e.transform.x, o.who.e.transform.z)) > 0.9 && (act === 'comfort' ? !o.does && !o.who.armed : !o.who.child));
+      if (!mate) act = undefined;
+      else {
+        this.start(p, act); p.mate = mate.o.who.e.id;
+        if (act === 'comfort') { this.start(mate.o, 'heed', 25); mate.o.mate = id; }
+        return;
+      }
     }
     if (act === 'beckon') {
       const mate = by.find(({ o, far }) => free(o) && far > 1.4 && sees(p, o, 1) && sees(o, p, 1.9));

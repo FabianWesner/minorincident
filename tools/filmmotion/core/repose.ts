@@ -52,6 +52,8 @@ type Goal = {
   /** Where the fingers point and where the palm looks, and how much that counts. */
   tips: number[]; palm: number[]; sure: number;
   curl: number; shrug: number;
+  /** Part of a waiting action (waiting.ts), not of the way it keeps its hands. */
+  acts?: boolean;
 };
 const down = [0.45, -1, -0.45];
 /** What a hand comes to lie on besides the thighs. */
@@ -88,7 +90,12 @@ export class Repose implements Hands {
   private readonly small = new Float64Array(6);
   readonly wish = new Float64Array(6);
   /** How far the hips are to go down, and are, share of the leg. */
-  sink = 0; private low = 0; private turns = 0;
+  sink = 0; kick = 0; private kicks = 0; private settled = 0; private stirs = 0; private late = -1; private low = 0;
+  /** Seen from the chest: the shoulder of whoever sits beside it. */
+  beside?: ArrayLike<number>;
+  get sat() { return this.sits > 0.5; }
+  /** Goals of a waiting action, not of the way it keeps its hands. */
+  private acts = false; private turns = 0;
   private t = 0;
   private bed?: Bed;
   private readonly solve: Solved;
@@ -130,7 +137,7 @@ export class Repose implements Hands {
     const g = this.goals[i], { long, broad, high } = this;
     g.w = w; g.at[0] = broad + x * long; g.at[1] = high + y * long; g.at[2] = z * long;
     for (let k = 0; k < 3; k++) { g.tips[k] = tips[k]; g.palm[k] = palm[k]; g.pole[k] = pole[k]; }
-    g.curl = curl; g.sure = sure; g.shrug = 0; g.lies = false;
+    g.curl = curl; g.sure = sure; g.shrug = 0; g.lies = g.firm = false; g.acts = this.acts;
   }
   private keepArms(stance: Stance, side: number) {
     const { long, broad, goals } = this, mid = -broad / long, o = 1 - side, b = this.s.belly;
@@ -165,13 +172,14 @@ export class Repose implements Hands {
     const hands = both ? [side, 1 - side] : [side];
     const kind = a < 0.3 ? 'open' : a < 0.48 ? 'chop' : a < 0.6 ? 'me' : a < 0.72 ? 'there' : a < 0.84 ? 'frame' : a < 0.92 ? 'shrug' : 'rest';
     for (const [k, i] of hands.entries()) {
-      const late = k * 0.03, out = 0.02 + 0.14 * size * hash(key, stroke + 60);
+      // On a bench somebody sits beside the elbow.
+      const wide = this.sat ? 0.2 : 1, late = k * 0.03, out = 0.02 + 0.14 * size * hash(key, stroke + 60) * wide;
       if (kind === 'open') this.put(i, out, up + beat - late, 0.55 * size + 0.05, [0.3, 0.15, 1], [-0.25, 1, 0.1], 0.12);
       else if (kind === 'chop') this.put(i, -0.1, up + 0.05 + 2.6 * beat, 0.5 * size + 0.05, [-0.15, 0.25, 1], [-1, 0.15, 0], 0.15);
       else if (kind === 'me' && !k) this.put(i, -this.broad / this.long + 0.12, -0.27 + beat, 0.24, [-0.9, 0.35, 0], [0, 0, -1], 0.2);
-      else if (kind === 'there') this.put(i, 0.3 * size, up + 0.16 + beat, 0.62 * size, [0.45, 0.25, 1], [-0.7, 0.6, 0], 0.18);
+      else if (kind === 'there') this.put(i, 0.3 * size * wide, up + 0.16 + beat, 0.62 * size, [0.45 * wide, 0.25, 1], [-0.7, 0.6, 0], 0.18);
       else if (kind === 'frame') this.put(i, 0.02, up + 0.04 + beat, 0.5 * size, [-0.1, 0.2, 1], [-1, 0, 0.1], 0.12);
-      else if (kind === 'shrug') { this.put(i, 0.22 * size, up + 0.02, 0.36 * size, [0.75, 0.1, 0.7], [0, 1, 0.1], 0.08); this.goals[i].shrug = 0.22 * size; }
+      else if (kind === 'shrug') { this.put(i, 0.22 * size * wide, up + 0.02, 0.36 * size, [0.75 * wide, 0.1, 0.7], [0, 1, 0.1], 0.08); this.goals[i].shrug = 0.22 * size; }
       else this.put(i, -0.12, -0.62, 0.32, [-0.6, -0.1, 0.8], [-0.7, 0.3, -0.5], 0.35);
     }
     if (kind === 'shrug') wish[2] += 0.12;
@@ -226,7 +234,7 @@ export class Repose implements Hands {
   /** Whose arms do not reach round the own belly to the thighs folds the hands on it: as low as they get there. */
   private tight = 0;
   private onBelly(side: number) {
-    const { s, long, broad, high } = this, room = 0.5 * s.radius[B.hand[0]], low = s.at[B.belly][1] + s.belly[1] - s.at[B.chest][1];
+    const { s, long, broad, high } = this, room = 0.58 * s.radius[B.hand[0]], low = s.at[B.belly][1] + s.belly[1] - s.at[B.chest][1];
     for (const i of [side, 1 - side]) {
       const g = this.goals[i], sg = i ? -1 : 1, x = 0.055 * s.height;
       this.put(i, 0, 0, 0, [-1, -0.05, 0.12], [-0.1, -0.35, -1], 0.3, 0.95, 1, [0.9, -0.6, -0.4]);
@@ -242,6 +250,9 @@ export class Repose implements Hands {
     else if (a < 0.3 + 0.25 * (1 - n.courage)) { this.onThigh(1 - side, 1 - side, 0.42, 0.85); this.onThigh(side, side, 0.5, 0.8); this.goals[side].at[1] += 0.028; }
     else if (a < 0.72 || n.temper < 0.45) { this.onThigh(side, side, 0.72); this.onThigh(1 - side, 1 - side, 0.5 + 0.3 * hash(this.odd, 33)); }
     else { this.onThigh(0, 0, 0.85, 0.2); this.onThigh(1, 1, 0.85, 0.2); w[3] += 0.34; w[0] -= 0.2; }
+    // Each looks somewhere else while nothing happens: before the feet, to one side, straight ahead.
+    if (this.rest!.does === 'lie') return;
+    w[1] += 0.56 * (hash(this.odd, 50 + (k % 4)) - 0.5); w[0] += 0.4 * (hash(this.odd, 60 + (k % 4)) - 0.4); w[2] += 0.16 * (hash(this.odd, 70 + (k % 4)) - 0.5);
   }
   /** The only hand that has nothing to hold; nothing: both. */
   private free(r: Rest) { return r.thing === undefined ? this.one : things[r.thing] === 'coffee' ? 1 - cupHand(this.odd) : 0; }
@@ -250,12 +261,19 @@ export class Repose implements Hands {
     w.fill(0);
     if (this.sits > 0.25 && does !== 'hug') this.keepSeated(side);
     else if (!waiting(does)) this.keepArms(does === 'hug' ? 'cross' : does === 'stand' || does === 'listen' || does === 'talk' ? this.stance() : 'hang', side);
-    if (waiting(does)) { for (const g of this.goals) g.w = g.shrug = 0; wait(this, does, t, side, this.odd, i, this.free(r)); 
+    if (waiting(does)) {
+      // On the way down or up it only does that; once it sits, the hands it does not need stay where they lie.
+      if (this.sits <= 0.25) for (const g of this.goals) g.w = g.shrug = 0;
+      this.beside = does === 'comfort' && r.grips ? this.toChest(r.grips, 3 * +Number.isNaN(r.grips[0])) : undefined;
+      this.acts = true;
+      if (!this.sits || this.sits > 0.95) wait(this, does, t, side, this.odd, i, this.free(r));
       // What hangs from the hand would swing into the legs of whoever bends or goes down.
-      if (r.thing !== undefined && (things[r.thing] === 'bag' || things[r.thing] === 'watering-can')) { this.sink = 0; w[3] = clamp(w[3], -0.12, 0.05); w[4] *= 0.4; } }
+      if (r.thing !== undefined && (things[r.thing] === 'bag' || things[r.thing] === 'watering-can')) { this.sink = 0; w[3] = clamp(w[3], -0.12, 0.05); w[4] *= 0.4; }
+      this.acts = false;
+    }
     else if (does === 'lie') this.lain();
-    else if (does === 'talk') this.speak(r);
-    else if (does === 'listen') this.hear(r);
+    else if (does === 'talk') { this.speak(r); if (this.sat) this.towards(i); }
+    else if (does === 'listen') { this.hear(r); if (this.sat) this.towards(i); }
     else if (does === 'plead') {
       // Both open hands towards whoever could help, shaken in short bursts; the trunk goes after them.
       const beat = ease(-0.35, 0.25, Math.sin(t * 1.9 + this.odd)), k = 0.5 + 0.5 * Math.sin(t * 16), far = 0.5 + 0.5 * beat;
@@ -369,10 +387,24 @@ export class Repose implements Hands {
     for (let k = 0; k < 3; k++) v[k] += j[k] - last.at[B.chest][k];
     return qrot(this.lips, [-Q[0], -Q[1], -Q[2], Q[3]], v);
   }
+  /** Whoever sits leans over to whom he talks to. */
+  private towards(i: Intent) {
+    if (!i.look) return;
+    const way = wrap(Math.atan2(i.look[0] - i.x, i.look[2] - i.z) - i.yaw), k = (1 - 0.6 * this.tight) * clamp(way, -1, 1) * ease(4, 2, Math.hypot(i.look[0] - i.x, i.look[2] - i.z));
+    this.wish[4] -= 0.1 * k; this.wish[5] += 0.16 * k; this.wish[3] += 0.05 * Math.abs(k);
+  }
+  private readonly side = [0, 0, 0];
+  /** A place in the world as the chest sees it. */
+  private toChest(p: ArrayLike<number>, n: number) {
+    const Q = this.last.Q[B.chest];
+    for (let k = 0; k < 3; k++) v[k] = p[n + k] - this.last.at[B.chest][k];
+    return qrot(this.side, [-Q[0], -Q[1], -Q[2], Q[3]], v);
+  }
   /** Both hands where something else in the world wants them. */
   private grasp(to: number[]) {
     const { last, goals } = this, Q = last.Q[B.chest];
     for (const i of [0, 1]) {
+      if (Number.isNaN(to[i * 3])) continue;
       const g = goals[i], sg = i ? -1 : 1;
       for (let k = 0; k < 3; k++) v[k] = to[i * 3 + k] - last.at[B.chest][k];
       qrot(v, [-Q[0], -Q[1], -Q[2], Q[3]], v);
@@ -382,16 +414,19 @@ export class Repose implements Hands {
   }
   /** Every tick, over the standing pose. */
   write(p: Pose, dt: number, i: Intent, gait: Gait, busy: number[], last: Solved, quiet: boolean) {
-    const r = this.rest;
+    const given = this.rest, stands = quiet && !gait.moving, act = given && waiting(given.does);
     this.t += dt;
-    const on = !!r && quiet && !gait.moving, holds = !!r && quiet && r.thing !== undefined;
+    // Who still sets its feet when a small action begins leaves it out: it would come in half way through.
+    if (!act) this.late = -1; else if (!stands && given.said > 0.1) this.late = given.turn;
+    const r: Rest | undefined = act && this.late === given.turn ? { ...given, does: 'stand' } : given, on = !!r && stands;
+    const holds = !!r && quiet && r.thing !== undefined;
     this.where(last);
-    this.brisk = false; this.sink = 0;
-    for (const g of this.goals) g.firm = g.quick = g.lies = false;
+    this.brisk = false; this.sink = this.kick = 0;
+    for (const g of this.goals) g.firm = g.quick = g.lies = g.acts = false;
     if (on || holds) {
       if (on) this.act(r, i); else { this.wish.fill(0); for (const g of this.goals) { g.w = 0; g.shrug = 0; } }
       if (holds) this.carry(r, !on, dt);
-      else if (r.grips) this.grasp(r.grips);
+      else if (r.grips && r.does !== 'comfort') this.grasp(r.grips);
     } else { this.wish.fill(0); for (const g of this.goals) { g.w = 0; g.shrug = 0; } }
     // On a car's step both hands hold its frame.
     if (quiet && r?.rise && r.rise > 0.03) for (const a of [0, 1]) { this.put(a, 0.12, 0.05 + 0.1 * a, 0.72, [0, 0.7, 1], [-0.5, 0, 1], 0.7); this.goals[a].quick = true; }
@@ -407,6 +442,7 @@ export class Repose implements Hands {
     for (let k = 0; k < 6; k++) small[k] += (wish[k] - small[k]) * follow(this.brisk ? 22 : k < 3 ? 9 : 5, dt);
     p[P.head + 1] += small[0]; p[P.head] += small[1]; p[P.head + 2] += small[2];
     p[P.pitch] += 0.4 * small[3] * (1 - this.sits); p[P.belly] += 0.5 * small[3]; p[P.chest] += 0.5 * small[3]; p[P.chest + 1] += small[4]; p[P.belly + 2] += 0.4 * small[5]; p[P.chest + 2] += 0.6 * small[5];
+    this.kicks += (this.kick - this.kicks) * follow(4, dt);
     // Down on bent knees and up again; whoever is startled is up at once.
     this.low += (this.sink - this.low) * follow(on ? 9 : 16, dt);
     if (this.low > 1e-3) { const k = this.low * gait.leg; p[P.hip + 1] -= k; p[P.hip] -= 0.24 * k * Math.sin(i.yaw); p[P.hip + 2] -= 0.24 * k * Math.cos(i.yaw); p[P.pitch] += 0.8 * this.low; p[P.belly] += 0.35 * this.low; } else this.low = 0;
@@ -428,17 +464,17 @@ export class Repose implements Hands {
         for (let k = 0; k < 3; k++) { arm.at[k] = v[k]; arm.speed[k] = 0; arm.pole[k] = g.pole[k] * (k ? 1 : sg); }
         arm.sure = 0; arm.curl = p[P.curl + a];
       }
-      const idle = waits && (free ?? a) === a;
+      const idle = waits && (free ?? a) === a && (!this.sat || g.acts);
       arm.w += clamp(g.w - arm.w, -dt / 0.7, dt / (idle ? 0.15 : 0.3));
       if (this.fresh) arm.w = g.w;
       if (g.w) {
         for (let k = 0; k < 3; k++) u[k] = g.at[k] * (k ? 1 : sg);
         if (!g.firm) this.clear(u, a, g.lies);
-        if (g.lies && this.sits > 0.95 && this.tight < 0.25) this.tight = Math.max(0, this.tight + (Math.hypot(u[0] - sg * this.broad, u[1] - this.high, u[2]) > 0.97 * this.long || this.within(chest, root as number[], u[0], u[1], u[2]) > -0.01 ? dt : -dt));
+        if (g.lies && this.sits > 0.95 && this.tight < 0.25 && (this.settled < 2 || !this.stirs)) this.tight = Math.max(0, this.tight + (Math.hypot(u[0] - sg * this.broad, u[1] - this.high, u[2]) > 0.97 * this.long || this.within(chest, root as number[], u[0], u[1], u[2]) > -0.01 ? dt : -dt));
         // Soft at both ends, as quick as somebody who has time.
-        const f = arm.fast * 2 * Math.PI * (idle ? 0.7 + 0.3 * ease(0, 0.4, r.said) : 1);
+        const f = arm.fast * 2 * Math.PI * (waits && this.sat ? 0.85 : 1) * (idle ? 0.7 + 0.3 * ease(0, 0.4, r.said) : 1);
         // From one to the other over a moment, or the hand leaps into the first blow.
-        arm.fast += ((g.quick ? 8 : 1.95) - arm.fast) * follow(3, dt);
+        arm.fast += ((g.quick ? 8 : 1.95) - arm.fast) * follow(g.quick ? 3 : 10, dt);
         for (let k = 0; k < 3; k++) {
           if (this.fresh) { arm.at[k] = u[k]; arm.pole[k] = g.pole[k] * (k ? 1 : sg); continue; }
           arm.speed[k] += (f * f * (u[k] - arm.at[k]) - 2 * f * arm.speed[k]) * dt;
@@ -457,9 +493,9 @@ export class Repose implements Hands {
       arm.shrug += (g.shrug - arm.shrug) * follow(7, dt);
       this.laid[a] += ((g.w && (g.lies || g.firm) ? 1 : 0) - this.laid[a]) * (this.fresh ? 1 : follow(6, dt));
       const w = ease(0, 1, arm.w) * (1 - busy[a]);
-      arm.waits = idle ? 0.7 : Math.max(0, arm.waits - dt);
+      arm.waits = idle ? Math.min(0.7, arm.waits + 4 * dt) : Math.max(0, arm.waits - dt);
       if (w <= 0) continue;
-      if (arm.waits > 0) { if (a === this.turns) this.around(a, 2 * dt); for (let k = 0; k < 3; k++) w3[k] = arm.at[k] + arm.off[k]; qrot(v, chest, w3); } else qrot(v, chest, arm.at);
+      if (arm.waits > 0) { if (a === this.turns) this.around(a, 2 * dt); const way = ease(0, 0.4, arm.waits); for (let k = 0; k < 3; k++) w3[k] = arm.at[k] + arm.off[k] * way; qrot(v, chest, w3); } else qrot(v, chest, arm.at);
       qrot(u, chest, arm.pole);
       const had = p[o + A.reach];
       for (let k = 0; k < 3; k++) { p[o + A.hand + k] = mix(had ? p[o + A.hand + k] : v[k] + root[k], v[k] + root[k], w); p[o + A.elbowTo + k] = u[k]; }
@@ -494,7 +530,8 @@ export class Repose implements Hands {
     if (most > 0) {
       for (let k = 0; k < 3; k++) v[k] = last.at[from][k] - root[k];
       qrot(u, [-Q[0], -Q[1], -Q[2], Q[3]], v);
-      const x = arm.at[0] - u[0], z = arm.at[2] - u[2], l = Math.hypot(x, z) || 1;
+      // Above the lap it goes ahead: to either side it would leap as it crosses the middle.
+      const x = (arm.at[0] - u[0]) * (this.sat ? 0.3 : 1), z = arm.at[2] - u[2], l = Math.hypot(x, z) || 1;
       w3[0] = (x / l) * most * 1.2; w3[2] = (z / l) * most * 1.2;
     }
     for (let k = 0; k < 3; k++) arm.off[k] += (w3[k] - arm.off[k]) * follow(most ? 24 : 5, dt);
@@ -556,10 +593,13 @@ export class Repose implements Hands {
     this.flat = clamp(this.flat + (seat && this.rest?.does === 'lie' && this.go === 1 ? dt / 1.6 : -dt / (this.rest ? 1.4 : 0.6)), 0, 1);
     if (!this.flat) this.go = clamp(this.go + (seat ? dt / 1.15 : -dt / (this.rest ? 0.95 : 0.5)), 0, 1);
     const k = (this.sits = ease(0, 1, this.go));
-    if (!k) return void (this.edge = this.pressed = 0);
+    if (!k) return void (this.edge = this.pressed = this.settled = this.stirs = 0);
+    // While it bends and leans its clothes say nothing about the seat.
+    this.stirs = this.rest && this.rest.does !== 'stand' ? 1 : Math.max(0, this.stirs - dt);
+    if (k === 1) this.settled += dt;
     const { s } = this, hip = P.hip, top = this.seat[1] + s.radius[B.leg[0]] - s.hipDrop + this.lift, bow = Math.sin(Math.PI * Math.min(1, this.go * 1.12)) * 0.5;
     // What it wears decides how high it sits: measured under the own hip joints as soon as it nearly sits.
-    if (k > 0.8) {
+    if (k > 0.8 && (this.settled < 2 || !this.stirs)) {
       let in_ = -9;
       for (const b of B.leg) {
         const j = this.last.at[b], to = this.last.at[b + 1];
@@ -585,7 +625,7 @@ export class Repose implements Hands {
     if (!under) return;
     const sn = Math.sin(i.yaw), cs = Math.cos(i.yaw);
     for (const a of [0, 1]) {
-      const o = P.leg[a], sg = a ? -1 : 1, swing = 0.05 * s.shin * Math.sin(this.t * 2.6 + a * 2.2 + this.odd) * (0.4 + wander(this.t * 0.3, a)) * (1 - edge), far = 0.9 * s.thigh + swing, x = sg * 1.05 * s.hipSide;
+      const o = P.leg[a], sg = a ? -1 : 1, swing = 0.05 * s.shin * Math.sin(this.t * 2.6 + a * 2.2 + this.odd) * (0.4 + wander(this.t * 0.3, a)) * (1 - edge) + 0.17 * s.shin * this.kicks * Math.sin(this.t * 5.4 + a * Math.PI) * (1 - edge), far = 0.9 * s.thigh + swing, x = sg * 1.05 * s.hipSide;
       p[o + L.ankle] = mix(p[o + L.ankle], p[hip] + sn * far + cs * x, under); p[o + L.ankle + 1] = mix(p[o + L.ankle + 1], Math.max(floor, want), hangs); p[o + L.ankle + 2] = mix(p[o + L.ankle + 2], p[hip + 2] + cs * far - sn * x, under);
       p[o + L.air] = Math.max(p[o + L.air], hangs);
     }
