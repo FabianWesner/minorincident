@@ -1,4 +1,13 @@
-import { ReadableLines, type LineVoice, type SpokenLine } from './readableLines';
+import { ReadableLines, type LineRule, type LineVoice, type SpokenLine } from './readableLines';
+import { presentationOf } from '../presentation/levelPresentation';
+import { ticks } from '../core/maths';
+import type { SimWorld } from '../sim/root/SimWorld';
+
+/** What the level declares about this line, for this world. */
+export function lineRule(world: SimWorld, id: string): LineRule | undefined {
+  const rule = presentationOf(world).story?.lines?.[id];
+  return rule && { urgent: rule.urgent, waits: rule.waitsS === undefined ? undefined : ticks(rule.waitsS), holds: () => rule.holds?.(world) ?? true };
+}
 
 /**
  * The story subtitle: spoken lines hold their text, so a scene with recordings runs longer than its text alone. That is
@@ -8,10 +17,14 @@ import { ReadableLines, type LineVoice, type SpokenLine } from './readableLines'
 export class StoryCaptions {
   private readonly spoken: ReadableLines<string>;
   /** The same lines at reading pace, without any recording. */
-  private readonly read = new ReadableLines<string>();
-  constructor(private readonly voice: () => LineVoice | undefined) {
+  private readonly read: ReadableLines<string>;
+  constructor(
+    private readonly voice: () => LineVoice | undefined,
+    rule?: (id: string) => LineRule | undefined,
+  ) {
     const left = (id: string): boolean => !!this.voice()?.left(id);
-    this.spoken = new ReadableLines<string>(id => !left(id) && !!this.voice()?.has(id), left);
+    this.spoken = new ReadableLines<string>(id => !left(id) && !!this.voice()?.has(id), left, rule);
+    this.read = new ReadableLines<string>(undefined, undefined, rule);
   }
   update(tick: number, say: SpokenLine<string> | undefined, drawn = true): SpokenLine<string> | undefined {
     this.read.update(tick, say, drawn);

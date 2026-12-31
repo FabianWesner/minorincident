@@ -1,0 +1,62 @@
+/** Radio and story lines: what has been overtaken is dropped, what is urgent goes first, and every line shown can be read. */
+import { describe, expect, it } from 'vitest';
+import '../../src/levels/install';
+import { ReadableLines, type LineRule } from '../../src/ui/readableLines';
+import { presentationOf } from '../../src/presentation/levelPresentation';
+import { levelPackage } from '../../src/sim/level/levelRegistry';
+import { levelIds } from '../../src/sim/level/level';
+import { readingTicks } from '../../src/sim/missions/kit/speechBubble';
+
+const long = 'A very long line about how the city was before all this began, which nobody has to hear while something bites them.';
+type Said = [at: number, id: string, text: string];
+/** Which line stands from which tick on. */
+function shown(said: Said[], rules: (now: () => number) => Record<string, LineRule>, to = 1800, hold?: (id: string, tick: number) => number) {
+  let tick = 0;
+  const table = rules(() => tick),
+    lines = new ReadableLines<string>(undefined, undefined, id => table[id]),
+    out: [number, string][] = [];
+  for (; tick < to; tick++) {
+    const last = said.filter(([at]) => at <= tick).at(-1),
+      say = last && tick < last[0] + 300 ? { id: last[1], text: last[2], at: last[0], until: last[0] + 300 } : undefined,
+      line = lines.update(tick, say);
+    if (line && hold) lines.hold(hold(line.id, tick));
+    const id = line?.id ?? '';
+    if (id !== (out.at(-1)?.[1] ?? '')) out.push([tick, id]);
+  }
+  return out.filter(([, id]) => id);
+}
+
+describe('lines of a level', () => {
+  it('an urgent line does not wait for a long one, which comes back for the rest', () => {
+    const seen = shown([[0, 'story', long], [30, 'contact', 'Contact!']], () => ({ contact: { urgent: true } }));
+    expect(seen.map(([, id]) => id)).toEqual(['story', 'contact', 'story']);
+    expect(seen[1][0]).toBe(readingTicks(''));
+  });
+  it('a line that is no longer true makes room, and is not said again', () => {
+    const seen = shown([[0, 'welcome', long], [200, 'alarm', 'Contact!']], now => ({ alarm: { urgent: true }, welcome: { holds: () => now() < 200 } }));
+    expect(seen).toEqual([[0, 'welcome'], [200, 'alarm']]);
+  });
+  it('a line that waited too long, or was overtaken while it waited, is dropped', () => {
+    const seen = shown([[0, 'story', long], [30, 'late', 'Now!'], [60, 'false', 'Take a gun.'], [90, 'fine', 'Go on.']], now => ({
+      late: { waits: 120 },
+      false: { holds: () => now() < 100 },
+    }));
+    expect(seen.map(([, id]) => id)).toEqual(['story', 'fine']);
+  });
+  it('a dropped line stays away though the game still names it', () => {
+    expect(shown([[0, 'story', long], [30, 'late', 'Now!']], () => ({ late: { waits: 60 } })).map(([, id]) => id)).toEqual(['story']);
+  });
+  it('only an urgent line breaks off a voice', () => {
+    const speaks = (id: string) => (id === 'spoken' ? 700 : 0),
+      rules = (urgent: boolean) => (now: () => number) => ({ spoken: { holds: () => now() < 200 }, next: { urgent } });
+    const said: Said[] = [[0, 'spoken', 'Somebody says this at length.'], [250, 'next', 'Go!']];
+    expect(shown(said, rules(false), 1800, speaks)[1][0]).toBeGreaterThanOrEqual(700);
+    expect(shown(said, rules(true), 1800, speaks)[1][0]).toBe(250);
+  });
+  it('every declared line exists', () => {
+    for (const id of levelIds) {
+      const level = levelPackage(id)!;
+      for (const line of Object.keys(presentationOf({ level }).story?.lines ?? {})) expect(level.dialogue, `${id} ${line}`).toHaveProperty([line]);
+    }
+  });
+});

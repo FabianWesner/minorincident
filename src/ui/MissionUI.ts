@@ -19,7 +19,7 @@ import { attribute, setHidden, style } from './dom';
 import type { LineVoice, SpokenLine, VoicedLine } from './readableLines';
 import type { FilmLine } from '../render/filmLine';
 import { lineSpeaker } from '../presentation/lineSpeaker';
-import { StoryCaptions } from './storyCaptions';
+import { lineRule, StoryCaptions } from './storyCaptions';
 import { storyShot as currentStoryShot } from '../sim/missions/story';
 
 /** Identify in-person speakers when the authored line omits their name. */
@@ -41,7 +41,7 @@ export class MissionUI {
   readonly root = document.createElement('div');
   private readonly subtitle = document.createElement('div');
   private readonly captionPlace = new CaptionPlace(this.subtitle);
-  private readonly captions = new StoryCaptions(() => this.lineVoice());
+  private readonly captions = new StoryCaptions(() => this.lineVoice(), id => lineRule(this.world, id));
   private captionSeen = { id: '', until: -1, at: 0 };
   private film?: FilmLine;
   /** Who said the words on screen; a line may stay up longer than the game says it. */

@@ -1,5 +1,15 @@
 import { readingTicks } from '../sim/missions/kit/speechBubble';
 
+/** When a line may be said (`StoryPresentation.lines`), here with the world already filled in. A line without a rule waits its turn. */
+export interface LineRule {
+  /** Goes before what is not urgent, and takes over from it as soon as that could be read at all. */
+  readonly urgent?: boolean;
+  /** Longer than this, in ticks, it does not wait behind others: it is dropped unsaid. */
+  readonly waits?: number;
+  /** What it says is still the case. If not, it is dropped, or leaves the screen to the next one. */
+  readonly holds?: () => boolean;
+}
+
 /** One spoken line as the mission state records it (`at`/`until` in sim ticks; `id` a speaker entity or a subtitle line id). */
 export interface SpokenLine<Id extends number | string = number> {
   id: Id;
@@ -65,10 +75,12 @@ export class ReadableLines<Id extends number | string = number> {
   /**
    * `keep`: waiting lines that are dropped last when the queue overflows (those with a recording).
    * `parked`: waiting lines that take nobody's place in the queue (those of a place the courier has left).
+   * `rule`: what the level says about a line.
    */
   constructor(
     private readonly keep: (id: Id) => boolean = () => false,
     private readonly parked: (id: Id) => boolean = () => false,
+    private readonly rule: (id: Id) => LineRule | undefined = () => undefined,
   ) {}
 
   /** Keeps the shown line up to `until` while its recording plays; the lines behind it wait. */
@@ -138,10 +150,12 @@ export class ReadableLines<Id extends number | string = number> {
       this.shown.until += tick - this.lastTick;
     }
     this.lastTick = tick;
+    this.queue = this.queue.filter(q => this.stands(q, tick));
     if (!this.shown && this.queue.length) this.shown = this.show(this.queue.shift()!, tick);
     // The scene cleared its line (scene cut, restore): drop what still waits, but let the shown line finish.
     if (say === null) this.queue = [];
     else if (say) this.offer(tick, say);
+    if (drawn) this.giveWay(tick);
     // Once the sim has moved on (line replaced, cleared or expired), the shown line keeps only its reading time.
     if (this.shown && (!say || keyOf(say) !== this.shown.key))
       this.shown.until = Math.min(this.shown.until, Math.max(this.shown.at + readingTicks(this.shown.text), this.heldUntil, tick));
@@ -151,6 +165,31 @@ export class ReadableLines<Id extends number | string = number> {
       this.shown = next ? this.show(next, tick) : null;
     }
     return this.shown ?? undefined;
+  }
+
+  /** Neither overtaken nor too late: it may still be said. */
+  private stands({ id, key }: { id: Id; key: string }, tick: number): boolean {
+    return tick - saidAt(key) <= (this.rule(id)?.waits ?? Infinity) && this.holds(id);
+  }
+  private holds(id: Id): boolean {
+    return this.rule(id)?.holds?.() ?? true;
+  }
+  /**
+   * The next line comes at once if it is urgent or the one on screen has been overtaken. Everybody else keeps the reading
+   * time: a line that still holds has stood long enough to be taken in, and it comes back for the rest. Only an urgent line
+   * breaks off a voice.
+   */
+  private giveWay(tick: number): void {
+    const { shown, queue } = this;
+    if (!shown || !queue.length) return;
+    const over = !this.holds(shown.id),
+      urgent = !!this.rule(queue[0].id)?.urgent;
+    if (!(over ? urgent || tick >= this.heldUntil : urgent && !this.rule(shown.id)?.urgent)) return;
+    if (!(over && urgent) && tick - shown.at < readingTicks('')) return;
+    const unread = !over && this.unread(shown);
+    this.heldUntil = 0;
+    this.shown = this.show(queue.shift()!, tick);
+    if (unread) queue.unshift(shown);
   }
 
   private offer(tick: number, say: SpokenLine<Id>): void {
@@ -168,6 +207,7 @@ export class ReadableLines<Id extends number | string = number> {
     // A record first seen after its reading time has passed (loaded save, a long hidden HUD) is not news.
     if (tick >= Math.max(say.until, say.at + readingTicks(say.text)) || tick < say.at) return;
     const line = { ...say, key };
+    if (!this.stands(line, tick)) return;
     // A repeat of the line on screen (same speaker, same words) refreshes it rather than queueing a copy.
     if (this.shown && this.shown.id === say.id && this.shown.text === say.text) {
       this.shown = { ...this.shown, key, until: Math.max(this.shown.until, say.until, tick + readingTicks(say.text)) };
@@ -175,11 +215,12 @@ export class ReadableLines<Id extends number | string = number> {
     }
     // One that still waits comes first, even if the shown line ends in this very tick.
     if (this.shown && (tick < this.shown.until + lineFadeOutTicks || this.queue.length)) {
-      this.queue.push(line);
+      const behind = this.rule(say.id)?.urgent ? this.queue.findIndex(q => !this.rule(q.id)?.urgent) : -1;
+      this.queue.splice(behind < 0 ? this.queue.length : behind, 0, line);
       const waiting = this.queue.filter(q => !this.parked(q.id)),
         most = this.keep(this.shown.id) || waiting.some(q => this.keep(q.id)) ? maxQueuedBehindVoice : maxQueued;
       if (waiting.length > most) {
-        const dropped = waiting.find(q => !this.keep(q.id)) ?? waiting[0];
+        const dropped = waiting.find(q => !this.keep(q.id) && !this.rule(q.id)?.urgent) ?? waiting[0];
         this.lost.add(dropped.key);
         this.queue.splice(this.queue.indexOf(dropped), 1);
       }

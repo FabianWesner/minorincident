@@ -72,18 +72,12 @@ export function updateSquad(war: LevelFourWar): void {
     }
   }
   const dead = ids.length - live.length,
-    expected = Q.fireteams.reduce((n, team) => n + team.posts.length, 0);
-  if (dead > (s.squadLosses ?? 0)) {
-    s.squadLosses = dead;
-    if (live.length) {
-      war.mission.radio(dead * 2 === expected ? 'L4.squad-half' : 'L4.squad-loss');
-      war.world.events.emit({ type: 'l4.squad', tick, phase: 'loss', ids: live.map(e => e.id), alive: live.length });
-    } else if (s.squadInAt) {
-      war.mission.radio('L4.squad-lost');
-      war.world.events.emit({ type: 'l4.squad', tick, phase: 'loss', ids: [], alive: 0 });
-    } else if (!allSpawned) {
-      war.mission.radio('L4.squad-half');
-      war.world.events.emit({ type: 'l4.squad', tick, phase: 'loss', ids: [], alive: 0 });
-    }
-  }
+    before = s.squadLosses ?? 0;
+  if (dead <= before) return;
+  s.squadLosses = dead;
+  war.world.events.emit({ type: 'l4.squad', tick, phase: 'loss', ids: live.map(e => e.id), alive: live.length });
+  // On the way in nobody reports: they have no post to hold yet, and the arrival tells who made it.
+  if (!s.squadInAt) return;
+  const half = Q.fireteams.reduce((n, team) => n + team.posts.length, 0) / 2;
+  war.mission.radio(!live.length ? 'L4.squad-lost' : before < half && dead >= half ? 'L4.squad-half' : 'L4.squad-loss');
 }

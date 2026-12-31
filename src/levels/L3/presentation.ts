@@ -1,4 +1,5 @@
 /** Level 3 presentation: the army barrier boom and the corridor view switches. */
+import { lineRules } from './lineRules';
 import { storyCast } from '../../presentation/storyCast';
 import type { LevelPresentation } from '../../presentation/levelPresentation';
 import { l3EvacuationText } from './LevelThreeCollapse';
@@ -105,6 +106,7 @@ export const levelThreePresentation: LevelPresentation = {
     }),
   },
   story: {
+    lines: lineRules,
     /** In-person and radio speakers the authored lines omit. */
     caption: (_world, id, text) =>
       id === 'L3.sergeant' || id === 'L3.handgun'
