@@ -160,7 +160,7 @@ export function wait(h: Hands, does: Wait, t: number, side: number, seed: number
       const pat = 0.06 * long * Math.max(0, Math.sin((t - 1) * 8.5)) * on(1, 2.7), g = goals[a];
       h.put(a, 0, 0, 0, [0.55, 0.4, 0.75], [0.75, -0.65, -0.1], 0.25, 0.9, 1, [0.6, -1, -0.1]);
       // Up before the own shoulder first and over from there; the palm comes to lie, the wrist is behind it.
-      const back = 0.05 * s.height, x = [mix(0.1 * long, at[0] * sg + 0.15 * back - broad, over), at[1] - 0.65 * back + pat + 0.1 * long * (1 - over) - s.offset[B.arm[0]][1], mix(front * long + 0.3 * long, at[2] - 0.75 * back, over)], far = Math.min(1, (0.95 * long) / Math.hypot(...x));
+      const back = 0.75 * s.radius[B.hand[a]], x = [mix(0.1 * long, at[0] * sg - 0.1 * back - broad, over), at[1] - 0.65 * back + pat + 0.1 * long * (1 - over) - s.offset[B.arm[0]][1], mix(front * long + 0.3 * long, at[2] - 0.75 * back, over)], far = Math.min(1, (0.95 * long) / Math.hypot(...x));
       g.at[0] = broad + x[0] * far; g.at[1] = s.offset[B.arm[0]][1] + x[1] * far; g.at[2] = x[2] * far; g.firm = over > 0.5;
     }
     w[4] -= sg * 0.16 * k; w[5] += sg * 0.14 * k; w[2] -= sg * 0.12 * k; w[3] += 0.06 * k; w[0] += t > 1.2 && t < 2.6 ? 0.08 * Math.sin((t - 1.2) * 9) ** 2 : 0;
