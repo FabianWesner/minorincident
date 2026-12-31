@@ -81,7 +81,7 @@ export const l3 = {
     yardCover: [5, 3, 0] as readonly number[],
     /** How many of each wave run in from the open south side past the officers. They and those round the truck prefer the courier by
      * `courierBiasM`: backing away does not get her out of the fight. */
-    runners: [5, 2, 0] as readonly number[],
+    runners: [5, 2, 4] as readonly number[],
     /** The first of each wave's street crowd come straight up the street in front of the gate: they are in the picture within 2 s. */
     gateFirst: [4, 0, 0] as readonly number[],
     runnerFrom: [
