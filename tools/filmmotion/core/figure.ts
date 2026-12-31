@@ -506,6 +506,8 @@ export class Figure {
     else if (!this.body.alive[B.foot[0]] && !this.body.alive[B.foot[1]]) this.topple();
     else if (!this.legs) this.fall(0, 0);
   }
+  /** Off only in the check, to see what it would be without. */
+  topples = true;
   /**
    * Nothing carries it any more: it pitches over onto its hands as it drops, or on along the fall that has just begun. Straight down it
    * would stand on its hips, a moment or for good, as if it stuck in the road.
@@ -521,6 +523,7 @@ export class Figure {
    * hands come first. It goes where it is about to lean, or the way it falls while it is straight: pushed against its lean it would balance.
    */
   private pitch(more: number) {
+    if (!this.topples) return;
     const { body: { X, V, W }, fallTo: [fore, right] } = this, { yaw } = this.intent, sn = Math.sin(yaw), cs = Math.cos(yaw), size = Math.sqrt(0.66 / this.s.at[0][1]);
     const c = B.chest * 3, h = [0, 1, 2].map(k => X[c + k] - X[k]), v = [0, 1, 2].map(k => V[c + k] - V[k]);
     let x = h[0] + 0.1 * v[0], z = h[2] + 0.1 * v[2], l = Math.hypot(x, z);
@@ -2336,11 +2339,14 @@ export class Figure {
   }
   /** And where the ankle is at its end the knee gives: the shin presses its trouser leg flat instead of standing up on it. It opens, or closes a little, but no leg folds up for its shoe. */
   private straightens(b: number) {
-    const { shown, body } = this, a = b === B.foot[0] ? 0 : 1, shin = b - 1, own = body.bend(shin, shown).slice(), foot = body.bend(b, shown).slice(), was = this.knee[a];
+    const { shown, body } = this, a = b === B.foot[0] ? 0 : 1, shin = b - 1, was = this.knee[a], hangs = this.air[a] > 0.012 * this.s.height && !body.asleep;
+    if (!was && !hangs) return;
+    const own = body.bend(shin, shown).slice(), foot = body.bend(b, shown).slice();
     const at = (by: number) => { body.set(shin, shown, own[0] + by, own[1], own[2]); body.set(b, shown, foot[0], foot[1], foot[2]); this.place(shin); this.place(b); return this.gap(b); };
     const now = at(was);
+    if (body.asleep) return;
     if (this.air[a] < 0 && was) this.knee[a] = Math.abs(was) < 0.012 ? 0 : was - 0.012 * Math.sign(was);
-    else if (this.air[a] > 0.012 * this.s.height && !body.asleep) for (const d of [-0.012, 0.012]) {
+    else if (hangs) for (const d of [-0.012, 0.012]) {
       const to = was + d, x = own[0] + to;
       if (x < limits[shin][0] || x > limits[shin][1] || (d > 0 && x > 1.7) || at(to) > now - 1e-4 || this.gap(shin) < -0.012 * this.s.height) continue;
       this.knee[a] = to;

@@ -574,7 +574,7 @@ if (what.includes('wounds')) for (const w of mortal.filter(w => sheetOf(w).undea
   const stuck = (how: string, seed: number, held = false, blow?: 'claw' | 'hammer' | 'swoop') => {
     const f = make(w, new World(), calm(), seed), hip = f.s.joints.indexOf('hip'), neck = f.s.joints.indexOf('neck'), { V } = f.body;
     let now = 0, most = 0;
-    if (held) (f as unknown as { pitch: () => void }).pitch = () => {};
+    f.topples = !held;
     f.hops = true;
     for (let k = 0; k < 40; k++) f.tick(dt);
     if (blow) { f.act(blow, 0.6, [0, 0.75 * f.s.height, 0.6]); for (let k = 0; k < 40; k++) f.tick(dt); }
