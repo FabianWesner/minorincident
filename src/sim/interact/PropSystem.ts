@@ -13,6 +13,7 @@ import { actor, actorRadius } from '../world/actorContact';
 import { boxContact, type Contact } from '../world/SolidGeometry';
 import { tolerance } from '../world/solidTypes';
 import { maxContactStepM } from '../body/motion';
+import { pushLoose, type CourierPush } from './courierPush';
 
 /** Plain pose mirror of a body: render sync and snapshots never touch WASM. Quaternion is x, y, z, w. */
 export interface PropPose {
@@ -36,6 +37,8 @@ export interface PushProp {
   collider: RAPIER.Collider;
   awake: boolean;
   fixed: boolean;
+  /** The tick at which the courier last ran into it. */
+  knockedAt?: number;
 }
 export type PropSnapshot = { id: string; p: [number, number, number]; q: [number, number, number, number] }[];
 
@@ -549,10 +552,14 @@ export class PropSystem {
   }
   /** Upgrade seam; false by default. Heavy props retain collision until unlocked. */
   shoulderPush = false;
+  /** What she leans on with both hands in this tick. */
+  pushed: CourierPush | undefined;
   /** Called before player intent so the existing locomotion controller applies the push penalty. */
   pushSpeed(input: import('../../core/InputFrame').InputFrame): number {
     const p = this.world.entities.get(1)!;
-    const length = dHypot(input.move.x, input.move.z);
+    const length = dHypot(input.move.x, input.move.z),
+      before = this.pushed;
+    this.pushed = undefined;
     if (!length || this.world.systems.vehicles?.active != null || p.riding !== undefined) return 1;
     const nx = input.move.x / length,
       nz = input.move.z / length;
@@ -569,11 +576,15 @@ export class PropSystem {
         }
         item.body.setBodyType(RAPIER.RigidBodyType.Dynamic, false);
         scale = Math.min(scale, 0.25);
-      } else if (item.metadata.class === 'medium') scale = Math.min(scale, 0.55);
-      // A capsule's lower cap presses light props down into stair risers.
-      // Give touching props the same horizontal shove as larger movable props,
-      // without slowing the courier. The 3D contact also excludes props below a deck.
-      if (item.metadata.class === 'light' && !this.world.physics.playerCollider!.contactCollider(item.collider, 0.1)) continue;
+      } else {
+        const push = pushLoose(p, item, nx, nz, this.world.tick, this.contact);
+        if (!push || push.scale > scale) continue;
+        scale = push.scale;
+        // Hands go on what she really has to push.
+        if (scale < 1 && !item.metadata.kickable)
+          this.pushed = { item, nx: push.nx, nz: push.nz, since: before?.item === item ? before.since : this.world.tick, tick: this.world.tick };
+        continue;
+      }
       const v = item.body.linvel(),
         speed = 4.5 * scale;
       const impulse = item.mass * Math.max(0, speed - v.x * nx - v.z * nz);

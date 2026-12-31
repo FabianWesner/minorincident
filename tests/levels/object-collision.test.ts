@@ -20,7 +20,8 @@ test('a pushable crate in the L2 market blocks the courier and moves when walked
     const crate = world.systems.props!.items.find(item => item.id === 'D-GROVE/prop.crates:1315')!;
     expect(crate, 'the L2 market crate is a movable physics prop').toBeDefined();
     expect(solidObject('prop.crates')).toBe(true);
-    const start = [crate.pose.p[0] - 1.1, crate.pose.p[2] + 0.5] as const;
+    // Before its middle: past a corner she slides off it (tests/engine/courier-push.test.ts).
+    const start = [crate.pose.p[0] - 1.1, crate.pose.p[2] + 0.3] as const;
     expect(world.solids.clear({ x: start[0], y: 0.7, z: start[1] }, 0.35, 1, false, 0)).toBe(true);
     missionControls(world).teleport('player', { x: start[0], z: start[1] });
     const before = [...crate.pose.p] as [number, number, number];

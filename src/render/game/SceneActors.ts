@@ -162,7 +162,7 @@ export class SceneActors {
         this.character,
         this.host.materials!,
         this.host.renderer,
-        () => this.host.courier.presentedStage,
+        () => this.host.courier.stage,
       );
       this.actions.ground = this.host.ground;
       this.actions.showCone = this.host.aimCone;
@@ -458,7 +458,7 @@ export class SceneActors {
     if (figures && this.character) {
       const { world, view, hideCourier, courier } = this.host;
       figures.presentCourier(this.character, hideCourier || view.hideBody,
-        courier.presentedStage, this.bicycle, {
+        courier.stage, this.bicycle, {
           world, alpha, streetEyes: view.streetLevel && !!view.eye, glance: view.eye?.glance, steps: view.streetLevel ? stepShare(view) : 0, camera: this.host.camera, gun: this.mountedGunView ?? undefined, vehicles: this.vehicles, car: this.filmCar, coach: coach?.courierSeat() ?? undefined, mark: this.filmMark,
         });
     }

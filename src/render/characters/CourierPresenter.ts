@@ -1,3 +1,4 @@
+import { Leaning } from './leaning';
 import { expression, type Expression } from './courierFace';
 import { emotionField } from './emotion/field';
 import { courierChannels } from './emotion/faces';
@@ -35,6 +36,9 @@ export function roundhouseSpin(attack: { started: number; activeAt: number; reco
  * the threat glance and the saddle/handlebar contacts. */
 export class CourierPresenter {
   presentedStage: StagedCourier | undefined;
+  /** What she plays in this picture: the level's part for her, or else her own when she pushes something. */
+  stage: StagedCourier | undefined;
+  private readonly leaning = new Leaning();
   private hitStopTick = 0;
   private frozenStarted = -1;
   private frozenPose: SurvivorState | null = null;
@@ -74,7 +78,8 @@ export class CourierPresenter {
       current = player.transform,
       previous = this.world.previousPlayer;
     // Portrait hero readability supplements the seven-metre camera floor; collision stays in metres.
-    const exchange = this.presentedStage?.exchange;
+    this.stage = this.presentedStage ?? (carPose || character.sight ? undefined : this.leaning.stage(this.world, survivor, (this.world.tick + alpha) / 60));
+    const exchange = this.stage?.exchange;
     const approach = exchange?.step?.weight ?? (exchange ? 1 : 0);
     character.scale.setScalar(aspect < 1 ? 1.25 - 0.25 * approach : 1);
     character.position.set(
@@ -93,13 +98,13 @@ export class CourierPresenter {
     this.wasPointerFacing = !!pointerFacing;
     const riding = this.world.entities.get(1)?.riding;
     const pavement = street;
-    if (riding !== undefined || carPose || this.presentedStage?.seat) street = undefined;
+    if (riding !== undefined || carPose || this.stage?.seat) street = undefined;
     if (street) this.followStreet(character.position, street, exchange, alpha);
     else this.ground.reset();
     const mountedFrame = riding !== undefined && bicycle?.frameOrientation(this.bikeOrientation);
     const stopped = this.freezeOnHit(vfx, survivor);
     character.face(
-      this.presentedStage?.facingYaw ??
+      this.stage?.facingYaw ??
         (carPose
           ? carPose.yaw
           : mountedFrame
@@ -113,14 +118,14 @@ export class CourierPresenter {
       striking && survivor.attack!.style === 'roundhouse'
         ? roundhouseSpin(survivor.attack!, (stopped ? this.hitStopTick : this.world.tick) + (stopped ? 1 : alpha) - 1)
         : 0,
-      resumeWalking || this.presentedStage?.snapFacing,
+      resumeWalking || this.stage?.snapFacing,
     );
     // E19 courier: the bicycle sim (lane F) marks the rider; the bike's crank/steer drive the pose.
     const bike =
       riding === undefined
         ? undefined
         : (this.world.entities.get(riding) as { bicycle?: { pedal: number; steer: number } } | undefined)?.bicycle;
-    const seat = this.presentedStage?.seat;
+    const seat = this.stage?.seat;
     // Snap the heading before posing, then pin the seat after contact blending.
     if (seat) character.face(seat.yaw, (this.world.tick + alpha) / 60, false, undefined, 0, true);
     const animator = character.characterFor(survivor.variant)?.animator;
@@ -131,7 +136,7 @@ export class CourierPresenter {
     }
     if (animator) animator.combatOffsets = !carPose && !seat ? vfx?.motion.pose(player) : undefined;
     character.update(
-      this.presentedStage?.pose ?? carPose?.pose ?? (stopped && this.frozenPose ? this.frozenPose : survivor),
+      this.stage?.pose ?? carPose?.pose ?? (stopped && this.frozenPose ? this.frozenPose : survivor),
       stopped ? this.hitStopTick : this.world.tick,
       stopped ? 1 : alpha,
       riding === undefined
