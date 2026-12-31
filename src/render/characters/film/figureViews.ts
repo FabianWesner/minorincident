@@ -16,6 +16,8 @@ export interface CourierFrame {
   camera: import('three').PerspectiveCamera;
   alpha: number;
   streetEyes?: boolean;
+  /** In a seat: how far she has turned her head, to the right and down. */
+  glance?: { turn: number; down: number };
   /** How much of her own steps the lens takes on: 1 in her eyes, a trace behind her, 0 without camera shake. */
   steps: number;
   vehicles: import('../../VehicleView').VehicleView | null;

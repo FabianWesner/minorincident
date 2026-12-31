@@ -27,6 +27,9 @@ import { CureRoad } from './CureRoad';
 import { L10Perimeter } from './L10Perimeter';
 import { L10Arena } from './L10Arena';
 import { CureMist } from './CureMist';
+import { MillOutlook } from './MillOutlook';
+import { RoadsideCrows } from './RoadsideCrows';
+import { SignalMill } from './SignalMill';
 import { LevelTenEndingView } from './LevelTenEndingView';
 import { LevelTenOverview } from './LevelTenOverview';
 import { l10Of } from '../access';
@@ -465,6 +468,8 @@ export const levelTenViews: LevelViews = {
     if (__QA_HOOKS__ && viewProbes.figures) views.push(new HangarView(host), new ReleaseView(host), new ClosingView(host));
     if (host.materials && host.districts()?.world.districts[0]?.layout.roads.edges.length) views.push(new CureRoad(host));
     // L10 opens on L9's crash site: the same river, banks, far-bank run-off and the span's fallen bays (PO 2026-12-17).
+    if (host.materials) views.push(new SignalMill(host), new RoadsideCrows(host));
+    views.push(new MillOutlook(host));
     if (host.materials && host.districts()) views.push(new CrossingSite(host, { fallen: true }));
     return views;
   },
