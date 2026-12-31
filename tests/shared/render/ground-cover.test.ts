@@ -137,7 +137,7 @@ test('worn crowns exist only for hedge references and stay quiet until worn', ()
     expect(worn).toHaveLength(2);
     expect(worn.every(mesh => mesh.count === 1 && mesh.visible)).toBe(true);
     expect(worn.every(mesh => mesh.material === material)).toBe(true);
-    for (const mesh of worn) mesh.onBeforeRender({} as never, {} as never, camera);
+    for (const mesh of worn) mesh.onBeforeRender({} as never, {} as never, camera, null as never, null as never, null as never);
     foliage.update(view);
     expect(worn.every(mesh => !mesh.visible && mesh.count === 0)).toBe(true);
     const versions = worn.map(mesh => mesh.instanceMatrix.version);

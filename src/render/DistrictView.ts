@@ -1,5 +1,4 @@
-import { LooseView } from './loose/LooseView';
-import { WearView } from './landscape/WearView';
+import { LandscapeView } from './landscape/LandscapeView';
 import { destructionBinding, placementBatch, type DamageBinding } from './district/damageSource';
 import { FacadeView } from './district/FacadeView';
 import type { FacadeDamage } from '../sim/destruction/FacadeDamage';
@@ -64,8 +63,10 @@ export class DistrictView extends Group {
   readonly windows = this.parts.windows;
   readonly lodBatches = this.parts.lodBatches;
   readonly facades: FacadeView;
-  readonly loose: LooseView;
-  readonly wear: WearView; readonly scenery = new SceneryView();
+  readonly landscape: LandscapeView;
+  get loose() { return this.landscape.loose; }
+  get wear() { return this.landscape.wear; }
+  readonly scenery = new SceneryView();
   private readonly destructionView = new DestructionView();
   private readonly destructionActive = new Map<string, DamageBinding>();
   private shelterRoofVisible = true;
@@ -86,7 +87,6 @@ export class DistrictView extends Group {
   private cameraAspect = 0;
   private cameraHeight = 0;
   private cameraGameLod = false;
-
   private readonly grass = this.parts.grass;
   readonly foliage: Foliage;
   /** Night accents (studs, flares, lanterns, blinkers); render-only. */
@@ -140,14 +140,15 @@ export class DistrictView extends Group {
     // The hole is module-global: a previous district (scene) must not leave it half open.
     seeThrough.strength.value = 0;
     seeThrough.cover.value = 0;
-    this.cutaway = new CutawayWalls(world); this.loose = new LooseView(this, materials);
+    this.cutaway = new CutawayWalls(world);
+    this.landscape = new LandscapeView(this, materials);
     this.scenery.ground = (x, z) => Math.max(this.groundAt(x, z) ?? 0, world.groundHeight(x, z));
-    this.add(this.loose, this.destructionView, this.cutaway, this.scenery, this.facades);
-    this.name = 'sunset-grove'; this.matrixAutoUpdate = false;
+    this.add(this.landscape, this.destructionView, this.cutaway, this.scenery, this.facades);
+    this.name = 'sunset-grove';
+    this.matrixAutoUpdate = false;
     this.foliage = new Foliage(materials, phase);
     this.fire = new DistrictFire(this.parts, this.foliage, this.dirtyEntries);
     this.add(this.foliage);
-    this.add((this.wear = new WearView(this)));
     this.foliage.setQuality(low);
   }
   machineGunState() { return this.mechanisms.machineGunState(); }
@@ -210,12 +211,11 @@ export class DistrictView extends Group {
       });
       this.add(this.overviewView);
     }
-    this.loose.populate(this.low); this.wear.prewarmLoad();
+    this.landscape.populate(this.low);
     this.occlusion.tagInteriors();
     // Destruction geometry is presentation-only until an object is first hit.
     // Load it on demand so untouched placements do not delay the playable scene.
   }
-
   /** Drawn ground at a world point (null outside the baked district ground). */
   groundAt(x: number, z: number): number | null {
     return this.parts.terrain?.height(x, z) ?? this.ground.height(x, z);
@@ -915,7 +915,7 @@ export class DistrictView extends Group {
     this.foliage.dispose();
     this.cutaway.dispose();
     this.destructionView.dispose();
-    this.loose.dispose(); this.wear.dispose();
+    this.landscape.dispose();
     this.scenery.dispose();
     this.facades.dispose();
     this.wrecks.clear();
