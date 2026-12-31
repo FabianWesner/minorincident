@@ -53,6 +53,7 @@ export class HangarView implements LevelView {
   }
   private stop(): void {
     if (this.scene.running) this.scene.stop();
+    if (this.scene.skipped) this.host.view.filmLine.skip();
     if (this.play) this.host.view.filmLine.clear();
     this.play = undefined;
   }

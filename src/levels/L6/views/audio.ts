@@ -1,6 +1,8 @@
 /**
  * Level 6's part of the shared audio (`LevelAudio`, src/audio/levelAudio.ts): the shelter breach warnings.
  */
+import { lineVoices } from './lineVoices';
+import { l6InjuryLines } from '../data';
 import type { LevelEventMap } from '../../../sim/missions/events';
 import type { LevelAudio, LevelAudioLayer, LevelAudioLayerHost } from '../../../audio/levelAudio';
 
@@ -49,7 +51,14 @@ class ShelterAudio implements LevelAudioLayer {
   dispose(): void {}
 }
 
+/** Whose voice was recorded. */
+const castOf: Readonly<Record<string, string>> = { 'L6.injury.treatment': 'rosa', 'L6.tunnel': 'marcus' };
+
 export const levelSixAudio: LevelAudio = {
+  lineVoices,
+  lines: { 'L6.injury.treatment': l6InjuryLines.treatment, 'L6.injury.patient': l6InjuryLines.patient, 'L6.tunnel': l6InjuryLines.tunnel },
+  // Whoever else is up there says it without a voice.
+  recording: (id, world, speaker) => (id in castOf && world.systems.missions?.state.l6?.survivors.find(row => row.id === speaker)?.key !== castOf[id] ? undefined : id),
   // Under the city: water drops in small groups, and metal, rails and rubble moving somewhere down the line.
   surroundings: [
     { cues: ['far.drip.0', 'far.drip.1'], distanceM: [5, 12], gain: 0.8, weight: 4, burst: { count: [2, 4], everyS: [0.6, 1.1] } },

@@ -1,6 +1,7 @@
 /**
  * Level 3's part of the shared audio (`LevelAudio`, src/audio/levelAudio.ts).
  */
+import { lineVoices } from './lineVoices';
 import type { LevelEventMap } from '../../../sim/missions/events';
 import { l3 } from '../data';
 import { levelThreeDialogue } from '../dialogue';
@@ -39,6 +40,8 @@ const beats: Readonly<Record<string, number>> = {
 };
 
 export const levelThreeAudio: LevelAudio = {
+  lineVoices,
+  lines: levelThreeDialogue,
   // The police lines give way: sirens, falling masonry, a cry far off.
   surroundings: [
     { cues: ['far.siren'], distanceM: [32, 48], gain: 2.4, weight: 2 },

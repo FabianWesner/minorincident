@@ -19,6 +19,11 @@ export class StoryCaptions {
     this.spoken.forget(this.read.lost);
     return shown && this.voice()?.left(shown.id) ? this.spoken.catchUp(this.read) : shown;
   }
+  /** See `ReadableLines.drop`. */
+  drop(said: (line: SpokenLine<string>) => boolean): void {
+    this.spoken.drop(said);
+    this.read.drop(said);
+  }
   hold(until: number): void {
     this.spoken.hold(until);
   }

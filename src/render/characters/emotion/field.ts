@@ -44,6 +44,13 @@ export class EmotionField {
   readonly infected = new InfectedMoods();
   /** Whoever speaks in the running film scene looks at the courier, not into the camera. */
   speakingToCourier = false;
+  /** Whose recorded voice is heard now, and how far it opens the mouth (0 to 1). */
+  readonly voices = new Map<number, number>();
+  /** Every picture, before the faces are made. */
+  listen(mouths: readonly ({ speaker: number; open: number } | undefined)[]): void {
+    this.voices.clear();
+    for (const mouth of mouths) if (mouth) this.voices.set(mouth.speaker, mouth.open);
+  }
   /** Faces of people (story figures, crowd) and of infected, gated per frame. */
   readonly people = new FaceBudget({ cap: 24, minPx: 7, fullPx: 28 });
   readonly bodies = new FaceBudget({ cap: 40, minPx: 9, fullPx: 30 });

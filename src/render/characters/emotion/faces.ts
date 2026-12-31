@@ -23,12 +23,14 @@ export function courierChannels(face: Face, out: number[] = new Array<number>(8)
  * 512 x (blink + 16 dart + 256 open + 4096 brow). Brow 0 keeps the painted
  * resting face (the only code with its painted smile); 1..3 lift a neutral
  * brow over a drawn mouth; 4..7 draw the worried arch. */
-export function packFace(face: Face, seconds: number, talking: boolean): number {
+/** `voice`: how far the recording heard opens the mouth; without one the syllables are made up. */
+export function packFace(face: Face, seconds: number, talking: boolean, voice?: number): number {
   const closed = clamp((0.42 - face.lids) / 0.32);
   const blink = Math.round(15 * clamp(Math.max(face.blink, closed)));
   const dart = Math.round(7 * clamp(face.gazeX, -1, 1));
   let open = face.open;
-  if (talking) {
+  if (voice !== undefined) open = Math.max(open, 0.8 * voice);
+  else if (talking) {
     // Syllables at ~4 Hz grouped into words with short rests between them,
     // for exactly as long as the line's subtitle or bubble runs.
     const word = Math.floor(seconds * 2.6);

@@ -211,6 +211,7 @@ export const levelTenPresentation: LevelPresentation = {
     speaking: (world, id) => {
       const subtitle = world.systems.missions?.state.subtitle;
       if (!subtitle) return false;
+      if (subtitle.id === 'L10.twist-bravo') return l10PursuitOf(world)?.state.id === id;
       const speaker = subtitle.until > world.tick ? inPersonSpeaker[subtitle.id] : undefined;
       if (!speaker) return false;
       return world.systems.missions!.state.actors[`hangar-${speaker}`] === id;

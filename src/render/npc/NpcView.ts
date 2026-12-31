@@ -455,7 +455,7 @@ export class NpcView extends Group {
         glance,
         yaw,
       });
-      return packFace(face, time, talking);
+      return packFace(face, time, talking, field.voices.get(e.id));
     });
   }
   private poseFight(hero: Hero, e: EntitySnapshot, foe: EntitySnapshot | undefined, stage: string | undefined, time: number) {

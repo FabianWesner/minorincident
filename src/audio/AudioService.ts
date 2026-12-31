@@ -15,9 +15,9 @@ import { MusicDirector, type MusicIntensity, type MusicTransition } from './Musi
 import { HordeClusters, type HordePoint } from './HordeClusters';
 import { AmbienceSchedule } from './AmbienceSchedule';
 import { StreamedMusic } from './StreamedMusic';
-import { StoryVoices } from './StoryVoices';
+import { LineVoices } from './LineVoices';
 import { StreetLife } from './StreetLife';
-import { isLineVoiceBank, levelAudio, levelMusic, storyBeat, type LevelMusic, type LevelAudioLayer } from './levelAudio';
+import { isLineVoiceBank, lineVoiceBank, levelAudio, levelMusic, storyBeat, type LevelMusic, type LevelAudioLayer } from './levelAudio';
 import { collectMusicThreats } from './MusicThreat';
 import type { SoundArc } from '../presentation/soundArc';
 import type { LevelViewRegistry } from '../render/levelView';
@@ -30,8 +30,9 @@ import { type AudioViewConfig, viewConfigOf, levelConfig } from '../presentation
 import { viewProbes } from '../presentation/ViewQa';
 import { storyShot } from '../sim/missions/story';
 /** Banks a level loads before play: its own banks plus the banks holding the shared cues it plays. */
-function levelLoadBanks(audio: AudioViewConfig): string[] {
+function levelLoadBanks(audio: AudioViewConfig, level: string): string[] {
   const banks = new Set(audio.levelBanks);
+  if (Object.keys(levelAudio(level)?.lineVoices ?? {}).length) banks.add(lineVoiceBank(level));
   for (const cue of audio.levelCues ?? []) {
     // Unresolved only without installed level audio (headless views); play() then reports the missing cue.
     const category = resolvedAudioCue(cue)?.category;
@@ -98,7 +99,7 @@ export class AudioService implements Lifecycle {
   private ambience = new AmbienceSchedule(0, 1);
   arc: SoundArc | null = null;
   /** Recorded story lines, spoken with their subtitle (MissionUI drives it). */
-  readonly storyVoices: StoryVoices;
+  readonly voices: LineVoices;
   /** Small talk, single distant sounds and the panting corgi of a quiet street. */
   private life: StreetLife | null = null;
   private generation = 0;
@@ -148,13 +149,10 @@ export class AudioService implements Lifecycle {
         scoreTrim.gain.setTargetAtTime(factor, time, 0.5);
       }
     });
-    const loaded = (category: string): boolean => this.registry.buffers.has(category);
-    this.storyVoices = new StoryVoices({
-      world, context: this.context, graph: this.graph, loaded, available: () => this.available(), play: (id, options) => this.play(id, options),
-      left: id => !!levelAudio(this.level)?.leftScene?.(id, world),
-    });
+    this.voices = new LineVoices({ world, context: this.context, graph: this.graph, available: () => this.available(), play: (id, options) => this.play(id, options) }, this.registry, () => this.level);
     this.eventMapper = new AudioEventMapper({
-      spoken: id => this.storyVoices.has(id),
+      spoken: id => this.voices.story.has(id),
+      said: text => this.voices.says(text),
       world,
       context: this.context,
       graph: this.graph,
@@ -203,7 +201,7 @@ export class AudioService implements Lifecycle {
   prefetchLevelBanks(): void {
     const scenario = this.world.level?.id, audio = viewConfigOf(this.world).audio;
     if (!scenario) return;
-    const tasks = [() => this.registry.prepare(scenario, false), ...levelLoadBanks(audio).map(bank => () => this.registry.load(bank))];
+    const tasks = [() => this.registry.prepare(scenario, false), ...levelLoadBanks(audio, scenario).map(bank => () => this.registry.load(bank))];
     void Promise.all(tasks.slice(0, audio.prefetchTaskBudget).map(task => task())).catch(() => {});
   }
   /** The audio choices of the scored level (the default score's for worlds without their own). */
@@ -233,8 +231,10 @@ export class AudioService implements Lifecycle {
     // Lazy banks a level needs from its first action (a pickup fanfare, a launch, an animal tell): decoding them on
     // demand can hitch that action or drop the tell while the background bank queue still runs.
     const audio = this.audio;
-    const banks = levelLoadBanks(audio);
-    if (banks.length) await Promise.all(banks.map(bank => (isLineVoiceBank(bank) ? this.registry.load(bank).catch(() => null) : this.registry.load(bank))));
+    const banks = levelLoadBanks(audio, this.level);
+    // The level does not wait for voices: a line whose recording is not there yet is text.
+    for (const bank of banks) if (isLineVoiceBank(bank)) void this.registry.load(bank).catch(() => null);
+    await Promise.all(banks.filter(bank => !isLineVoiceBank(bank)).map(bank => this.registry.load(bank)));
     // reset() or dispose() ran while the banks were loading: this world is gone, bind nothing.
     if (generation !== this.generation || this.disposed || !this.world.entities.get(1)) return;
     this.loaded = true;
@@ -253,7 +253,7 @@ export class AudioService implements Lifecycle {
     this.life = new StreetLife({
       world: this.world, loaded: category => this.registry.buffers.has(category), play: (id, options, sourceId) => this.play(id, options, sourceId),
       groaning: id => this.individualVocals.get(id)?.stopped === false,
-      silence: () => this.storyVoices.showing || (this.storyGated && !this.storyScore),
+      silence: () => this.voices.showing || (this.storyGated && !this.storyScore),
     }, this.level, this.world.seed, this.musicEpoch);
     this.eventMapper.beginLevel();
     for (const type of Object.keys(eventCues) as GameEvent['type'][])
@@ -373,7 +373,7 @@ export class AudioService implements Lifecycle {
     // Remove the entire envelope: a suspended context cannot advance an old ramp.
     gain.cancelScheduledValues(0);
     gain.value = 0;
-    this.storyVoices.breakOff();
+    this.voices.breakOff();
     for (const v of this.graph.active.values()) if (!v.source.loop) v.stop();
     this.feedback.captions.length = 0;
     this.feedback.captionElement.hidden = true;
@@ -916,7 +916,7 @@ export class AudioService implements Lifecycle {
     };
   }
   reset(): void {
-    this.storyVoices.stop();
+    this.voices.stop();
     this.life = null;
     this.fieldFireIds.clear();
     this.fieldFireWhooshAt = 0;

@@ -174,10 +174,10 @@ export class VehicleOccupant extends Group {
     this.removeFromParent();
   }
   /** Coach seats can keep a fixed body pose while their passengers blink. */
-  express(seconds: number, talking: boolean): void {
+  express(seconds: number, talking: boolean, voice?: number): void {
     if (!this.portrait) return;
     const face = (this.emotion ??= new Emotion(this.actorId)).update({ time: seconds, health: 1, talking });
-    this.portrait.w = (this.portrait.w % 512) + packFace(face, seconds, talking);
+    this.portrait.w = (this.portrait.w % 512) + packFace(face, seconds, talking, voice);
   }
   /** Existing upper-body gesture on a seated passenger; legs stay in their seat pose. */
   speak(seconds?: number, toward?: Object3D): void {

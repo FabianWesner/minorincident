@@ -8,6 +8,14 @@ export interface SpokenLine<Id extends number | string = number> {
   until: number;
 }
 
+/** A line for the voice. */
+export interface VoicedLine extends SpokenLine<string> {
+  /** Who says it, where he stands in the game; without him it comes from nowhere in particular (radio). */
+  speaker?: number;
+  /** It belongs to a film: the camera is with him, so he is heard close by wherever he stands. */
+  film?: boolean;
+}
+
 /** Ticks the bubble fades out after its display end; the next queued line starts after the fade. */
 export const lineFadeOutTicks = 15;
 /** Lines waiting behind an unread one; older waiting lines are dropped past this. */
@@ -21,8 +29,16 @@ const lateTicks = 10;
 export interface LineVoice {
   /** The line has a recording that can play now. */
   has(lineId: string): boolean;
+  /** The id of the line with these words. */
+  lineOf(text: string): string | undefined;
   /** Called every frame with the line on screen; returns the tick until which its recording still needs it there (0 = none). */
-  speak(line: SpokenLine<string> | undefined): number;
+  speak(line: VoicedLine | undefined): number;
+  /** Every frame with the speech bubble: speaks it and keeps it up for as long as that takes. `filmed`: the film says it. */
+  bubble(lines: ReadableLines, say: SpokenLine | undefined, drawn: boolean, filmed: boolean): void;
+  /** The scene of these words was skipped: whoever says them falls silent, the text may still be read. */
+  hush(text: string): void;
+  /** The game went back to a checkpoint: nobody speaks on, and lines already heard may be said again. */
+  forget(): void;
   /** The line belongs to a place the courier has left: it goes on as text and yields to the lines of where she is now. */
   left(lineId: string): boolean;
 }
@@ -84,6 +100,13 @@ export class ReadableLines<Id extends number | string = number> {
   }
   private unread(line: SpokenLine<Id>): boolean {
     return this.lastTick - line.at < readingTicks(line.text);
+  }
+  /** Takes out the lines that have been said elsewhere (in a film). */
+  drop(said: (line: SpokenLine<Id>) => boolean): void {
+    this.queue = this.queue.filter(q => !said(q));
+    if (!this.shown || !said(this.shown)) return;
+    this.shown = null;
+    this.heldUntil = 0;
   }
   /** Removes the parked lines named in `lost`. */
   forget(lost: ReadonlySet<string>): void {
@@ -150,7 +173,8 @@ export class ReadableLines<Id extends number | string = number> {
       this.shown = { ...this.shown, key, until: Math.max(this.shown.until, say.until, tick + readingTicks(say.text)) };
       return;
     }
-    if (this.shown && tick < this.shown.until + lineFadeOutTicks) {
+    // One that still waits comes first, even if the shown line ends in this very tick.
+    if (this.shown && (tick < this.shown.until + lineFadeOutTicks || this.queue.length)) {
       this.queue.push(line);
       const waiting = this.queue.filter(q => !this.parked(q.id)),
         most = this.keep(this.shown.id) || waiting.some(q => this.keep(q.id)) ? maxQueuedBehindVoice : maxQueued;

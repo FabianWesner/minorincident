@@ -4,9 +4,11 @@
  */
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { presentationOf } from '../../presentation/levelPresentation';
+import { emotionField } from '../characters/emotion/field';
 
-/** Actor-anchored story bubbles carry their speaker ID. */
+/** Actor-anchored story bubbles carry their speaker ID; whoever is still heard speaks on. */
 export function bubbleSpeaker(world: SimWorld, id: number): boolean {
+  if (emotionField(world).voices.has(id)) return true;
   const say = presentationOf(world).story?.bubble?.(world) ?? undefined;
   return id !== 1 && !!say && say.id === id && world.tick >= say.at && world.tick < say.until;
 }

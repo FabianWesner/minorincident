@@ -62,6 +62,7 @@ export const l6InjuryLines = {
   treatment: 'That ankle is swollen. Keep the wrap tight; I will help you stand.',
   patient: 'It hurts to put weight on it. Please do not leave me behind.',
   retreat: 'Stay with the crowd. We keep moving together.',
+  tunnel: 'Into the tunnel! Everybody, move!',
   rejoin: 'Lean on me. We will get you to the others.',
 };
 

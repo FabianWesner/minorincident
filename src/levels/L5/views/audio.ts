@@ -2,6 +2,7 @@
  * Level 5's part of the shared audio (`LevelAudio`, src/audio/levelAudio.ts): the silent city. The sign-of-life cue is positional (picked by survivor); beats are silent but the
  * shutter.
  */
+import { lineVoices } from './lineVoices';
 import type { LevelEventMap } from '../../../sim/missions/events';
 import type { LevelAudio } from '../../../audio/levelAudio';
 import { levelFiveDialogue } from '../dialogue';
@@ -29,6 +30,8 @@ const eventCues = {
 } satisfies Record<LevelEventMap['L5']['type'], string>;
 
 export const levelFiveAudio: LevelAudio = {
+  lineVoices,
+  lines: levelFiveDialogue,
   eventCues,
   // The silent city: ambience until the first survivor is found (checkpoint restores included), then the calm recording.
   music: {

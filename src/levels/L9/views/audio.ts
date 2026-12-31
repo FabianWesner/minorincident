@@ -1,3 +1,5 @@
+import type { SimWorld } from '../../../sim/root/SimWorld';
+import { lineVoices } from './lineVoices';
 import { playEngineLayers } from '../../../audio/vehicleEngine';
 import { apcEngineStages } from '../../../audio/apcEngine';
 import { levelNineDialogue } from '../dialogue';
@@ -71,7 +73,21 @@ class TrainAudio implements LevelAudioLayer {
 // Inside the hull, keep the low engine layer audible through the filter.
 const driveStages = apcEngineStages.map(stage => ({ ...stage, cabinGain: 0.82 }));
 
+/** Sam's lines are said by whoever stands in for him; each has a voice of his own, and the dead have none. */
+const guardLines = new Set(['L9.briefing', 'L9.zoo-stampede', 'L9.mega-drive', 'L9.bus.warning', 'L9.sam-stays', 'L9.mega-survived']);
+function recording(id: string, world: SimWorld): string | undefined {
+  // Dale answers the warning about the bus: without its recording the whole exchange is text.
+  if (id.startsWith('L9.bus.dale') && !(recording('L9.bus.warning', world)! in lineVoices)) return undefined;
+  if (!guardLines.has(id)) return id;
+  const guard = world.entities.get(l9Of(world.systems.missions)?.driving.state.samId ?? 0),
+    key = guard?.civilian?.survivor?.key;
+  return key === 'sam' ? id : key === 'reyes' ? `${id}.reyes` : undefined;
+}
+
 export const levelNineAudio: LevelAudio = {
+  lineVoices,
+  lines: levelNineDialogue,
+  recording,
   // The valley road at night.
   surroundings: [
     { cues: ['far.siren'], distanceM: [38, 54], gain: 2.4 },

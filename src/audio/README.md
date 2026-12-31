@@ -194,20 +194,30 @@ The attack event starts a swing or toss. A later melee kill or fuse noise still 
 ## Recorded story voices
 
 A story line with a recording is a row in its level's `LevelAudio.lineVoices` (`src/levels/LN/views/audio.ts`): line id to
-seconds. The cue is `voice.<line id>` in the lazy bank `voice-<level>`, which loads with that level (`levelBanks` in its
-`presentation.ts`), never at the start. `StoryVoices` starts it when `MissionUI` shows the subtitle, holds the subtitle until the
+seconds. The cue is `voice.<line id>` in the lazy bank `voice-<level>`, which loads with that level (as soon as the level
+has a recording), never at the start. `StoryVoices` starts it when `MissionUI` shows the subtitle, holds the subtitle until the
 recording ends, ducks the score, waits through pause, mute interruption and background tabs and goes on where it stopped. The
 event mapper asks `spoken(lineId)` first, so such a line plays neither the radio cue nor a phone tick. A line without a
 recording behaves as before.
-The voice bank is optional: if it does not load, the level starts and its lines are text; the next load asks again.
+The level start does not wait for the voice bank: until it is there (or if it does not load) the lines are text; the next load asks again.
+Two story lines are never heard at once: the second waits up to 4 s. Skipping the scene, a press that cuts a bubble short and a retry end the voice.
+No conversation is half spoken: a line stays out of the table while another line of its scene has no recording.
 A restored checkpoint ends voice and captions; only unread lines said before that checkpoint come back.
 
 A line can belong to a scene. `LevelAudio.leftScene(lineId, world)` says that the courier has left its place: the voice then
 fades within half a second, the score returns, and the rest of the scene goes on as text. `StoryCaptions` keeps a second
 schedule without recordings, so the lines of where she is now come exactly when they would without any voice.
 
-To add a line: `npx tsx tools/audio/import-generated.ts voice.<line id> <file.wav> --made YYYY-MM-DD`, one row in `lineVoices`,
-`npx tsx tools/audio/build.ts voice-<level>`, `npx tsx tools/credits/generate.ts`. The master goes to `assets/audio/generated/`
+Speech bubbles and film scenes show bare text. `LevelAudio.lines` gives each text its line id, so they are heard as well:
+`LineVoices` has one voice for subtitles and films (driven by `MissionUI`) and one for bubbles (driven by `Hud`). A figure in
+the game is heard from where it stands, at most 5 m off; in a film and over the radio the voice is close by. While it is heard,
+`emotionField(world).voices` holds how far the recording opens the mouth, for the old faces and for the film figures
+(`Rest.voice`). `FilmLine` keeps a film's line up as long as its voice needs and lets the next one wait. Words heard to the end
+are not heard again for ten seconds. Where somebody else may say a line, `LevelAudio.recording` picks his recording or none.
+
+Only recordings the PO approved by ear are in the game. To add them: a list `[{ "id": "L1.pickup.clerk", "wav": "/path.wav" }]`,
+`npx tsx tools/audio/import-lines.ts list.json --made YYYY-MM-DD` (masters, ledger, `views/lineVoices.ts`, bank), then
+`npx tsx tools/credits/generate.ts`. A line of the L10 hangar also needs its time in `cureHangarConversation`; a test says so. The master goes to `assets/audio/generated/`
 as FLAC; the ledger, `LICENSES.md` and the credits screen state how it was made.
 
 ## Street life: small talk, distant sounds, panting

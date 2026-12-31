@@ -720,6 +720,14 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** the game may set her down where a camera saw her best, not at the door. The figure then starts at the drawn door and catches up (`getOut.ts`); that works for a few metres. The plaza bus set her down at its rear corner, behind solid metal, and needed a new place in the simulation.
 - **Found:** bodies that lay flat or were missing for a moment came from one long gap without a picture: the legs still belonged to the old place and were dragged over. Loads, film scenes and a hidden tab do the same. **Apply:** after a gap put every body, also the resting ones, and never walk it there. Test the jump itself (`film-skip.test.ts`).
 - **Apply:** a new model that a view creates during its update must be hidden or handed over after the update, or it shows for one picture (the second gun).
+
+### 2026-12-31 — people who stand before her are heard (lane/line-voices)
+- **Found:** voices were built for subtitles only. Speech bubbles and film scenes carry bare text, so nobody on the spot in L1, L2 and L6 could ever be heard, whatever was recorded. **Apply:** a feature bound to one of several text paths needs a test that lists all lines of all levels.
+- **Found:** in the hangar film the waiting caption moved its start every picture, and the approved voice began anew each time. A voice belongs to the line, not to the moment at which it was put up.
+- **Found:** the scene moved on after 6 s while the recording takes 16. The time of a scripted line comes from its recording; cuts are shares of the line, not seconds.
+- **Apply (recording):** one long recording with several readings gives clean takes; cut at the pauses, hear every stretch with speech-to-text on the Mac (`DictationTranscriber`, with a second of silence in front) and keep the best. The service refuses some harmless lines (shouts, weapons): such a line is not tried again in other words, it stays text and goes on the list for the PO.
+- **Apply (recording):** transcribe every stretch between two pauses on its own before cutting; a cut by the clock looked right in length and lost first and last words. Check the final file again.
+- **Apply (shell):** `while pgrep -f name` finds the shell that runs it and never ends; wait for the task or a process id.
 ### 2026-12-31 — hand-overs, a man on a bench, portraits (lane/l1-people)
 - **Found:** the clerk vanished because `SolidRegistry.admit` marks a story actor as hidden while the dog or a door leaf stands on his place, and the film skipped everybody hidden. Hidden has two meanings: away, and waiting for a free place (`presentation/deferred.ts`). **Apply:** test a scene with the dog beside its way.
 - **Found:** a shot table that suits one standing place loses people at another. `Shots` now looks for a turn, reach and height from which everybody it `Sees` is free, and the test walks a grid of standing places.

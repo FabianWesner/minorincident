@@ -92,6 +92,11 @@ export interface LevelAudio {
   /** Spoken story lines: the subtitle's line id and the length of its recording in seconds (cue `voice.<line id>`, own bank
    * `voice-<level>`). A line without an entry has no recording. New line: tools/audio/import-generated.ts, then a row here. */
   readonly lineVoices?: Readonly<Record<string, number>>;
+  /** What is said, by line id: a line that comes to the screen as bare text (speech bubble, film) finds its recording here. */
+  readonly lines?: Readonly<Record<string, string>>;
+  /** Which recording belongs to a line whose speaker is not always the same person; undefined: this one has no voice, the line
+   * stays text. Without this the recording has the id of the line. `speaker`: who says it in the game, if known. */
+  recording?(lineId: string, world: SimWorld, speaker?: number): string | undefined;
   /** The line belongs to a scene whose place the courier is not in: its recording fades out and it goes on as text that yields
    * to the lines of where she is. A line without a place never leaves. */
   leftScene?(lineId: string, world: SimWorld): boolean;
@@ -119,6 +124,16 @@ export function levelAudioSynthesis(audio: readonly LevelAudio[]): ReadonlyMap<s
       byCategory.set(category, source);
     }
   return byCategory;
+}
+
+const byText = new WeakMap<LevelAudio, Map<string, string>>();
+/** The id of the line with these words, as the level's `lines` has it. */
+export function lineOf(level: string | null | undefined, text: string): string | undefined {
+  const audio = levelAudio(level);
+  if (!audio?.lines) return undefined;
+  let ids = byText.get(audio);
+  if (!ids) byText.set(audio, (ids = new Map(Object.entries(audio.lines).map(([id, words]) => [words, id]))));
+  return ids.get(text);
 }
 
 /** Cue of a spoken line. */

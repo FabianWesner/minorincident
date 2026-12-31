@@ -197,7 +197,7 @@ export class Game {
       ),
     );
     this.view.impactSound = (cue, position) => this.audio.play(cue, { position, gain: 0.32 });
-    this.view.lineVoice = this.audio.storyVoices;
+    this.view.voices = this.audio.voices;
     this.ui = new GameUI(this, levelViews);
     this.view.attachHud(this.ui.hud);
     this.transition = new LevelTransition(id => {

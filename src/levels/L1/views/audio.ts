@@ -1,3 +1,5 @@
+import { lineVoices } from './lineVoices';
+import { storyLines } from '../L1Story';
 import { scoreRecordings } from '../../../content/scoreRecordings';
 import { levelOneDialogue } from '../dialogue';
 import { deliveryConfirmationId } from '../../../data/dialogue';
@@ -39,6 +41,8 @@ const eventCues = {
 const beats: Readonly<Record<string, number>> = { morning: 0, handover: 0, calm: 0, accident: 0.25, spread: 0.25, safe: 0 };
 
 export const levelOneAudio: LevelAudio = {
+  lineVoices,
+  lines: { ...levelOneDialogue, ...Object.fromEntries(Object.entries(storyLines).map(([beat, text]) => [`L1.${beat}`, text])) },
   // A quiet residential morning.
   surroundings: [
     { cues: ['far.birds.0', 'far.birds.1', 'far.birds.2'], distanceM: [12, 24], weight: 3 },

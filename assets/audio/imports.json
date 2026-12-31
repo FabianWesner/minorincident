@@ -3615,34 +3615,34 @@
       "sha256": "88c2a543ae4df36975557d0715e46b33e3667853ae6bb6633016f5fb79ff17f1"
     },
     "generated-story10-voss-sample": {
-      "title": "Codex Sound recordings, 2026-12-24: story10-voss-sample",
+      "title": "Codex Sound recordings, 2026-12-31: story10-voss-sample",
       "author": "Minor Incident contributors",
-      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
       "licenseUrl": "",
       "url": "",
       "file": "assets/audio/generated/story10-voss-sample.flac",
       "member": "story10-voss-sample.flac",
-      "sha256": "e6977c9d4ae2c348744d9715032400f02bff908c570fde6dd0d9d8c7992e03f2"
+      "sha256": "db13c2dfc39baa005c5e33f1c90225fb2ea0df3113bf44e001d492ff044ad684"
     },
     "generated-story10-voss-cure": {
-      "title": "Codex Sound recordings, 2026-12-24: story10-voss-cure",
+      "title": "Codex Sound recordings, 2026-12-31: story10-voss-cure",
       "author": "Minor Incident contributors",
-      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
       "licenseUrl": "",
       "url": "",
       "file": "assets/audio/generated/story10-voss-cure.flac",
       "member": "story10-voss-cure.flac",
-      "sha256": "d4891a433a3b5776ca03db7766160dbb5064a7784bbb9145523d15f45e4b3615"
+      "sha256": "3b0c5db22e76586adcf0f62ac1dc996aaabc60ac4e59d8abe646919396d2cfc4"
     },
     "generated-story10-voss-stay": {
-      "title": "Codex Sound recordings, 2026-12-24: story10-voss-stay",
+      "title": "Codex Sound recordings, 2026-12-31: story10-voss-stay",
       "author": "Minor Incident contributors",
-      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
       "licenseUrl": "",
       "url": "",
       "file": "assets/audio/generated/story10-voss-stay.flac",
       "member": "story10-voss-stay.flac",
-      "sha256": "1eb2ab8e1dc6bbce320ee4d192414dd5ae9f2c97b66c42801e8b9d9f1508fe4c"
+      "sha256": "6f29436a8ebb6daeb8f1d946d373c0975dc30051120e33de05d9b87e34810ba5"
     },
     "generated-story10-mega-identity-radio": {
       "title": "Codex Sound recordings, 2026-12-24: story10-mega-identity-radio",
@@ -3663,16 +3663,6 @@
       "file": "assets/audio/generated/story10-farmstead-radio.flac",
       "member": "story10-farmstead-radio.flac",
       "sha256": "06e39ac867b3257920a770a849739cf6f426c37e13443c62dd01ba4d0fe20af5"
-    },
-    "generated-story10-sam-delivery-radio": {
-      "title": "Codex Sound recordings, 2026-12-24: story10-sam-delivery-radio",
-      "author": "Minor Incident contributors",
-      "license": "Generated with Codex Sound for this project on 2026-12-24",
-      "licenseUrl": "",
-      "url": "",
-      "file": "assets/audio/generated/story10-sam-delivery-radio.flac",
-      "member": "story10-sam-delivery-radio.flac",
-      "sha256": "841671fb56322dd4a3ad6ff622137f9d9e4db8ff0180378b5b1fd860a31fba40"
     },
     "generated-residents-shocked": {
       "title": "Codex Sound recordings, 2026-12-24: residents-shocked",
@@ -3937,6 +3927,746 @@
       "downloadSha256": "be6eba63b03409ac0c77787a956b1503a7c186403d04aef9725c52644a4b7878",
       "member": "metal_sheet_03.ogg",
       "sha256": "f7938996a1271dcd4e54e0b3fcbbbaa9960ec93dcc745dd4d0dbd7d300b0a9bc"
+    },
+    "generated-story1-pickup-clerk": {
+      "title": "Codex Sound recordings, 2026-12-31: story1-pickup-clerk",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story1-pickup-clerk.flac",
+      "member": "story1-pickup-clerk.flac",
+      "sha256": "ff4827bc051295bdc6393caedd24047a8ae173d1ea7960d367b354e1dfc9c097"
+    },
+    "generated-story1-handover-tech": {
+      "title": "Codex Sound recordings, 2026-12-31: story1-handover-tech",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story1-handover-tech.flac",
+      "member": "story1-handover-tech.flac",
+      "sha256": "7be3dcd3e13832e7e24d5fe210c852aa39165e019b1cbc024ed1c4d6cb7e5ea5"
+    },
+    "generated-story1-firestation-firefighter": {
+      "title": "Codex Sound recordings, 2026-12-31: story1-firestation-firefighter",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story1-firestation-firefighter.flac",
+      "member": "story1-firestation-firefighter.flac",
+      "sha256": "33fba41421a36a8345a800abe220d26f2221aafff5c1634a7c54685e6d643c95"
+    },
+    "generated-story2-captain": {
+      "title": "Codex Sound recordings, 2026-12-31: story2-captain",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story2-captain.flac",
+      "member": "story2-captain.flac",
+      "sha256": "7881556a98e9e5e6dc25345a9060459ee1cd0cc727ca6a5d8afdc64e66904c9a"
+    },
+    "generated-story2-dispatch": {
+      "title": "Codex Sound recordings, 2026-12-31: story2-dispatch",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story2-dispatch.flac",
+      "member": "story2-dispatch.flac",
+      "sha256": "41be1fe37c4c465ac1f80a2c2ebd956725a099ae2b70d0e4cd670809dea53209"
+    },
+    "generated-story2-radio": {
+      "title": "Codex Sound recordings, 2026-12-31: story2-radio",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story2-radio.flac",
+      "member": "story2-radio.flac",
+      "sha256": "ac62c215ec62eaef4986f78a430aeaa48c79fd0786b1f5233c109fbb31d5a281"
+    },
+    "generated-story4-welcome": {
+      "title": "Codex Sound recordings, 2026-12-31: story4-welcome",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story4-welcome.flac",
+      "member": "story4-welcome.flac",
+      "sha256": "e308d2ca7f1b287331f79763818d410db50d9224817e818e08262498e442bf4d"
+    },
+    "generated-story5-found-dale": {
+      "title": "Codex Sound recordings, 2026-12-31: story5-found-dale",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story5-found-dale.flac",
+      "member": "story5-found-dale.flac",
+      "sha256": "8231dbc95ceecb2e727252c4e61e19056273302f70623b4430404e87f132d45e"
+    },
+    "generated-story5-found-okafor": {
+      "title": "Codex Sound recordings, 2026-12-31: story5-found-okafor",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story5-found-okafor.flac",
+      "member": "story5-found-okafor.flac",
+      "sha256": "c912e6be4568ebefc5286e9bf40a820c85625c494bd701c0fd06c41ca1ac7922"
+    },
+    "generated-story5-found-sam": {
+      "title": "Codex Sound recordings, 2026-12-31: story5-found-sam",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story5-found-sam.flac",
+      "member": "story5-found-sam.flac",
+      "sha256": "7f32f89d7d0774dcfbef8d78242c387bc5b55f50d77cac31c7aa60d13f3dbd9c"
+    },
+    "generated-story6-injury-treatment": {
+      "title": "Codex Sound recordings, 2026-12-31: story6-injury-treatment",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story6-injury-treatment.flac",
+      "member": "story6-injury-treatment.flac",
+      "sha256": "ece7f67198ed6b36c385f864ba6ceccae6a997bc95e14b961fcda7c358ef4395"
+    },
+    "generated-story6-injury-patient": {
+      "title": "Codex Sound recordings, 2026-12-31: story6-injury-patient",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story6-injury-patient.flac",
+      "member": "story6-injury-patient.flac",
+      "sha256": "449888272e7a933bd3f0b3afd27f8376b587bcd195d63e3047bbd00aaa8fa73a"
+    },
+    "generated-story6-tunnel": {
+      "title": "Codex Sound recordings, 2026-12-31: story6-tunnel",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story6-tunnel.flac",
+      "member": "story6-tunnel.flac",
+      "sha256": "085a590bff3b2fb8030be79d24f04724d2d513dd3f2226f88b610150df250bd4"
+    },
+    "generated-story8-gate-soldier": {
+      "title": "Codex Sound recordings, 2026-12-31: story8-gate-soldier",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story8-gate-soldier.flac",
+      "member": "story8-gate-soldier.flac",
+      "sha256": "c1d7c9529517a269eff68c844f70db2992ff2b9fe697f72a14e7f8c58fde8773"
+    },
+    "generated-story8-nadia-path": {
+      "title": "Codex Sound recordings, 2026-12-31: story8-nadia-path",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story8-nadia-path.flac",
+      "member": "story8-nadia-path.flac",
+      "sha256": "9588e0bf6bbd89d2e32fd9bf5d113fff75e71e67aa8783911cf7ea97381830bf"
+    },
+    "generated-story8-infection-setup": {
+      "title": "Codex Sound recordings, 2026-12-31: story8-infection-setup",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story8-infection-setup.flac",
+      "member": "story8-infection-setup.flac",
+      "sha256": "a7bea36c3d459d2a6175a8f10d0d2fb5df3e3126455417eb960cc465d40f6df0"
+    },
+    "generated-story8-infection-feed-store": {
+      "title": "Codex Sound recordings, 2026-12-31: story8-infection-feed-store",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story8-infection-feed-store.flac",
+      "member": "story8-infection-feed-store.flac",
+      "sha256": "c5ccdda4a89344d6ed36da2ed21659f4ca6f0b98aa9d73b8cac4ca10c9de2d16"
+    },
+    "generated-story8-broadcast": {
+      "title": "Codex Sound recordings, 2026-12-31: story8-broadcast",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story8-broadcast.flac",
+      "member": "story8-broadcast.flac",
+      "sha256": "770c757cc9127b53e8b1b946c918d4ae1b9b35a3067c65919641458e062281b9"
+    },
+    "generated-story8-hale-greeting": {
+      "title": "Codex Sound recordings, 2026-12-31: story8-hale-greeting",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story8-hale-greeting.flac",
+      "member": "story8-hale-greeting.flac",
+      "sha256": "ebe70951eb9b44c575c68c6f99054fecc3577413bdded8eee528d48828186324"
+    },
+    "generated-story8-nadia-lion": {
+      "title": "Codex Sound recordings, 2026-12-31: story8-nadia-lion",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story8-nadia-lion.flac",
+      "member": "story8-nadia-lion.flac",
+      "sha256": "2a3cb8b75542b847dc72ec980bbbd24f7073949a636a563167062fe0a97c80d2"
+    },
+    "generated-story8-nadia-elephant-pass": {
+      "title": "Codex Sound recordings, 2026-12-31: story8-nadia-elephant-pass",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story8-nadia-elephant-pass.flac",
+      "member": "story8-nadia-elephant-pass.flac",
+      "sha256": "a257b0ad2163ba3b57a999bad0c2f7ec8a122f964242fe3a50746f2e0fcfb09a"
+    },
+    "generated-story8-nadia-flamingo-pass": {
+      "title": "Codex Sound recordings, 2026-12-31: story8-nadia-flamingo-pass",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story8-nadia-flamingo-pass.flac",
+      "member": "story8-nadia-flamingo-pass.flac",
+      "sha256": "bed6b7f3805337a24328cbf15df89b9f9c9ac87ccf1cfa928efc8c9b92ff366e"
+    },
+    "generated-story8-nadia-zebra-pass": {
+      "title": "Codex Sound recordings, 2026-12-31: story8-nadia-zebra-pass",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story8-nadia-zebra-pass.flac",
+      "member": "story8-nadia-zebra-pass.flac",
+      "sha256": "369e4212475e12545b35075ae70b1c01f8f6f39042f1c6cc3d8ee5dd39777b5b"
+    },
+    "generated-story8-nadia-gorilla-pass": {
+      "title": "Codex Sound recordings, 2026-12-31: story8-nadia-gorilla-pass",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story8-nadia-gorilla-pass.flac",
+      "member": "story8-nadia-gorilla-pass.flac",
+      "sha256": "8b205c37507bbe48a02e942c414a832ebc4af0fab71225712234cf60a22a3f62"
+    },
+    "generated-story8-story-zebra": {
+      "title": "Codex Sound recordings, 2026-12-31: story8-story-zebra",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story8-story-zebra.flac",
+      "member": "story8-story-zebra.flac",
+      "sha256": "4e2f70ac2a2a670496c11631a17dc69f870b42da5cc87a7ac2f1c978c1eddaec"
+    },
+    "generated-story8-story-gorilla": {
+      "title": "Codex Sound recordings, 2026-12-31: story8-story-gorilla",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story8-story-gorilla.flac",
+      "member": "story8-story-gorilla.flac",
+      "sha256": "29af65ef2183290eaa05f16e1d682c9e5d553273e90db18c5d8cbea9a7adec8c"
+    },
+    "generated-story8-story-monkey": {
+      "title": "Codex Sound recordings, 2026-12-31: story8-story-monkey",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story8-story-monkey.flac",
+      "member": "story8-story-monkey.flac",
+      "sha256": "de1fb3b634e306ad00bca32e1d4b83be75487c5076eaa0cf3ba49269ac49a29a"
+    },
+    "generated-story8-story-flamingo": {
+      "title": "Codex Sound recordings, 2026-12-31: story8-story-flamingo",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story8-story-flamingo.flac",
+      "member": "story8-story-flamingo.flac",
+      "sha256": "b64ae78c5fdf80f354c48b9dc547e2cc02cc224d0280dbc412f9728d4f5e8fc6"
+    },
+    "generated-story8-route-flamingo": {
+      "title": "Codex Sound recordings, 2026-12-31: story8-route-flamingo",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story8-route-flamingo.flac",
+      "member": "story8-route-flamingo.flac",
+      "sha256": "f0cb0f1a96a07984f3ad5b59f1f5c9318587d2489ccb0e6899df0f79a6316a77"
+    },
+    "generated-story8-route-lion": {
+      "title": "Codex Sound recordings, 2026-12-31: story8-route-lion",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story8-route-lion.flac",
+      "member": "story8-route-lion.flac",
+      "sha256": "b2750014edc972b94dc40bdbab77bf95fede2433f82a14e8241d64d98ad319a4"
+    },
+    "generated-story8-route-monkey": {
+      "title": "Codex Sound recordings, 2026-12-31: story8-route-monkey",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story8-route-monkey.flac",
+      "member": "story8-route-monkey.flac",
+      "sha256": "c159db69311f8ba7e9ebda2a6440070bd0aefa203efb62f3e152edd1133f633b"
+    },
+    "generated-story8-route-zebra": {
+      "title": "Codex Sound recordings, 2026-12-31: story8-route-zebra",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story8-route-zebra.flac",
+      "member": "story8-route-zebra.flac",
+      "sha256": "eb93aee9fdcaa913e698875ed0ed3c4ad7e5595c45a683a85b63735170c6f06e"
+    },
+    "generated-story8-route-gorilla": {
+      "title": "Codex Sound recordings, 2026-12-31: story8-route-gorilla",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story8-route-gorilla.flac",
+      "member": "story8-route-gorilla.flac",
+      "sha256": "adafc22b2f6fde1129565b6242b093a860f9515f3931e89822ddf9c38ba630dc"
+    },
+    "generated-story8-route-elephant": {
+      "title": "Codex Sound recordings, 2026-12-31: story8-route-elephant",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story8-route-elephant.flac",
+      "member": "story8-route-elephant.flac",
+      "sha256": "c67f38890639b65eae9a3b64c29becbb5675010d521d97055f53d5425666e998"
+    },
+    "generated-story8-hale-dying": {
+      "title": "Codex Sound recordings, 2026-12-31: story8-hale-dying",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story8-hale-dying.flac",
+      "member": "story8-hale-dying.flac",
+      "sha256": "58f6d69390bb1e72f108da8c25e5faef9473c72c751a425a83afc8a482f3edba"
+    },
+    "generated-story9-briefing": {
+      "title": "Codex Sound recordings, 2026-12-31: story9-briefing",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story9-briefing.flac",
+      "member": "story9-briefing.flac",
+      "sha256": "88ff45e044ea1ecd35501e2aba2ebbd91087ae73c820ac1787761b415eeb8058"
+    },
+    "generated-story9-briefing-reyes": {
+      "title": "Codex Sound recordings, 2026-12-31: story9-briefing-reyes",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story9-briefing-reyes.flac",
+      "member": "story9-briefing-reyes.flac",
+      "sha256": "4a9d5871ead3efae85f332875df3402a01cf8708b596b8f974cc1a53fb53ca51"
+    },
+    "generated-story9-zoo-stampede": {
+      "title": "Codex Sound recordings, 2026-12-31: story9-zoo-stampede",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story9-zoo-stampede.flac",
+      "member": "story9-zoo-stampede.flac",
+      "sha256": "6c78875d00879ea50623d5bf071d7ceb5ba4431bdc52905b322e3f250ff81bc6"
+    },
+    "generated-story9-clingers": {
+      "title": "Codex Sound recordings, 2026-12-31: story9-clingers",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story9-clingers.flac",
+      "member": "story9-clingers.flac",
+      "sha256": "1e0783072ed39bab6f5db852fc8c1faf59234d773d0a991c1fb4c0e9c0730ac6"
+    },
+    "generated-story9-mega-what": {
+      "title": "Codex Sound recordings, 2026-12-31: story9-mega-what",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story9-mega-what.flac",
+      "member": "story9-mega-what.flac",
+      "sha256": "83c3ac82600bedad9f9320a28511e96b0e3dd178be5fc3c714a6036e1fd5f5c9"
+    },
+    "generated-story9-mega-drive": {
+      "title": "Codex Sound recordings, 2026-12-31: story9-mega-drive",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story9-mega-drive.flac",
+      "member": "story9-mega-drive.flac",
+      "sha256": "8950ccc0a81e433be642c256163f99f62043a6f1f40bb4da984f5da056960aea"
+    },
+    "generated-story9-mega-drive-reyes": {
+      "title": "Codex Sound recordings, 2026-12-31: story9-mega-drive-reyes",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story9-mega-drive-reyes.flac",
+      "member": "story9-mega-drive-reyes.flac",
+      "sha256": "98a0dc89cf3f4be1d37ab6e13abd1feedf42865f1698cc0eab29db3b45c1c844"
+    },
+    "generated-story9-bus-warning-reyes": {
+      "title": "Codex Sound recordings, 2026-12-31: story9-bus-warning-reyes",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story9-bus-warning-reyes.flac",
+      "member": "story9-bus-warning-reyes.flac",
+      "sha256": "32b90b766ab3a0c46c633892279d8f695b918ebf04cb7ca21317c79434d24742"
+    },
+    "generated-story9-bus-dale": {
+      "title": "Codex Sound recordings, 2026-12-31: story9-bus-dale",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story9-bus-dale.flac",
+      "member": "story9-bus-dale.flac",
+      "sha256": "98f83623b6c47b150321f620804780a667628692178df0d1b600c470333af55b"
+    },
+    "generated-story9-bus-dale-beat": {
+      "title": "Codex Sound recordings, 2026-12-31: story9-bus-dale-beat",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story9-bus-dale-beat.flac",
+      "member": "story9-bus-dale-beat.flac",
+      "sha256": "44308efdf3e8a7222b942d376d05d33af266d835c5664627b8755f1e8d63c7f7"
+    },
+    "generated-story9-gate": {
+      "title": "Codex Sound recordings, 2026-12-31: story9-gate",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story9-gate.flac",
+      "member": "story9-gate.flac",
+      "sha256": "0b23fa94b04a57dbbb8bc368ae2ae661de83fc647f35a178b8304c75aeac320c"
+    },
+    "generated-story9-mega-survived": {
+      "title": "Codex Sound recordings, 2026-12-31: story9-mega-survived",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story9-mega-survived.flac",
+      "member": "story9-mega-survived.flac",
+      "sha256": "5c565ab62fdcc3f61c5b82e5fcb106b95d173e4c57a117c20e6f1d5f2302a9a4"
+    },
+    "generated-story9-mega-survived-reyes": {
+      "title": "Codex Sound recordings, 2026-12-31: story9-mega-survived-reyes",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story9-mega-survived-reyes.flac",
+      "member": "story9-mega-survived-reyes.flac",
+      "sha256": "01bad0102719564bae05c2836f01b5bc35d90f7ccf93fbc9b3f4fa61e694dab2"
+    },
+    "generated-story10-voss-intro": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-voss-intro",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-voss-intro.flac",
+      "member": "story10-voss-intro.flac",
+      "sha256": "de1aade301e341c1cf7f7ecebb8c90c28fd51866a23fbbf4307dd8f20e92d962"
+    },
+    "generated-story10-voss-delivery": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-voss-delivery",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-voss-delivery.flac",
+      "member": "story10-voss-delivery.flac",
+      "sha256": "7cf2b596b96a251e79670f984bc94fb3c280f47c98c26abe2880490e280e800b"
+    },
+    "generated-story10-ruiz": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-ruiz",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-ruiz.flac",
+      "member": "story10-ruiz.flac",
+      "sha256": "41be3743a601a1c9a7405550b381948d1fb02150bd847db4990e625bd4b4e7b3"
+    },
+    "generated-story10-voss-prototype": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-voss-prototype",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-voss-prototype.flac",
+      "member": "story10-voss-prototype.flac",
+      "sha256": "c7e29288e1de6ff8d36842c0a7705b2e7f8cdffdefe0c62c9337e70f0e5fba29"
+    },
+    "generated-story10-sam-coming": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-sam-coming",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-sam-coming.flac",
+      "member": "story10-sam-coming.flac",
+      "sha256": "919d617e42f18026c4292d54d7d4f348acdb9ab5b57b6ffdd17486a7047d291d"
+    },
+    "generated-story10-finale-0": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-finale-0",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-finale-0.flac",
+      "member": "story10-finale-0.flac",
+      "sha256": "60285687ecaebc16f28e6ec97657adc1dddaf27ea792946e71974a802d2a63ca"
+    },
+    "generated-story10-finale-9": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-finale-9",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-finale-9.flac",
+      "member": "story10-finale-9.flac",
+      "sha256": "e2a9583e173eb3bde23942699d48ddfb3bcef365e7372864325b29075f095ccf"
+    },
+    "generated-story10-release": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-release",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-release.flac",
+      "member": "story10-release.flac",
+      "sha256": "f8a06ee3ee5f08f7f5684220f8b6a1e1f5acba4a801159fd9b245ed203d0178c"
+    },
+    "generated-story10-cable-cut": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-cable-cut",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-cable-cut.flac",
+      "member": "story10-cable-cut.flac",
+      "sha256": "77dbc8d36dda944c3e8e2cb1a1fca09781cd74822da71e2a8ec1b59150df089b"
+    },
+    "generated-story10-twist-voss": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-twist-voss",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-twist-voss.flac",
+      "member": "story10-twist-voss.flac",
+      "sha256": "144fbb289d7599d0a01a3de030dace6674d7f93d5327d96c6b75a8a706eb9fc7"
+    },
+    "generated-story10-hide-gap": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-hide-gap",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-hide-gap.flac",
+      "member": "story10-hide-gap.flac",
+      "sha256": "fe50f22532934912902edb8c3c2caa92f31aa82a188b64502e6f644f71962c3c"
+    },
+    "generated-story10-armory": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-armory",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-armory.flac",
+      "member": "story10-armory.flac",
+      "sha256": "2902d734d76cafdd3a5d700a71d1123a2f0fa08f6554e33db032c622f73e98e5"
+    },
+    "generated-story10-finale-1": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-finale-1",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-finale-1.flac",
+      "member": "story10-finale-1.flac",
+      "sha256": "472be10c7c175290362564775094f1506208e7e64d1bf63c99551be32d825a22"
+    },
+    "generated-story10-epilogue-sam": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-epilogue-sam",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-epilogue-sam.flac",
+      "member": "story10-epilogue-sam.flac",
+      "sha256": "ec667d4d938b3c16c0e52e89ab81033b48ddc74d065dd6c01f410c49b5656f32"
+    },
+    "generated-story10-twist-sam": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-twist-sam",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-twist-sam.flac",
+      "member": "story10-twist-sam.flac",
+      "sha256": "0e94e7d09d1e1f78e6854a8f1977b1e9a8dbcfeb14366ea8edc2f3c0fe16afbd"
+    },
+    "generated-story10-farmstead-reyes": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-farmstead-reyes",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-farmstead-reyes.flac",
+      "member": "story10-farmstead-reyes.flac",
+      "sha256": "a4d6e37800f21bc6e76f7f7610e24fdc3f06d917a00ff5aa5cd0e32641527a2f"
+    },
+    "generated-story10-hide-gap-reyes": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-hide-gap-reyes",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-hide-gap-reyes.flac",
+      "member": "story10-hide-gap-reyes.flac",
+      "sha256": "da90b63f3dbdc6161355b61cc915e6e959bdcd5423ebf9d03f8b5e2ac285a3b6"
+    },
+    "generated-story10-finale-1-reyes": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-finale-1-reyes",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-finale-1-reyes.flac",
+      "member": "story10-finale-1-reyes.flac",
+      "sha256": "85e0f7a20e514dbf69299d7b010c6f06c66abf958ad44ca25e499735ca4cc79b"
+    },
+    "generated-story10-epilogue-sam-reyes": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-epilogue-sam-reyes",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-epilogue-sam-reyes.flac",
+      "member": "story10-epilogue-sam-reyes.flac",
+      "sha256": "0eb2b7dbbac5059e56cb08a3f491738b7d88b5205e0019d6545ae3f30f2a1c4c"
+    },
+    "generated-story10-twist-sam-reyes": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-twist-sam-reyes",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-twist-sam-reyes.flac",
+      "member": "story10-twist-sam-reyes.flac",
+      "sha256": "bbc37e2503ab740d2883a58c1c7ac98b0cfdf9d839616cdbea7899536bd8c7c7"
+    },
+    "generated-story10-finale-2": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-finale-2",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-finale-2.flac",
+      "member": "story10-finale-2.flac",
+      "sha256": "447cf43e14118f9463291e8cd64c6e65008a5e5b70b76009aa75320b80a8f6b2"
+    },
+    "generated-story10-finale-8": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-finale-8",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-finale-8.flac",
+      "member": "story10-finale-8.flac",
+      "sha256": "d1c5c3ddc2ab9a1f04f8e41918452d0de82e4d7969726ab75e0aea38334febc7"
+    },
+    "generated-story10-twist-bravo": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-twist-bravo",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-twist-bravo.flac",
+      "member": "story10-twist-bravo.flac",
+      "sha256": "507404562fa675bdf6455c03f1f9713e0710db7ed1a92a9555832640b65f1895"
+    },
+    "generated-story10-twist-ruiz": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-twist-ruiz",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-twist-ruiz.flac",
+      "member": "story10-twist-ruiz.flac",
+      "sha256": "cfa32975d682509c74a504599c00344a3fb4f57a40cc077026ee95d01d6969b0"
+    },
+    "generated-story10-epilogue-rosa": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-epilogue-rosa",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-epilogue-rosa.flac",
+      "member": "story10-epilogue-rosa.flac",
+      "sha256": "ce7b49e89208bd148025491bf887ea1e4183a06f1a5df4d0a32b8f357cf0d58e"
+    },
+    "generated-story10-sam-delivery": {
+      "title": "Codex Sound recordings, 2026-12-31: story10-sam-delivery",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-31",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-sam-delivery.flac",
+      "member": "story10-sam-delivery.flac",
+      "sha256": "69c8187b7f139737ad824099fabcf1726c6ea76998a4e3418b03ea6145e6df63"
     }
   },
   "cues": {
@@ -5650,7 +6380,7 @@
       "start": 0
     },
     "voice.L10.sam-delivery": {
-      "source": "generated-story10-sam-delivery-radio",
+      "source": "generated-story10-sam-delivery",
       "start": 0
     },
     "talk.residents-shocked": {
@@ -5829,6 +6559,298 @@
       "source": "birds",
       "start": 24.75,
       "filter": "aresample=48000,asetrate=21600,aresample=48000,highpass=f=700,lowpass=f=2600,afade=t=in:d=0.05,afade=t=out:st=1.8:d=0.4"
+    },
+    "voice.L1.pickup.clerk": {
+      "source": "generated-story1-pickup-clerk",
+      "start": 0
+    },
+    "voice.L1.handover.tech": {
+      "source": "generated-story1-handover-tech",
+      "start": 0
+    },
+    "voice.L1.firestation.firefighter": {
+      "source": "generated-story1-firestation-firefighter",
+      "start": 0
+    },
+    "voice.L2.captain": {
+      "source": "generated-story2-captain",
+      "start": 0
+    },
+    "voice.L2.dispatch": {
+      "source": "generated-story2-dispatch",
+      "start": 0
+    },
+    "voice.L2.radio": {
+      "source": "generated-story2-radio",
+      "start": 0
+    },
+    "voice.L4.welcome": {
+      "source": "generated-story4-welcome",
+      "start": 0
+    },
+    "voice.L5.found.dale": {
+      "source": "generated-story5-found-dale",
+      "start": 0
+    },
+    "voice.L5.found.okafor": {
+      "source": "generated-story5-found-okafor",
+      "start": 0
+    },
+    "voice.L5.found.sam": {
+      "source": "generated-story5-found-sam",
+      "start": 0
+    },
+    "voice.L6.injury.treatment": {
+      "source": "generated-story6-injury-treatment",
+      "start": 0
+    },
+    "voice.L6.injury.patient": {
+      "source": "generated-story6-injury-patient",
+      "start": 0
+    },
+    "voice.L6.tunnel": {
+      "source": "generated-story6-tunnel",
+      "start": 0
+    },
+    "voice.L8.gate-soldier": {
+      "source": "generated-story8-gate-soldier",
+      "start": 0
+    },
+    "voice.L8.nadia-path": {
+      "source": "generated-story8-nadia-path",
+      "start": 0
+    },
+    "voice.L8.infection-setup": {
+      "source": "generated-story8-infection-setup",
+      "start": 0
+    },
+    "voice.L8.infection-feed-store": {
+      "source": "generated-story8-infection-feed-store",
+      "start": 0
+    },
+    "voice.L8.broadcast": {
+      "source": "generated-story8-broadcast",
+      "start": 0
+    },
+    "voice.L8.hale-greeting": {
+      "source": "generated-story8-hale-greeting",
+      "start": 0
+    },
+    "voice.L8.nadia-lion": {
+      "source": "generated-story8-nadia-lion",
+      "start": 0
+    },
+    "voice.L8.nadia-elephant-pass": {
+      "source": "generated-story8-nadia-elephant-pass",
+      "start": 0
+    },
+    "voice.L8.nadia-flamingo-pass": {
+      "source": "generated-story8-nadia-flamingo-pass",
+      "start": 0
+    },
+    "voice.L8.nadia-zebra-pass": {
+      "source": "generated-story8-nadia-zebra-pass",
+      "start": 0
+    },
+    "voice.L8.nadia-gorilla-pass": {
+      "source": "generated-story8-nadia-gorilla-pass",
+      "start": 0
+    },
+    "voice.L8.story-zebra": {
+      "source": "generated-story8-story-zebra",
+      "start": 0
+    },
+    "voice.L8.story-gorilla": {
+      "source": "generated-story8-story-gorilla",
+      "start": 0
+    },
+    "voice.L8.story-monkey": {
+      "source": "generated-story8-story-monkey",
+      "start": 0
+    },
+    "voice.L8.story-flamingo": {
+      "source": "generated-story8-story-flamingo",
+      "start": 0
+    },
+    "voice.L8.route-flamingo": {
+      "source": "generated-story8-route-flamingo",
+      "start": 0
+    },
+    "voice.L8.route-lion": {
+      "source": "generated-story8-route-lion",
+      "start": 0
+    },
+    "voice.L8.route-monkey": {
+      "source": "generated-story8-route-monkey",
+      "start": 0
+    },
+    "voice.L8.route-zebra": {
+      "source": "generated-story8-route-zebra",
+      "start": 0
+    },
+    "voice.L8.route-gorilla": {
+      "source": "generated-story8-route-gorilla",
+      "start": 0
+    },
+    "voice.L8.route-elephant": {
+      "source": "generated-story8-route-elephant",
+      "start": 0
+    },
+    "voice.L8.hale-dying": {
+      "source": "generated-story8-hale-dying",
+      "start": 0
+    },
+    "voice.L9.briefing": {
+      "source": "generated-story9-briefing",
+      "start": 0
+    },
+    "voice.L9.briefing.reyes": {
+      "source": "generated-story9-briefing-reyes",
+      "start": 0
+    },
+    "voice.L9.zoo-stampede": {
+      "source": "generated-story9-zoo-stampede",
+      "start": 0
+    },
+    "voice.L9.clingers": {
+      "source": "generated-story9-clingers",
+      "start": 0
+    },
+    "voice.L9.mega-what": {
+      "source": "generated-story9-mega-what",
+      "start": 0
+    },
+    "voice.L9.mega-drive": {
+      "source": "generated-story9-mega-drive",
+      "start": 0
+    },
+    "voice.L9.mega-drive.reyes": {
+      "source": "generated-story9-mega-drive-reyes",
+      "start": 0
+    },
+    "voice.L9.bus.warning.reyes": {
+      "source": "generated-story9-bus-warning-reyes",
+      "start": 0
+    },
+    "voice.L9.bus.dale": {
+      "source": "generated-story9-bus-dale",
+      "start": 0
+    },
+    "voice.L9.bus.dale-beat": {
+      "source": "generated-story9-bus-dale-beat",
+      "start": 0
+    },
+    "voice.L9.gate": {
+      "source": "generated-story9-gate",
+      "start": 0
+    },
+    "voice.L9.mega-survived": {
+      "source": "generated-story9-mega-survived",
+      "start": 0
+    },
+    "voice.L9.mega-survived.reyes": {
+      "source": "generated-story9-mega-survived-reyes",
+      "start": 0
+    },
+    "voice.L10.voss-intro": {
+      "source": "generated-story10-voss-intro",
+      "start": 0
+    },
+    "voice.L10.voss-delivery": {
+      "source": "generated-story10-voss-delivery",
+      "start": 0
+    },
+    "voice.L10.ruiz": {
+      "source": "generated-story10-ruiz",
+      "start": 0
+    },
+    "voice.L10.voss-prototype": {
+      "source": "generated-story10-voss-prototype",
+      "start": 0
+    },
+    "voice.L10.sam-coming": {
+      "source": "generated-story10-sam-coming",
+      "start": 0
+    },
+    "voice.L10.finale-0": {
+      "source": "generated-story10-finale-0",
+      "start": 0
+    },
+    "voice.L10.finale-9": {
+      "source": "generated-story10-finale-9",
+      "start": 0
+    },
+    "voice.L10.release": {
+      "source": "generated-story10-release",
+      "start": 0
+    },
+    "voice.L10.cable-cut": {
+      "source": "generated-story10-cable-cut",
+      "start": 0
+    },
+    "voice.L10.twist-voss": {
+      "source": "generated-story10-twist-voss",
+      "start": 0
+    },
+    "voice.L10.hide-gap": {
+      "source": "generated-story10-hide-gap",
+      "start": 0
+    },
+    "voice.L10.armory": {
+      "source": "generated-story10-armory",
+      "start": 0
+    },
+    "voice.L10.finale-1": {
+      "source": "generated-story10-finale-1",
+      "start": 0
+    },
+    "voice.L10.epilogue-sam": {
+      "source": "generated-story10-epilogue-sam",
+      "start": 0
+    },
+    "voice.L10.twist-sam": {
+      "source": "generated-story10-twist-sam",
+      "start": 0
+    },
+    "voice.L10.farmstead.reyes": {
+      "source": "generated-story10-farmstead-reyes",
+      "start": 0
+    },
+    "voice.L10.hide-gap.reyes": {
+      "source": "generated-story10-hide-gap-reyes",
+      "start": 0
+    },
+    "voice.L10.finale-1.reyes": {
+      "source": "generated-story10-finale-1-reyes",
+      "start": 0
+    },
+    "voice.L10.epilogue-sam.reyes": {
+      "source": "generated-story10-epilogue-sam-reyes",
+      "start": 0
+    },
+    "voice.L10.twist-sam.reyes": {
+      "source": "generated-story10-twist-sam-reyes",
+      "start": 0
+    },
+    "voice.L10.finale-2": {
+      "source": "generated-story10-finale-2",
+      "start": 0
+    },
+    "voice.L10.finale-8": {
+      "source": "generated-story10-finale-8",
+      "start": 0
+    },
+    "voice.L10.twist-bravo": {
+      "source": "generated-story10-twist-bravo",
+      "start": 0
+    },
+    "voice.L10.twist-ruiz": {
+      "source": "generated-story10-twist-ruiz",
+      "start": 0
+    },
+    "voice.L10.epilogue-rosa": {
+      "source": "generated-story10-epilogue-rosa",
+      "start": 0
     }
   },
   "streams": {

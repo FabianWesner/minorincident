@@ -5,6 +5,7 @@ import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import { deferred } from '../../../../src/presentation/deferred';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import type { RoutineProps } from '../../../../src/render/npc/RoutineProps';
+import { emotionField } from '../../../../src/render/characters/emotion/field';
 import { bubbleSpeaker, speakingNpc } from '../../../../src/render/npc/talkingNpc';
 import { characterOf } from '../../../../src/sim/character/character';
 import { sitHipHeight } from '../../../../src/sim/district/seats';
@@ -158,6 +159,7 @@ export class Rests {
     }
     if (props?.alarm && !pose && !speaks && !a && !boards(e)) startled(o, r, props.alarm);
     r.pace = undefined;
+    r.voice = emotionField(this.world).voices.get(e.id);
     if (!pose && !moves && !r.grips && !boards(e)) {
       const mate = column(this.world, this.drawn, o, r);
       if (mate) {

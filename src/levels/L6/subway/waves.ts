@@ -4,7 +4,7 @@
  */
 import { allyState } from '../../../sim/npc/types';
 import { leaveSeat } from '../../../sim/npc/MorningRoutines';
-import { l6, l6Doors } from '../data';
+import { l6, l6Doors, l6InjuryLines } from '../data';
 import type { Point } from '../../../sim/npc/types';
 import type { L6State } from '../state';
 import { dist, ticks } from '../../../core/maths';
@@ -231,7 +231,7 @@ export function abandon(controller: LevelSixSubway): void {
   for (const r of controller.living()) startWalking(controller, r);
   controller.mission.setState('abandoned', true);
   controller.w.events.emit({ type: 'l6.abandon', tick: controller.w.tick });
-  controller.say(s.survivors[0]?.id ?? 0, 'Into the tunnel! Everybody, move!');
+  controller.say(s.survivors[0]?.id ?? 0, l6InjuryLines.tunnel);
   // A breach defender can be trapped between the two flanks on every retry.
   // Re-enter from the same side, 4 m in front of the service door and 1.5 m
   // inboard, clear of the west kiosk and east stairs. Leave the centre alone.

@@ -23,7 +23,7 @@ async function talk(film: 'watched' | 'skipped' | 'none', samGone = false) {
     seen: string[] = [];
   let lost = 0,
     films = 0;
-  for (let i = 0; i < 2700; i++) {
+  for (let i = 0; i < 3200; i++) {
     w.applyInput(emptyInput(), 'keyboard');
     w.update();
     if (samGone && state.actors['hangar-sam']) w.entities.get(state.actors['hangar-sam'])!.health.current = 0;
@@ -51,7 +51,7 @@ test('the hangar goes on the same whether its film is watched, skipped or never 
   const watched = await talk('watched'),
     skipped = await talk('skipped'),
     none = await talk('none');
-  expect(watched.films).toBeGreaterThan(2200);
+  expect(watched.films).toBeGreaterThan(2675);
   expect(watched.lost, 'every shot finds a free place').toBe(0);
   expect(skipped.films).toBeLessThan(203);
   expect(skipped.hash).toBe(none.hash);
@@ -60,6 +60,6 @@ test('the hangar goes on the same whether its film is watched, skipped or never 
 
 test('without Sam the film still has a picture for every line', async () => {
   const { films, lost } = await talk('watched', true);
-  expect(films).toBeGreaterThan(2200);
+  expect(films).toBeGreaterThan(2675);
   expect(lost).toBe(0);
 });

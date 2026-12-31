@@ -98,7 +98,10 @@ export class FilmScene {
       i = 0;
     while (i < cuts.length && seconds >= from + cuts[i].seconds) from += cuts[i++].seconds;
     if (this.skipped || seconds < 0 || i === cuts.length) {
-      if (this.skipped && this.hurries) this.hurry();
+      if (this.skipped && this.hurries) {
+        this.host.view.filmLine.skip();
+        this.hurry();
+      }
       this.stop(glide && !this.skipped);
       return undefined;
     }

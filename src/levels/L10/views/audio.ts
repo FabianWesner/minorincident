@@ -1,3 +1,4 @@
+import { lineVoices } from './lineVoices';
 import { scoreRecordings } from '../../../content/scoreRecordings';
 import { l10PursuitOf } from '../services';
 /**
@@ -5,7 +6,7 @@ import { l10PursuitOf } from '../services';
  */
 import type { LevelAudio, LevelAudioLayer, LevelAudioLayerHost } from '../../../audio/levelAudio';
 import type { AudioEventHost } from '../../../audio/AudioEventMapper';
-import { cureRecordingText } from '../dialogue';
+import { cureRecordingText, levelTenDialogue } from '../dialogue';
 import { heartbeatOptions, type CueSpec } from '../../../data/audioCues';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../sim/world/types';
@@ -134,14 +135,11 @@ export const levelTenAudio: LevelAudio = {
   createLayer: host => new CureAudioLayer(host),
   cues,
   // Voss speaks in the hangar; the others are heard over the courier's radio (recorded that way).
-  lineVoices: {
-    'L10.farmstead': 6.7,
-    'L10.mega-identity': 9.75,
-    'L10.voss-sample': 15.76,
-    'L10.voss-cure': 1.3,
-    'L10.voss-stay': 3.24,
-    'L10.sam-delivery': 2.61,
-  },
+  lineVoices,
+  lines: levelTenDialogue,
+  // Voss answers whoever comes: without the recording of Reyes that exchange is text.
+  recording: (id, world) =>
+    id === 'L10.voss-stay' && !world.systems.missions?.state.states['sam-alive'] && !('L10.sam-coming.reyes' in lineVoices) ? undefined : id,
   leftScene: (id, world) => hangarLines.has(id) && !insideCureHangar(world.entities.get(1)!.transform, -hangarLeftM),
   // The licensed Zombie Hoodoo recording is the sparse ambient bed; the finale plays the tension recording through combat
   // and aftermath.
