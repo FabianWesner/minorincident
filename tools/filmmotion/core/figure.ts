@@ -4,7 +4,7 @@ import type { Sheet } from './characters';
 import { fit } from './nature';
 import { Aside } from './aside';
 import { Hem } from './hem';
-import { lift } from './lift';
+import { Hanging, lift } from './lift';
 import { limbs } from './limbs';
 import { Actor, sized, toolOf, tools, type ActionName, type Tool } from './actions';
 import { Body, flesh } from './body';
@@ -238,6 +238,7 @@ export class Figure {
     // What is thrown leaves the hand in the middle of the throw.
     if (this.actor.name && this.weapon?.kind !== 'thrown') this.actor.stop();
     this.weapon = w;
+    this.hanging = undefined;
     this.actor.single = this.sheet.single || w?.kind === 'one';
     this.hold = w?.kind === 'long' ? new Hold(this.s, w, w.scale * this.sheet.tool) : undefined;
     // What stands up from the fist goes round the head.
@@ -332,11 +333,21 @@ export class Figure {
       const size = w.scale * this.sheet.tool;
       if (w.bent) this.actor.room!.bent = w.bent.map(p => Array.from(qrot([0, 0, 0], inHand.turn, [p[0] * size, p[1] * size, 0])));
     }
+    if (w.kind === 'one' && w.extent && this.gait.arm && this.mode === 'up' && this.armed() && !this.wounds.length && !this.sheet.carries) {
+      const carry = this.hanging ??= new Hanging(s);
+      if (carry.step(this.actor, this.gait.run, dt)) {
+        this.unlifted = this.shown.slice(28, 40);
+        carry.pose(this.shown, solved, this.gait.heading, this.gait.rightSwing, inHand.turn, w.blade);
+        if (!this.actor.name && (!this.world.flat || this.world.boxes.length))
+          lift(this.clearance ??= new Solved(s), solved, this.shown, this.hip, this.world, w.extent, w.scale * this.sheet.tool, 0);
+      }
+    }
     if (this.mode === 'up' && (!this.actor.name || this.actor.home > 0) && w.kind === 'two' && w.extent && this.armed() && !this.wounds.length && !this.sheet.carries) {
       this.unlifted = this.shown.slice(28, 40);
       lift(this.clearance ??= new Solved(s), solved, this.shown, this.hip, this.world, w.extent, w.scale * this.sheet.tool, this.actor.name ? this.actor.home : 1);
     }
   }
+  private hanging?: Hanging;
   private clearance?: Solved;
   private unlifted?: Float64Array;
   private readonly tip = [0, 0, 0, 1];
