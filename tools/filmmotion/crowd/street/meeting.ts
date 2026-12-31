@@ -53,7 +53,18 @@ export function model(d: Doll): ContactModel | undefined {
     });
     edges.set(holder, local = points);
   }
-  return { cloth, edge: local.map(p => f.onWeapon(p)) };
+  // Same transform as Figure.onWeapon, shared by every vertex of this strike.
+  const hand = f.skin.place[f.s.joints.indexOf('handR')], q = f.drawn.subarray(36, 40);
+  const turn = qmul([0, 0, 0, 1], q, f.inHand.turn);
+  const at = qrot([0, 0, 0], q, f.inHand.at);
+  const scale = f.weapon!.scale * f.sheet.tool;
+  const edge = local.map(p => {
+    const v = [p[0] * scale, p[1] * scale, p[2] * scale];
+    qrot(v, turn, v);
+    for (let i = 0; i < 3; i++) v[i] = hand[i] + at[i] + v[i];
+    return v;
+  });
+  return { cloth, edge };
 }
 
 /** Rebuild joint transforms from the local rotations sent by the worker.
@@ -113,18 +124,26 @@ export function meeting(a: Doll, b: Doll, sn: number, cs: number) {
     }
   }
   if (!points.length) return;
-  const cells = new Map<number, number[][]>();
-  const key = (x: number, y: number) => x * 65536 + y, size = 25;
+  // Dense weapon vertices benefit from finer bins. Keep the four offset
+  // boot rays in their original cell. Clip each triangle search to the
+  // occupied rows and columns so long edges skip empty space.
+  const cells = new Map<number, number[]>();
+  let left = Infinity, bottom = Infinity, right = -Infinity, top = -Infinity;
+  const key = (x: number, y: number) => x * 65536 + y, size = f.weapon ? 200 : 25;
   for (const [x, y, z] of points) {
-    const u = x * cs - z * sn, k = key(Math.floor(u * size), Math.floor(y * size));
+    const u = x * cs - z * sn, i = Math.floor(u * size), j = Math.floor(y * size), k = key(i, j);
+    left = Math.min(left, i);
+    right = Math.max(right, i);
+    bottom = Math.min(bottom, j);
+    top = Math.max(top, j);
     let cell = cells.get(k);
     if (!cell) cells.set(k, cell = []);
     const ahead = x * sn + z * cs;
-    cell.push([u, y, ahead]);
+    cell.push(u, y, ahead);
     // A boot has a continuous sole. At a grazing contact the adjacent
     // leather can meet a fold even if the ray at the vertex misses it.
     if (name === 'frontKick' || name === 'sideKick') {
-      for (const du of [-0.0015, 0.0015]) for (const dy of [-0.0015, 0.0015]) cell.push([u + du, y + dy, ahead]);
+      for (const du of [-0.0015, 0.0015]) for (const dy of [-0.0015, 0.0015]) cell.push(u + du, y + dy, ahead);
     }
   }
   let gap = Infinity;
@@ -138,14 +157,21 @@ export function meeting(a: Doll, b: Doll, sn: number, cs: number) {
     for (let k = 0; k < idx.length; k += 3) {
       const p = idx[k] * 3, q = idx[k + 1] * 3, r = idx[k + 2] * 3;
       const x = v[p], y = v[p + 1], ux = v[q] - x, uy = v[q + 1] - y, vx = v[r] - x, vy = v[r + 1] - y;
+      const endX = Math.min(right, (x + Math.max(0, ux, vx)) * size);
+      if (endX < left) continue;
+      const startX = Math.max(left, Math.floor((x + Math.min(0, ux, vx)) * size));
+      if (startX > endX) continue;
+      const endY = Math.min(top, (y + Math.max(0, uy, vy)) * size);
+      const startY = Math.max(bottom, Math.floor((y + Math.min(0, uy, vy)) * size));
+      if (startY > endY) continue;
       const det = ux * vy - uy * vx;
       if (Math.abs(det) < 1e-10) continue;
-      const endX = (x + Math.max(0, ux, vx)) * size, endY = (y + Math.max(0, uy, vy)) * size;
-      for (let i = Math.floor((x + Math.min(0, ux, vx)) * size); i <= endX; i++)
-        for (let j = Math.floor((y + Math.min(0, uy, vy)) * size); j <= endY; j++) {
+      for (let i = startX; i <= endX; i++)
+        for (let j = startY; j <= endY; j++) {
           const cell = cells.get(key(i, j));
           if (!cell) continue;
-          for (const [a, b, z] of cell) {
+          for (let l = 0; l < cell.length; l += 3) {
+            const a = cell[l], b = cell[l + 1], z = cell[l + 2];
             const u = ((a - x) * vy - (b - y) * vx) / det, w = ((b - y) * ux - (a - x) * uy) / det;
             if (u >= 0 && w >= 0 && u + w <= 1) gap = Math.min(gap, v[p + 2] * (1 - u - w) + u * v[q + 2] + w * v[r + 2] - z);
           }
