@@ -47,10 +47,36 @@ class GoalFlood {
       }
     }
   }
+  // Each entry marks the queue just before one uncommitted background slice.
+  // The committed prefix keeps the original rescue start tick. Each enqueued
+  // cell was unseen, so removing the suffix also undoes exactly its can bits.
+  private readonly ahead: { read: number; write: number }[] = [];
+  private revision = -1;
+  private validate(): void {
+    if (this.revision === this.nav.blockerRevision) return;
+    this.revision = this.nav.blockerRevision;
+    const saved = this.ahead[0];
+    if (!saved) return;
+    this.read = saved.read;
+    while (this.write > saved.write) this.can[this.queue[--this.write]] = 0;
+    this.ahead.length = 0;
+  }
   get done(): boolean {
-    return this.read >= this.write;
+    return !this.ahead.length && this.read >= this.write;
+  }
+  /** Do up to five slices of work, committing just one. Early pickup queries
+   * can use the full prefix immediately instead of blocking on the whole map. */
+  advance(budget: number): void {
+    this.validate();
+    for (let i = 0; i < 5 && this.read < this.write; i++) {
+      this.ahead.push({ read: this.read, write: this.write });
+      this.run(budget);
+    }
+    this.ahead.shift();
   }
   finish(): Uint8Array {
+    this.validate();
+    this.ahead.length = 0;
     this.run(Infinity);
     return this.can;
   }
@@ -151,7 +177,7 @@ export class TrapRescue {
     }
     // Background flood (about 40 ticks): no rescue can be due this early, the stuck count starts when the reach set is complete.
     if (!this.flood.done) {
-      this.flood.run(Math.ceil(d.nav.cells.length / 40));
+      this.flood.advance(Math.ceil(d.nav.cells.length / 40));
       this.stuck = 0;
       return;
     }

@@ -23,6 +23,8 @@ export class WalkGrid {
   readonly width: number;
   readonly height: number;
   readonly cells: Uint8Array;
+  /** A reachability calculation may have looked ahead across a door edit. */
+  blockerRevision = 0;
   private hashValue = '';
   private hashDirty = false;
   /** Cells change immediately; a batch of blocker edits needs only one hash pass. */
@@ -57,6 +59,7 @@ export class WalkGrid {
         indices.push(index);
       }
     this.blocks.set(id, indices);
+    this.blockerRevision++;
     this.hashDirty = true;
   }
   unblock(id: number): void {
@@ -70,6 +73,7 @@ export class WalkGrid {
       }
     }
     this.blocks.delete(id);
+    this.blockerRevision++;
     this.hashDirty = true;
   }
   private rehash(): void {
