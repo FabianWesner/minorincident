@@ -141,3 +141,4 @@ body .mission-ui.is-street:not(.is-film) .mission-subtitle {
 }
 /* She stands on the right, or it is her hands and weapon. */
 body .mission-ui.is-street.is-left:not(.is-film) .mission-subtitle { left:2%; right:auto; }
+.mission-toast.is-repeat { display: none }
