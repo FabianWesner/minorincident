@@ -23,7 +23,8 @@ export function lanternCover(eye: Point, feet: Point, x: number, z: number, heig
     if (t <= 0 || t >= 1) return 0;
     const y = feet.y + (eye.y - feet.y) * t;
     const gap = Math.max(y - top, bottom - y - height * (1 - t), Math.hypot(vx - t * dx, vz - t * dz) - radius);
-    return 1 - MathUtils.smoothstep(gap, 0.26, 0.69);
+    // Half the width of a body. With more room than that the whole lamp was gone while she walked past beside it.
+    return 1 - MathUtils.smoothstep(gap, 0.12, 0.38);
   };
   return Math.max(overlap(x, z, 0.17, 0.5, 2.95), overlap(x, z, 0.39, 2.85, 3.87), overlap(x + bowlX, z + bowlZ, 0.417, 1.87, 2.99));
 }

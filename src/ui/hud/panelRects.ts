@@ -38,3 +38,9 @@ export function figureRects(
   }
   return rects;
 }
+
+/** Where a mark of the size of the arrow stands clear of the line `r` along the top edge. */
+export function below(r: Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'> | undefined, x: number, y: number): number {
+  const over = !!r && r.right > r.left && x > r.left - 24 && x < r.right + 24 && y > r.top - 26 && y < r.bottom + 26;
+  return over ? r.bottom + 26 : y;
+}

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { coversFace, figureRects } from '../../src/ui/hud/panelRects';
+import { below, coversFace, figureRects } from '../../src/ui/hud/panelRects';
 import { interactionPromptPosition } from '../../src/ui/promptPosition';
 
 const width = 960,
@@ -28,4 +28,13 @@ test('the caption moves on only when a face gets under it', () => {
   expect(coversFace({ x: r.left - 100, y: r.top - 80 }, size, [r])).toBe(true);
   expect(coversFace({ x: r.left - 100, y: r.top - 100 }, size, [r])).toBe(false);
   expect(coversFace({ x: r.left - 100, y: r.bottom - 5 }, size, [r])).toBe(false);
+});
+
+test('the arrow to the next aim stays under the hint on the camera, and is left alone beside it or without it', () => {
+  const hint = { left: 290, right: 670, top: 14, bottom: 48 };
+  expect(below(hint, 500, 38)).toBe(74);
+  expect(below(hint, 200, 38)).toBe(38);
+  expect(below(hint, 500, 300)).toBe(300);
+  expect(below(undefined, 500, 38)).toBe(38);
+  expect(below({ left: 0, right: 0, top: 0, bottom: 0 }, 10, 10)).toBe(10);
 });
