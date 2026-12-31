@@ -118,6 +118,7 @@ globalThis.onmessage = ({ data: m }: MessageEvent<Letter | { kind: Kind }>) => {
   if (m.all) moves.lay(1e9);
   moves.lay(m.patience);
   for (const [id, o] of moves.all) { const k = known.get(id); o.mood = k?.mood; o.rest = k?.rest; }
+  if (m.cut) moves.faceAnew();
   moves.step(m.n, m.eye, m.scale, m.pictures, m.large);
   for (const o of moves.all.values()) if (o.e.id !== 1) tape.state(o);
   if (picture % 600 === 0) for (const [id, k] of known) if (k.at < picture && !moves.all.has(id)) known.delete(id);

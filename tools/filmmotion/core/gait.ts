@@ -134,6 +134,8 @@ export class Gait {
   private nextRub = 1;
   private nextGlance = 1;
   private readonly pelvisYaw = [0, 0];
+  /** Which way the hips face now; on the spot they follow the intent step by step. */
+  get heading() { return this.pelvisYaw[0]; }
   private jerk = [0, 0];
   /** Out of breath, 0 to 1. */
   winded = 0;
