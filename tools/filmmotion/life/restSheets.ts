@@ -21,8 +21,8 @@ const natures: Record<string, Rest['nature']> = {
 };
 const up = Math.PI / 2;
 /** A group that waits, in the game's own terms, seen from the game's side: a row for every name, a picture every second and a half. */
-if (what === 'group') {
-  const all = names.split(','), apart = Number(process.argv[4] ?? 1.3), rows: Row[] = all.map(() => []), temp = `${folder}/tmp-${all[0]}`;
+if (what === 'group' || what === 'bench') {
+  const all = names.split(','), apart = Number(process.argv[4] ?? (what === 'bench' ? 0.665 : 1.3)), rows: Row[] = all.map(() => []), temp = `${folder}/tmp-${all[0]}`;
   for (const n of all) register(n);
   mkdirSync(temp, { recursive: true });
   const o = new Scene(all[0]), them = all.map((n, i) => {
@@ -31,13 +31,14 @@ if (what === 'group') {
     if (i) o.moves.enter(e, n, (d = new Double(n)));
     if (process.argv[5]) Object.assign(e.civilian!, { ally: { role: process.argv[5] } });
     Object.assign(e.transform, { x: apart * Math.sin(a), z: apart * Math.cos(a), yaw: a + up + 0.5 * Math.sin(i * 5) });
+    if (what === 'bench') o.seat(e, i * apart);
     return { d, e, portrait: new Portrait(find(n).file, temp) };
   });
   for (let k = 0; k < 20 * 60; k++) {
     o.tick({});
-    if (k % 90 === 60) for (const [i, { d, e, portrait }] of them.entries()) rows[i].push({ img: portrait.draw(poseOf(d.figure, d.shown.life), { azimuth: 0.785, elevation: 0.75, tall: d.figure.s.height * 1.8, center: [e.transform.x, 0.55 * d.figure.s.height, e.transform.z], w: 150, h: 200 }), w: 150, h: 200, label: `${(k / 60).toFixed(0)} ${o.moves.all.get(e.id)!.rest?.does ?? '-'}` });
+    if (k % 90 === 60) for (const [i, { d, e, portrait }] of them.entries()) rows[i].push({ img: portrait.draw(poseOf(d.figure, d.shown.life), { azimuth: what === 'bench' ? 0.4 : 0.785, elevation: 0.75, tall: d.figure.s.height * 1.8, center: [e.transform.x, 0.55 * d.figure.s.height, e.transform.z], w: 150, h: 200 }), w: 150, h: 200, label: `${(k / 60).toFixed(0)} ${o.moves.all.get(e.id)!.rest?.does ?? '-'}` });
   }
-  sheet(`${folder}/group-${all.join('-')}.jpg`, temp, rows);
+  sheet(`${folder}/${what}-${all.join('-')}.jpg`, temp, rows);
 } else
 /** Every waiting action, from the side and as the game shows it. */
 if (what === 'waits') {

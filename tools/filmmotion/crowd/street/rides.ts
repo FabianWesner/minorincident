@@ -4,7 +4,7 @@ import type { CourierFrame } from '../../../../src/render/characters/film/figure
 import type { RiderContacts } from '../../../../src/render/characters/RiderContacts';
 import { ease, mix, qaxis, qmul, qrot, qslerp, type Vec } from '../../core/math';
 import { Transfer } from '../../core/rider';
-import { Seated } from '../../core/seated';
+import { Seated, type Stir } from '../../core/seated';
 import { Skinning } from '../../core/skinning';
 import type { Skeleton } from '../../core/skeleton';
 import { barCentres, closeGrip } from './bars';
@@ -97,18 +97,18 @@ export class RidePose {
     this.approach = new Skinning(s);
   }
 
-  private sit(at: number[], frame: Vec, floor: number) {
+  private sit(at: number[], frame: Vec, floor: number, stir?: Stir) {
     const drop = this.seated.support, offset = qrot([], frame, [0, drop, 0]);
-    return this.seated.sit(at.map((x, i) => x - offset[i]), frame, floor - drop);
+    return this.seated.sit(at.map((x, i) => x - offset[i]), frame, floor - drop, stir);
   }
 
-  /** On the seat as this picture has it. */
-  cab(c: Cab, fit: number = rides[c.kind].fit) {
+  /** On the seat as this picture has it. Whoever steers keeps still. */
+  cab(c: Cab, fit: number = rides[c.kind].fit, stir?: Stir) {
     const def = rides[c.kind];
     const frame = qmul([], c.seat.getWorldQuaternion(turn).toArray(), east);
     const at = c.seat.getWorldPosition(point).add(new Vector3(def.slide, 0, 0).applyQuaternion(turn)).toArray();
     const floor = def.floor / fit;
-    if (!c.driver || !('wheel' in def)) return this.sit(at, frame, floor);
+    if (!c.driver || !('wheel' in def)) return this.sit(at, frame, floor, stir);
     const [forward, height, radius] = def.wheel;
     const hub = c.wheel ? c.wheel.getWorldPosition(point).toArray().map((x, k) => (x - at[k]) / fit)
       : qrot([], frame, [0, height / fit, (forward - def.slide) / fit]);

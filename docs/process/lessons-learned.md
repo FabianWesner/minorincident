@@ -674,3 +674,4 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 ### 2026-12-31 — people who wait (lane/film-waiting)
 - **Found:** all native checks passed, yet in the real L2 bay nobody of the crew did anything: the game puts a cup, a bag or a telephone into their hands (`RoutineProps.preferred`), which only the page knows and the CPU street does not.
 - **Apply:** before tuning, print in one short browser run what each person in the target scene does and why not; and give the check the props the page gives.
+- **Found:** in the browser a hand stood out behind the back for seconds, in no native check. Figures small in the picture take two ticks in one step, and a spring solved step by step blows up there once it is fast. **Apply:** solve springs exactly (`Repose`), and run motion checks at a small scale as well (`checkFar`).

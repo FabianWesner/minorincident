@@ -93,7 +93,7 @@ export function restOf(d: Float64Array, n: number, into?: Rest): Rest | undefine
   r.does = doings[d[at++]]; r.turn = d[at++]; r.said = d[at++];
   for (const k of natures) r.nature[k] = d[at++];
   r.place = three(at); r.seat = three(at + 3); r.thing = Number.isNaN(d[at + 6]) ? undefined : d[at + 6]; r.lift = Number.isNaN(d[at + 7]) ? undefined : d[at + 7];
-  r.grips = Number.isNaN(d[at + 8]) ? undefined : Array.from(d.subarray(at + 8, at + 14)); r.rise = Number.isNaN(d[at + 14]) ? undefined : d[at + 14];
+  r.grips = Number.isNaN(d[at + 8]) && Number.isNaN(d[at + 11]) ? undefined : Array.from(d.subarray(at + 8, at + 14)); r.rise = Number.isNaN(d[at + 14]) ? undefined : d[at + 14];
   return r;
 }
 /** The mood that travelled with the body at `n`. */
