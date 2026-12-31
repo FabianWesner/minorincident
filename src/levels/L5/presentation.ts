@@ -119,7 +119,9 @@ export const levelFivePresentation: LevelPresentation = {
     },
     text: (mission, fallback) => {
       const metro = l5Of(mission)?.metroStatus();
-      return metro ? `${fallback} · ${metro}` : undefined;
+      if (metro) return `${fallback} · ${metro}`;
+      const s = mission.state.l5;
+      return s?.found && s.phase === 'search' ? `${fallback} · ${s.found} of ${s.survivors.length} found` : undefined;
     },
   },
   hud: {

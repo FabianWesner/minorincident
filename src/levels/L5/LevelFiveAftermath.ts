@@ -1,4 +1,5 @@
 import { comeOut } from './comeOut';
+import { farCall } from './farCalls';
 import { action } from '../../data/actions/catalog';
 import { levelFiveDialogue as dialogue } from './dialogue';
 import { l5, l5DroppedWeapons, l5Fires, l5Loadout, l5SearchRunner, l5Survivors, l5Wanderers, l5WeaponPickup } from './data';
@@ -718,6 +719,7 @@ export class LevelFiveAftermath {
       this.greetings();
       this.chain();
       this.cues();
+      farCall(this.mission, s);
       this.checkAccounted();
       this.metro();
       s.infectedMax = Math.max(s.infectedMax, world.systems.infected.population.living);

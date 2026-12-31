@@ -1,3 +1,5 @@
+import { farCallLines } from './farCalls';
+
 /** Level 5's subtitle lines by stable line id (registered into the shared table with the package). */
 export const levelFiveDialogue: Record<string, string> = {
   'L5.briefing': 'Hours later. The war is over, and the city is silent. Somewhere in the ruins, someone must still be alive.',
@@ -17,6 +19,7 @@ export const levelFiveDialogue: Record<string, string> = {
   'L5.found.okafor': 'Mr. Okafor: Bless you, child. Please, take me with you.',
   'L5.found.mia': 'Mia: Is it over? Please say it’s over. Take me with you.',
   'L5.found.sam': 'Sam: Thank God. I lost my rifle in the fighting. Take me with you.',
+  ...farCallLines,
   // Guaranteed weapons (PO 2026-12-17): the cellar shotgun is handed to her when she leaves the cellar without it.
   'L5.found-shotgun': 'Grabbed the shotgun from the cellar shelf.',
 };
