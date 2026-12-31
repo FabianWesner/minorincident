@@ -25,7 +25,7 @@ async function ride(skip: boolean) {
       scene = new EngineFilm(host),
       result = watch(host, scene, () => s.arrivedAt > 0 && world.tick >= s.arrivedAt + 30, skip ? 90 : undefined);
     scene.dispose();
-    return { ...result, running, hurry: !!host.view.hurry };
+    return { ...result, running, hurry: host.view.runUnseen(() => {}, 0) };
   } finally {
     world.dispose();
   }

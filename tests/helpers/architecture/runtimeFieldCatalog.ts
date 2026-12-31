@@ -245,7 +245,6 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/render/levelView.ts:StagedCourier.seat.y': 'Height of the staged seat while she slides down.',
   'src/render/levelView.ts:StagedCourier.seat.yaw': 'The way the staged seat faces.',
   'src/render/levelView.ts:StagedCourier.seat.z': 'Place of the staged seat.',
-  'src/render/levelView.ts:StagedCourier.stowed': 'Her weapon is put away while a film scene stages her.',
   'src/render/levelView.ts:StagedHero.distance': 'Numeric StagedHero.distance value consumed by the common calculation for this record.',
   'src/render/levelView.ts:StagedHero.headTarget.pitch':
     'Numeric StagedHero.headTarget.pitch value consumed by the common calculation for this record.',
