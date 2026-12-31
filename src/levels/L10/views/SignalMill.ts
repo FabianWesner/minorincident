@@ -79,6 +79,14 @@ export class SignalMill extends DistrictDressing {
   private readonly glow: Mesh<PlaneGeometry, MeshBasicNodeMaterial>;
   private readonly lit = new MeshBasicNodeMaterial({ color: new Color('#ffb347').multiplyScalar(4) });
   private readonly hot = new Vector3();
+  /** Firelight on the yard, at the door and across the bend. */
+  private readonly pools = ([[0, 1, 6, 7, 16], [1.3, 5, 2, 6, 7], [-4, 12, 5, 3.2, 12]] as const).map(([dx, dz, y, intensity, range]) =>
+    footprint(
+      { type: 'point', color: '#ff8a3a' as never, intensity, range, flicker: 'fire', shadow: 'none', position: [mill.x + dx, y, mill.z + dz], direction: [0, -1, 0] },
+      0,
+      mill.x + dx,
+    ),
+  );
 
   constructor(private readonly site: LevelViewHost) {
     super(site, 'cure:mill');
@@ -165,17 +173,7 @@ export class SignalMill extends DistrictDressing {
 
   fieldLights(): void {
     const field = this.site.lighting()?.field;
-    if (!field?.active) return;
-    const { x, z } = mill;
-    for (const [dx, dz, y, intensity, range] of [[0, 1, 6, 7, 16], [1.3, 5, 2, 6, 7], [-4, 12, 5, 3.2, 12]] as const) {
-      const light = footprint(
-        { type: 'point', color: '#ff8a3a' as never, intensity, range, flicker: 'fire', shadow: 'none', position: [x + dx, y, z + dz], direction: [0, -1, 0] },
-        0,
-        x + dx,
-      );
-      light.on = true;
-      field.push(light);
-    }
+    if (field?.active) for (const pool of this.pools) field.push(pool);
   }
 
   override dispose(): void {
