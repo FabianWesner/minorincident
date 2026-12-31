@@ -100,7 +100,7 @@ export class Moods {
     }
     const held = c?.state === 'grabbed' || c?.state === 'bitten', { speed } = mind, panic = !!c && frightenedCivilian(c, now, false);
     // A blow, a throw, a shot and the gun held on somebody; for the armed also as long as the game gives them a target.
-    const strikes = !!f.actor.name || (e.survivor?.attack?.endsAt ?? 0) > now, fights = strikes || (!!ally?.targetId && ally.targetId !== 1 && (ally.panicUntil ?? 0) <= now);
+    const strikes = (!!f.actor.name && f.actor.name !== 'beckon') || (e.survivor?.attack?.endsAt ?? 0) > now, fights = strikes || (!!ally?.targetId && ally.targetId !== 1 && (ally.panicUntil ?? 0) <= now);
     if (fights) mind.act = now;
     const face = emotion.update({
       time: now / 60, health: 1, threat: near, threats: around, loss: field.lossAge(t.x, t.z), blast: field.blastAge(t.x, t.z), grabbed: held, frightened: panic,

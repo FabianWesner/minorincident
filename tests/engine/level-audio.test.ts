@@ -126,7 +126,7 @@ test('L10 audio layer owns the siren, cure vent and release music', () => {
     createOscillator: () => ({ ...audioNode(), detune: param(), frequency: param(), start: vi.fn(), stop: stops }),
   };
   const state: { cureFront?: { elapsed: number; fronts: { x: number; z: number }[] } } = {};
-  const world = { tick: 0, systems: { missions: { state } } };
+  const world = { tick: 0, entities: new Map(), systems: { missions: { state } } };
   const play = vi.fn(() => ({})), loop = vi.fn(), stopLoop = vi.fn();
   const layer = levelAudio('L10')!.createLayer!({ world, context, musicBus: audioNode(), play, loop, stopLoop, muteAmbientOneShots: vi.fn() } as never);
   const player = { transform: { x: 1180, z: 95 } } as never;

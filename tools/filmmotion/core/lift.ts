@@ -91,7 +91,17 @@ export class Hanging {
     }
   }
 
-  step(action: Actor, run: number, dt: number) {
+  get active() { return this.weight > 1e-6; }
+
+  step(action: Actor, run: number, dt: number, mode?: 'hang' | 'fade') {
+    if (mode === 'hang') {
+      this.weight = Math.min(1, this.weight + 4 * dt);
+      return true;
+    }
+    if (mode === 'fade') {
+      this.weight = Math.max(0, this.weight - 4 * dt);
+      return this.weight > 1e-6;
+    }
     // Spend the remaining wind-up getting back onto the cut. In a chain
     // the next cut starts from whatever fraction has already returned.
     if (action.name && action.toHit >= 0)

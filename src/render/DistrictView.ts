@@ -1,3 +1,4 @@
+import { LooseView } from './loose/LooseView';
 import { destructionBinding, placementBatch, type DamageBinding } from './district/damageSource';
 import { FacadeView } from './district/FacadeView';
 import type { FacadeDamage } from '../sim/destruction/FacadeDamage';
@@ -62,6 +63,7 @@ export class DistrictView extends Group {
   readonly windows = this.parts.windows;
   private readonly lodBatches = this.parts.lodBatches;
   readonly facades: FacadeView;
+  readonly loose: LooseView;
   readonly scenery = new SceneryView();
   private readonly destructionView = new DestructionView();
   private readonly destructionActive = new Map<string, DamageBinding>();
@@ -87,15 +89,11 @@ export class DistrictView extends Group {
   private readonly grass = this.parts.grass;
   readonly foliage: Foliage;
   /** Night accents (studs, flares, lanterns, blinkers); render-only. */
-  get accents(): NightAccents | undefined {
-    return this.parts.accents;
-  }
+  get accents(): NightAccents | undefined { return this.parts.accents; }
   private readonly districtRoots = this.parts.districtRoots;
   /** The drawn ground (baked roads, paving, lawns) for tyre contacts: see GroundField. */
   readonly ground = this.parts.ground;
-  terrainState() {
-    return this.parts.terrain?.snapshot() ?? null;
-  }
+  terrainState() { return this.parts.terrain?.snapshot() ?? null; }
   /** Borrowed geometry/materials: the caller warms and detaches this copy. */
   horizonForWarmup(): Group | null {
     return this.parts.terrainHorizon?.clone(true) ?? null;
@@ -142,7 +140,8 @@ export class DistrictView extends Group {
     seeThrough.strength.value = 0;
     seeThrough.cover.value = 0;
     this.cutaway = new CutawayWalls(world);
-    this.add(this.destructionView, this.cutaway, this.scenery, this.facades);
+    this.loose = new LooseView(this, materials);
+    this.add(this.loose, this.destructionView, this.cutaway, this.scenery, this.facades);
     this.name = 'sunset-grove';
     this.matrixAutoUpdate = false;
     this.foliage = new Foliage(materials, phase);
@@ -150,9 +149,7 @@ export class DistrictView extends Group {
     this.add(this.foliage);
     this.foliage.setQuality(low);
   }
-  machineGunState() {
-    return this.mechanisms.machineGunState();
-  }
+  machineGunState() { return this.mechanisms.machineGunState(); }
   aimMachineGun(at: { x: number; z: number }, direction: { x: number; z: number }) {
     return this.mechanisms.aimMachineGun(at, direction);
   }
@@ -212,6 +209,7 @@ export class DistrictView extends Group {
       });
       this.add(this.overviewView);
     }
+    this.loose.populate(this.low);
     this.occlusion.tagInteriors();
     // Destruction geometry is presentation-only until an object is first hit.
     // Load it on demand so untouched placements do not delay the playable scene.
@@ -916,6 +914,7 @@ export class DistrictView extends Group {
     this.foliage.dispose();
     this.cutaway.dispose();
     this.destructionView.dispose();
+    this.loose.dispose();
     this.scenery.dispose();
     this.facades.dispose();
     this.wrecks.clear();

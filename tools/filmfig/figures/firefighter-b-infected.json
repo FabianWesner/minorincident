@@ -1,0 +1,8 @@
+{
+ "name": "firefighter-b-infected",
+ "from": "firefighter-b",
+ "infected": {
+  "amount": 1,
+  "seed": 14
+ }
+}

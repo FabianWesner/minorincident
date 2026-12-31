@@ -237,6 +237,8 @@ const sharedEntityTicks = tickFields<EntitySnapshot>({
   toy: { obj: { until: 'tick', rearmAt: 'tick' } },
   interactable: { obj: { interruptedAt: 'tick' } },
   locomotion: { obj: { updatedAt: 'tick' } },
+  // Metres along the doorway.
+  doorLane: { obj: { start: 'notTick' } },
 });
 
 /** Combined snapshot schema, populated when the composition root registers all level packages. */

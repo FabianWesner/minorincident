@@ -659,9 +659,7 @@ export class Game {
     // Every level opens in the view from above, whichever one the last level ended in. Going on from a save keeps the player's.
     if (this.levelStart && !this.levelStart.resumed && !opts?.checkpoint) this.view.view.perspective?.choose('game');
   }
-  get canRestartLevel(): boolean {
-    return this.levelStart !== null && !this.loading;
-  }
+  get canRestartLevel(): boolean { return this.levelStart !== null && !this.loading; }
   /** Restart the current level from its very beginning: same level, campaign state and options as at level start (a seedless level draws a new run seed). */
   restartLevel(): Promise<void> {
     const start = this.levelStart;
