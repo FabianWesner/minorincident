@@ -10,7 +10,8 @@ import { livingSquadSpeaker } from '../collapse/squad';
 import { l3 } from '../data';
 
 const gate: Shot = { size: 'wide', frame: [0, 1.3, 14, 4.6, 0.1, 50, -0.4, 0.5] };
-const counting: Shot = { size: 'close', frame: [0, 1.3, 20, 1.55, 0.02, 27, -0.2, 0.85] };
+const counting = (angle: number): Shot => ({ size: 'close', frame: [0, 1.3, angle, 1.55, 0.02, 27, -0.2, 0.85] }),
+  angles = [20, -20, 42, -42];
 const nod: Shot = { size: 'two', frame: [0, 1.22, -20, 2.1, 0.04, 29, -0.25, 0.75] };
 
 /** The arm is down so long after the order, ticks; how long the pictures take, seconds. */
@@ -22,9 +23,8 @@ const shutTicks = 45,
   turnS = 0.5;
 /** Where the avenue burns. */
 const smoke = [
-  [200, 5.5],
-  [194, -6.5],
-  [186, 2],
+  [200, 6],
+  [190, -7],
 ] as const;
 /** One look per head: when, and how far to the side. */
 const heads = [
@@ -38,16 +38,25 @@ export class GateFilm {
   private readonly film: FilmScene;
   private readonly poses = new Map<number, StagedPose>();
   private sergeant?: number;
-  private yaw = 0;
-  private scene?: number;
   private smoked = 0;
+  private yaw = 0;
+  /** His close shot, chosen when it begins. */
+  private close?: Shot;
+  private scene?: number;
   private readonly takes: readonly Take[];
   constructor(private readonly host: LevelViewHost) {
     this.film = new FilmScene(host);
-    const x = l3.finale.barrierX;
+    const x = l3.finale.barrierX,
+      side = () => (this.close ??= counting(this.freeAngle()));
     this.takes = [
       { s: wideS, shot: gate, line: () => ({ a: { x, z: 0 }, b: { x: x + 1, z: 0 }, floor: 0 }) },
-      { s: countS, shot: counting, line: () => (this.his ? ahead({ ...this.his, yaw: this.yaw }, this.floor) : undefined) },
+      {
+        s: countS,
+        get shot() {
+          return side();
+        },
+        line: () => (this.his ? ahead({ ...this.his, yaw: this.yaw }, this.floor) : undefined),
+      },
       // As she sees him.
       { s: nodS, shot: nod, line: () => (this.his ? { a: this.his, b: this.hers, floor: this.floor } : undefined) },
     ];
@@ -64,17 +73,33 @@ export class GateFilm {
   private towards(p: { x: number; z: number }): number {
     return -Math.atan2(p.z - this.his!.z, p.x - this.his!.x);
   }
+  /** From where nobody stands before his face. */
+  private freeAngle(): number {
+    const his = this.his!,
+      people = [...this.host.world.entities.iterate()].filter(e => e.id !== this.sergeant && !e.hidden && !e.corpse);
+    return (
+      angles.find(angle => {
+        const yaw = this.yaw - (angle * Math.PI) / 180,
+          c = Math.cos(yaw),
+          s = -Math.sin(yaw);
+        return people.every(({ transform: p }) => {
+          const along = (p.x - his.x) * c + (p.z - his.z) * s,
+            aside = Math.abs((p.z - his.z) * c - (p.x - his.x) * s);
+          return along < 0 || along > 2 || aside > 0.75;
+        });
+      }) ?? angles[0]
+    );
+  }
   update(): void {
     const { world } = this.host,
       s = world.systems.missions?.state.l3,
       start = s?.barrierClosedAt && !s.doneAt && world.tick >= s.barrierClosedAt + shutTicks ? s.barrierClosedAt + shutTicks : undefined;
     if (start !== undefined && start !== this.scene) this.cast();
     this.scene = start;
-    // It has burned for a while when the picture comes.
     const shut = s?.barrierClosedAt ? world.tick - s.barrierClosedAt : -1;
-    if (shut >= 0 && shut < shutTicks + wideS * 60 && shut % 9 === 0 && world.tick !== this.smoked) {
+    if (shut >= 0 && shut < 180 && shut % 45 === 0 && world.tick !== this.smoked) {
       this.smoked = world.tick;
-      for (const [x, z] of smoke) this.host.vfx()?.effect('smoke-column', x, z, 4);
+      for (const [x, z] of smoke) this.host.vfx()?.effect('smoke', x, z, 5);
     }
     // Without him the shut gate says it alone.
     const t = this.film.play(start, this.his ? this.takes : this.takes.slice(0, 1));
@@ -90,12 +115,14 @@ export class GateFilm {
       turned = t > wideS + countS - turnS;
     this.poses.set(this.sergeant, { ...this.his, yaw: turned ? this.towards(this.hers) : this.yaw });
     this.host.npcs()?.setStagedPoses(this.poses);
-    this.film.shots.cast.set(this.sergeant, nods ? this.nod(t - wideS - countS) : this.count(t));
+    // He is with his people, not with the voice on the loudspeaker.
+    this.film.shots.cast.set(this.sergeant, { ...(nods ? this.nod(t - wideS - countS) : this.count(t)), steady: 0.9 });
   }
   /** Who he is, and which way he stands: towards those he has brought. */
   private cast(): void {
     const { world } = this.host;
     this.sergeant = livingSquadSpeaker(world);
+    this.close = undefined;
     if (!this.his) return;
     const others = world.systems.missions!.state.l3!.squad.flatMap(m => (m.id === this.sergeant ? [] : (world.entities.get(m.id)?.transform ?? []))),
       n = others.length;

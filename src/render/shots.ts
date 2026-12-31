@@ -10,9 +10,9 @@ export interface Shot {
   inside?: true;
 }
 
-/** What someone does in a shot, over what the game has them do: turns of the head in radians (to their left, down, to the shoulder), of the eyes, and shapes of the face from 0 to 1. */
+/** What someone does in a shot, over what the game has them do: turns of the head in radians (to their left, down, to the shoulder), of the eyes, and shapes of the face from 0 to 1. "steady" is how much of their own turning of the head is left out. */
 export type Acting = Partial<
-  Record<'turn' | 'nod' | 'tilt' | 'glance' | 'shut' | 'smile' | 'browUp' | 'browDown' | 'fear' | 'frown' | 'open' | 'press' | 'lookDown' | 'lookUp', number>
+  Record<'turn' | 'nod' | 'tilt' | 'glance' | 'shut' | 'smile' | 'browUp' | 'browDown' | 'fear' | 'frown' | 'open' | 'press' | 'lookDown' | 'lookUp' | 'steady', number>
 >;
 
 /** Side of the line, and whether the view must be free of railings. */

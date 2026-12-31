@@ -458,6 +458,10 @@ export class Doll {
       if (acting) {
         const eye = j === this.eyeAt[0] || j === this.eyeAt[1], share = joints[j] === 'head' ? 0.65 : joints[j] === 'neck' ? 0.35 : 0;
         if (eye || share) {
+          if (share && acting.steady) {
+            const left = 1 - acting.steady, long = Math.hypot(x * left, y * left, z * left, w * left + Math.sign(w) * acting.steady);
+            [x, y, z, w] = [x * left / long, y * left / long, z * left / long, (w * left + Math.sign(w) * acting.steady) / long];
+          }
           const turned = eye ? qaxis([], 0, 1, 0, acting.glance ?? 0) : qeuler([], (acting.turn ?? 0) * share, (acting.nod ?? 0) * share, (acting.tilt ?? 0) * share);
           [x, y, z, w] = qmul([], [x, y, z, w], turned);
         }
