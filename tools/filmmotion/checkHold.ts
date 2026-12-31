@@ -1,0 +1,138 @@
+// How she carries and swings what has a handle: how near it comes to head and hair, and to trunk and backpack, and whether both hands are on it.
+// node --import tsx tools/filmmotion/checkHold.ts [axe,bat] [figure, else she as the game draws her] [--strip FOLDER]
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { gunzipSync } from 'node:zlib';
+import { action } from '../../src/data/actions/catalog';
+import { actionTicks } from '../../src/data/actions/schema';
+import { comboDefinition, meleeChains } from '../../src/data/meleeCombos';
+import type { SimWorld } from '../../src/sim/root/SimWorld';
+import type { EntitySnapshot } from '../../src/sim/world/types';
+import { pixar } from '../filmlab/root';
+import { her as sized } from '../filmpack/her';
+import { enlist, type Character } from './cast';
+import { steer } from './cases';
+import type { Figure } from './core/figure';
+import { qrot } from './core/math';
+import { B } from './core/skeleton';
+import { weapons, type Weapon, type WeaponName } from './core/weapons';
+import { World } from './core/world';
+import { Hands } from './crowd/street/guns';
+import { resize } from './crowd/street/size';
+import { load, make } from './load';
+import { find } from './recipes';
+import { shotOf, skinned, strip, type Shot } from './preview';
+
+/** The game's weapons with a handle. */
+export const handled = { axe: 'weapon.fire-axe', bat: 'weapon.bat', 'nail-bat': 'weapon.nail-bat', crowbar: 'weapon.crowbar', katana: 'weapon.katana', shovel: 'weapon.shovel', machete: 'weapon.machete', knife: 'weapon.knife', baton: 'weapon.police-baton' } satisfies Partial<Record<WeaponName, string>>;
+export type Handled = keyof typeof handled;
+/** Metres: nearest to head and hair, nearest to trunk and backpack (below 0: inside), left palm off the handle, the furthest the weapon's end goes in a tick, seconds within 1 cm of the head. */
+export type Held = { scene: string; head: number; trunk: number; legs: number; left: number; jump: number; headAt: number; trunkAt: number };
+type Scene = { name: string; seconds: number; walks?: number; turns?: boolean; foe?: boolean; blows?: [at: number, combo: number, sweep?: boolean][] };
+const dt = 1 / 60;
+const own = join(pixar, 'figures/heroine/heroine.glb');
+/** Her figure lies outside git: without it nothing here can be measured. */
+export const known = existsSync(own);
+/** She as the game draws her: taller, with a bigger head, and some weapons in a size of their own (filmpack/her.ts). */
+export function inGame(): Character {
+  const name = 'heroine-game';
+  if (!sized) return 'heroine';
+  const folder = mkdtempSync(join(tmpdir(), 'hold-')), file = join(folder, name + '.glb'), raw = readFileSync(own);
+  try {
+    writeFileSync(file, resize(raw[0] === 0x1f ? gunzipSync(raw) : raw, sized.times, sized.broad));
+    enlist(name, { file, motion: { ...find('heroine').motion, weapons: sized.weapons } });
+    load(name);
+  } finally { rmSync(folder, { recursive: true }); }
+  return name;
+}
+
+export function scenesOf(id: string): Scene[] {
+  const chain = meleeChains[id] ?? ['blow'];
+  return [
+    { name: 'rest', seconds: 8 },
+    { name: 'walk', seconds: 2.5, walks: 1.4 },
+    { name: 'run', seconds: 2.5, walks: 4.2 },
+    { name: 'turn', seconds: 2.5, turns: true },
+    ...chain.map((beat, combo): Scene => ({ name: beat, seconds: 1.8, blows: [[0, combo]] })),
+    { name: 'chain', foe: true, seconds: 1.5 + 0.55 * chain.length, blows: chain.map((_, combo) => [combo * 0.55, combo]) },
+    { name: 'run and strike', seconds: 2, walks: 4.2, blows: [[0.3, 0]] },
+    ...(action(id).roundhouse ? [{ name: 'roundhouse', seconds: 2, blows: [[0, 0, true]] } as Scene] : []),
+  ];
+}
+
+/** Points of the figure at rest that stand for a part, and which way out is. */
+function part(who: Character, wanted: number[], some: number) {
+  const { glb, s } = load(who);
+  return glb.meshes.map(m => {
+    const pick: number[] = [];
+    for (let i = 0; i < m.position.length / 3; i += some) {
+      let j = 0;
+      for (let n = 1; n < 4; n++) if (m.weight[i * 4 + n] > m.weight[i * 4 + j]) j = n;
+      if (wanted.includes(s.carrier[m.joint[i * 4 + j]])) pick.push(i);
+    }
+    const all = <A extends ArrayLike<number>>(a: A, n: number) => pick.flatMap(i => Array.from({ length: n }, (_, k) => a[i * n + k]));
+    return { ...m, position: Float32Array.from(all(m.position, 3)), joint: all(m.joint, 4), weight: all(m.weight, 4) } as unknown as typeof m;
+  }).filter(m => m.position.length);
+}
+
+export async function carries(name: Handled, who: Character, frame?: (f: Figure, scene: string, t: number) => void, only?: string[]) {
+  const { armoury } = await import('./armory');
+  const id = handled[name], along = (weapons[name] as Weapon).reversed ? -1 : 1, def = action(id), w: Weapon = weapons[name], { glb } = load(who), out: Held[] = [];
+  const head = part(who, [B.head], 4), trunk = part(who, [0, B.belly, B.chest], 4), legs = part(who, [B.leg[0], B.shin[0], B.leg[1], B.shin[1]], 8);
+  const near = (at: number[][], meshes: typeof head, shot: Shot) => {
+    let least = Infinity;
+    for (const m of meshes) {
+      const p = skinned(glb, m, shot);
+      for (const a of at) for (let i = 0; i < p.length; i += 3) { const d = (p[i] - a[0]) ** 2 + (p[i + 1] - a[1]) ** 2 + (p[i + 2] - a[2]) ** 2; if (d < least) least = d; }
+    }
+    return Math.sqrt(least);
+  };
+  for (const scene of scenesOf(id)) {
+    if (only && !only.includes(scene.name)) continue;
+    const f = make(who, new World()), { s } = f, her = { id: 1, health: { current: 100 }, transform: { x: 0, z: 0, yaw: 0 }, weapons: {}, survivor: {} } as unknown as EntitySnapshot;
+    const game = { tick: 0, entities: { get: () => her, iterate: () => [] }, systems: { combat: { runner: { loadout: { state: {}, current: () => ({ id }) }, running: {}, gunReady: { ticks: 0, until: 0 } } } } } as unknown as SimWorld;
+    const hands = new Hands({ figure: f, hold: n => f.wield(n === 'none' ? undefined : n) }, game), lead = 120;
+    const held: Held = { scene: scene.name, head: 9, trunk: 9, legs: 9, left: 0, jump: 0, headAt: 0, trunkAt: 0 };
+    let was: number[] | undefined;
+    for (let k = -lead; k <= scene.seconds * 60; k++) {
+      const now = (game as { tick: number }).tick = k + lead;
+      for (const [at, combo, sweep] of scene.blows ?? []) if (k === Math.round(at * 60)) {
+        const d = sweep ? def.roundhouse! : comboDefinition(def, combo), activeAt = now + actionTicks(d.windup), recoveryAt = activeAt + actionTicks(d.active);
+        her.survivor!.attack = { actionId: id, combo, ...(sweep ? { style: 'roundhouse' as const } : {}), started: now, activeAt, recoveryAt, endsAt: recoveryAt + actionTicks(d.recovery) };
+      }
+      steer(f, dt, 0, k > -lead / 2 ? (scene.walks ?? 0) : 0, scene.turns && k >= 0 ? Math.PI * (Math.floor(k / 45) % 2 ? 0 : 1) : 0);
+      hands.step(her, now, scene.foe && her.survivor!.attack && now < her.survivor!.attack.endsAt ? [f.intent.x, f.skin.hip[1] + 0.25, f.intent.z + 0.85] : undefined);
+      f.tick(dt);
+      if (k < 0) continue;
+      const end = f.onWeapon([w.hit[0] * along, w.hit[1], 0]).map((x, c) => x - f.skin.hip[c]);
+      if (was) held.jump = Math.max(held.jump, Math.hypot(...end.map((x, c) => x - was![c])));
+      was = end;
+      if (w.kind === 'two' && !f.actor.name) {
+        const palm = qrot([0, 0, 0], f.drawn.subarray(B.hand[0] * 4, B.hand[0] * 4 + 4), s.grip[0]).map((x, c) => x + f.skin.place[s.joints.indexOf('handL')][c]), on = f.onWeapon([w.second! * along, 0, 0]);
+        held.left = Math.max(held.left, Math.hypot(...on.map((x, c) => x - palm[c])));
+      }
+      frame?.(f, scene.name, k * dt);
+      if (k % 2) continue;
+      // The model's corners, and points along the handle between them.
+      const shot = shotOf(f.skin, ''), from = w.back ?? (w.second ?? 0) - 0.12, handle = Array.from({ length: 40 }, (_, i) => f.onWeapon([(from + ((w.hit[0] - from) * i) / 39) * along, 0, 0])).filter((_, i) => i > 6), points = [...armoury.points(f), ...handle];
+      const h = near(points, head, shot), t = near(points, trunk, shot), l = near(points, legs, shot);
+      if (h < held.head) { held.head = h; held.headAt = k * dt; }
+      if (t < held.trunk) { held.trunk = t; held.trunkAt = k * dt; }
+      held.legs = Math.min(held.legs, l);
+    }
+    out.push(held);
+  }
+  return out;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const a = process.argv.slice(2), at = a.indexOf('--strip'), folder = at < 0 ? undefined : a.splice(at, 2)[1], who = a[1] ?? inGame(), { armoury } = await import('./armory');
+  for (const name of (a[0]?.split(',') ?? Object.keys(handled)) as Handled[]) {
+    const shots: Shot[] = [], moments: Record<string, number[]> = { rest: [0.5, 5], walk: [0.5, 0.8], run: [0.5, 0.7], turn: [0.2, 1], chain: [], 'run and strike': [0.2, 0.6, 1.2], roundhouse: [0.3, 0.6, 1.2] };
+    const all = await carries(name, who, folder ? (f, scene, t) => { if ((moments[scene] ?? [0.06, 0.1, 0.2, 0.35, 0.5, 0.7]).some(x => Math.abs(x - t) < dt / 2)) shots.push(shotOf(f.skin, `${scene} ${t.toFixed(2)}`, { solid: armoury.drawn(f) })); } : undefined);
+    for (const h of all) console.log(`${who} ${name.padEnd(8)} ${h.scene.padEnd(15)} head and hair ${(h.head * 100).toFixed(1)} cm (${h.headAt.toFixed(2)} s), trunk and pack ${(h.trunk * 100).toFixed(1)} cm (${h.trunkAt.toFixed(2)} s), legs ${(h.legs * 100).toFixed(1)} cm, left palm off ${(h.left * 100).toFixed(1)} cm, end moves ${(h.jump * 100).toFixed(0)} cm a tick`);
+    for (const [side, azimuth] of folder ? [['right', -0.9], ['left', 0.9]] as const : []) strip(`${folder}/hold-${name}-${who}-${side}.jpg`, [{ glb: load(who).glb, shots }], new World(), { azimuth, elevation: 0.6, tall: 2.1, w: 200, h: 240, columns: 9 });
+  }
+}

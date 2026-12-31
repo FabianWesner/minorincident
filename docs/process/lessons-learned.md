@@ -675,3 +675,7 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** all native checks passed, yet in the real L2 bay nobody of the crew did anything: the game puts a cup, a bag or a telephone into their hands (`RoutineProps.preferred`), which only the page knows and the CPU street does not.
 - **Apply:** before tuning, print in one short browser run what each person in the target scene does and why not; and give the check the props the page gives.
 - **Found:** in the browser a hand stood out behind the back for seconds, in no native check. Figures small in the picture take two ticks in one step, and a spring solved step by step blows up there once it is fast. **Apply:** solve springs exactly (`Repose`), and run motion checks at a small scale as well (`checkFar`).
+
+### 2026-12-31 — how she carries the axe (lane/axe-hold)
+- **Found:** the axe lay in her ponytail at rest and every check was green: the room round the head (`Actor.clear`) is measured on the head's own skin, and hair that swings belongs to other joints. A blow at nothing aimed at a point 0.8 m off, so the hands with the end of the handle came to her neck.
+- **Apply:** measure what is carried against the drawn skin with hair, over rest, gaits and the whole return of each blow (`checkHold.ts`), at her size in the game and with the real `Hands`, not with the studio's blows alone.
