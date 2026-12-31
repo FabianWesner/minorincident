@@ -1,5 +1,5 @@
 // The dog's round portrait of the HUD, taken in Scene Lab: the game gives her her face and her tongue, the bare model has neither.
-//   npx tsx tools/filmlab/portrait-dog.mts BUILD OUT.webp [--radius 1.05] [--azimuth 66] [--polar 105] [--height 0.35] [--size 320]
+//   npx tsx tools/filmlab/portrait-dog.mts BUILD OUT.webp [--radius 1.05] [--azimuth 116] [--polar 101.5] [--height 0.38] [--size 320]
 // BUILD: a folder with a build that has the test hooks (VITE_QA_HOOKS=1) and the public files, or several with commas.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
@@ -16,9 +16,9 @@ const opt = (name: string, d: number) => {
   return i < 0 ? d : Number(args.splice(i, 2)[1]);
 };
 const radius = opt('radius', 1.05),
-  azimuth = opt('azimuth', 66),
-  polar = opt('polar', 105),
-  height = opt('height', 0.35),
+  azimuth = opt('azimuth', 116),
+  polar = opt('polar', 101.5),
+  height = opt('height', 0.38),
   size = opt('size', 320);
 const [build, out] = args;
 if (!build || !out) throw Error('portrait-dog.mts BUILD OUT.webp');
@@ -62,7 +62,7 @@ try {
     // Both corners, and the glow above her head.
     sky = ['0,0', `${2 * size - 1},0`, `${size},${Math.round(size / 3)}`].flatMap(at => ['-draw', `color ${at} floodfill`]);
   execFileSync('magick', [png, '-fuzz', '9%', '-fill', '#ff00ff', ...sky, '-fuzz', '0%', '-fill', 'white', '+opaque', '#ff00ff', '-fill', 'black', '-opaque', '#ff00ff', '-define', 'connected-components:area-threshold=6000', '-define', 'connected-components:mean-color=true', '-connected-components', '8', '-morphology', 'Erode', 'Disk:1', '-blur', '0x0.8', mask]);
-  execFileSync('magick', [png, mask, '-alpha', 'off', '-compose', 'CopyOpacity', '-composite', '-compose', 'Over', '-background', '#87ddce', '-flatten', '-gamma', '1.12', '-modulate', '100,108', png]);
+  execFileSync('magick', [png, mask, '-alpha', 'off', '-compose', 'CopyOpacity', '-composite', '-compose', 'Over', '-background', '#87ddce', '-flatten', '-gamma', '1.3', '-modulate', '104,120', png]);
   execFileSync('magick', [png, '-resize', `${size}x${size}`, '-unsharp', '0x0.6+0.5+0', '-define', 'webp:method=6', '-quality', '88', resolve(out)]);
   console.log(resolve(out));
 } finally {
