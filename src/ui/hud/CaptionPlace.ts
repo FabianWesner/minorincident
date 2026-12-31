@@ -4,35 +4,63 @@ import { style } from '../dom';
 import { interactionPromptPosition, type PromptRect } from '../promptPosition';
 import { coversFace, figureRects, hudPanels, panelRects } from './panelRects';
 
-const everyTicks = 6,
-  /** Room for them to walk on before it has to move again. */
-  roomPx = 36;
+/** Room for them to walk on, and for her once the line has had to give way to her. */
+const roomPx = 36,
+  herRoomPx = 90;
+/** She may pass under a line. Only when it hides her for longer than this does it go, once. */
+const coveredTicks = 60;
+const glide = 'translate .45s ease-in-out';
 
-/** Seen from above, a message moves out of its usual place when somebody's face gets under it, to the nearest free one in the
- * lower half of the picture, and stays there until the next message. */
+/** How long a line has stood over her, and whether it has gone aside already. */
+export class CaptionHold {
+  private since?: number;
+  private moved = false;
+  start(): void {
+    this.since = undefined;
+    this.moved = false;
+  }
+  /** True for the one time it has to go. */
+  gives(tick: number, covered: boolean): boolean {
+    if (!covered || this.moved) this.since = undefined;
+    else if (this.since === undefined || tick < this.since) this.since = tick;
+    this.moved ||= this.since !== undefined && tick - this.since > coveredTicks;
+    return this.moved && this.since !== undefined;
+  }
+}
+
+const grown = (rects: readonly PromptRect[], by: number): PromptRect[] =>
+  rects.map(r => ({ left: r.left - by, top: r.top - by, right: r.right + by, bottom: r.bottom + by }));
+
+/** Seen from above, a message comes up beside the faces in the picture, in its usual place or the nearest free one in the lower
+ * half. There it stays until it ends: a line that wanders cannot be read. */
 export class CaptionPlace {
   private words = '';
-  private tick = -1;
   private readonly by = { x: 0, y: 0 };
+  private readonly hold = new CaptionHold();
   private readonly point = new Vector3();
   constructor(private readonly caption: HTMLElement) {}
   /** True when it has moved. `free`: nobody else decides where it stands. */
   update(world: SimWorld, camera: PerspectiveCamera, free: boolean): boolean {
-    const { caption, by } = this,
+    const { caption, by, hold } = this,
       words = free && !caption.hidden ? `${caption.textContent}:${innerWidth}:${innerHeight}` : '',
       fresh = words !== this.words;
-    if (!fresh && (!words || (world.tick >= this.tick && world.tick < this.tick + everyTicks))) return false;
+    if (!words && !fresh) return false;
     this.words = words;
-    this.tick = world.tick;
-    if (fresh && (by.x || by.y)) this.move(0, 0);
+    if (fresh) {
+      style(caption, 'transition', '');
+      if (by.x || by.y) this.move(0, 0);
+      hold.start();
+    }
     if (!words) return fresh;
-    const people = figureRects(world, this.project(camera), innerWidth, innerHeight),
-      { left: x, top: y, width, height } = caption.getBoundingClientRect(),
-      size = { width, height };
-    if (!coversFace({ x, y }, size, people)) return fresh;
+    const { left: x, top: y, width, height } = caption.getBoundingClientRect(),
+      size = { width, height },
+      people = figureRects(world, this.project(camera), innerWidth, innerHeight, fresh ? undefined : 1),
+      covered = coversFace({ x, y }, size, people);
+    if (!(fresh ? covered : hold.gives(world.tick, covered))) return fresh;
     const view: PromptRect = { left: 0, top: innerHeight / 2, right: innerWidth, bottom: innerHeight },
-      room = people.map(r => ({ left: r.left - roomPx, top: r.top - roomPx, right: r.right + roomPx, bottom: r.bottom + roomPx })),
-      to = interactionPromptPosition({ x: x - by.x, y: y - by.y }, size, view, [...panelRects(document.querySelectorAll<HTMLElement>(hudPanels)), ...room]);
+      panels = panelRects(document.querySelectorAll<HTMLElement>(hudPanels)),
+      to = interactionPromptPosition({ x: x - by.x, y: y - by.y }, size, view, [...panels, ...grown(people, fresh ? roomPx : herRoomPx)]);
+    if (!fresh) style(caption, 'transition', glide);
     this.move(Math.round(to.x - x + by.x), Math.round(to.y - y + by.y));
     return true;
   }

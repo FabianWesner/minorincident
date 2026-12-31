@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { CaptionHold } from '../../src/ui/hud/CaptionPlace';
 import { below, coversFace, figureRects } from '../../src/ui/hud/panelRects';
 import { interactionPromptPosition } from '../../src/ui/promptPosition';
 
@@ -28,6 +29,32 @@ test('the caption moves on only when a face gets under it', () => {
   expect(coversFace({ x: r.left - 100, y: r.top - 80 }, size, [r])).toBe(true);
   expect(coversFace({ x: r.left - 100, y: r.top - 100 }, size, [r])).toBe(false);
   expect(coversFace({ x: r.left - 100, y: r.bottom - 5 }, size, [r])).toBe(false);
+});
+
+test('a line keeps its place until it has hidden her for more than a second, and then goes once', () => {
+  const hold = new CaptionHold();
+  hold.start();
+  /** The ticks at which it moves while she is under it between `from` and `to`. */
+  const moves = (from: number, to: number, end: number) => {
+    const out: number[] = [];
+    for (let tick = from; tick < end; tick++) if (hold.gives(tick, tick < to)) out.push(tick);
+    return out;
+  };
+  // She passes under it, three times.
+  expect(moves(0, 50, 100)).toEqual([]);
+  expect(moves(100, 160, 200)).toEqual([]);
+  expect(moves(200, 230, 240)).toEqual([]);
+  expect(moves(240, 900, 900)).toEqual([301]);
+  // Whatever happens afterwards, it stays; the next line begins anew.
+  expect(moves(900, 1500, 1600)).toEqual([]);
+  hold.start();
+  expect(moves(1600, 1700, 1700)).toEqual([1661]);
+});
+
+test('once a line stands, only she can send it away', () => {
+  const her = { id: 1, survivor: {}, transform: { x: 0, y: 0.7, z: 0 } },
+    all = [her, someone(0.4)];
+  expect(figureRects({ entities: { iterate: () => all as never } }, project, width, height, 1)).toHaveLength(1);
 });
 
 test('the arrow to the next aim stays under the hint on the camera, and is left alone beside it or without it', () => {
