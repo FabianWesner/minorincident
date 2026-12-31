@@ -33,7 +33,7 @@ import {
 import { paletteTokens, type PaletteToken } from '../data/palette';
 import type { Lighting } from './Lighting';
 import { bloodSplatMask, cloudShadowMask, noise, surfaceDetail } from './SurfaceDetail';
-import { placementShadow, seeThroughKeep, seeThroughKeepBoss, seeThroughKeepHull } from './SeeThrough';
+import { keepTrim, placementShadow, seeThroughKeep, seeThroughKeepBoss, seeThroughKeepHull } from './SeeThrough';
 import { hashArray, hashString } from 'three/src/nodes/core/NodeUtils.js';
 
 export interface ShadingMasks {
@@ -709,17 +709,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
       const base = this.outputFor(mode);
       output = reveal
         ? Fn(() => {
-            Discard(
-              (reveal === 'boss'
-                ? seeThroughKeepBoss()
-                : reveal === 'hull'
-                  ? seeThroughKeepHull()
-                  : seeThroughKeep(
-                      reveal === 'placement' || reveal === 'deck' ? attribute('_occluder', 'float') : undefined,
-                      reveal === 'deck',
-                    )
-              ).not(),
-            );
+            Discard(surfaceMask(reveal).not());
             return base;
           })()
         : base;
@@ -732,20 +722,12 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
   probeMaskOutput(rgb: Node<'vec3'>): Node {
     const reveal = this.userData.seeThrough ?? false;
     return Fn(() => {
-      if (reveal)
-        Discard(
-          (reveal === 'boss'
-            ? seeThroughKeepBoss()
-            : reveal === 'hull'
-              ? seeThroughKeepHull()
-              : seeThroughKeep(reveal === 'placement' || reveal === 'deck' ? attribute('_occluder', 'float') : undefined, reveal === 'deck')
-          ).not(),
-        );
+      if (reveal) Discard(surfaceMask(reveal).not());
       return vec4(rgb, this.fade);
     })();
   }
   /** Keep the see-through wrapper on every weather graph. */
-  seeThrough(enabled: boolean | 'boss' | 'placement' | 'deck' | 'hull' = true): this {
+  seeThrough(enabled: Reveal = true): this {
     // A first-person wall can sit inside the projected player capsule. Keep its near face intact.
     if (this._graph.nodes?.wallMap) enabled = false;
     if ((this.userData.seeThrough ?? false) === enabled) return this;
@@ -758,4 +740,14 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
     this.setWeatherMode(mode);
     return this;
   }
+}
+
+type Reveal = boolean | 'trim' | 'boss' | 'placement' | 'deck' | 'hull';
+
+function surfaceMask(reveal: Reveal) {
+  if (reveal === 'boss') return seeThroughKeepBoss();
+  if (reveal === 'hull') return seeThroughKeepHull();
+  if (reveal === 'trim') return keepTrim();
+  const placement = reveal === 'placement' || reveal === 'deck';
+  return seeThroughKeep(placement ? attribute('_occluder', 'float') : undefined, reveal === 'deck');
 }

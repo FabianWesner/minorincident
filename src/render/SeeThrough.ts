@@ -1,4 +1,4 @@
-import { Vector2, Vector3, type Box3, type Camera, type Node } from 'three/webgpu';
+import { Vector2, Vector3, type Box3, type Camera, type Mesh, type Node } from 'three/webgpu';
 import {
   dot,
   fract,
@@ -18,6 +18,8 @@ import {
 /** One player see-through hole shared by every occluder (leaf crowns, buildings, roofs, poles, props).
  * Foliage writes the projected centre/depth/radius each frame; DistrictView projects the complete subject before every render. Screen UV has a top-left origin. */
 export const seeThrough = {
+  /** Only non-solid street dressing can pass through the eye on foot. */
+  trimDistance: uniform(0).setGroup(renderGroup),
   center: uniform(new Vector2(-10, -10)).setGroup(renderGroup),
   /** View-space z of the courier's farthest body point; only fragments nearer the camera are cut. */
   depth: uniform(0).setGroup(renderGroup),
@@ -74,6 +76,26 @@ export const seeThroughHole = (scale = 1, radius: Node<'float'> = seeThrough.rad
   );
 
 export const screenNoise = () => fract(fract(dot(screenCoordinate.xy.floor(), vec2(0.06711056, 0.00583715))).mul(52.9829189));
+
+const localEye = new Vector3();
+const trimSpan = new Vector3();
+
+/** Fade a small freestanding panel as one piece. A depth cut through its
+ * bars exposes the far faces at the centre of the picture. */
+export function keepTrim() {
+  const coverage = uniform(1).onObjectUpdate(({ camera, object }) => {
+    const reach = seeThrough.trimDistance.value;
+    if (!reach || !camera || !object) return 1;
+    const box = (object as Mesh).geometry.boundingBox;
+    if (!box) return 1;
+    const span = box.getSize(trimSpan);
+    if (span.y > 3 || Math.max(span.x, span.z) > 4 || Math.min(span.x, span.z) > 1.5) return 1;
+    camera.getWorldPosition(localEye);
+    const gap = box.distanceToPoint(object.worldToLocal(localEye));
+    return Math.max(0, Math.min(1, (gap - 0.12) / reach));
+  });
+  return seeThroughKeep().and(coverage.greaterThan(screenNoise()));
+}
 
 /** Solid occluders use a tighter circle than leaf crowns: a lamp post beside the courier stays whole.
  * They dissolve with an ordered (interleaved gradient noise) dither instead of blending, so

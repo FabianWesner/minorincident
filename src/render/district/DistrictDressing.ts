@@ -1,4 +1,5 @@
 import { Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry, type BufferGeometry, type Texture, type Node } from 'three/webgpu';
+import { viewProbes } from '../../presentation/ViewQa';
 import type { LevelView, LevelViewHost } from '../levelView';
 import { seeThroughKeep, seeThroughKeepHull } from '../SeeThrough';
 import { texture } from 'three/tsl';
@@ -30,8 +31,10 @@ export class DistrictDressing implements LevelView {
       hull ? this.key + (hull === 'whole' ? ':whole' : ':hull') : this.key + ':facade',
       wall,
     );
-    if (hull !== 'whole') mat.seeThrough(hull ? 'hull' : true);
+    const trim = __QA_HOOKS__ && viewProbes.figures && this.host.view.perspective && !wall && !hull;
+    if (hull !== 'whole') mat.seeThrough(hull ? 'hull' : trim ? 'trim' : true);
     const mesh = new Mesh(s.geometry(), mat);
+    if (trim) mesh.geometry.computeBoundingBox();
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.position.set(x, 0, z);
     mesh.rotation.y = yaw;

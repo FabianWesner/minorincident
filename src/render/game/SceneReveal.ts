@@ -95,6 +95,7 @@ export class SceneReveal {
       });
       subject = this.subject.subject;
     }
+    seeThrough.trimDistance.value = this.view.streetLevel && this.view.eye && !this.world.entities.get(1)?.hidden ? 0.46 : 0;
     seeThrough.hullClean.value = this.world.entities.get(1)?.hidden ? 0 : 1;
     projectHullReveal(this.view.camera, subject && this.subject.courier);
     this.cutHulls.clear();
