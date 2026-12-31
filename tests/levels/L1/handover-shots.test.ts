@@ -142,24 +142,31 @@ async function play(anchor: 'parcel-counter' | 'lab-door', dx: number, dz: numbe
   return { faults: [...new Set(faults)].filter(f => !passing(f)).map(f => `${f} (${often(f)} ticks)`), sizes: taken };
 }
 
+/** Places looked at, both sides together. */
+const seen = new Map<string, number>();
 for (const [anchor, sizes] of [
   ['parcel-counter', ['wide', 'two', 'detail', 'shoulder']],
   ['lab-door', ['wide', 'two', 'detail', 'close', 'shoulder']],
 ] as const)
-  test(`both people are in the picture and unhidden wherever she stands: ${anchor}`, async () => {
-    const wrong: string[] = [];
-    let places = 0;
-    for (let dx = -1.75; dx <= 1.76; dx += 0.5)
-      for (let dz = -1.75; dz <= 1.76; dz += 0.5) {
-        if (Math.hypot(dx, dz) > 1.95) continue;
-        const film = await play(anchor, dx, dz);
-        if (!film) continue;
-        places++;
-        if (film.faults.length || film.sizes.join() !== sizes.join()) wrong.push(`${dx},${dz}: ${film.sizes.join()} ${film.faults.join('; ')}`);
-      }
-    expect(places).toBeGreaterThan(10);
-    expect(wrong).toEqual([]);
-  });
+  for (const [side, from] of [
+    ['left', -1.75],
+    ['right', 0.25],
+  ] as const)
+    test(`both people are in the picture and unhidden wherever she stands: ${anchor}, ${side}`, async () => {
+      const wrong: string[] = [];
+      let places = 0;
+      for (let dx = from; dx < from + 1.76; dx += 0.5)
+        for (let dz = -1.75; dz <= 1.76; dz += 0.5) {
+          if (Math.hypot(dx, dz) > 1.95) continue;
+          const film = await play(anchor, dx, dz);
+          if (!film) continue;
+          places++;
+          if (film.faults.length || film.sizes.join() !== sizes.join()) wrong.push(`${dx},${dz}: ${film.sizes.join()} ${film.faults.join('; ')}`);
+        }
+      seen.set(anchor, (seen.get(anchor) ?? 0) + places);
+      if (side === 'right') expect(seen.get(anchor)).toBeGreaterThan(10);
+      expect(wrong).toEqual([]);
+    });
 
 test('the clerk stays in the picture although the dog stands beside her way, out and back', async () => {
   const { world, mission } = await loadMission('L1', 1),
