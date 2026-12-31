@@ -26,6 +26,8 @@ export class OwnBody {
   private grip = 0;
   private push = [0, 0];
   private duck = 0;
+  /** How far she leans back for a kick, radians: under a level look the foot would never come into the picture. */
+  private lean = 0;
 
   constructor(readonly s: Skeleton) {
     this.solve = new Solved(s);
@@ -86,6 +88,12 @@ export class OwnBody {
       const q = turns.subarray(b, b + 4);
       qslerp(q, was.turns.subarray(b, b + 4), now.turns.subarray(b, b + 4), alpha);
       qmul(q, spin, Array.from(q));
+    }
+    const { actor } = f, kicks = actor.bareStrike && actor.punchingHand === undefined && actor.toHit > -0.16;
+    this.lean += ((kicks ? 0.62 : 0) - this.lean) * (1 - Math.exp(-dt * (kicks ? 22 : 9)));
+    if (this.lean > 1e-3) {
+      const back = qaxis([], Math.sin(heading), 0, -Math.cos(heading), -this.lean);
+      for (let b = 0; b < 64; b += 4) { const q = turns.subarray(b, b + 4); qmul(q, back, Array.from(q)); }
     }
     skin.write(turns, [0, 0, 0], f.solved.collar, [0, 0], [0, 0]);
     const hip = this.hang(skin.place[this.neck], mix(was.hip[1], now.hip[1], alpha), eye.toArray(), heading);
