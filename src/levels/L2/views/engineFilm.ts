@@ -9,7 +9,7 @@ import type { Shot } from '../../../render/shots';
 const wheel: Shot = { size: 'wide', inside: true, frame: [0, 1.25, -42, 4.4, -0.7, 46, 0, 0.45] };
 const street: Shot = { size: 'wide', frame: [0, 1.2, -6, 7.5, 0.1, 40, 0.4, 0.5] };
 const faces: Shot = { size: 'two', inside: true, frame: [0, 2.12, -15, 2.05, 0.06, 43, -0.15, 0.95] };
-const hers: Shot = { size: 'close', inside: true, frame: [0, 2.12, -16, 1.7, 0.02, 24, -0.12, 1] };
+const hers: Shot = { size: 'close', inside: true, frame: [0, 2.08, -16, 1.7, 0.03, 20, -0.12, 1] };
 
 export class EngineFilm {
   private readonly film: FilmScene;
@@ -28,7 +28,7 @@ export class EngineFilm {
     // Between them on the pavement of Juniper, while the engine goes where they come from.
     { s: 2.1, shot: street, line: () => ({ a: { x: -32.4, z: -9 }, b: { x: -32.4, z: -8 }, floor: 0 }) },
     { s: 3, shot: faces, line: () => this.along(2.6, 0.02) },
-    { s: Infinity, shot: hers, line: () => this.along(2.53, -0.24) },
+    { s: Infinity, shot: hers, line: () => this.along(2.53, 0.13) },
   ];
   update(): void {
     const s = this.state,
