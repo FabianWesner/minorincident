@@ -6,7 +6,8 @@ import manifest from '../../assets/manifest.json' with { type: 'json' };
 import type { AssetDef } from '../../assets/types';
 import type { View } from '../View';
 import { beyondHer, occluderMinHeight, projectReveal, seeThrough } from '../SeeThrough';
-import { boxPoints, hidesSubject, sightEntry, type SightBox } from './sightBox';
+import { boxPoints, hidesChest, hidesSubject, hidesWalker, sightEntry, type SightBox } from './sightBox';
+import { drawnBetween } from './drawnBetween';
 import type { DistrictParts, DressingEntry, LodBatch } from './DistrictBuild';
 import { viewConfigOf } from '../../presentation/levelPresentation';
 import { assetView } from '../../assets/viewTraits';
@@ -69,6 +70,8 @@ export class DistrictOcclusion {
   courierTucked = false;
   /** Level-specific (s236): a building between the lens and the courier or corgi fades as one object; every other level keeps the bounded lens cut. */
   wholeBuildings = false;
+  /** The same for vehicles, in the levels that choose between the two: a hull cut open leaves a wheel and a slab of bodywork in the air. */
+  wholeVehicles = false;
   private vehicleSilhouette = false;
   private lastRevealTime = -Infinity;
   private readonly lastCamera = new Vector3();
@@ -92,7 +95,7 @@ export class DistrictOcclusion {
     this.vehicleSilhouette = vehicleSilhouette;
     if (player) this.updateRoofs(view.heroLevel ? outside : player);
     // From behind her, a fence or a wall the lens has to stand beyond is cut like in the game view.
-    reveal &&= !view.heroLevel || (view.streetLevel && !!view.behind);
+    reveal &&= (!view.heroLevel || (view.streetLevel && !!view.behind)) && !view.freeLine;
     seeThrough.floor.value = player ? Math.max(0, player.y - 0.7) : 0;
     seeThrough.cover.value = 0;
     // The shader tests actual foreground fragments, including gates and car roofs that a chest ray misses.
@@ -281,10 +284,13 @@ export class DistrictOcclusion {
       for (const ref of entry.refs) {
         const id = `${entry.id}@${(ref.position.x + entry.origin[0]).toFixed(1)},${(ref.position.z + entry.origin[1]).toFixed(1)}`;
         const lens = seeThrough.cover.value === 1 && this.lensPlacements.has(ref) && allowed.includes(id);
-        const whole = this.wholeBuildings && worldAssets[entry.id].category === 'building';
+        const whole = this.fadesWhole(entry.id);
         for (const batch of [entry.hero, entry.near, entry.far]) batch.seeThrough(lens, ref, lens, whole);
       }
     }
+  }
+  private fadesWhole(id: string): boolean {
+    return id.startsWith('veh.') ? this.wholeVehicles : this.wholeBuildings && worldAssets[id].category === 'building';
   }
   private *blockers(): Iterable<LodBatch | DressingEntry> {
     yield* this.parts.lodBatches;
@@ -303,11 +309,12 @@ export class DistrictOcclusion {
       // building dissolve the inward-facing plaster would remain as a slab.
       if (entry.liner) entry.liner.visible = !this.wholeBuildings;
       if (entry.height < occluderMinHeight && !isStructuralOccluder(entry.id)) continue;
-      const whole = this.wholeBuildings && worldAssets[entry.id].category === 'building';
+      const whole = this.fadesWhole(entry.id);
       for (const ref of entry.refs) {
         let enabled = all || this.cutPlacements.has(ref);
         const lens = this.lensPlacements.has(ref);
-        const previous = ref.userData.wholeFade ?? 0;
+        const previous = ref.userData.wholeFade ?? 0,
+          onePiece = whole && entry.id.startsWith('veh.');
         const fade = whole && entry.id !== this.keepWhole ? (enabled ? Math.min(1, previous + step) : Math.max(0, previous - step)) : 0;
         if (fade > 0 && !enabled) {
           this.cutPlacements.add(ref);
@@ -317,11 +324,13 @@ export class DistrictOcclusion {
           previous === fade &&
           ref.userData.occluder === enabled &&
           !!ref.userData.lensOccluder === lens &&
-          !!ref.userData.wholeOccluder === (enabled && whole)
+          !!ref.userData.wholeOccluder === (enabled && whole) &&
+          !!ref.userData.onePiece === onePiece
         )
           continue;
         if (worldAssets[entry.id].category === 'building' && ref.userData.occluder !== enabled) this.interiorRevision++;
         ref.userData.wholeFade = fade;
+        ref.userData.onePiece = onePiece;
         entry.hero.seeThrough(enabled, ref, lens, whole);
         entry.near.seeThrough(enabled, ref, lens, whole);
         entry.far.seeThrough(enabled, ref, lens, whole);
@@ -494,17 +503,6 @@ export class DistrictOcclusion {
     // use the full projected body so narrow props cannot cover just the head.
     return this.cutBlockers(view, centre, points, n, courier, companion, members);
   }
-  /** The projected group can extend metres beyond either walker. Only their
-   * own centre lines should open a whole building or a terraced storefront. */
-  private walkerPoint(
-    index: number,
-    courier: { x: number; z: number },
-    y: number,
-    companion?: { x: number; y: number; z: number },
-  ): Vector3 {
-    if (index === 2 && companion) return this.holeCorner.set(companion.x, companion.y, companion.z);
-    return this.holeCorner.set(courier.x, y + (index === 0 ? 0.2 : -0.55), courier.z);
-  }
   private readonly sight: SightBox = {
     lens: { x: 0, y: 0, z: 0 },
     cos: 1,
@@ -516,24 +514,12 @@ export class DistrictOcclusion {
     bottom: 0,
     top: 0,
   };
-  private hidesWalker(
-    hides: (point: Vector3) => boolean,
-    courier: { x: number; z: number },
-    y: number,
-    companion?: { x: number; y: number; z: number },
-  ): boolean {
-    return (
-      hides(this.walkerPoint(0, courier, y)) ||
-      hides(this.walkerPoint(1, courier, y)) ||
-      (!!companion && hides(this.walkerPoint(2, courier, y, companion)))
-    );
-  }
   /** The corgi's generous box corner inside a prop's conservative box is contact, not cover; the
    * cut carved the uncovered console beside them into dark slivers. A subject point inside a non-building box only counts while
    * the courier herself stands within its footprint (tent, shelter); otherwise the segment must pass through the box in front of it. */
   private cutBlockers(
     view: View,
-    player: { x: number; z: number },
+    player: { x: number; y: number; z: number },
     points: Vector3[],
     count: number,
     courier?: { x: number; y?: number; z: number },
@@ -616,11 +602,18 @@ export class DistrictOcclusion {
           return enter >= 0 && !(view.heroLevel && beyondHer({ x: o.x + dx * enter, z: o.z + dz * enter }));
         };
         if (
-          !(walkers && courier?.y !== undefined
-            ? this.hidesWalker(hides, courier, courier.y, companion)
-            : hidesSubject(hides, points, count, members))
+          !(courier?.y === undefined
+            ? hidesSubject(hides, points, count, members)
+            : this.wholeVehicles && entry.id.startsWith('veh.')
+              ? // It goes as a whole, so only when it hides her: over a low one she is seen.
+                hidesChest(hides, courier, courier.y)
+              : walkers
+                ? hidesWalker(hides, courier, courier.y, companion)
+                : hidesSubject(hides, points, count, members))
         )
           continue;
+        // Behind her the lens stands close to everything she passes, often within its box. Only what is drawn between the two opens.
+        if (view.heroLevel && courier && !drawnBetween(o, { x: courier.x, y: courier.y ?? player.y, z: courier.z }, entry, ref)) continue;
         if (this.vehicleSilhouette && entry.id.startsWith('veh.')) this.courierOccluded = true;
         // Static wrecks need the same cut eligibility as other foreground
         // solids. Keep the courier behind the hull while opening its surface.

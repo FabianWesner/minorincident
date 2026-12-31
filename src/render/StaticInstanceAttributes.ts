@@ -44,6 +44,7 @@ export function staticInstanceAttributes(mesh: InstancedMesh): boolean {
     material = source instanceof PaletteMaterial ? source.frozenCopy() : source.clone();
     if (material instanceof PaletteMaterial && source.userData.seeThrough === true)
       material.seeThrough(source.userData.seeThroughDeck === true ? 'deck' : 'placement');
+    if (material instanceof PaletteMaterial && source.userData.seeThrough === 'hull') material.seeThrough('placed-hull');
     material.positionNode = source.positionNode
       ? placementPosition(source.positionNode, corpseNormals)
       : corpseNormals

@@ -51,8 +51,8 @@ export class DamageCutaway {
       // Keep that transform and tint independent from the LOD reference.
       const ref = batch.references[0];
       if (ref !== placement) {
-        const { occluder, lensOccluder, wholeOccluder, wholeFade, roofHidden, interiorsVisible } = data;
-        Object.assign(ref.userData, { occluder, lensOccluder, wholeOccluder, wholeFade, roofHidden, interiorsVisible });
+        const { occluder, lensOccluder, wholeOccluder, wholeFade, onePiece, roofHidden, interiorsVisible } = data;
+        Object.assign(ref.userData, { occluder, lensOccluder, wholeOccluder, wholeFade, onePiece, roofHidden, interiorsVisible });
       }
       if (layoutChanged) batch.update();
       else batch.refreshCutaway(ref);

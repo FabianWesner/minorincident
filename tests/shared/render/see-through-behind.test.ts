@@ -5,6 +5,7 @@ import { DistrictOcclusion } from '../../../src/render/district/DistrictOcclusio
 import { lanternCover } from '../../../src/render/district/lampOcclusion';
 import { SubjectOcclusion } from '../../../src/render/SubjectOcclusion';
 import { streetPropRange } from '../../../src/render/lodPolicy';
+import { cutMode } from '../../../src/render/InstancedGroup';
 import { revealFront } from '../../../src/render/SeeThrough';
 
 type Args = ConstructorParameters<typeof DistrictOcclusion>;
@@ -40,8 +41,9 @@ function opened(
   view: Partial<UpdateView>,
   things: Record<string, { x: number; z: number; hx?: number; hz?: number }>,
   reveal: RevealSubject,
+  { id = 'prop.privacy-fence', height = 2, drawn = true, wholeVehicles = false, courier = undefined as typeof her | undefined } = {},
 ): string[] {
-  const batch = { seeThrough: (enabled: boolean, ref: Object3D) => void (ref.userData.occluder = enabled) };
+  const batch = { seeThrough: (enabled: boolean, ref: Object3D) => void (ref.userData.occluder = enabled), occludesReference: () => drawn };
   const refs = Object.entries(things).map(([name, { x, z }]) => {
     const ref = new Object3D();
     ref.name = name;
@@ -49,10 +51,10 @@ function opened(
     return ref;
   });
   const lodBatches = Object.values(things).map(({ hx = 2.5, hz = 0.2 }, i) => ({
-    id: 'prop.privacy-fence',
+    id,
     refs: [refs[i]],
     origin: [0, 0],
-    height: 2,
+    height,
     foot: { cx: 0, cz: 0, hx, hz },
     hero: batch,
     near: batch,
@@ -64,7 +66,8 @@ function opened(
     () => {},
     () => {},
   );
-  policy.update({ camera, ...view } as UpdateView, true, her, reveal.subject, false, undefined, 0, reveal.members);
+  policy.wholeVehicles = wholeVehicles;
+  policy.update({ camera, ...view } as UpdateView, true, her, reveal.subject, false, courier, 0, reveal.members);
   return [...policy.cutPlacements].map(ref => ref.name);
 }
 
@@ -142,6 +145,37 @@ test('from above, the fence before her stays open when a crawler comes near, and
   );
   expect(alone).toContain('before');
   expect(withCrawler).toEqual(alone);
+});
+
+// PO tester 2026-12-31: a wreck she ran past fell into slices although nothing of it stood before her.
+test('from behind her a thing whose box the lens has entered opens only when something of it is drawn between the two', () => {
+  lookFromBehind();
+  const view = { heroLevel: true, streetLevel: true, behind: {} } as Partial<UpdateView>,
+    beside = { wreck: { x: 1.5, z: 1.5, hx: 1.6, hz: 2 } },
+    alone = subjectOf([], true);
+  expect(opened(view, beside, alone, { courier: her })).toEqual(['wreck']);
+  expect(opened(view, beside, alone, { courier: her, drawn: false })).toEqual([]);
+});
+
+test('where vehicles go as a whole, one she is seen over stays and one that hides her goes', () => {
+  camera.position.set(12, 14, 12);
+  camera.lookAt(0, 0.9, 0);
+  camera.updateMatrixWorld();
+  revealFront(camera, her);
+  const car = { car: { x: 1.6, z: 1.6, hx: 0.8, hz: 0.8 } },
+    go = (height: number) => opened({}, car, subjectOf([], false), { id: 'veh.sedan-white', height, wholeVehicles: true, courier: her });
+  expect(go(1.2)).toEqual([]);
+  expect(go(3.4)).toEqual(['car']);
+});
+
+test('one that goes in one piece has its own range of modes, and is whole when nothing hides her', () => {
+  const thing = (userData: object) => cutMode(Object.assign(new Object3D(), { userData }));
+  expect(thing({ onePiece: true })).toBe(6);
+  expect(thing({ occluder: true, wholeOccluder: true, onePiece: true, wholeFade: 0.25 })).toBe(5.75);
+  expect(thing({ occluder: true, wholeOccluder: true, onePiece: true, wholeFade: 1 })).toBe(5);
+  expect(thing({ occluder: true, wholeOccluder: true, wholeFade: 1 })).toBe(3);
+  expect(thing({ occluder: true })).toBe(1);
+  expect(thing({})).toBe(0);
 });
 
 test('a lamp beside or behind her does not fade, one before her does', () => {

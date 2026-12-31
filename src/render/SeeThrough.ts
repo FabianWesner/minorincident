@@ -164,15 +164,22 @@ export const seeThroughKeep = (eligible?: Node<'float'>, deck = false) => {
     const across = side.x.min(side.y).lessThan(0).and(seeThrough.retain.equal(0)).and(seeThrough.overShoulder.equal(0));
     return behind.or(silhouette).or(across);
   }
-  const fade = eligible.negate().add(4);
-  const whole = noise.greaterThan(seeThrough.strength.mul(0.9).mul(fade.max(hole.oneMinus().mul(fade.mul(12).min(1)))));
-  return behind.or(eligible.lessThan(0.5)).or(eligible.greaterThan(2.5).select(whole, ordinary));
+  const fade = restored(eligible).oneMinus();
+  // Nothing stays at the end of the fade: a share that is kept lies as a net of dots over everybody behind the wall.
+  // The foundation outline (CutawayWalls) says that there is a building.
+  const whole = noise.greaterThan(seeThrough.strength.mul(fade.max(hole.oneMinus().mul(fade.mul(12).min(1)))));
+  // Of a building the walls beyond her stay. A vehicle beside her goes with all its parts.
+  return behind.and(eligible.lessThan(4.5)).or(eligible.lessThan(0.5)).or(eligible.greaterThan(2.5).select(whole, ordinary));
 };
+
+/** 0..1: how much of a placement that fades as a whole is there (`cutMode`: 3..4, or 5..6 for one that goes in one piece). */
+const restored = (mode: Node<'float'>) => mode.greaterThan(4.5).select(mode.sub(5), mode.sub(3));
 
 /** The same instance blend in the shadow map, with a stable texel pattern. */
 export function placementShadow(mode: Node<'float'>) {
   const noise = screenNoise();
-  return mode.lessThan(2.5).or(mode.sub(3).greaterThan(noise));
+  // A vehicle leaves its shadow: something still stands in the way there.
+  return mode.lessThan(2.5).or(mode.greaterThan(4.5)).or(restored(mode).greaterThan(noise));
 }
 
 /** A closed hull has no playable interior. Clear its full depth inside the
@@ -203,6 +210,10 @@ export const seeThroughKeepHull = () => {
     .or(behindPlayer())
     .or(seeThrough.hullClean.greaterThan(0.5).select(clean, retained.greaterThan(noise)));
 };
+
+/** A vehicle whose hull opens only over her (`courierCut`), in a level where vehicles go as a whole or not at all (`cutMode` 5..6). */
+export const seeThroughKeepPlacedHull = (mode: Node<'float'>) =>
+  mode.greaterThan(4.5).select(mode.greaterThan(5.99).or(seeThroughKeep(mode)), seeThroughKeepHull());
 
 /** Mega Alpha dither (same noise as solid occluders): only boss fragments nearer the lens than the courier's far body point and inside a small
  * disc around her are dropped, so a boss standing in front keeps its silhouette, arms and red eyes while the courier stays readable. */

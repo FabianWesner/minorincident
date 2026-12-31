@@ -10,7 +10,7 @@ import { attribute, color, Discard, Fn, vec4 } from 'three/tsl';
 import type { Object3D } from 'three';
 import { PaletteMaterial } from './PaletteMaterial';
 import { useCourierDepth } from './characters/courierDepth';
-import { seeThroughKeep, seeThroughKeepBoss, seeThroughKeepHull } from './SeeThrough';
+import { seeThroughKeep, seeThroughKeepBoss, seeThroughKeepHull, seeThroughKeepPlacedHull } from './SeeThrough';
 import type { Renderer } from './Renderer';
 import type { DistrictView } from './DistrictView';
 import type { CharacterView } from './characters/CharacterView';
@@ -353,6 +353,8 @@ export class RenderProbes {
               ? seeThroughKeepBoss()
               : reveal === 'hull'
                 ? seeThroughKeepHull()
+                : reveal === 'placed-hull'
+                ? seeThroughKeepPlacedHull(attribute('_occluder', 'float'))
                 : seeThroughKeep(
                     reveal === 'placement' || reveal === 'deck' ? attribute('_occluder', 'float') : undefined,
                     reveal === 'deck',

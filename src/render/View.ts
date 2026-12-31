@@ -156,6 +156,8 @@ export class View {
     this.streetHour = hour;
   }
   get streetLevel(): boolean { return this.streetPreview && this.heroLevel; }
+  /** The lens was put where it sees her free of everything: nothing is opened for it, neither wall nor floor. */
+  freeLine = false;
   /** Her body would fill the picture. */
   hideBody = false;
   /** A film scene was skipped: the story runs on unseen for as long as this holds (`runUnseen`). */
@@ -323,7 +325,7 @@ export class View {
   }
   reset(player: { x: number; z: number; y?: number }, preserveZoom = false): void {
     this.eye = this.behind = undefined;
-    this.heroLevel = this.hideBody = false;
+    this.heroLevel = this.hideBody = this.freeLine = false;
     this.filmFallback = false;
     this.filmShot = this.returning = this.returnsTo = undefined;
     this.filmLine.clear();

@@ -33,7 +33,7 @@ import {
 import { paletteTokens, type PaletteToken } from '../data/palette';
 import type { Lighting } from './Lighting';
 import { bloodSplatMask, cloudShadowMask, noise, surfaceDetail } from './SurfaceDetail';
-import { keepTrim, placementShadow, seeThroughKeep, seeThroughKeepBoss, seeThroughKeepHull } from './SeeThrough';
+import { keepTrim, placementShadow, seeThroughKeep, seeThroughKeepBoss, seeThroughKeepHull, seeThroughKeepPlacedHull } from './SeeThrough';
 import { hashArray, hashString } from 'three/src/nodes/core/NodeUtils.js';
 
 export interface ShadingMasks {
@@ -742,11 +742,12 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
   }
 }
 
-type Reveal = boolean | 'trim' | 'boss' | 'placement' | 'deck' | 'hull';
+type Reveal = boolean | 'trim' | 'boss' | 'placement' | 'deck' | 'hull' | 'placed-hull';
 
 function surfaceMask(reveal: Reveal) {
   if (reveal === 'boss') return seeThroughKeepBoss();
   if (reveal === 'hull') return seeThroughKeepHull();
+  if (reveal === 'placed-hull') return seeThroughKeepPlacedHull(attribute('_occluder', 'float'));
   if (reveal === 'trim') return keepTrim();
   const placement = reveal === 'placement' || reveal === 'deck';
   return seeThroughKeep(placement ? attribute('_occluder', 'float') : undefined, reveal === 'deck');

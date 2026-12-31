@@ -28,9 +28,9 @@ const emptyRaycastGeometry = raycastMesh.geometry,
 const raycastTrees = new WeakMap<BufferGeometry, MeshBVH>();
 
 /** Shared with the LOD writer: 1 = disc, 2 = lens, 3..4 = whole placement
- * (3 fully dissolved, 4 restored). No extra instance stream. */
+ * (3 fully dissolved, 4 restored), 5..6 the same in one piece, also beyond her. No extra instance stream. */
 export function cutMode({ userData: data }: Object3D): number {
-  return !data.occluder ? 0 : data.wholeOccluder ? 4 - (data.wholeFade ?? 1) : data.lensOccluder ? 2 : 1;
+  return !data.occluder ? (data.onePiece ? 6 : 0) : data.wholeOccluder ? (data.onePiece ? 6 : 4) - (data.wholeFade ?? 1) : data.lensOccluder ? 2 : 1;
 }
 
 /** One batch per prototype mesh; nested child transforms are preserved. Geometry/material ownership stays with the caller. */
@@ -62,7 +62,7 @@ export class InstancedGroup extends Group {
       if (!(child instanceof Mesh)) return;
       for (let parent: Object3D | null = child; parent; parent = parent.parent) if (!parent.visible) return;
       const powered = child.geometry.hasAttribute('_lightBase');
-      const cut = (Array.isArray(child.material) ? child.material : [child.material]).some(m => m.userData.seeThrough === true);
+      const cut = (Array.isArray(child.material) ? child.material : [child.material]).some(m => m.userData.seeThrough === true || m.userData.seeThrough === 'hull');
       const geometry = powered ? child.geometry.clone() : child.geometry;
       // Windows already use all eight portable vertex buffers: share one instance buffer for power and occlusion.
       if (powered && cut) {

@@ -68,6 +68,11 @@ test('a canopy beam across the follow angle triggers a cut even through a gap ov
   });
   view.update(player.transform, 1 / 60, cut);
   expect(view.camera.position.y).toBeLessThan(5);
+  // From there she is seen free of everything: the floor under her stays whole, until she stands again.
+  expect(view.freeLine).toBe(true);
+  player.survivor!.diedAt = null;
+  new DeathCamera().update(view, player, { occludesSegment: () => false });
+  expect(view.freeLine).toBe(false);
 });
 
 test('a first-person handoff stays close through gaps in the roof', () => {
