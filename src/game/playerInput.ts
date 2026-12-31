@@ -90,6 +90,8 @@ function viewHint(text: string): void {
 /** Through her eyes the mouse turns the view. Behind her the keys turn her, the lens follows and the cursor aims. */
 export function updateAim(game: Game, dt: number): void {
   const { input } = game;
+  // Nothing is written over a film scene.
+  if (hint && game.view.view.filmShot) hint.hidden = true;
   const eye = game.view.view.look;
   const mode = game.view.view.perspective?.mode;
   if (mode && mode !== hintedMode) {
