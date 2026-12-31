@@ -19,7 +19,6 @@ export interface L4State {
   sirenAt?: number;
   sirenUntil?: number;
   armouryId?: number;
-  sirenMastId?: number;
   /** PO 2026-12-21: squad Bravo, called by the siren: first fireteam due at `squadAt`, its soldiers, fireteams called,
    * losses already reported and the tick it reported in position (0 = not yet). */
   squadAt?: number;
@@ -174,8 +173,8 @@ export interface L4Director {
 /** Tick fields of the L4 state (rebased by Mission.restore through the controller's `stateTicks`). */
 export const l4Ticks = tickFields<L4State>({
   rideAt: 'tick',
-  issueAt: 'tick',
   arrivedAt: 'tick',
+  issueAt: 'tick',
   gunAt: 'tick',
   turnDueAt: 'tick',
   turnAt: 'tick',

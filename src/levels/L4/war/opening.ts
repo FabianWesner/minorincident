@@ -15,12 +15,11 @@ import type { LevelFourWar } from '../LevelFourWar';
 import { setSirenLured, sirenLured } from '../actorState';
 import { releaseCourierOrders } from './threat';
 
-/** The armoury truck (the cellar key) and the siren mast on the town-hall steps: solid set pieces placed while loading. */
+/** The armoury truck (the cellar key), a solid set piece placed while loading. */
 export function spawnOpening(war: LevelFourWar): void {
   const s = war.s,
     o = l4.opening;
   if (!s.armouryId) s.armouryId = spawnSetPiece(war.world, o.truck.asset, o.truck).id;
-  if (!s.sirenMastId) s.sirenMastId = spawnSetPiece(war.world, o.sirenMast.asset, o.sirenMast).id;
 }
 
 /** Waypoint 1: the cellar key is taken. The respawn point moves to the truck; the radio points at the siren. */

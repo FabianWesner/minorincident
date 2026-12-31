@@ -411,7 +411,8 @@ export const l4 = {
     // PO 2026-12-17: the abandoned armoury truck (the cellar key) stands in the parking lane at the south-east end of Lakeshore,
     // past Metro Road (was on Harbor Street behind the town hall, -30, -41.6). Clear of the lamp (64, 42) and the shop fronts (z 40.3).
     truck: { asset: 'veh.military-truck', x: 70, z: 43.3, yaw: 0 },
-    sirenMast: { asset: 'prop.light-tower', x: -1, z: 23.4, yaw: 0 },
+    /** The hand siren (views/sirenPost.ts), beside the middle of the ring; `half`: its foot, which nobody walks through. */
+    sirenMast: { x: -2.6, z: 24.35, half: 0.27, topM: 2.6 },
     keyS: 0.8,
     sirenS: 1.2,
     /** PO 2026-12-17 ("Pick up MP. 30s of free fighting. The situation gets worse. 1. Checkpoint: ring the sirene"): the siren control

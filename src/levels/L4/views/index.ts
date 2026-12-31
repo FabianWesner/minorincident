@@ -12,6 +12,7 @@ import { siegeLight, siegeRig } from './siegeLight';
 import { ShopFloor } from '../../../render/district/ShopFloor';
 import { peaceGarden } from './peaceGarden';
 import { Fairhaven } from './Fairhaven';
+import { SirenPost } from './sirenPost';
 import { SirenBeacon } from './sirenBeacon';
 import { sirenWidget } from './sirenWidget';
 import { corpseLayout } from '../../../render/characters/CorpseLayout';
@@ -34,15 +35,15 @@ class FullFrameCinematics implements LevelView {
   private readonly corpses: ReturnType<typeof corpseLayout> | undefined;
   private readonly convoy: ConvoyFilm;
   private readonly cellar: CellarFilm;
-  constructor(private readonly host: LevelViewHost) {
   private readonly issue: IssueFilm;
   readonly object: IssueFilm['object'];
+  constructor(private readonly host: LevelViewHost) {
     this.world = host.world;
     this.convoy = new ConvoyFilm(host);
     this.cellar = new CellarFilm(host);
-    this.corpses = corpseLayout(this.world);
     this.issue = new IssueFilm(host);
     this.object = this.issue.object;
+    this.corpses = corpseLayout(this.world);
     this.corpses?.configureGroundSearch(corpseSearch);
     const ui = host.missionUI();
     this.stop = ui?.onUpdated(frame => ui.setFullFrame(frame.cinematic));
@@ -61,8 +62,8 @@ class FullFrameCinematics implements LevelView {
     view.setStreet(world.systems.missions?.state.l4?.phase === 'cellar' ? smallRoom : 0);
     this.convoy.update();
     this.cellar.update();
-  }
     this.issue.update();
+  }
   private readonly phase = { ash: 0, fire: 0 };
   lightRig() {
     const light = this.host.lighting();
@@ -98,8 +99,8 @@ class FullFrameCinematics implements LevelView {
     this.stop?.();
     this.convoy.dispose();
     this.cellar.dispose();
-    this.corpses?.configureGroundSearch();
     this.issue.dispose();
+    this.corpses?.configureGroundSearch();
   }
 }
 
@@ -113,6 +114,7 @@ export const levelFourViews: LevelViews = {
           new Street(host, (x, z) => x > -37 && x < 3 && z > -22 && z < 36, 'summer', peaceGarden),
           new Fairhaven(host),
           new SirenBeacon(host),
+          new SirenPost(host),
           convoyWake(host),
           new ShopFloor(host),
           cellarWalls(host, 'int.basement-cellar', () => !!host.world.systems.missions?.state.l4?.descendAt),
