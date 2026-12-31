@@ -1,33 +1,31 @@
 {
   "id": "veh.fire-engine",
-  "errors": [
-    "geometry root_pal_survivorRed: degenerate triangle"
-  ],
-  "triangles": 70108,
+  "errors": [],
+  "triangles": 55447,
   "materials": 12,
   "drawCalls": 50,
   "animatedDrawCalls": 33,
-  "fileKB": 5401.20703125,
+  "fileKB": 4037.2734375,
   "dimensions": [
     7.3999997594266915,
     3.5500001576693023,
     2.100000011089236
   ],
-  "hash": "13827e39d0e3dfdc6b26044a2bb4a997f845b6a9e1f6861c7482cecd8b6f2173",
+  "hash": "158fc1033690c1fbeb78d429e3ecc9120744e2081fee3fab583f61b279a6ad0b",
   "runtime": {
     "id": "veh.fire-engine",
     "errors": [],
-    "triangles": 68894,
+    "triangles": 54431,
     "materials": 12,
     "drawCalls": 50,
     "animatedDrawCalls": 33,
-    "fileKB": 1258.9765625,
+    "fileKB": 934.7578125,
     "dimensions": [
       7.3999997594266915,
       3.550000056971706,
       2.0999783543334725
     ],
-    "hash": "53e6e26d44fc28dcb4610a3b5cb90ee156f179baed80f8fb27b6f24c648c28e3"
+    "hash": "7d23ef6ac7ae086ebdc808d290b4bdc868372e96861e5d343a3c61804858ddca"
   },
   "nodes": [
     {
@@ -489,7 +487,7 @@
     {
       "name": "light:markerRed",
       "pivot": [
-        -0.2782680984493968,
+        -0.27834453153793426,
         2.0450635632787453,
         0
       ]

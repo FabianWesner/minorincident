@@ -9,8 +9,7 @@ afterEach(() => vi.unstubAllGlobals());
 async function listen({ skip = false, walks = false } = {}) {
   const { world, mission } = await loadMission('L2', 1);
   try {
-    const stages: unknown[] = [],
-      host = Object.assign(filmHost(world), { presentCourierStage: (stage: unknown) => stages.push(stage) }),
+    const host = filmHost(world),
       film = new StationFilm(host),
       her = world.entities.get(1)!.transform,
       { x } = her;
@@ -24,7 +23,7 @@ async function listen({ skip = false, walks = false } = {}) {
     const says = mission.state.steps.axe.started + 60 * 8;
     const result = watch(host, scene, () => world.tick > says + 60 * 7, skip ? says + 60 : undefined);
     film.dispose();
-    return { ...result, silenced: host.view.filmLine.silent, stages, captains: film['film'].stage.roles.size };
+    return { ...result, silenced: host.view.filmLine.silent, staged: film['film'].stage.roles.size };
   } finally {
     world.dispose();
   }
@@ -37,8 +36,8 @@ test('whoever stands and listens to the captain sees him, then her; whoever walk
   expect(watched.filmed).toBeGreaterThan(60 * 4.5);
   expect(watched.filmed).toBeLessThan(60 * 5.5);
   expect(watched.film).toBe(false);
-  expect(watched.stages.at(-1)).toBeUndefined();
-  expect(watched.captains).toBe(0);
+  // Neither he nor her double with the empty hands stays behind.
+  expect(watched.staged).toBe(0);
   expect(skipped.filmed).toBeLessThan(65);
   // Only the picture ends with the key: the game was never held, so the captain finishes his sentence.
   expect(skipped.silenced).toBeUndefined();

@@ -10,6 +10,8 @@ import type { Shot } from '../../../render/shots';
 
 const his: Shot = { size: 'two', frame: [0.05, 1.32, 30, 2.1, 0.08, 33, -0.15, 0.7] };
 const hers: Shot = { size: 'close', frame: [0, 1.14, 30, 1.45, 0.06, 30, -0.1, 0.85] };
+/** How long the picture stays with him, seconds. */
+const hisS = 2.9;
 const listensTicks = 40,
   nearM = 7;
 
@@ -26,7 +28,7 @@ export class StationFilm {
     return this.host.world.entities.get(id)!.transform;
   }
   private readonly takes: readonly Take[] = [
-    { seconds: 2.9, shot: his, line: () => ({ a: this.at(this.scene!.captain), b: this.at(1), floor: this.at(this.scene!.captain).y - 0.7 }) },
+    { seconds: hisS, shot: his, line: () => ({ a: this.at(this.scene!.captain), b: this.at(1), floor: this.at(this.scene!.captain).y - 0.7 }) },
     { seconds: 2.2, shot: hers, line: () => ({ a: this.at(1), b: this.at(this.scene!.captain), floor: this.at(1).y - 0.7 }) },
   ];
   update(): void {
@@ -46,7 +48,7 @@ export class StationFilm {
       }
     }
     this.heard = captain !== undefined;
-    const t = this.film.follow(this.scene?.at, this.takes);
+    const t = this.film.follow(this.scene?.at, this.takes, false);
     if (t === undefined) return this.release();
     const { cast } = this.film.shots,
       { at, captain: he } = this.scene!,
@@ -55,14 +57,16 @@ export class StationFilm {
     // Whoever tells somebody she is safe looks at her while he says it, and she at him.
     this.film.stage.play(he, { at: [him.x, him.z, yaw], does: 'talk', since: at, take: at, watch: 1 });
     this.staged = he;
-    this.host.presentCourierStage({ pose: { ...world.entities.get(1)!.survivor!, animation: 'idle' }, facingYaw: yaw + Math.PI });
+    // Her double listens with empty hands: the bat she carries lay across her own close shot. It stands anew for that shot, so
+    // that nothing of her is still swinging when the picture changes.
+    this.film.stage.play(1, { at: [x, z, yaw + Math.PI], does: 'listen', since: at, take: at + Number(t >= hisS), watch: he });
     cast.set(he, part(t, [[0, { browUp: 0.35, smile: 0.2 }], [1.4, { nod: 0.1, browUp: 0.2, smile: 0.35 }], [2.4, { smile: 0.4 }]]));
     cast.set(1, part(t, [[0, { nod: -0.1 }], [2.9, { nod: -0.12, browUp: 0.45, press: 0.25 }], [3.9, { nod: 0.06, browUp: 0.3, smile: 0.3 }], [4.8, { nod: -0.06, smile: 0.35 }]]));
   }
   private release(): void {
     if (this.staged === undefined) return;
     this.film.stage.play(this.staged, undefined);
-    this.host.presentCourierStage(undefined);
+    this.film.stage.play(1, undefined);
     this.staged = undefined;
   }
   dispose(): void {

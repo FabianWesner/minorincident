@@ -583,7 +583,7 @@ def build(ctx):
     text('front_text', 'FIRE DEPT.', 0.2, (FX + 0.004, 0, 1.72), '+x', 'white', 'crew_cab', spacing=1.02)
     for side, sname in SIDES:
         box(f'headlamp_bezel_{sname}', (FX + 0.02, side * 0.74, 1.32), (0.05, 0.32, 0.36), 'chrome', 'crew_cab', bevel=0.03)
-        box(f'headlamp_{sname}', (FX + 0.03, side * 0.74, 1.32), (0.03, 0.26, 0.3), 'black', 'crew_cab', bevel=0.02)
+        box(f'headlamp_{sname}', (FX + 0.036, side * 0.74, 1.32), (0.03, 0.26, 0.3), 'black', 'crew_cab', bevel=0.02)
         lathe(f'headlamp_lens_{sname}', [(1e-4, 0.05), (0.06, 0.045), (0.1, 0.02), (0.11, 0.0)], (FX + 0.045, side * 0.74, 1.32), 'x', 'head', 'crew_cab', segs=22)
         box(f'front_indicator_{sname}', (FX + 0.03, side * 1.03, 1.12), (0.04, 0.16, 0.24), 'amber', 'crew_cab', bevel=0.02)
         box(f'bumper_lamp_{sname}', (4.39, side * 1.0, 0.52), (0.03, 0.16, 0.1), 'amber', 'chassis', bevel=0.01)
