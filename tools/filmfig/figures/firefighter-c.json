@@ -1,0 +1,94 @@
+{
+ "name": "firefighter-c",
+ "grown": 1,
+ "body": {
+  "base": "man-square",
+  "head": 28.5,
+  "eye": 7.1,
+  "shape": {
+   "shoulders": 0.93,
+   "waist": 0.88,
+   "hips": 0.94,
+   "legs": 1.02
+  }
+ },
+ "face": {
+  "base": "bony",
+  "skin": "olive",
+  "eyes": "hazel",
+  "teeth": "even",
+  "set": {
+   "jaw": 0.5,
+   "chin": 0.35,
+   "nose": 0.45,
+   "cheeks": -0.3,
+   "ridge": 0.35,
+   "age": 0.35,
+   "furrows": 0.3,
+   "stubble": 0.7,
+   "cheerful": 0.25
+  }
+ },
+ "hair": {
+  "style": "short-under-cap",
+  "tones": "chestnut",
+  "brows": "thick"
+ },
+ "outfit": [
+  [
+   "sweater",
+   {
+    "cut": "turnout"
+   }
+  ],
+  [
+   "trousers",
+   {
+    "cut": "turnout"
+   }
+  ],
+  [
+   "shoes",
+   {
+    "cut": "boot",
+    "color": [
+     "#2a2625",
+     "#1f1c1b",
+     "#383230"
+    ],
+    "mats": {
+     "cloth_bootlace": {
+      "color": "#3a3634"
+     }
+    }
+   }
+  ],
+  [
+   "hat",
+   {
+    "cut": "fire",
+    "color": "#26252a"
+   }
+  ],
+  [
+   "gloves",
+   {
+    "cut": "turnout"
+   }
+  ],
+  [
+   "bands",
+   {
+    "cut": "turnout"
+   }
+  ]
+ ],
+ "wear": {
+  "dirt": 0.35,
+  "worn": 0.35
+ },
+ "motion": {
+  "persona": "warm",
+  "voice": "man-1"
+ }
+}

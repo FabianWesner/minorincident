@@ -18,6 +18,8 @@ export interface AssetViewTraits extends FigureViewTraits {
   readonly metalwork?: 'crossingPost' | 'lantern' | 'hydrant';
   /** Local offsets from a fence or hedge, in metres. */
   readonly border?: { readonly side: number; readonly rail?: number; readonly paving?: number };
+  /** Small loose things that lie around it and can be kicked away. */
+  readonly spill?: 'rack' | 'case' | 'garden' | 'waste';
   /** Perennial planting around the base of a fixture or tree, or along a frontage. */
   readonly planting?: 'porch' | 'side' | 'pots' | 'base';
   /** Contact shadows and glazed panels share one set of asset-local measurements. */
@@ -153,7 +155,11 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'prop.tree': { planting: 'base', bankIslet: true },
   'prop.street-tree': { planting: 'base' },
   'prop.street-tree-blossom': { planting: 'base' },
-  'prop.garden-bush': { planting: 'base' },
+  'decay.looted-store': { spill: 'rack' },
+  'decay.dropped-belongings': { spill: 'case' },
+  'prop.trash-bin': { spill: 'waste' },
+  'prop.recycling-bin': { spill: 'waste' },
+  'prop.garden-bush': { planting: 'base', spill: 'garden' },
   'prop.garden-bush-small': { planting: 'base' },
   'bld.mainstreet-brick': { planting: 'base' },
   'prop.tree.dead': { foliageHeight: true, planting: 'base' },
