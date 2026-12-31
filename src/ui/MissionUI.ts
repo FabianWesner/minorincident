@@ -1,3 +1,4 @@
+import { below } from './hud/panelRects';
 import { nextLevelOf } from '../sim/level/levelRegistry';
 import { devicePrompt } from './devicePrompt';
 import { objectiveView, storyHidesHud } from '../presentation/objectiveView';
@@ -311,6 +312,7 @@ export class MissionUI {
       if (rack && rack.width > 0 && markerX < rack.right + 30 && markerY > rack.top - 30) markerY = rack.top - 30;
       // Nor on the words of a message.
       const words = this.subtitle.hidden ? undefined : this.subtitle.getBoundingClientRect();
+      markerY = below(document.querySelector('[data-testid=view-hint]')?.getBoundingClientRect(), markerX, markerY);
       if (words?.width && markerX > words.left - 24 && markerX < words.right + 24 && markerY > words.top - 26 && markerY < words.bottom + 26)
         markerY = words.top > 26 + top ? words.top - 26 : words.bottom + 26;
     }
