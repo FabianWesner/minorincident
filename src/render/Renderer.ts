@@ -247,6 +247,12 @@ export class Renderer extends WebGPURenderer {
   }
   /** The loading card permits a complete node build; menu streaming still yields. */
   foregroundCompile = false;
+  private streamedGraphs?: { tail: Promise<void>; start: number };
+  /** A secondary camera and arriving models compete for the same graph builder.
+   * Admit their work in sequence, yielding to a draw between expensive graphs. */
+  paceGraphs(): void {
+    this.streamedGraphs ??= { tail: Promise.resolve(), start: performance.now() };
+  }
   /** Called for each object that a compile call takes up; the loading bar moves with it. */
   compiling: (() => void) | null = null;
   /** Diagnostic count: a rise after the card hides identifies a cold node graph. */
@@ -270,7 +276,18 @@ export class Renderer extends WebGPURenderer {
     const asynchronous = nodes.getForRenderAsync;
     nodes.getForRenderAsync = object => {
       this.compiling?.();
-      return this.foregroundCompile ? Promise.resolve(nodes.getForRender(object)) : asynchronous.call(nodes, object);
+      if (this.foregroundCompile) return Promise.resolve(nodes.getForRender(object));
+      const queue = this.streamedGraphs;
+      if (!queue) return asynchronous.call(nodes, object);
+      const build = queue.tail.then(async () => {
+        if (performance.now() - queue.start > 4) {
+          await new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+          queue.start = performance.now();
+        }
+        return asynchronous.call(nodes, object);
+      });
+      queue.tail = build.then(() => {}, () => {});
+      return build;
     };
     this.qa?.afterInit(this);
     return this;
@@ -430,6 +447,7 @@ export class Renderer extends WebGPURenderer {
   /** Three 0.186 retains shared shader bindings by render context, and WebGL VAOs.
    * Level unload retires all render objects before dropping these renderer-owned caches. */
   releaseLevelCaches(): void {
+    this.streamedGraphs = undefined;
     this.levelCacheReleases++;
     // r186's geometry listeners capture the first RenderObject using each
     // geometry. Shared fullscreen/retained prototype geometry outlives a level,

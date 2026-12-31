@@ -8,6 +8,7 @@ import {
   type PerspectiveCamera,
   type Object3D,
 } from 'three/webgpu';
+import { viewProbes } from '../../presentation/ViewQa';
 import type { LevelView } from '../levelView';
 import type { Renderer } from '../Renderer';
 import type { View } from '../View';
@@ -59,8 +60,26 @@ export class SceneRenderFrame {
     }
     for (let i = n; i < postFx.heat.length; i++) postFx.heat[i].w = 0;
   }
+  private readonly captures = new WeakMap<RenderTarget, boolean>();
   private readonly capture = (camera: PerspectiveCamera, target: RenderTarget): void => {
     const { renderer, scene } = this.host;
+    if (viewProbes.figures && renderer.selectedBackend === 'webgpu') {
+      const ready = this.captures.get(target);
+      if (ready === false) return;
+      if (ready === undefined) {
+        this.captures.set(target, false);
+        renderer.paceGraphs();
+        // Collect the actual visible set while the monitor and depth effects
+        // are hidden. Keep the empty target until the pipelines are linked.
+        const start = performance.now();
+        const warm = intoCaptureTarget(renderer, target, () => renderer.compileAsync(scene, camera));
+        void warm.catch(error => console.warn('Capture warm-up failed', error)).finally(() => {
+          performance.measure('view:capture', { start });
+          this.captures.set(target, true);
+        });
+        return;
+      }
+    }
     intoCaptureTarget(renderer, target, () => renderer.render(scene, camera));
   };
   /** Panorama hiding, the production (or QA probe) render and the bar overlay. */
