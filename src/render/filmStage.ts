@@ -35,13 +35,16 @@ export class FilmStage {
   takes = 0;
   readonly roles = new Map<number, FilmRole>();
   private readonly doubles = new Map<number, EntitySnapshot>();
+  /** People who are in the film only, by numbers that nobody in the game has. */
+  readonly extras = new Map<number, EntitySnapshot>();
   private held = 0;
   constructor(private readonly game: SimWorld) {
-    const { doubles } = this;
+    const { doubles, extras } = this;
     const entities = {
-      get: (id: number) => doubles.get(id) ?? game.entities.get(id),
+      get: (id: number) => doubles.get(id) ?? extras.get(id) ?? game.entities.get(id),
       *iterate() {
         for (const e of game.entities.iterate()) yield doubles.get(e.id) ?? e;
+        for (const e of extras.values()) yield doubles.get(e.id) ?? e;
       },
     };
     this.world = Object.create(game, { tick: { get: () => game.tick + this.held }, entities: { value: entities } }) as SimWorld;
@@ -56,7 +59,7 @@ export class FilmStage {
     this.held = ticks;
   }
   play(id: number, role: FilmRole | undefined): void {
-    const e = role && this.game.entities.get(id);
+    const e = role && (this.extras.get(id) ?? this.game.entities.get(id));
     if (!e) {
       this.roles.delete(id);
       this.doubles.delete(id);
@@ -70,9 +73,23 @@ export class FilmStage {
     if (goesOn) Object.assign(was.transform, { x, z, yaw });
     else this.doubles.set(id, double(e, x, z, yaw));
   }
+  /** Somebody of this look, for this film; the same number again with another state is another body. */
+  extra(id: number, model: string, [x, z, yaw]: readonly [number, number, number], ill = false): void {
+    this.extras.set(id, {
+      id,
+      kind: ill ? 'infected' : 'civilian',
+      archetype: ill ? 'infected.runner' : 'npc.resident',
+      faction: ill ? 'infected' : 'civilian',
+      transform: { x, y: 0.7, z, yaw },
+      health: { current: 100, max: 100 },
+      civilian: { state: 'calm', adult: !/kid/.test(model), pet: null, model, variant: model },
+      infected: ill ? { state: 'idle', attackId: -1, until: 0 } : undefined,
+    } as unknown as EntitySnapshot);
+  }
   clear(): void {
     this.roles.clear();
     this.doubles.clear();
+    this.extras.clear();
     if (this.held) this.hold(0);
   }
 }
