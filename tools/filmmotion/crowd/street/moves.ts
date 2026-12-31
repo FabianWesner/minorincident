@@ -233,11 +233,15 @@ export class Moves<D extends Body = Body> {
   faceAnew() {
     for (const o of this.all.values()) {
       // Of her the worker knows no more than where her joints are.
-      if (!this.mine(o) || o.hands || o.rest || o.blow) continue;
+      const staged = o.hands && eyes.stage?.facingYaw !== undefined ? eyes.stage : undefined;
+      if (!this.mine(o) || (o.hands && !staged) || o.rest || o.blow) continue;
       const { d, e } = o, f = d.figure;
       if (f.mode !== 'up' || f.actor.name || this.lying(o)) continue;
-      if (Math.abs(wrap(facing(e) + up - f.gait.heading)) < 0.35) continue;
-      this.stand(d, e);
+      const yaw = staged?.facingYaw ?? facing(e), step = staged?.exchange?.step;
+      if (Math.abs(wrap(yaw + up - f.gait.heading)) < 0.35) continue;
+      const x = e.transform.x + (step?.x ?? 0), z = e.transform.z + (step?.z ?? 0);
+      this.stand(d, e, staged && { x, z, yaw });
+      if (staged) Object.assign(o, { x, z, yaw });
       o.off = [0, 0]; o.moved = true;
     }
   }

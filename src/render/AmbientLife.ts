@@ -11,7 +11,7 @@ import {
   Vector4,
   type Node,
 } from 'three/webgpu';
-import { attribute, mix, cos, fract, positionGeometry, positionView, positionViewDirection, sin, uniform, uniformArray, vec3 } from 'three/tsl';
+import { attribute, cameraPosition, mix, cos, fract, positionGeometry, positionView, positionViewDirection, sin, uniform, uniformArray, vec3 } from 'three/tsl';
 import { airborne, tumble } from './vfx/windDebris';
 import { Rng } from '../core/Rng';
 import { worldLook } from '../data/worldLook';
@@ -94,7 +94,8 @@ export class AmbientLife extends Group {
                 .add(kind === 'dust' ? 1.2 : 0.9);
       const flutter = sin(t.mul(kind === 'bird' ? 8 : 2).add(seed.y));
       material.positionNode = folded
-        ? vec3(x, y, z).add(tumble(t, seed))
+        ? // Right before the eye a leaf is a brown lump that hangs in the picture.
+          vec3(x, y, z).add(tumble(t, seed).mul(cameraPosition.distance(vec3(x, y, z)).smoothstep(0.9, 2.2)))
         : vec3(
             positionGeometry.x.mul(cos(t.add(seed.y))).add(x),
             positionGeometry.y.add(y).add(positionGeometry.x.abs().mul(flutter)),

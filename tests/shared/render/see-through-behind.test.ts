@@ -150,6 +150,9 @@ test('a lamp beside or behind her does not fade, one before her does', () => {
   expect(lanternCover(eye, feet, 1, 1)).toBeGreaterThan(0.9);
   expect(lanternCover(eye, feet, 2.5, -0.5)).toBe(0);
   expect(lanternCover(eye, feet, -1, -1)).toBe(0);
+  // Beside her on the pavement, clear of her shoulder: it stays, instead of going as soon as she comes near.
+  expect(lanternCover(eye, feet, 1.4, 0.4)).toBeLessThan(0.2);
+  expect(lanternCover(eye, feet, 1.5, 0.3)).toBeLessThan(0.1);
 });
 
 test('ends no prop at eye level while it is still large in the picture', () => {

@@ -10,7 +10,8 @@ import type { Shot } from '../../../render/shots';
 const wheel: Shot = { size: 'wide', inside: true, frame: [0, 1.25, -42, 4.4, -0.7, 46, 0, 0.45] };
 const street: Shot = { size: 'wide', frame: [0, 1.2, -6, 7.5, 0.1, 40, 0.4, 0.5] };
 const faces: Shot = { size: 'two', inside: true, frame: [0, 2.12, -15, 2.05, 0.06, 43, -0.15, 0.95] };
-const hers: Shot = { size: 'close', inside: true, frame: [0, 2.08, -16, 1.7, 0.03, 20, -0.12, 1] };
+/** From within the cab: the pillar of the windscreen stood between their faces. */
+const hers: Shot = { size: 'close', inside: true, frame: [0, 2.08, -10, 0.55, 0.03, 56, -0.05, 1] };
 
 export class EngineFilm {
   private readonly film: FilmScene;
