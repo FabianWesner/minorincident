@@ -1087,11 +1087,13 @@ export class Figure {
   private readonly kin: number[][] = [];
   /** Seconds the trunk of a dead body has been lying. */
   private lies = 0;
+  private landedTurn = 0;
   private trunk?: number;
   /** Once it lies, what a dead body still does it does slowly. In the air again, over an edge or down a step, it falls as things fall. */
   private settle(dt: number) {
     const b = this.body, [x, y, z] = this.skin.place[this.trunk ??= this.s.joints.indexOf('chest')], falls = this.dead && this.mode === 'fall';
     const low = y - this.world.top(x, z, y) < 0.3 * this.s.height, held = b.touch.some(t => t > 0);
+    if (falls && !this.lies) this.landedTurn = b.bend(B.head)[2];
     // Bouncing off the ground it does not get up again.
     this.lies = !falls ? 0 : !low ? Math.max(0, this.lies - 4 * dt) : held || b.asleep || this.lies > 0 ? this.lies + dt : 0;
     // The forearm lies and the hand stands up from it: the arm rolls on, further than a sleeve likes.
@@ -1986,6 +1988,18 @@ export class Figure {
         if (by > 1e-4) qmul(shown.subarray(12, 16), qaxis(q, nod[0] / by, 0, nod[1] / by, by), shown.subarray(12, 16));
         this.body.human(b, shown);
         this.place(b);
+        // A broad belly rolls the trunk on after impact. A partly turned cheek
+        // catches as it crosses the ground. Face down or fully on one side it rolls free.
+        if (s.rocks && this.body.stout && this.lies > 0) {
+          const from = this.landedTurn, neck = this.sheet.neck, side = Math.abs(from) / neck;
+          const drag = ease(0.5, 0.95, Math.abs(this.fallTo[1])) * ease(0.1, 0.7, this.lies)
+            * ease(0.15, 0.45, side) * (1 - ease(0.8, 1, side));
+          const [x, z, turn] = this.body.bend(b, shown);
+          if (drag && turn * from < 0 && Math.abs(turn - from) > neck) {
+            this.body.set(b, shown, x, z, mix(turn, from + Math.sign(turn) * neck, drag));
+            this.place(b);
+          }
+        }
         const gap = this.gap(b), l = Math.max(n, 0.35 * s.radius[b]);
         const along = nod[0] * dx + nod[1] * dz, step = Math.max(-Math.max(0, along), clamp((0.15 * (gap - out)) / l, -0.012, this.body.touch[b] ? 0.012 : 0));
         nod[0] += dx * step; nod[1] += dz * step;
