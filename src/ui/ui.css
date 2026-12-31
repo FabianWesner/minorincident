@@ -209,6 +209,8 @@ body:not(.debug-ui) [data-input-hint]{display:none!important}
   filter: none;
   border-color: var(--paper)}
 :is(.hud-vitals,.hud-survivor-card) .hud-portrait{background-image:url('./portrait-f.webp');background-color:#ffce75}
+/* The film heroine, made by tools/filmlab/portrait.mts. The normal build keeps the picture of its own figure. */
+:root[data-figures=film] :is(.hud-vitals,.hud-survivor-card) .hud-portrait:not([data-variant=male]){background-image:url('./portrait-f-film.webp')}
 /* Active weapon: one small icon beside the health bar; the ring is the cooldown/reload progress. */
 .hud-weapon{box-sizing:border-box;position:relative;width:48px;height:48px;border-radius:50%;background:conic-gradient(#ffcd79 calc(var(--progress,1) * 360deg),#4a5568 0);padding:3px;pointer-events:auto;cursor:pointer;display:grid;place-items:center}
 .hud-weapon[data-state=ready]{background:#64dccc}.hud-weapon[data-state=empty]{background:#4a5568}
