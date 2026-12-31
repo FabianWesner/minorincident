@@ -99,10 +99,13 @@ export function suffer(p: Pose, s: Skeleton, wounds: Wound[], drawn: ArrayLike<n
       // A thick hand does not get far across the chest: the stump comes towards it.
       const thick = 3 * Math.max(0, s.radius[B.hand[0]] / (s.upper + s.fore) - 0.25);
       const reach = Math.max(0.6, s.girth / s.upper);
+      // Where the shoulders alone span more than an arm, bring the stump
+      // in above the belly instead of asking the good hand to cross it.
+      const across = ease(0.6, 0.75, s.at[B.arm[0]][0] / (s.upper + s.fore));
       // A stump is held before the chest, clear of it, where the other hand can get to it and its end is seen.
       // The shoulder is drawn in, the arm hangs close with its elbow bent and stops swinging.
       p[P.belly + 1] += 0.09 * side * k; p[P.chest + 1] += 0.12 * side * k; p[P.chest] += 0.14 * k; p[P.chest + 2] += 0.16 * side * k; p[P.head + 1] += 0.1 * k * pulse; p[P.head + 2] += 0.1 * side * k;
-      p[o + A.swing] += ((w.stump ? 1.32 + 0.6 * reach : 0.12) - p[o + A.swing]) * 0.85 * own; p[o + A.out] += ((w.stump ? 0.16 + 0.3 * reach - thick : 0.04) - p[o + A.out]) * 0.85 * own; p[o + A.elbow] += ((w.stump ? 0.3 : 0.75) - p[o + A.elbow]) * 0.7 * own; p[o + A.shrug] += 0.16 * k;
+      p[o + A.swing] += ((w.stump ? 1.32 + 0.6 * reach + 0.25 * across : 0.12) - p[o + A.swing]) * 0.85 * own; p[o + A.out] += ((w.stump ? 0.16 + 0.3 * reach - thick - 1.15 * across : 0.04) - p[o + A.out]) * 0.85 * own; p[o + A.elbow] += ((w.stump ? 0.3 : 0.75) - p[o + A.elbow]) * 0.7 * own; p[o + A.shrug] += 0.16 * k;
     } else { p[P.belly] += 0.15 * k; p[P.chest] += 0.1 * k; p[P.belly + 1] -= 0.09 * side * k; }
     // One hand for one wound, the newest first; the head is held only for a while.
     const i = freeHand(b, busy, alive);
