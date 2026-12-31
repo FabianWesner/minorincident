@@ -3,7 +3,8 @@
  * The shot for it is her face, which knows before she says it.
  */
 import type { LevelViewHost } from '../../../render/levelView';
-import { ahead, FilmScene, part, type Take } from '../../../render/film';
+import { part } from '../../../render/acting';
+import { ahead, FilmScene, type Take } from '../../../render/FilmScene';
 import type { Shot } from '../../../render/shots';
 
 const door: Shot = { size: 'two', frame: [0, 1.02, 20, 2.3, 0.04, 32, 0.12, 1.1] };
@@ -20,9 +21,9 @@ export class DaylightFilm {
     this.film = new FilmScene(host);
     const her = () => ahead(this.her.transform, this.her.transform.y - 0.7);
     this.takes = [
-      { s: 2.6, shot: door, line: her },
-      { s: 2.7, shot: city, line: her },
-      { s: 3, shot: face, line: her },
+      { seconds: 2.6, shot: door, line: her },
+      { seconds: 2.7, shot: city, line: her },
+      { seconds: 3, shot: face, line: her },
     ];
   }
   private get her() {
@@ -30,7 +31,7 @@ export class DaylightFilm {
   }
   update(): void {
     const s = this.host.world.systems.missions?.state.l5,
-      t = this.film.play((s?.phase === 'emerged' && s.emergedAt) || undefined, this.takes);
+      t = this.film.follow((s?.phase === 'emerged' && s.emergedAt) || undefined, this.takes);
     // Out of the dark, the light is too much for her at first.
     const blind = t !== undefined && t < blindS;
     if (t !== undefined || this.staged) this.host.presentCourierStage(t !== undefined ? { pose: { ...this.her.survivor!, shieldPhase: blind ? t / blindS : undefined }, stowed: true } : undefined);
@@ -53,7 +54,7 @@ export class DaylightFilm {
     );
   }
   dispose(): void {
-    this.film.stop(false);
+    this.film.stop();
     if (this.staged) this.host.presentCourierStage(undefined);
   }
 }

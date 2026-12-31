@@ -1,18 +1,37 @@
+import { viewProbes } from '../presentation/ViewQa';
+import { storyShot } from '../sim/missions/story';
 import type { LevelViewHost } from './levelView';
 import type { SimWorld } from '../sim/root/SimWorld';
 import { filmStage, type FilmStage } from './filmStage';
 import { Shots, type Shot } from './shots';
 
 type Point = { x: number; z: number };
-/** One picture of a scene: how long it stands, and between whom. */
-export interface Cut {
-  shot: Shot;
-  seconds: number;
+/** The line of action of a shot, from the one it is about towards the other one, or the way they look or drive. */
+export interface Line {
   a: Point;
   b: Point;
   /** Height of the ground they stand on. */
   floor: number;
 }
+/** One picture of a scene: how long it stands, and between whom. */
+export interface Cut extends Line {
+  shot: Shot;
+  seconds: number;
+}
+/** The same, with people who move: where they are now (undefined: nobody left to film). */
+export interface Take {
+  readonly shot: Shot;
+  readonly seconds: number;
+  readonly line: () => Line | undefined;
+}
+
+/** The line of someone or something along its own heading. */
+export const ahead = (t: Point & { y: number; yaw: number }, floor: number, forward = 0, right = 0): Line => {
+  const c = Math.cos(t.yaw),
+    s = Math.sin(t.yaw),
+    a = { x: t.x + forward * c + right * s, z: t.z - forward * s + right * c };
+  return { a, b: { x: a.x + c, z: a.z - s }, floor };
+};
 export const lengthOf = (cuts: readonly Cut[]) => cuts.reduce((sum, cut) => sum + cut.seconds, 0);
 
 /**
@@ -37,7 +56,10 @@ export function clearing(world: SimWorld, at: Point, radius: number, cast: Reado
   return best;
 }
 
-/** Plays a scene once, shot by shot. Any key or tap ends it. */
+/**
+ * Plays a scene once, shot by shot. It only draws. Any key or tap ends it: if the story still holds the courier, the rest of
+ * it runs unseen and as fast as it can (`View.hurry`), so the game is the same as if it was watched.
+ */
 export class FilmScene {
   readonly shots = new Shots();
   readonly stage: FilmStage;
@@ -47,7 +69,11 @@ export class FilmScene {
   private readonly skip = (event: Event) => {
     if (!(event instanceof KeyboardEvent && event.repeat)) this.skipped = true;
   };
-  constructor(private readonly host: LevelViewHost) {
+  /** `hurries`: a skipped scene takes the story that holds the courier with it. Not where that story is longer than the scene. */
+  constructor(
+    private readonly host: LevelViewHost,
+    private readonly hurries = true,
+  ) {
     this.stage = filmStage(host.world);
   }
   get running(): boolean {
@@ -58,7 +84,7 @@ export class FilmScene {
     return this.done !== name && !this.host.view.spot && !this.host.view.inspectionPose;
   }
   /** `seconds` into the scene. Gives the number of its shot, or nothing when it is over. */
-  play(name: string, seconds: number, cuts: readonly Cut[], glide = false): number | undefined {
+  play(name: string, seconds: number, cuts: readonly (Cut | Take)[], glide = false): number | undefined {
     if (!this.due(name)) return undefined;
     if (this.name !== name) {
       this.stop();
@@ -72,12 +98,42 @@ export class FilmScene {
       i = 0;
     while (i < cuts.length && seconds >= from + cuts[i].seconds) from += cuts[i++].seconds;
     if (this.skipped || seconds < 0 || i === cuts.length) {
+      if (this.skipped && this.hurries) this.hurry();
       this.stop(glide && !this.skipped);
       return undefined;
     }
-    const { shot, a, b, floor } = cuts[i];
-    this.host.view.film(this.shots.frame(this.host, a, b, floor, shot, (seconds - from) / cuts[i].seconds));
+    const cut = cuts[i],
+      line = 'line' in cut ? cut.line() : cut;
+    this.host.view.film(
+      line &&
+        this.shots.frame(
+          this.host,
+          line.a,
+          line.b,
+          line.floor,
+          cut.shot,
+          Number.isFinite(cut.seconds) ? (seconds - from) / cut.seconds : 0,
+        ),
+    );
     return i;
+  }
+  /** The same over the running game, with the tick at which the scene began (undefined: there is none) and what is said meanwhile. The seconds into it. */
+  follow(start: number | undefined, takes: readonly Take[]): number | undefined {
+    const { world, view } = this.host;
+    if (!__QA_HOOKS__ || !viewProbes.figures) return undefined; // Only the film figures can act.
+    const seconds = (world.tick - (start ?? 0)) / 60;
+    if (start === undefined || view.spot || view.inspectionPose) this.stop(true);
+    else if (this.play(String(start), seconds, takes, true) !== undefined) {
+      const said = world.systems.missions?.state.subtitle;
+      if (said) view.filmLine.say({ text: said.text, at: world.tick, until: said.until }, world.tick);
+      return seconds;
+    }
+    return undefined;
+  }
+  private hurry(): void {
+    const { world, view } = this.host,
+      held = storyShot(world)?.id;
+    if (held !== undefined) view.hurry = () => storyShot(world)?.id === held;
   }
   stop(glide = false): void {
     if (!this.name) return;

@@ -15,7 +15,7 @@ export class PausedFilm {
     private readonly host: LevelViewHost,
     private readonly id: string,
   ) {
-    this.scene = new FilmScene(host);
+    this.scene = new FilmScene(host, false);
   }
   /**
    * Seconds into the film, or nothing while it does not play. `start` sets the scene before its first picture; without cuts the

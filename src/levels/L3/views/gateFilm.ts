@@ -4,7 +4,8 @@
  */
 import type { LevelViewHost } from '../../../render/levelView';
 import type { StagedPose } from '../../../render/npc/RoutineProps';
-import { ahead, FilmScene, part, type Take } from '../../../render/film';
+import { part } from '../../../render/acting';
+import { ahead, FilmScene, type Take } from '../../../render/FilmScene';
 import type { Acting, Shot } from '../../../render/shots';
 import { livingSquadSpeaker } from '../collapse/squad';
 import { l3 } from '../data';
@@ -49,16 +50,16 @@ export class GateFilm {
     const x = l3.finale.barrierX,
       side = () => (this.close ??= counting(this.freeAngle()));
     this.takes = [
-      { s: wideS, shot: gate, line: () => ({ a: { x, z: 0 }, b: { x: x + 1, z: 0 }, floor: 0 }) },
+      { seconds: wideS, shot: gate, line: () => ({ a: { x, z: 0 }, b: { x: x + 1, z: 0 }, floor: 0 }) },
       {
-        s: countS,
+        seconds: countS,
         get shot() {
           return side();
         },
         line: () => (this.his ? ahead({ ...this.his, yaw: this.yaw }, this.floor) : undefined),
       },
       // As she sees him.
-      { s: nodS, shot: nod, line: () => (this.his ? { a: this.his, b: this.hers, floor: this.floor } : undefined) },
+      { seconds: nodS, shot: nod, line: () => (this.his ? { a: this.his, b: this.hers, floor: this.floor } : undefined) },
     ];
   }
   private get his() {
@@ -102,7 +103,7 @@ export class GateFilm {
       for (const [x, z] of smoke) this.host.vfx()?.effect('smoke', x, z, 5);
     }
     // Without him the shut gate says it alone.
-    const t = this.film.play(start, this.his ? this.takes : this.takes.slice(0, 1));
+    const t = this.film.follow(start, this.his ? this.takes : this.takes.slice(0, 1));
     this.film.shots.cast.clear();
     if (t === undefined || this.sergeant === undefined || !this.his) {
       if (this.poses.size) {
@@ -156,6 +157,6 @@ export class GateFilm {
     ]);
   }
   dispose(): void {
-    this.film.stop(false);
+    this.film.stop();
   }
 }

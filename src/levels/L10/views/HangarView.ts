@@ -10,7 +10,7 @@ export class HangarView implements LevelView {
   private play?: HangarScene;
   private cast: number[] = [];
   constructor(private readonly host: LevelViewHost) {
-    this.scene = new FilmScene(host);
+    this.scene = new FilmScene(host, false);
   }
   camera(): void {
     const { world, view } = this.host,

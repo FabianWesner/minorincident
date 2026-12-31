@@ -12,7 +12,7 @@ export class ReleaseView implements LevelView {
   private play?: ReleaseScene;
   private name = '';
   constructor(private readonly host: LevelViewHost) {
-    this.scene = new FilmScene(host);
+    this.scene = new FilmScene(host, false);
   }
   camera(): void {
     const { world, view } = this.host,
