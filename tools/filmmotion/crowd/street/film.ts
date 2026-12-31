@@ -665,7 +665,7 @@ export class Film {
     const { world, crowd, cost } = this, { camera } = view, { mid, near, gone } = eyeRange(view);
     this.bearing.update(camera, world.tick + alpha, view.streetLevel && !!view.eye, stepShare(view));
     if (this.beside) { const t = performance.now(); this.take(); cost.motion += performance.now() - t; }
-    const staged = eyes.courier?.mark || eyes.courier?.passenger;
+    const staged = eyes.courier?.mark || eyes.courier?.passenger || eyes.courier?.leaving;
     for (const [id, o] of this.all) {
       const e = world.entities.get(id);
       // The game puts a corpse of its own in the place of whoever will not rise again: the same body goes on lying there.
@@ -823,7 +823,7 @@ export class Film {
     const l = light as StreetLight, afar = Math.min(1, Math.max(0, (view.radius - 12) / 7));
     // In the street views only while the lens looks over a group: then no head between it and her covers her.
     // A depth offset would bring her shoes in front of the water surface.
-    const realDepth = this.lighting.courierWading || eyes.courier?.passenger || eyes.courier?.operating;
+    const realDepth = this.lighting.courierWading || eyes.courier?.passenger || eyes.courier?.leaving || eyes.courier?.operating;
     l.ahead.value = realDepth ? 0 : view.streetLevel ? overGroup * (view.behind?.above ?? 0) : 0.3 + 0.5 * afar;
     l.own.value = view.filmShot?.fill ?? (0.8 + 0.6 * afar) * l.left.own;
     // Separate her outline from uniforms as a group closes in. One escort

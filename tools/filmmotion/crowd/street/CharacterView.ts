@@ -11,7 +11,8 @@ import { CabTrim } from './cabTrim';
 import { Fists } from './fists';
 import { OwnBody } from './OwnBody';
 import { Steps } from './steps';
-import { cabin, cabinLens, handlebar, RidePose } from './rides';
+import { GetOut } from './getOut';
+import { cabin, cabinLens, handlebar, RidePose, rides, type Cab } from './rides';
 import type { CourierFrame } from '../../../../src/render/characters/film/figureViews';
 import type { BicycleView } from '../../../../src/render/BicycleView';
 import type { RiderContacts } from '../../../../src/render/characters/RiderContacts';
@@ -45,15 +46,19 @@ export class CharacterView extends Live {
   private rides?: RidePose;
   private cab?: ReturnType<typeof cabin>;
   get mark() { return this.frame.mark; }
-  get car() { return this.frame.car; }
-  get passenger() { return this.cab?.seat; }
+  private readonly out = new GetOut();
+  /** She stands where she got out until she has caught up with the game's place. */
+  get car() { return this.out.mark ?? (this.out.over(this.frame) ? undefined : this.frame.car); }
+  get passenger() { return this.out.mark ? undefined : this.cab?.seat; }
+  get leaving() { return this.out.active; }
+  get behind() { return this.out.behind; }
   get operating() { return !!this.frame.world.systems.mountedGun?.mounted; }
   private seated?: Seated;
   private own?: OwnBody;
   private readonly fists = new Fists();
   private readonly steps = new Steps();
   /** Set down so far; nothing while something carries her. */
-  get footfalls() { return this.riding || this.cab || this.operating ? undefined : this.steps.landed; }
+  get footfalls() { return this.riding || this.cab || this.leaving || this.operating ? undefined : this.steps.landed; }
   private riding = false;
 
   override applyRideContacts(...args: Parameters<Live['applyRideContacts']>) {
@@ -61,7 +66,7 @@ export class CharacterView extends Live {
     this.bike = args[0];
   }
 
-  get occupied() { return !!this.mark || this.rack < 0.3 || this.operating || !!eyes.stage?.stowed || !!this.passenger || !!eyes.stage?.seat || this.riding || this.rideWeight > 0 || this.weight > 0 || !!eyes.stage?.exchange || !!eyes.stage?.pose.greeting; }
+  get occupied() { return !!this.mark || this.rack < 0.3 || this.operating || !!eyes.stage?.stowed || !!this.passenger || this.leaving || !!eyes.stage?.seat || this.riding || this.rideWeight > 0 || this.weight > 0 || !!eyes.stage?.exchange || !!eyes.stage?.pose.greeting; }
 
   /** The other actor owns the mesh up to pickup and after release. Bring that
    * same box to the solved hand position as ownership changes. Its tape and
@@ -119,7 +124,7 @@ export class CharacterView extends Live {
     this.steps.step(f, this.frame.world.tick);
     // Nobody scratches an ear before the player's eyes.
     f.gait.quietly = !!this.sight;
-    if (this.sight && !this.operating && !this.cab && !this.riding && !this.rideWeight) {
+    if (this.sight && !this.operating && !this.cab && !this.leaving && !this.riding && !this.rideWeight) {
       const { world, alpha } = this.frame, { heading, pitch } = this.sight;
       if (this.own?.s !== f.s) this.own = new OwnBody(f.s);
       const up = this.fists.step(world);
@@ -130,13 +135,18 @@ export class CharacterView extends Live {
     // The rack takes the parcel on mount. The game returns it after the transfer.
     const walk = !this.riding ? this.parcelPose(d, hip) : undefined;
     const seated = this.rides.draw(walk ?? f.skin, hip, this.frame, this.cab, this.riding,
-      this.bicycle?.seatWeight ?? this.rideWeight, !!this.sight, !this.riding ? this.bicycle?.parkingSide : undefined, c);
+      this.bicycle?.seatWeight ?? this.rideWeight, !!this.sight, !this.riding ? this.bicycle?.parkingSide : undefined, c, this.out);
     d.contactScale = this.rides.fit;
     if (!seated && !walk && eyes.stage && f.mode === 'up') {
       if (this.gesture?.s !== f.s) this.gesture = new Gesture(f.s);
       return this.gesture.draw(f, hip, eyes.stage.pose, this.rack);
     }
     return seated ?? walk;
+  }
+
+  /** Of the cab over the road. */
+  private floor(cab: Cab, { world }: CourierFrame) {
+    return cab.seat.getWorldPosition(this.centre).y - rides[cab.kind].floor - (world.entities.get(1)!.transform.y - 0.7);
   }
 
   private parcelPose(d: Doll, hip: number[]) {
@@ -163,8 +173,13 @@ export class CharacterView extends Live {
     this.frame = frame;
     if (this.riding && this.bike && this.sight && this.rides && !blocked && !this.needsContacts)
       bikeLens(frame.camera, frame.world, this.rides.neck(this.bike, frame));
+    const was = this.cab;
     this.cab = this.needsContacts ? undefined : cabin(frame);
-    if (frame.streetEyes && this.cab && (!this.cab.driver || this.cab.weight === 1 || frame.world.storyLock)) cabinLens(frame.camera, this.cab, frame.glance);
+    if (!this.needsContacts) this.out.step(frame, this.cab, was, this.cab ? this.floor(this.cab, frame) : 0);
+    if (this.out.over(frame)) this.cab = undefined;
+    const inside = this.cab && !this.leaving && (!this.cab.driver || this.cab.weight === 1 || !!frame.world.storyLock || frame.world.systems.vehicles?.transition?.kind === 'exit');
+    if (frame.streetEyes && inside) cabinLens(frame.camera, this.cab!, frame.glance);
+    if (frame.streetEyes) this.out.lens(frame.camera, !!inside);
     this.steps.move(frame.camera, frame.world.tick + frame.alpha, blocked || this.cab || this.riding || this.rideWeight ? 0 : frame.steps);
     this.trim.update(this.cab, frame.gun?.getObjectByName('pivot'));
     this.bicycle = bicycle;

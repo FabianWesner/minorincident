@@ -7,6 +7,7 @@ import { Transfer } from '../../core/rider';
 import { Seated, type Stir } from '../../core/seated';
 import { Skinning } from '../../core/skinning';
 import type { Skeleton } from '../../core/skeleton';
+import type { GetOut } from './getOut';
 import { barCentres, closeGrip } from './bars';
 import { Controls } from './controls';
 
@@ -154,25 +155,30 @@ export class RidePose {
   }
 
   draw(walk: Skinning, hip: number[], frame: CourierFrame, cab: Cab | undefined,
-    mounted: boolean, weight: number, eyes: boolean, landing?: number, bike?: RiderContacts) {
+    mounted: boolean, weight: number, eyes: boolean, landing?: number, bike?: RiderContacts, out?: GetOut) {
     const { world, alpha, car } = frame, time = world.tick + alpha;
     const gun = world.systems.mountedGun;
     this.fit = 1;
+    // Out through the door on her own feet. Nothing of the seat is left in the walk after that.
+    const way = out?.draw(this.s, walk, hip, this.last, this.seatFit);
+    if (way) { this.fit = out!.size; this.release = 0; return way; }
     if (cab || gun?.mounted) {
       const pose = cab ? this.cab(cab) : this.gun(gun!);
       if (car && cab) {
         const height = this.s.at[0][1] + car.y - car.crouch * 0.18;
         hip = [car.x, height, car.z];
       }
-      const u = cab?.weight ?? ease(0, 14, time - (this.gunAt ??= time));
-      if (cab) this.fit = mix(1, rides[cab.kind].fit, u);
-      // The convoy and the emplacement release the player in one tick.
-      // Keep the last drawn pose as the start of the step to the pavement.
-      this.release = cab?.kind === 'coach' ? 42 : cab ? 0 : 14;
+      const leaves = world.systems.vehicles?.transition?.kind === 'exit';
+      const u = cab && leaves ? 1 : cab?.weight ?? ease(0, 14, time - (this.gunAt ??= time));
+      if (cab) this.seatFit = this.fit = mix(1, rides[cab.kind].fit, u);
+      // The emplacement releases the player in one tick. Keep the last drawn
+      // pose as the start of the step to the pavement.
+      this.release = cab ? 0 : 14;
       this.lastTick = time;
       const from = !cab && this.walking ? this.approach : walk;
       const result = this.between(from, from === walk ? hip : from.hip, pose, u);
       this.last.local.set(result.local);
+      result.place.forEach((p, j) => { for (let k = 0; k < 3; k++) this.last.place[j][k] = p[k]; });
       for (let k = 0; k < 3; k++) this.last.hip[k] = result.hip[k];
       return result;
     }
@@ -188,5 +194,6 @@ export class RidePose {
     return pose;
   }
   private walking = false;
+  private seatFit = 1;
   private gunAt?: number;
 }
