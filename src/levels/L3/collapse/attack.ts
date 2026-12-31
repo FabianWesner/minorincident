@@ -27,7 +27,8 @@ export function planWaves({ s, world }: LevelThreeCollapse): void {
       const cover = i >= police && i < police + a.yardCover[w],
         run = i - police - a.yardCover[w],
         runner = run >= 0 && run < a.runners[w],
-        crowd = police + a.yardCover[w] + a.runners[w];
+        crowd = police + a.yardCover[w] + a.runners[w],
+        gateFirst = i >= crowd && i < crowd + a.gateFirst[w];
       const stream =
         i < police
           ? i / police
@@ -38,9 +39,9 @@ export function planWaves({ s, world }: LevelThreeCollapse): void {
               : dPow((i - crowd) / (n - crowd), a.streamFront);
       s.waves.push({
         id: 0,
-        dir: i < police ? 'station' : runner ? sides[i % 2] : direction(i - police, n - police, w),
+        dir: i < police ? 'station' : runner ? sides[i % 2] : gateFirst ? 'commerce' : direction(i - police, n - police, w),
         ...(cover ? { source: 'yard-cover' as const } : runner ? { source: 'runner' as const } : {}),
-        at: world.tick + ticks(wave.atS + stream * a.streamS + (i % 3) * 0.15),
+        at: world.tick + ticks(wave.atS + stream * a.streamS + (gateFirst ? 0 : (i % 3) * 0.15)),
         wave: w,
       });
     }

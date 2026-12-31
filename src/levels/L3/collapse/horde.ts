@@ -22,7 +22,7 @@ export function emergenceSources(dir: Dir, source?: string): Point[] {
     ];
   // The station door behind the line (police zombies) and the street beyond the east gate.
   if (dir === 'station') return [-144.2, -145.6].flatMap(x => [-8.7, -7.5, -6.3].map(z => ({ x, z })));
-  if (dir === 'commerce') return [-118, -116, -114, -112, -110, -108].flatMap(x => [-3, 0, 3].map(z => ({ x, z })));
+  if (dir === 'commerce') return [{ x: -121, z: 4.8 }, { x: -119.5, z: 1.6 }, { x: -119.5, z: -1.6 }, ...[-118, -116, -114, -112, -110, -108].flatMap(x => [-3, 0, 3].map(z => ({ x, z })))];
   // The Boulevard stream uses the north-east gate and crosses the open forecourt; Oak's crowd joins the one at the street gate.
   if (dir === 'blvd') return [-136, -133.5, -131, -128.5].flatMap(x => [-32, -30, -28].map(z => ({ x, z })));
   return [-122, -124, -126].flatMap(x => [13, 15, 17].map(z => ({ x, z })));
