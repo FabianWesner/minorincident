@@ -84,7 +84,7 @@ Ordinary residents and people in uniform keep their looks when they turn, so the
 | npc.police-officer | police | L2, L3, L10 ending | 4 (L2); squad of 4 and the station (L3) | 1.45 medium / 1.34; man ~1.5 | pistol, follows, turns | **policeman and policewoman** | B | - |
 | npc.lab-guard | guard of the laboratory | L1, L10 | 1 to 2 | 1.45 medium / 1.34 | stands guard, turns | **policewoman** | A | - |
 | npc.national-guard | soldiers | L3-L5, L7-L10 | 8 (L3), 20 and 8 more (L4), 16 (L7), 6 (L8), 4 (L9); dead in L5 | 1.45 medium / 1.46; man ~1.5 | rifle, heavy gun, turns | **soldier and soldier-sergeant** | B | - |
-| npc.firefighter-alive | firefighters | L1, L2 (turned in L4) | 6 | 1.45 broad / ~1.5 man-square | axe, ride in the truck, turn | **firefighter** | C | fire helmet, turnout suit, gloves |
+| npc.firefighter-alive | firefighters | L1, L2 (turned in L4) | 6 | 1.45 broad / ~1.5 man-square | axe, ride in the truck, turn | **firefighter, firefighter-b and firefighter-c** | C | fire helmet, turnout suit, gloves |
 | npc.paramedic | paramedic | L10, cured people and ending | 1 to 3 | 1.45 slim / ~1.5 woman-slim or woman-grown | kneels, stands | **paramedic** | C | gloves, reflective bands |
 | npc.helicopter-pilot | pilot | L10 hangar | 1 | 1.58 raw, 1.45 drawn / ~1.5 man-square | stands and talks | **pilot** | C | flight suit, flight helmet, gloves |
 
@@ -115,7 +115,7 @@ Ordinary residents and people in uniform keep their looks when they turn, so the
 | inf.screamer | screamer | L9, L10 | 1 to 2 | 1.45 thin / ~1.5 woman-slim or woman-grown | screams, long arms | **screamer** | B | - |
 | inf.riot-cop | riot policeman | L4, L6, L10 | 1 to 5 | 1.45 broad / ~1.5 man-square | shield stops bullets from the front | **riot-infected** | C | riot helmet, shield, knee pads, gloves |
 | inf.bloated | bloated man | L9, L10 | 1 to 2 | 1.45, huge belly / ~1.5 new | bursts, crawls on his belly | **bloated** | C | bloated body, sandals and bare feet |
-| inf.firefighter | infected firefighter | L4, L9, L10 | 1 to 8 | 1.45 broad / ~1.5 man-square | does not burn | **firefighter-infected** | T | - |
+| inf.firefighter | infected firefighter | L4, L9, L10 | 1 to 8 | 1.45 broad / ~1.5 man-square | does not burn | **firefighter-infected, and those of b and c** | T | - |
 | inf.hazmat | man in a protective suit | L4, L10 | 1 to 2 | 1.45 broad / ~1.5 man-square | poison cloud | **hazmat** | C | protective suit, gas mask, gloves |
 | inf.armored-football | football player | L4, L6, L9, L10 | 1 to 5 | 1.45, very broad / ~1.9 giant | rams, armoured | **football** | C | football helmet, shoulder pads, lettering |
 | inf.butcher | butcher | L4, L5 (2), L10 finale | 1 to 2 | 1.45, very broad / ~1.9 giant | grabs, long combos | **butcher** | C | apron, lettering |

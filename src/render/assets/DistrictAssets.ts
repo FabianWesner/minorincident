@@ -1,3 +1,4 @@
+import { separateSpill } from '../loose/scatter';
 import { carFinish, carMaterial } from '../vehicles/vehicleFinish';
 import { cedar, cedarFences, houseGlass, paneCoordinates } from '../district/houseFinishes';
 import { streetMetal } from '../district/streetMetal';
@@ -429,11 +430,8 @@ export class DistrictAssets {
       if (node instanceof Mesh && node.name === 'static-body') node.material = this.highwayRoad!;
     });
   }
-  private finishBatch(id: string, root: Group, lod: AssetQuality): Group {
-    const modelId = this.prototypeId(id);
-    const placement = assetView(id);
-    const model = assetView(modelId);
-    if (placement?.lod === 'crop') {
+  private shareBatch(id: string, root: Group, crop: boolean): void {
+    if (crop) {
       let material = this.sharedMaterials.get(id);
       if (!material) {
         material = cornMaterial(this.materials);
@@ -452,6 +450,13 @@ export class DistrictAssets {
       // cut can clear a whole plot when a crowd crosses its edge.
       this.share(root);
     }
+  }
+  private finishBatch(id: string, root: Group, lod: AssetQuality): Group {
+    const modelId = this.prototypeId(id);
+    const placement = assetView(id);
+    const model = assetView(modelId);
+    if (placement?.spill === 'rack' || placement?.spill === 'case') separateSpill(root, placement.spill);
+    this.shareBatch(id, root, placement?.lod === 'crop');
     if (placement?.medicalPaint === 'ward' || placement?.medicalPaint === 'mark') root.traverse(node => {
       if (node instanceof Mesh) wardEnds(node.geometry, placement.medicalPaint === 'mark');
     });

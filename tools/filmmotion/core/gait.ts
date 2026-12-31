@@ -134,6 +134,8 @@ export class Gait {
   private nextRub = 1;
   private nextGlance = 1;
   private readonly pelvisYaw = [0, 0];
+  /** The delayed swing against the opposite leg, fading to rest. */
+  get rightSwing() { return this.armSwing[1][0] * this.go; }
   /** Which way the hips face now; on the spot they follow the intent step by step. */
   get heading() { return this.pelvisYaw[0]; }
   private jerk = [0, 0];
@@ -779,7 +781,8 @@ export class Gait {
       for (const a of [0, 1]) {
         const f = feet[a], o = feet[1 - a], at = (this.phase + a * 0.5) % 1;
         if (a === this.gone) continue;
-        if (!f.swing && at < stand && at > 0.03 && (f.late || (Math.abs(f.twist) > 0.95 && (!o.swing || o.u > 0.4)))) { this.behind += stand - at; this.phase = (stand - a * 0.5 + 1) % 1; break; }
+        // Who walks has a foot on the ground: the other one is nearly down before this one goes, or he would glide.
+        if (!f.swing && at < stand && at > 0.03 && (f.late || Math.abs(f.twist) > 0.95) && (!o.swing || o.u > (f.late ? (run > 0.5 ? 0 : 0.7) : 0.4))) { this.behind += stand - at; this.phase = (stand - a * 0.5 + 1) % 1; break; }
       }
       const stairs = this.world.boxes.length > 0 && Math.abs(this.world.top(i.x + dx * leg * 1.7, i.z + dz * leg * 1.7) - this.world.top(i.x - dx * leg * 0.8, i.z - dz * leg * 0.8)) > 0.03;
       // Set exactly to the moment of lifting it may come out a hair before it.

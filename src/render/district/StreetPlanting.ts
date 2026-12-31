@@ -175,7 +175,8 @@ export class Street implements LevelView {
       const material = materials.fromVertexColors(b.geometry === bowl ? 'surface:basket' : b.tall ? 'surface:facade' : 'surface:garden');
       if (b.geometry === bowl) material.maskNode = lanternReveal(materials.look).mask;
       if (b.tall) material.seeThrough();
-      this.host.districts()!.foliage.addGroundCover(b.geometry, material, b.placements, b.tall);
+      const district = this.host.districts()!;
+      district.foliage.addGroundCover(b.geometry, material, b.placements, b.tall, district.loose);
     }
   }
   private cloverBeds(compact: boolean) {

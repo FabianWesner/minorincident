@@ -6,6 +6,10 @@ export type Weapon = {
   kind: 'one' | 'two' | 'long' | 'pistol' | 'thrown';
   /** Forward extent and radial clearance of the carried model, in metres. */
   extent?: [number, number];
+  /** Travel of the right fist up a heavy shaft at rest, model metres. */
+  slide?: number;
+  /** The cutting edge runs along the model’s negative Z side. */
+  blade?: boolean;
   /** File in public/assets/models. */
   model: string;
   scale: number; kg: number;
@@ -39,10 +43,10 @@ export type Weapon = {
 };
 export const weapons = {
   bat: { kind: 'two', extent: [0.753, 0.06], model: 'wpn.baseball-bat', scale: 1, kg: 1, hit: [0.62, 0], second: -0.095 },
-  axe: { kind: 'two', extent: [0.833, 0.236], model: 'wpn.fire-axe', scale: 1, kg: 2.7, grip: [-0.32, 0.236], hit: [0.7, 0], edge: 0.2, second: -0.12 },
-  crowbar: { kind: 'two', extent: [0.642, 0.255], model: 'wpn.crowbar', scale: 0.9, kg: 2, stands: true, grip: [0.18, 0.058], hit: [0.6, -0.08], edge: 0.1, bent: [[-0.17, 0.1], [0.5, -0.2], [0.6, -0.18]], second: -0.1 },
-  baton: { kind: 'one', model: 'wpn.police-baton', scale: 0.8, kg: 0.7, hit: [0.46, 0], back: -0.3 },
-  machete: { kind: 'one', model: 'wpn.machete', scale: 1, kg: 0.7, hit: [0.6, 0], back: -0.15 },
+  axe: { kind: 'two', slide: 0.225, extent: [0.833, 0.236], model: 'wpn.fire-axe', scale: 1, kg: 2.7, grip: [-0.32, 0.236], hit: [0.7, 0], edge: 0.2, second: -0.12 },
+  crowbar: { kind: 'two', slide: 0.21, extent: [0.642, 0.255], model: 'wpn.crowbar', scale: 0.9, kg: 2, stands: true, grip: [0.18, 0.058], hit: [0.6, -0.08], edge: 0.1, bent: [[-0.17, 0.1], [0.5, -0.2], [0.6, -0.18]], second: -0.1 },
+  baton: { kind: 'one', extent: [0.534, 0.047], model: 'wpn.police-baton', scale: 0.8, kg: 0.7, hit: [0.46, 0], back: -0.3 },
+  machete: { kind: 'one', extent: [0.836, 0.091], blade: true, model: 'wpn.machete', scale: 1, kg: 0.7, hit: [0.6, 0], back: -0.15 },
   pistol: { kind: 'pistol', model: 'wpn.pistol', scale: 0.7, kg: 1, hit: [0.258, 0.116], feed: { how: 'magazine', at: [-0.02, -0.07] }, kick: 1 },
   'nail-gun': { kind: 'pistol', model: 'wpn.nail-gun', scale: 0.55, kg: 2, hit: [0.498, 0.242], feed: { how: 'magazine', at: [0.06, -0.1] }, kick: 0.4 },
   rifle: { kind: 'long', model: 'wpn.assault-rifle', scale: 0.65, kg: 3.5, hit: [0.569, 0.154], butt: [-0.31, 0.12], fore: [0.21, 0.36, 0.1], box: [-0.06, 0.2, 0.045], feed: { how: 'magazine', at: [0.18, -0.02] }, kick: 0.45 },
@@ -56,9 +60,9 @@ export const weapons = {
   grenade: { kind: 'thrown', model: 'thr.frag-grenade', scale: 0.65, kg: 0.4, hit: [0, 0] },
   'pipe-bomb': { kind: 'thrown', model: 'thr.pipe-bomb', scale: 0.69, kg: 0.6, hit: [0, 0] },
   flashbang: { kind: 'thrown', model: 'thr.flashbang', scale: 0.65, kg: 0.4, hit: [0, 0] },
-  knife: { kind: 'one', model: 'wpn.knife', scale: 1, kg: 0.35, hit: [0.45, 0], back: -0.105 },
+  knife: { kind: 'one', extent: [0.45, 0.058], blade: true, model: 'wpn.knife', scale: 1, kg: 0.35, hit: [0.45, 0], back: -0.105 },
   katana: { kind: 'two', extent: [1.081, 0.09], model: 'wpn.katana', scale: 1, kg: 1.2, hit: [1.08, 0.065], second: -0.115 },
-  shovel: { kind: 'two', extent: [0.744, 0.153], model: 'wpn.shovel', scale: 1, kg: 2, hit: [0.744, 0], second: -0.12, stands: true, reversed: true },
+  shovel: { kind: 'two', slide: 0.215, extent: [0.744, 0.153], model: 'wpn.shovel', scale: 1, kg: 2, hit: [0.744, 0], second: -0.12, stands: true, reversed: true },
   'nail-bat': { kind: 'two', extent: [0.805, 0.164], model: 'wpn.nail-bat', scale: 1, kg: 1.4, hit: [0.804, 0], second: -0.11 },
   'firecracker-lure': { kind: 'thrown', model: 'thr.firecracker-lure', scale: 0.65, kg: 0.2, hit: [0, 0] },
   'smoke-grenade': { kind: 'thrown', model: 'thr.smoke-grenade', scale: 0.65, kg: 0.4, hit: [0, 0] },

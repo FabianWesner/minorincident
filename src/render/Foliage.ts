@@ -170,7 +170,7 @@ export class Foliage extends Group {
   private coverCell = '';
   /** Solid stems and petals need the same frustum as the cutout crowns.
    * Their materials are borrowed from the district palette. */
-  addGroundCover(geometry: BufferGeometry, material: import('three').Material, placements: Matrix4[], tall: boolean) {
+  addGroundCover(geometry: BufferGeometry, material: import('three').Material, placements: Matrix4[], tall: boolean, loose?: import('./loose/LooseView').LooseView) {
     const mesh = new InstancedMesh(geometry, material, placements.length);
     mesh.frustumCulled = false;
     mesh.castShadow = mesh.receiveShadow = true;
@@ -179,6 +179,17 @@ export class Foliage extends Group {
     // margin still depends on quality, so keep the unexpanded spheres.
     const bounds = placements.map(pose => geometry.boundingSphere!.clone().applyMatrix4(pose));
     const visibleIndices = new Int32Array(placements.length).fill(-1);
+    if (loose && geometry.name === 'street-drift') placements.forEach((pose, i) => {
+      const e = pose.elements, size = new Vector3().setFromMatrixScale(pose);
+      loose.sheet(e[12], e[14], Math.atan2(e[8], e[0]), true, body => {
+        pose.compose(body.position, body.rotation, size);
+        bounds[i].copy(geometry.boundingSphere!).applyMatrix4(pose);
+        const slot = visibleIndices.indexOf(i, 0);
+        if (slot < 0 || slot >= mesh.count) return;
+        mesh.setMatrixAt(slot, pose);
+        mesh.instanceMatrix.needsUpdate = true;
+      });
+    });
     this.cover.push({ geometry, mesh, placements, bounds, visibleIndices, tall });
     this.coverCell = '';
     this.add(mesh);

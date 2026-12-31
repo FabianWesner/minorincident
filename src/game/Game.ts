@@ -643,7 +643,7 @@ export class Game {
   }
   private noteLevelStart(
     id: string,
-    opts?: { seed?: number; tier?: Tier; source?: unknown; setup?: (world: SimWorld) => void; record?: boolean },
+    opts?: { seed?: number; tier?: Tier; checkpoint?: string; source?: unknown; setup?: (world: SimWorld) => void; record?: boolean },
     perf = false,
   ): void {
     // Scene Lab / test setups are not player runs; the campaign handover's own setup (`record`) is, and a restart repeats it.
@@ -656,10 +656,10 @@ export class Game {
             resumed: !!this.campaign?.levelResume && this.campaign.levelResume.level === id,
           }
         : null;
+    // Every level opens in the view from above, whichever one the last level ended in. Going on from a save keeps the player's.
+    if (this.levelStart && !this.levelStart.resumed && !opts?.checkpoint) this.view.view.perspective?.choose('game');
   }
-  get canRestartLevel(): boolean {
-    return this.levelStart !== null && !this.loading;
-  }
+  get canRestartLevel(): boolean { return this.levelStart !== null && !this.loading; }
   /** Restart the current level from its very beginning: same level, campaign state and options as at level start (a seedless level draws a new run seed). */
   restartLevel(): Promise<void> {
     const start = this.levelStart;

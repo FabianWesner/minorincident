@@ -91,7 +91,7 @@ export function streetDebris(host: LevelViewHost): LevelView {
     mark(2, x, walk, z, 4.3, 1.7);
     mark(1, x + 1.6, walk + 0.002, z, 3.1, 1.52);
   }
-  const object = new DistrictDecals(rows, paint(cell * 4, cell * 4, debris));
+  const object = new DistrictDecals(rows, paint(cell * 4, cell * 4, debris), district?.loose);
   const update = () => {
     object.visible = host.world.systems.missions?.state.l5?.phase !== 'cellar';
     if (object.visible) object.update(host.view.cameraTarget, host.quality() === 'low');

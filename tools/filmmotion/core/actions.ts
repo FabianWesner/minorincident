@@ -446,7 +446,10 @@ export class Actor {
     this.at = [0]; this.rows = [from];
     const after = this.inBoth && a === actions[name] ? lowered[name] : undefined, list = after ? [...a.keys.filter(k => k.at < after[0].at), ...after] : a.keys, hitKey = this.row(list.find(k => k.at === 1)!);
     for (const k of list) {
-      const r = this.row(k);
+      // Keep the beckoning hand clear in front of any belly depth.
+      const call = name === 'beckon' && k.l && k.l !== 'two' ? k.l : undefined;
+      const minRad = call ? (this.s.belly[2] + 0.17) / this.arm : 0;
+      const r = this.row(call && call.rad < minRad ? { ...k, l: { ...call, rad: Math.min(0.92, minRad) } } : k);
       if (k.at < 1) for (let c = 0; c < SIZE; c++) r[c] = hitKey[c] + (r[c] - hitKey[c]) * room * wide;
       this.at.push(k.at <= 1 ? k.at * hit : hit + (k.at - 1) * a.after);
       this.rows.push(r);
