@@ -46,6 +46,11 @@ function seamOf(at: Positions) {
   return ids;
 }
 
+/** A second cut uses the seam of what the first cut left. */
+export function prepareSeam(g: BufferGeometry) {
+  seamOf(g.attributes.position);
+}
+
 /** Takes out tiny pieces that hang on nothing any more: a thread of a fringe whose root is on the other side. */
 function crumbs(at: Positions, from: number[], share: number[], out: number[], few = 14) {
   const up = new Uint32Array(from.length), root = (i: number) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
@@ -140,7 +145,9 @@ function fill(g: BufferGeometry, from: Uint32Array, fresh: (readonly [at: number
   made.setAttribute('skinIndex', new BufferAttribute(si, 4));
   made.setAttribute('skinWeight', new BufferAttribute(sw, 4));
   // Without a head there is no face to move.
-  if (stiff) made.deleteAttribute('_shape');
+  // Keep the whole body's shader layout. Negative indices already mean
+  // a fixed corner in the face shader, including after a second cut.
+  if (stiff && made.attributes._shape) made.attributes._shape.array.fill(-1);
   if (!stiff) for (const [name, list] of Object.entries(g.morphAttributes)) (made.morphAttributes as Record<string, BufferAttribute[]>)[name] = list!.map(a => Object.assign(mix(a as Any), { name: a.name }));
   made.morphTargetsRelative = g.morphTargetsRelative;
   made.setIndex(new BufferAttribute(index, 1));
@@ -328,7 +335,7 @@ function halves(f: Pick<Figure, 'meshes'>, limb: string, plan?: Plan) {
       const p = x.dot(u), q = x.dot(v);
       angle[i] = Math.atan2(q, p);
       out[i] = Math.sqrt(p * p + q * q);
-      if (healed && mine[i] > 0.5 && made(i).skin && Math.abs(along[i]) + out[i] * 0.2 < tone.d) { tone.d = Math.abs(along[i]) + out[i] * 0.2; tint = i; }
+      if (!plan && healed && mine[i] > 0.5 && made(i).skin && Math.abs(along[i]) + out[i] * 0.2 < tone.d) { tone.d = Math.abs(along[i]) + out[i] * 0.2; tint = i; }
     }
     if (plan) return { m, along, angle, mine, far, out };
     if (tint >= 0) tone.at = [m, tint];
@@ -432,12 +439,27 @@ function baked(m: SkinnedMesh, g: BufferGeometry, inside: Matrix4, crowd?: Share
     const a = S[0] * x + S[1] * y + S[2] * z, b = S[4] * x + S[5] * y + S[6] * z, c = S[8] * x + S[9] * y + S[10] * z, l = 1 / (Math.sqrt(a * a + b * b + c * c) || 1);
     to[at] = a * l; to[at + 1] = b * l; to[at + 2] = c * l;
   };
+  // Rigid islands (hair, hats and boots) can share a joint matrix
+  // across thousands of consecutive vertices.
+  let previous = -1;
   for (let i = 0; i < n; i++) {
-    S.fill(0);
-    for (let k = i * 4; k < i * 4 + 4; k++) {
-      const w = W[k];
-      if (w) { const e = skin[J[k]].elements; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) S[r * 4 + c] += e[c * 4 + r] * w; }
+    const j = i * 4;
+    const rigid = W[j] === 1 && !W[j+1] && !W[j+2] && !W[j+3] ? J[j] : -1;
+    if (rigid >= 0) {
+      if (rigid !== previous) {
+        const e = skin[rigid].elements;
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) S[r * 4 + c] = e[c * 4 + r];
+      }
+    } else {
+      S.fill(0);
+      for (let k = j; k < j + 4; k++) {
+        const w = W[k];
+        if (!w) continue;
+        const e = skin[J[k]].elements;
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) S[r * 4 + c] += e[c * 4 + r] * w;
+      }
     }
+    previous = rigid;
     p.set(A[i * 3], A[i * 3 + 1], A[i * 3 + 2]); q.set(B[i * 3], B[i * 3 + 1], B[i * 3 + 2]);
     for (const [w, a, b] of morphs) {
       if (a) { p.x += a.getX(i) * w; p.y += a.getY(i) * w; p.z += a.getZ(i) * w; }
@@ -449,7 +471,10 @@ function baked(m: SkinnedMesh, g: BufferGeometry, inside: Matrix4, crowd?: Share
     turn(q.x, q.y, q.z, N, i * 3);
     if (T) { turn(C![i * 4], C![i * 4 + 1], C![i * 4 + 2], T, i * 4); T[i * 4 + 3] = C![i * 4 + 3]; }
   }
-  for (const [name, a] of Object.entries(g.attributes)) if (!/^(position|normal|tangent|skin|_shape)/.test(name)) out.setAttribute(name, a);
+  for (const [name, a] of Object.entries(g.attributes)) {
+    if (name === '_shape') out.setAttribute(name, new BufferAttribute(new Float32Array(n).fill(-1), 1));
+    else if (!/^(position|normal|tangent|skin)/.test(name)) out.setAttribute(name, a);
+  }
   out.setAttribute('position', new BufferAttribute(P, 3));
   out.setAttribute('normal', new BufferAttribute(N, 3));
   if (T) out.setAttribute('tangent', new BufferAttribute(T, 4));
