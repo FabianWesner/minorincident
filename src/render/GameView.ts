@@ -859,6 +859,7 @@ export class GameView implements Lifecycle {
       this.view.viewportHeight,
       this.barOccluded,
       !!this.districtScene.lighting && !!timeOfDayPresets[this.districtScene.lighting.preset].cityNight,
+      this.actors.courierMark,
     );
     if (!this.qa?.doorsFrozen) this.districtScene.districts?.updateDoors(doorBodies(this.world.entities.iterate()), this.world.doors.opened.values());
     for (const view of this.levelScene.list) view.overlay?.();

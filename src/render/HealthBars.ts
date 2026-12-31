@@ -311,7 +311,7 @@ export class HealthBars extends Group {
       colors.needsUpdate = true;
     }
   }
-  update(camera: PerspectiveCamera, width: number, height: number, occluded?: (target: Vector3) => boolean, cityNight = false): void {
+  update(camera: PerspectiveCamera, width: number, height: number, occluded?: (target: Vector3) => boolean, cityNight = false, pin?: Group | null): void {
     this.tint(cityNight ? nightHealthBarGains.outline : 1, cityNight ? nightHealthBarGains.fill : 1);
     this.probes.length = 0;
     for (const layer of [...this.enemyMeshes, ...this.followerMeshes]) layer.count = 0;
@@ -344,6 +344,9 @@ export class HealthBars extends Group {
     this.frustum.setFromProjectionMatrix(this.projection);
     this.measureHeroScreen(camera, player, width, height);
     if (this.companionHead) this.clearance!.update(camera, width, height, this.companionHead);
+    // Include the dark backing of the occlusion chevron in the same ordered
+    // lift as nearby faces. Its outer corner is (0.5, 0.34) at 1.28 scale.
+    if (pin?.visible) this.clearance?.reserve(camera, width, height, pin.position, 0.78 * pin.scale.x);
     // In wave levels many ordinary infected can target the courier at once. Showing
     // every healthy nearby attacker makes a red bar thicket around the player.
     // Keep the six closest healthy attackers; damaged and mandatory bars are

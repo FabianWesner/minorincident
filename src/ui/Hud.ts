@@ -1,3 +1,4 @@
+import { syncObjectiveToast, trackerLabel } from './objectiveToast';
 import { streetMap } from './minimapSurface';
 import { corgiFetchToast } from './corgiFetch';
 import { radarCameraFactor, radarPlacement, radarRange } from './radarScale';
@@ -336,12 +337,14 @@ export class Hud {
       mission = world.systems.missions;
     if (this.game.view.view.showingFilm || !player || !mission || !['playing', 'cinematic'].includes(mission.state.phase) || storyHidesHud(world)) {
       this.tracker.hidden = true;
+      syncObjectiveToast(null);
       return;
     }
     if (this.loadedScenario !== world.scenario) this.loaded();
     this.prepareLevelWidget();
     this.updateTracker(mission, objectiveView(mission, player.transform));
     this.levelWidget?.update();
+    syncObjectiveToast(this.tracker.hidden ? null : this.trackerText.textContent);
   }
   /** Reset subscriptions after EventBus.reset; old-level feedback cannot survive a load. */
   clear(): void {
@@ -628,18 +631,15 @@ export class Hud {
   private updateTracker(mission: Mission | null | undefined, view: ObjectiveView): void {
     const objective = view.active;
     setHidden(this.tracker, !objective);
-    if (!objective) text(this.trackerText, '');
     const distance = this.objectiveDistance !== undefined ? this.objectiveDistance : view.distance;
-    if (objective)
-      text(this.trackerText, `${this.objectiveText ?? view.text}${distance !== null ? ` · ${Math.round(distance)}\u00a0m` : ''}`);
+    text(this.trackerText, objective ? trackerLabel(this.objectiveText ?? view.text, distance) : '');
     this.widgetTracker = { base: this.trackerText.textContent ?? '', ring: null, progress: 0 };
     // Explain standing interactions in their ring; optional objectives remain visible alongside the main task.
     if (objective && mission) {
       const optional = mission.def.steps.filter(
         step => step.optional && step !== objective && mission.state.steps[step.id].status === 'active',
       );
-      // A courier standing on
-      // the ring edge toggled in/out every frame. The prompt now lingers 0.75 s after the ring is left.
+      // Linger 0.75 s to avoid flicker at the ring edge.
       const nowIn = mission.interactStepInRange(),
         tick = this.game.world.tick;
       if (nowIn) this.ringHold = { step: nowIn, until: tick + 45 };

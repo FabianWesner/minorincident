@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { prepareWeapon } from './weaponPoints';
 import { CutAhead } from './cutAhead';
 // Film figures at the places of the game's bodies. Reads the simulation, writes nothing into it.
 import { eyeRange, inPicture } from './eyeRange';
@@ -293,6 +294,10 @@ export class Film {
   private near?: Near;
   private readonly ground = new World();
   private readonly cutsAhead = new CutAhead();
+  private prepareFight(player: Doll) {
+    this.cutsAhead.step(this.all.values(), this.stocks, player);
+    prepareWeapon(player);
+  }
   private readonly stocks = new Map<string, Stock>();
   private readonly land: ReturnType<typeof remembered>;
   private readonly moves: Moves<Doll>;
@@ -749,7 +754,7 @@ export class Film {
     this.riders.step(alpha, view, who => this.stocks.has(who));
     for (const { d } of this.riders.all.values()) d.crowd(1, crowd, false, d.figure.skin);
     if (!first) for (const { d } of this.all.values()) if (crowd.prepare(d)) break;
-    if (!first && n && player) this.cutsAhead.step(this.all.values(), this.stocks, player.d);
+    if (!first && n && player) this.prepareFight(player.d);
     crowd.end();
     crowd.whole = whole; crowd.near = middle; crowd.speck = speck;
     const c = performance.now();
