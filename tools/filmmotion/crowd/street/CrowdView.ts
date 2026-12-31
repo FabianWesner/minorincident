@@ -1,6 +1,7 @@
 // The game's crowd draws whom the film has no figure for; the others stand here as film figures.
 import { CrowdView as Live } from '../../../../src/render/CrowdView';
 import { Matrix4, Vector3 } from 'three/webgpu';
+import { CivilianBatch } from '../../../../src/render/npc/civilian/CivilianBatch';
 import { CivilianCrowd } from '../../../../src/render/npc/CivilianCrowd';
 import type { Lighting } from '../../../../src/render/Lighting';
 import type { View } from '../../../../src/render/View';
@@ -13,11 +14,16 @@ import { filmed } from './who';
 
 type Draws = { drawFigure(e: EntitySnapshot, ...rest: unknown[]): void };
 const at = new Matrix4();
+const film = () => (globalThis as { film?: Film }).film;
 const inner = Live.prototype as unknown as Draws, own = inner.drawFigure;
-inner.drawFigure = function (this: Draws, e, ...rest) { if (!filmed(e)) own.call(this, e, ...rest); };
+inner.drawFigure = function (this: Draws, e, ...rest) { if (!filmed(e)) own.call(this, e, ...rest); else if (film()?.understudies.plays(e.id)) own.call(this, film()!.staged(e), ...rest); };
+// Townspeople as well stand where the scene has them.
+type Person = { drawPerson(e: EntitySnapshot, ...rest: unknown[]): number | undefined };
+const batch = CivilianBatch.prototype as unknown as Person, townsperson = batch.drawPerson;
+batch.drawPerson = function (this: Person, e, ...rest) { return townsperson.call(this, film()?.understudies.plays(e.id) ? film()!.staged(e) : e, ...rest); };
 
 // The flash of a shot belongs at the muzzle that is drawn.
-const muzzle = CivilianCrowd.prototype.shotMuzzle, film = () => (globalThis as { film?: Film }).film;
+const muzzle = CivilianCrowd.prototype.shotMuzzle;
 CivilianCrowd.prototype.shotMuzzle = function (id, direction) {
   const o = film()?.all.get(id), up = o?.d.figure.hold;
   // Not yet at the shoulder. Whoever aims already has the barrel where the last picture showed it.
@@ -46,11 +52,20 @@ export class CrowdView extends Live {
   }
   override update(view?: View, alpha = 1) {
     const a = performance.now();
+    if (view) this.film.admit(view, alpha);
+    this.understudy();
     super.update(view, alpha);
     this.film.cost.old += performance.now() - a;
     this.flashes();
     if (view) this.film.update(view, alpha);
     this.spots();
+  }
+  /** The old model is asked for as soon as somebody needs it, not when he is first seen. */
+  private understudy() {
+    for (const id of this.film.understudies.fresh()) {
+      const e = this.world.entities.get(id), def = e?.infected && !usesCivilianBody(e) ? this.definitions.get(this.figureKey(e)) : undefined;
+      if (def) void this.requestBatch(def, 'lod1');
+    }
   }
   /** Whom a hit lights up just now, as bright and as long as the game says. Townspeople who turned have never lit up there, nor do they here. */
   private flashes() {

@@ -17,7 +17,7 @@ async function crash(film: boolean, skipAt = Infinity, againAt = Infinity) {
   for (let i = 0; i < 5; i++) w.update();
   w.systems.combat!.damage.god = true;
   mission.loadCheckpoint('outskirts-approach');
-  const { host, view, press, waiting } = filmHost(w),
+  const { host, view, press, waiting, drawnByCrowd } = filmHost(w),
     scene = new CrashView(host),
     seen: string[] = [];
   let ticks = 0;
@@ -37,6 +37,7 @@ async function crash(film: boolean, skipAt = Infinity, againAt = Infinity) {
   scene.dispose();
   expect(view.showingFilm).toBe(false);
   expect(waiting()).toBe(0);
+  if (film) expect([...drawnByCrowd]).toContain('mega');
   const result = { seen, ticks, hash: stateHash(w.getState()) };
   w.dispose();
   return result;

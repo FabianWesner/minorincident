@@ -699,6 +699,10 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** three levels one after the other on one page showed what single starts never did: the L10 ending left its near plane of metres to every level after it. **Apply:** once per batch, play a level after the ending of another one, and restart from a checkpoint in the middle of a film.
 - **Mistake:** the shot after the crash was laid along the line away from the monster, so nobody had asked how her body lies: the lens lay low at her feet and looked up her legs. **Apply:** never, for any figure. Whoever lies, sits, kneels or falls is filmed from the side at shoulder height or from above the head, face and arms in the picture. Lay the shot along the body, and look at every shot of a scene for this one mistake before handing it over.
 
+- **Found:** a person whose film figure was still loading was drawn by nobody, because the old crowd skipped everybody who has a film figure at all. Two drawers need one decision per picture (`Understudies`), and it is tested in every scene test with a cast that is not loaded.
+- **Mistake:** the Mega floated five metres above the car, and I reported it as written so in the simulation. The old figure in the same picture stood on the roof. **Apply:** before blaming the simulation, compare what the other drawer shows for the same tick.
+- **Found:** which way somebody lies after a fall is chance, so how long he turns after getting up is chance too. A cut that needs a face says so: at a cut everybody who stands faces where the game has him (`Moves.faceAnew`).
+
 ### 2026-12-31 — the car that vanished (lane/ghost-car)
 - **Found:** two causes behind "there is a car in front of me but not shown". Vehicles without damage parts had a plain 80 HP and were taken away whole after two axe swings (explosions already had the rule, blows and shots did not). And the cutaway in the view from behind had no plane at her place, so it also cut the car she faced.
 - **Apply:** a rule for one kind of damage belongs to all (`outlastsHits`), and a new view that uses the cutaway needs `revealFront`.
