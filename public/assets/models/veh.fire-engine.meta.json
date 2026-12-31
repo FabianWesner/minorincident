@@ -5,13 +5,13 @@
   "materials": 12,
   "drawCalls": 50,
   "animatedDrawCalls": 33,
-  "fileKB": 4037.2734375,
+  "fileKB": 4037.2421875,
   "dimensions": [
     7.3999997594266915,
     3.5500001576693023,
     2.100000011089236
   ],
-  "hash": "158fc1033690c1fbeb78d429e3ecc9120744e2081fee3fab583f61b279a6ad0b",
+  "hash": "96ebf79871f0115da8ebed66aabb6bfa5f2fac19896eeecf346ebd16009177de",
   "runtime": {
     "id": "veh.fire-engine",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 12,
     "drawCalls": 50,
     "animatedDrawCalls": 33,
-    "fileKB": 934.7578125,
+    "fileKB": 934.76953125,
     "dimensions": [
       7.3999997594266915,
       3.550000056971706,
       2.0999783543334725
     ],
-    "hash": "7d23ef6ac7ae086ebdc808d290b4bdc868372e96861e5d343a3c61804858ddca"
+    "hash": "6fc2f8b5a7ab1892c9fe2b2f0f235b2eebe99c9b73f5ab7b41a94e3f2a3a4c06"
   },
   "nodes": [
     {
