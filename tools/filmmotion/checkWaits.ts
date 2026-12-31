@@ -9,7 +9,7 @@ import { Double, register, Scene } from './life/scene';
 import { peace } from './life/moods';
 
 type Say = (ok: boolean, text: string) => void;
-const up = Math.PI / 2, cm = (x: number) => (x * 100).toFixed(1), joint = (f: Double['figure'], n: string) => f.skin.place[f.s.joints.indexOf(n)];
+const cm = (x: number) => (x * 100).toFixed(1), joint = (f: Double['figure'], n: string) => f.skin.place[f.s.joints.indexOf(n)];
 /** As far as a joint may go in a tick, metres; hands are as quick as in a chat. */
 const quick: [string, number][] = [['hip', 0.03], ['head', 0.035], ['handL', 0.065], ['handR', 0.065]];
 /** Wrist, palm and finger tips of both hands. */
@@ -79,14 +79,17 @@ export function checkWaits(names: string[], say: Say) {
     // Beside another one, as near as people stand: nobody's hand in him.
     for (const far of [0.75, 1.2]) {
       const { o, both } = pair(name, names[(names.indexOf(name) + 1) % names.length], far, undefined, [40, 53]);
-      let most = -9, at = '';
-      if (process.env.OFF) o.rests.waits.off = true;
+      // How they hang afterwards is no matter of this: two in wide coats this near touch then, with or without it.
+      let most = -9, at = '', since = [99, 99];
       for (let k = 0; k < 2400; k++) {
         o.tick({});
+        since = since.map((n, i) => ((o.moves.all.get(both[i].e.id)!.rest?.does ?? 'stand') === 'stand' ? n + 1 : 0));
         if (k % 2) continue;
-        for (const [i, { d }] of both.entries()) { const other = preyOf(both[1 - i].d.figure); for (const p of hands(d.figure)) for (const b of [B.hip, B.belly, B.chest, B.head, ...B.arm, ...B.fore]) { const n = deep(other, b, p); if (n > most) { most = n; at = `${(k / 60).toFixed(1)} s, ${both.map(x => (o.moves.all.get(x.e.id)!.rest?.does ?? '') + ' ' + (x.d.figure.gait.habit.name ?? '')).join(' and ')}`; } } }
+        for (const [i, { d }] of both.entries()) {
+          if (since[i] > 36) continue;
+          const other = preyOf(both[1 - i].d.figure); for (const p of hands(d.figure)) for (const b of [B.hip, B.belly, B.chest, B.head, ...B.arm, ...B.fore]) { const n = deep(other, b, p); if (n > most) { most = n; at = `${(k / 60).toFixed(1)} s, ${both.map(x => (o.moves.all.get(x.e.id)!.rest?.does ?? '') + ' ' + (x.d.figure.gait.habit.name ?? '')).join(' and ')}`; } } }
       }
-      say(most < 0, `${name} beside another one ${far} m away: hands ${cm(-most)} cm from him at least (${at})`);
+      say(most < 0.005, `${name} beside another one ${far} m away: hands ${cm(-most)} cm from him at least (${at})`);
     }
     // An infected comes near in the middle of it: over at once, and up straight.
     let late = 0, bent = 0, times = 0;

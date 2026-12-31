@@ -5,7 +5,7 @@ import type { Intent } from './gait';
 import { B, type Skeleton } from './skeleton';
 import { deep } from './surface';
 
-/** Each with the seconds it takes. The last four belong to whoever wears a harness and a helmet. */
+/** Each with the seconds it takes. Straps, helmet and survey are for whoever wears a harness and a helmet. */
 export const waits = { watch: 3.6, look: 4.6, rub: 4.2, stretch: 3.8, unbend: 3.6, brow: 2.8, glove: 3.8, crouch: 5.2, point: 3.4, follow: 3.2, beckon: 2.6, strap: 3.4, helmet: 3, survey: 5.4 } as const;
 export type Wait = keyof typeof waits;
 export const waiting = (does: string): does is Wait => does in waits;
@@ -48,7 +48,7 @@ export function wait(h: Hands, does: Wait, t: number, side: number, seed: number
     // The hand turns with the head.
     const turned = (d: Vec) => { const to = h.seen([sg * (p[0] + d[0]), p[1] + d[1], p[2] + d[2]]); return [sg * (to[0] - at[0]), to[1] - at[1], to[2] - at[2]]; };
     tips = turned(tips);
-    h.put(a, 0, 0, 0, tips, turned(palm), 0.18, 0.8, 1, pole);
+    h.put(a, 0, 0, 0, tips, turned(palm), 0.18, 0.66, 1, pole);
     // From the fingers back to the wrist, and never farther than the arm is long.
     const back = 0.55 * s.radius[B.hand[a]], x = [(a ? -1 : 1) * at[0] - tips[0] * back - broad, at[1] - tips[1] * back - s.offset[B.arm[0]][1], at[2] - tips[2] * back], far = Math.min(1, (0.93 * long) / Math.hypot(...x));
     g.at[0] = broad + x[0] * far; g.at[1] = s.offset[B.arm[0]][1] + x[1] * far; g.at[2] = x[2] * far; g.firm = true;
@@ -62,8 +62,8 @@ export function wait(h: Hands, does: Wait, t: number, side: number, seed: number
   } else if (does === 'look') {
     // One hand over the eyes, slowly from one side to the other.
     const far = Math.sin(clamp((t - 0.7) / 3.2, 0, 1) * 2 * Math.PI);
-    if (overhead) head(first, lie('shade', [0.4, 0.66, 1]), [-0.95, 0.2, 0.15], [0.1, -1, 0.25]);
-    w[1] += left * (far > 0 ? 0.75 : 0.42) * far; w[5] += left * 0.36 * far; w[0] -= 0.06; w[3] += 0.05; h.sink = 0.012;
+    if (overhead) head(first, lie('shade', [0.62, 0.62, 0.9]), [-0.95, 0.2, 0.4], [0.1, -1, 0.25]);
+    w[1] += left * (far > 0 ? 0.65 : 0.42) * far; w[5] += left * 0.36 * far; w[0] -= 0.06; w[3] += 0.05; h.sink = 0.012;
   } else if (does === 'rub') {
     // Hands up and down the other arm, the shoulders drawn up.
     const k = Math.sin(t * 7), b = front + 0.13;
@@ -135,7 +135,7 @@ export function wait(h: Hands, does: Wait, t: number, side: number, seed: number
   // At the end the hands sink to the thighs, and only there they are let go.
   const end = ease(waits[does] - 0.75, waits[does] - 0.2, t);
   if (end > 0 && does !== 'crouch') for (const g of goals) if (g.w) {
-    const to = [broad + 0.05 * long + 2 * s.girth, s.offset[B.arm[0]][1] - 0.95 * long, 0.07 * long];
+    const to = [broad + 2 * s.girth, s.offset[B.arm[0]][1] - 0.95 * long, 0.07 * long + 3 * s.girth];
     // From behind the back round the hip.
     if (g.at[2] < 0) to[0] += 0.3 * long * (1 - ease(0.7, 1, end));
     for (let k = 0; k < 3; k++) { g.at[k] = mix(g.at[k], to[k], end); g.tips[k] = mix(g.tips[k], [-0.1, -1, 0.15][k], end); g.palm[k] = mix(g.palm[k], [-1, 0, 0][k], end); }

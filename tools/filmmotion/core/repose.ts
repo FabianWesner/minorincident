@@ -427,7 +427,7 @@ export class Repose implements Hands {
         if (!g.firm) this.clear(u, a, g.lies);
         if (g.lies && this.sits > 0.95 && this.tight < 0.25) this.tight = Math.max(0, this.tight + (Math.hypot(u[0] - sg * this.broad, u[1] - this.high, u[2]) > 0.97 * this.long || this.within(chest, root as number[], u[0], u[1], u[2]) > -0.01 ? dt : -dt));
         // Soft at both ends, as quick as somebody who has time.
-        const f = arm.fast * 2 * Math.PI;
+        const f = arm.fast * 2 * Math.PI * (r && waiting(r.does) ? 0.7 + 0.3 * ease(0, 0.4, r.said) : 1);
         // From one to the other over a moment, or the hand leaps into the first blow.
         arm.fast += ((g.quick ? 8 : 1.95) - arm.fast) * follow(3, dt);
         for (let k = 0; k < 3; k++) {
@@ -470,17 +470,16 @@ export class Repose implements Hands {
     this.last = last;
   }
   private last!: Solved;
-  /** A hand on its way from one thing to the next goes round the own trunk and head, not through them: wrist and finger tips, straight out from the middle of what is in the way. */
+  /** A hand on its way from one thing to the next goes round the own trunk and head, not through them: wrist, palm and finger tips, straight out from the middle of what is in the way. */
   private around(a: number, dt: number) {
-    const { last, s } = this, arm = this.arms[a], Q = last.Q[B.chest], root = last.at[B.chest], tips = 0.08 * s.height, turn = arm.turn;
+    const { last, s } = this, arm = this.arms[a], Q = last.Q[B.chest], root = last.at[B.chest], tips = 0.08 * s.height, high = arm.at[1] > 0.4 * this.high;
     let most = 0, from: number = B.chest;
-    for (const y of [0, -tips]) {
-      qrot(u, turn, [0, y, 0]);
-      for (let k = 0; k < 3; k++) u[k] += arm.at[k];
-      qrot(v, Q, u);
-      for (let k = 0; k < 3; k++) v[k] += root[k];
+    for (let y = 0; y > -1.1 * tips; y -= tips / 2) {
+      // As the hand was drawn: a wrist does not turn as far as it is asked to.
+      qrot(u, last.Q[B.hand[a]], [0, y, 0]); qrot(v, Q, arm.at);
+      for (let k = 0; k < 3; k++) v[k] += u[k] + root[k];
       // Only what is as high as that can be in the way.
-      for (const b of u[1] > 0.4 * this.high ? [B.head, B.chest] : [B.hip, B.belly, B.chest]) { const d = deep(this.drawn, b, v) + 0.25 * s.radius[B.hand[a]]; if (d > most) { most = d; from = b; } }
+      for (const b of high ? [B.head, B.chest] : [B.hip, B.belly, B.chest]) { const d = deep(this.drawn, b, v) + 0.6 * s.radius[B.hand[a]]; if (d > most) { most = d; from = b; } }
     }
     w3.fill(0);
     if (most > 0) {
