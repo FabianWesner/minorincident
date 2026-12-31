@@ -28,6 +28,8 @@ export interface Look {
   aimPoint?(): { x: number; z: number };
   /** Where her next step forward goes. Behind her the lens swings after it. */
   readonly course?: number;
+  /** In a seat: how far she has turned her head from where the seat faces, to the right and down. */
+  readonly glance?: { turn: number; down: number };
   /** She turns round on the spot she stands on; the lens comes after her. */
   turnBack?(): void;
 }

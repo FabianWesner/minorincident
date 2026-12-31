@@ -103,6 +103,10 @@ export class HeroCamera {
   get course(): number {
     return this.heading + this.round;
   }
+  /** In a seat: how far she has turned her head from where the seat faces. */
+  get glance() {
+    return this.mode === 'eyes' && this.seat !== undefined ? { turn: wrap(this.heading - this.seat), down: this.pitch - restPitch } : undefined;
+  }
   turnBack(): void {
     this.round = wrap(this.round + Math.PI);
   }
@@ -185,6 +189,7 @@ export class HeroCamera {
   private seated(ride?: EntitySnapshot): void {
     const course = ride && -ride.transform.yaw;
     if (course !== undefined) {
+      if (this.seat === undefined) this.pitch = restPitch;
       const turned = this.mode === 'eyes' && this.seat !== undefined ? wrap(this.heading - this.seat) : 0;
       this.heading = course + Math.min(seatTurn, Math.max(-seatTurn, turned));
     }
@@ -208,7 +213,7 @@ export class HeroCamera {
       // back into the next frame's walking direction.
       this.manual = this.view.streetPreview;
     }
-    if (this.view.streetPreview && mode === 'eyes' && this.pitch === restPitch) this.pitch = 0.26;
+    if (this.view.streetPreview && mode === 'eyes' && this.pitch === restPitch && this.seat === undefined) this.pitch = 0.26;
     this.mode = mode;
     this.turn(0, 0);
   }

@@ -80,6 +80,8 @@ function viewHint(text: string): void {
   }
   document.body.append(hint);
   hint.textContent = text;
+  // In a small window the health panel reaches the middle.
+  hint.style.top = innerWidth > 800 && innerWidth < 1150 ? '130px' : '64px';
   hint.hidden = false;
   clearTimeout(hintTimer);
   hintTimer = window.setTimeout(() => (hint!.hidden = true), hintMs);
