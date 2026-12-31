@@ -182,6 +182,10 @@ export class ImpactMarks extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
       if (stamp.id === id && (!removed || removed(stamp.point))) this.erase(slot);
     }
   }
+  /** Take away the marks whose surface has broken off. */
+  protected sweep(gone: (point: Vector3) => boolean): void {
+    for (const [slot, stamp] of this.stamps.entries()) if (Number.isFinite(stamp.serial) && gone(stamp.point)) this.erase(slot);
+  }
   private erase(slot: number): void {
     this.moving.delete(slot);
     const stamp = this.stamps[slot];

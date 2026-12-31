@@ -22,6 +22,9 @@ export class SceneryView extends ImpactMarks {
   readonly bits = new ImpactBits();
   /** Drawn ground height for settling chips, supplied by the district. */
   ground: (x: number, z: number) => number = () => 0;
+  /** The worn garden, supplied by the district: no mark stays in the air where a board has broken off. */
+  wear?: { readonly version: number; gone(point: Vector3): boolean };
+  private wearVersion = 0;
   private lastSound = -Infinity;
   private epoch = -1;
   private readonly lastMuzzle = new Vector3(Infinity, 0, 0);
@@ -76,7 +79,10 @@ export class SceneryView extends ImpactMarks {
     this.setStreet(!!(__QA_HOOKS__ && fx?.targets?.streetLevel?.()));
     this.followProps();
     const queue = world.systems.combat?.scenery.pending;
-    if (!queue?.length) return this.updateCutaway();
+    if (!queue?.length) {
+      this.dropLooseMarks();
+      return this.updateCutaway();
+    }
     this.surfaces.collect(scene, world.systems.vehicles?.active);
     for (const ray of queue) {
       const aim = fx?.targets.sight?.() ? fx.sightLine.segment(ray, world.tick) : undefined;
@@ -95,7 +101,16 @@ export class SceneryView extends ImpactMarks {
     }
     this.surfaces.clear();
     queue.length = 0;
+    this.wearVersion = -1;
+    this.dropLooseMarks();
     this.updateCutaway();
+  }
+  /** After every blow, and whenever the garden has changed without one (a car). */
+  private dropLooseMarks(): void {
+    const wear = this.wear;
+    if (!wear || wear.version === this.wearVersion) return;
+    this.wearVersion = wear.version;
+    this.sweep(point => wear.gone(point));
   }
   private *contacts(ray: SceneryRay, aim?: { origin: Vector3; direction: Vector3 }): Generator<[Contact, Vector3]> {
     if (aim) {

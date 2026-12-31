@@ -319,3 +319,21 @@ test('a damaged piece takes its closer form once the closer model has loaded', (
     dispose();
   }
 });
+
+test('a mark counts as gone only where the boards have broken off', () => {
+  const { wear, refs, world, dispose } = wearScene('prop.privacy-fence', 1);
+  try {
+    wear.prewarmLoad();
+    const at = (y: number, z: number) => ({ x: refs[0].position.x, y, z: refs[0].position.z + z });
+    expect(wear.gone(at(1, 0))).toBe(false);
+    const version = wear.version;
+    wear.update(world as never);
+    expect(wear.version).toBeGreaterThan(version);
+    expect(wear.gone(at(1, 0))).toBe(true);
+    expect(wear.gone(at(0.2, 0))).toBe(false);
+    expect(wear.gone(at(1, dims('prop.privacy-fence').z / 2 - 0.05))).toBe(false);
+    expect(wear.gone({ ...at(1, 0), x: 3 })).toBe(false);
+  } finally {
+    dispose();
+  }
+});

@@ -15,6 +15,7 @@ export class LandscapeView extends Group {
     this.name = 'landscape';
     this.loose = new LooseView(district, materials);
     this.wear = new WearView(district);
+    district.scenery.wear = this.wear;
     this.add(this.loose, this.wear);
   }
   populate(low: boolean): void {

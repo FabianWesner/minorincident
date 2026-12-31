@@ -6,7 +6,7 @@ import type { SimWorld } from '../../sim/root/SimWorld';
 import type { LodBatch } from '../district/DistrictBuild';
 import { ImpactBits } from '../district/ImpactBits';
 import type { DistrictView } from '../DistrictView';
-import { breakBed, fenceBlast, fenceBlow, fenceCar, flattenHedge, formFor, hedgeBlow, newPiece, wearKind, type WearDims, type WearPiece } from './wearRules';
+import { breakBed, fenceBlast, fenceBlow, fenceCar, flattenHedge, formFor, formSpec, hedgeBlow, newPiece, wearKind, type WearDims, type WearPiece } from './wearRules';
 import { WearForms } from './WearForms';
 
 interface Target {
@@ -68,6 +68,23 @@ export class WearView extends Group {
   /** Test/telemetry view of the persistent damage states. */
   states(): ReadonlyMap<string, WearPiece> {
     return this.pieces;
+  }
+  /** Counts every change of the worn garden. */
+  get version(): number {
+    return this.stamp;
+  }
+  /** Whether a world point lies where a worn piece has lost its boards or leaves. */
+  gone(point: { x: number; y: number; z: number }): boolean {
+    let inside = false;
+    const local = [0, 0, 0];
+    if (this.damaged.size)
+      this.near(point.x, point.z, 3, t => {
+        if (inside || !this.damaged.has(t) || Math.hypot(t.x - point.x, t.z - point.z) > t.reach + 0.3) return;
+        this.localPoint(t, point.x, point.y, point.z, local);
+        if (Math.abs(local[0]) > t.dims.x / 2 + 0.08 || Math.abs(local[2]) > t.dims.z / 2 + 0.08) return;
+        inside = formSpec(formFor(t.piece), t.dims).cuts.some(c => local.every((v, i) => v >= c.min[i] && v <= c.max[i]));
+      });
+    return inside;
   }
   /** Sorted form + cut signature, used to prove LOW and HIGH carry the same wear state. */
   snapshot(): { id: string; form: string; cuts: WearPiece['cuts'] }[] {
