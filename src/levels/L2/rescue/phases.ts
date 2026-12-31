@@ -12,7 +12,7 @@ import { deriveStoryLock } from '../../../sim/level/worldFlags';
 import { dCos, dSin, dHypot } from '../../../core/deterministicMath';
 import { type LevelTwoRescue, ESCAPE_PREPARE_M, ESCAPE_PREPARE_LEAD_S, hash, DEG } from '../LevelTwoRescue';
 import { parkNav } from './cast';
-import { crewBoarding, carry } from './ride';
+import { crewBoarding, carry, depart } from './ride';
 import { emergeAmbush, retireDistantAmbush } from './ambush';
 import { inZone } from './checkpoint';
 import { sendOut, walkOutS } from '../../../sim/npc/walkOut';
@@ -49,6 +49,7 @@ export function alarmPhase(controller: LevelTwoRescue, tick: number, player: Ent
     s.phase = 'ride';
     s.departAt = tick;
     parkNav(controller, false);
+    depart(controller);
     world.events.emit({ type: 'l2.truckDeparted', tick });
   }
   if (s.seated && player.hidden) carry(controller, world.entities.get(s.truckId)!.transform.x, world.entities.get(s.truckId)!.transform.z);

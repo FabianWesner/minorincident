@@ -1,0 +1,56 @@
+/**
+ * The ride with Engine 3, filmed. Why it exists: they drive to where everybody else runs away from, and all in the cab see it.
+ * The shot for it is three faces behind the windscreen, and nobody speaks.
+ */
+import type { LevelViewHost } from '../../../render/levelView';
+import { ahead, FilmScene, part, type Take } from '../../../render/film';
+import type { Shot } from '../../../render/shots';
+
+const wheel: Shot = { size: 'wide', inside: true, frame: [0, 1.25, -42, 4.4, -0.7, 46, 0, 0.45] };
+const street: Shot = { size: 'wide', frame: [0, 1.2, -6, 7.5, 0.1, 40, 0.4, 0.5] };
+const faces: Shot = { size: 'two', inside: true, frame: [0, 2.12, -15, 2.05, 0.06, 43, -0.15, 0.95] };
+const hers: Shot = { size: 'close', inside: true, frame: [0, 2.12, -16, 1.7, 0.02, 24, -0.12, 1] };
+
+export class EngineFilm {
+  private readonly film: FilmScene;
+  constructor(private readonly host: LevelViewHost) {
+    this.film = new FilmScene(host);
+  }
+  private get state() {
+    return this.host.world.systems.missions?.state.l2;
+  }
+  private along(forward: number, right: number) {
+    const truck = this.host.world.entities.get(this.state!.truckId);
+    return truck && ahead(truck.transform, 0, forward, right);
+  }
+  private readonly takes: readonly Take[] = [
+    { s: 2.3, shot: wheel, line: () => this.along(1.8, -0.8) },
+    // Between them on the pavement of Juniper, while the engine goes where they come from.
+    { s: 2.1, shot: street, line: () => ({ a: { x: -32.4, z: -9 }, b: { x: -32.4, z: -8 }, floor: 0 }) },
+    { s: 3, shot: faces, line: () => this.along(2.6, 0.02) },
+    { s: Infinity, shot: hers, line: () => this.along(2.53, -0.24) },
+  ];
+  update(): void {
+    const s = this.state,
+      t = this.film.play(s?.phase === 'ride' ? s.departAt : undefined, this.takes);
+    if (t === undefined) return;
+    const { cast } = this.film.shots,
+      [driver, mate] = s!.crewIds;
+    // Her eyes follow the last of them past the window, then she looks where they came from.
+    cast.set(
+      1,
+      part(t, [
+        [4.6, { nod: -0.16, turn: 0.5, glance: 0.25, browUp: 0.8, fear: 0.3, open: 0.12 }],
+        [5.4, { nod: -0.16, turn: 0.5, glance: 0.25, browUp: 0.8, fear: 0.35, open: 0.12 }],
+        [6.4, { nod: -0.2, browUp: 0.6, fear: 0.35, press: 0.3 }],
+        [8, { nod: -0.2, turn: -0.06, browUp: 0.7, fear: 0.5, press: 0.2 }],
+        [9, { nod: -0.14, turn: -0.06, browDown: 0.4, press: 0.8 }],
+      ]),
+    );
+    cast.set(driver, part(t, [[4.4, { browDown: 0.4, press: 0.4 }], [5.4, { turn: -0.12, glance: -0.2, browDown: 0.3, press: 0.6 }], [6.3, { browDown: 0.6, press: 0.8 }]]));
+    if (mate !== undefined) cast.set(mate, part(t, [[4.6, { turn: 0.5, glance: 0.2, browUp: 0.6, smile: 0, open: 0 }], [6, { nod: 0.25, shut: 0.35, frown: 0.3 }], [7.2, { nod: 0.08, browUp: 0.3, frown: 0.35 }]]));
+  }
+  dispose(): void {
+    this.film.stop(false);
+  }
+}
