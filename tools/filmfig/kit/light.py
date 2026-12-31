@@ -290,18 +290,26 @@ def creased(o, S, J):
     bm.to_mesh(o.data); bm.free(); o.data.update()
 
 
-def kneed(o, S, J):
-    """the same round a trouser leg that ends at the knee: between its hem, which goes with the shin, and the thigh the full one has many rows, here none is left, and at a bent knee the cloth cuts the corner (screamer)"""
+def kneed(o, S, J, T):
+    """rings round a trouser knee: straight cloth at rest loses its rows in decimation, and at a bent knee long triangles cut the corner and expose the leg behind or inside"""
     kd = KDTree(len(S['P'])); [kd.insert(p, i) for i, p in enumerate(S['P'])]; kd.balance(); cloth = np.array(S['Q']) // 16 == areas.NAMES.index('bottom'); bm = bmesh.new(); bm.from_mesh(o.data); n = len(bm.faces)
     for k in 'LR':
-        shin = np.array([w.get('shin' + k, 0) for w in S['W']]); mine = cloth & (shin + np.array([w.get('leg' + k, 0) for w in S['W']]) > .5); z = S['P'][:, 2]
-        if mine.sum() < 50 or z[mine].min() < J['shin' + k][1] - .25 * (J['leg' + k][1] - J['shin' + k][1]) or shin[mine].max() < .2: continue          # long trousers have their folds there; what goes with the thigh alone does not bend
-        low = z[mine].min(); top = np.quantile(z[mine & (shin > .04)], .98)
-        for h in (top, (top + low) / 2):
-            if h - low < .01: continue
-            on = {v for v in bm.verts if mine[kd.find(v.co)[1]]}; f = [f for f in bm.faces if any(v in on for v in f.verts) and min(v.co.z for v in f.verts) < h < max(v.co.z for v in f.verts) and abs(f.normal.z) < .7]
-            bmesh.ops.bisect_plane(bm, geom=f + list({e for q in f for e in q.edges}) + list({v for q in f for v in q.verts}), dist=.004, plane_co=(0, 0, h), plane_no=(0, 0, 1)); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
-        print('LIGHT leg', k, 'kneed at', round(float(top), 3), 'hem', round(float(low), 3))
+        if 'shin' + k not in J or 'leg' + k not in J: continue
+        shin = np.array([w.get('shin' + k, 0) for w in S['W']]); leg = np.array([w.get('leg' + k, 0) for w in S['W']]); mine = cloth & (shin + leg > .5)
+        if mine.sum() < 50 or shin[mine].max() < .2 or leg[mine].max() < .2: continue
+        knee = (T['shin' + k] @ [J['shin' + k][0], -J['shin' + k][2], J['shin' + k][1], 1.])[:3]
+        hip = (T['leg' + k] @ [J['leg' + k][0], -J['leg' + k][2], J['leg' + k][1], 1.])[:3]
+        seg = float(np.linalg.norm(hip - knee)); up = (hip - knee) / max(seg, 1e-6); s = (S['P'] - knee) @ up
+        hem = float(s[mine].min()); top = float(np.quantile(s[mine & (shin > .04)], .98)); bot = float(np.quantile(s[mine & (leg > .04)], .02))
+        long_leg = bot > hem + .01; low = max(hem, bot); cuts = ((top + low) / 2,) if long_leg else (top, (top + low) / 2)
+        up_v, knee_v = Vector(up), Vector(knee)
+        for h in cuts:
+            if h - hem < .01: continue
+            on = {v for v in bm.verts if mine[kd.find(v.co)[1]]}
+            f = [f for f in bm.faces if any(v in on for v in f.verts) and min((v.co - knee_v).dot(up_v) for v in f.verts) < h < max((v.co - knee_v).dot(up_v) for v in f.verts) and abs(f.normal.dot(up_v)) < .7]
+            if not f or (long_leg and np.median([max((v.co - knee_v).dot(up_v) for v in q.verts) - min((v.co - knee_v).dot(up_v) for v in q.verts) for q in f]) < .5 * seg): continue
+            bmesh.ops.bisect_plane(bm, geom=f + list({e for q in f for e in q.edges}) + list({v for q in f for v in q.verts}), dist=.004, plane_co=knee_v + up_v * h, plane_no=up_v); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+        print('LIGHT leg', k, 'kneed at', round(top, 3), 'low', round(low, 3), 'hem', round(hem, 3))
     print('LIGHT kneed', len(bm.faces) - n, 'more triangles'); bm.to_mesh(o.data); bm.free(); o.data.update()
 
 
@@ -700,7 +708,7 @@ def main():
     # Another thickness lets the triangles fall elsewhere: light_cloth.sh asks for others where the clothes do not hold with this one
     thick = .005 if coat else float(os.environ.get('THICK', .0035))
     # the hair hides no cloth: it swings, and a collar left out below long hair is missing in a fall
-    def skin(tris): b = [plain(o, 'BODY') for o in body]; b = K.join(b, 'BODY') if len(b) > 1 else b[0]; lod.shell(b, int(tris), .0042 * scale, head[1], 1.6, thick * scale, toes, block=tree(face), even=12, out=.001 * scale); creased(b, S, J); kneed(b, S, J); return b, bordered(b, body, S['C'] + S['Q'], .012 * scale) if told else None
+    def skin(tris): b = [plain(o, 'BODY') for o in body]; b = K.join(b, 'BODY') if len(b) > 1 else b[0]; lod.shell(b, int(tris), .0042 * scale, head[1], 1.6, thick * scale, toes, block=tree(face), even=12, out=.001 * scale); creased(b, S, J); kneed(b, S, J, T_); return b, bordered(b, body, S['C'] + S['Q'], .012 * scale) if told else None
     b, cls = skin(BODY * (.85 if told else 1))
     if told and len(cls) > BODY: bpy.data.objects.remove(b); b, cls = skin(max(BODY * 1.85 - len(cls), BODY * .62))          # ragged hems on many colours
     while b.data.uv_layers: b.data.uv_layers.remove(b.data.uv_layers[0])
