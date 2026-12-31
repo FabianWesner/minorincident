@@ -5,7 +5,7 @@ import { ruinDetails } from '../../src/render/district/RuinDetails';
 import { captureSeams, restoreSeams } from '../../src/sim/missions/checkpointSeams';
 import { breakableRole, type Fracture } from '../../src/sim/destruction/FacadeDamage';
 import { expect, test } from 'vitest';
-import { BoxGeometry, DoubleSide, Raycaster, Group, Mesh, MeshBasicNodeMaterial, Object3D, Vector3 } from 'three/webgpu';
+import { BoxGeometry, DoubleSide, Raycaster, Group, Mesh, MeshBasicNodeMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Vector3 } from 'three/webgpu';
 import { levelIds } from '../../src/sim/level/level';
 import { resolvePosition } from '../../src/content/districts/validate';
 import { loadLevel } from '../../tools/sim-runner/load';
@@ -13,7 +13,7 @@ import { SceneryHits } from '../../src/sim/combat/SceneryHits';
 import { SceneryView } from '../../src/render/district/SceneryView';
 import { InstancedGroup } from '../../src/render/InstancedGroup';
 import { prepareOcclusionGeometry } from '../../src/render/OcclusionGeometry';
-import { ImpactSurface, finishes, surfaceFinish } from '../../src/render/district/ImpactSurface';
+import { ImpactSurface, MAX_CANDS, MAX_SCAN_TRIS, finishes, reachWork, surfaceFinish } from '../../src/render/district/ImpactSurface';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 
 test('all weapon families reach a real batched surface, respect short rays and retain the nearest marks', () => {
@@ -419,4 +419,68 @@ test('existing bullet holes shrink at eye level and return exactly in Game, with
   view.setStreet(false);
   expect(positions()).toEqual(game);
   view.dispose();
+});
+
+test('surface reach bounds scanned triangles and touch checks on a 20,000-triangle wall and skips distant or off-screen hits', () => {
+  const geometry = new PlaneGeometry(10, 4, 100, 100);
+  expect(geometry.index!.count / 3).toBe(20000);
+  const material = new MeshBasicNodeMaterial();
+  const scene = new Group();
+  const wall = new Mesh(geometry, material);
+  wall.userData.scenery = 'bld.mainstreet-brick';
+  scene.add(wall);
+  scene.updateMatrixWorld();
+
+  const view = new SceneryView();
+  const scenery = new SceneryHits();
+  const world = { entities: { restoreEpoch: 0 }, systems: { combat: { scenery } } } as unknown as SimWorld;
+
+  // Single close bullet on the 20,000-triangle wall: strictly bounded work (counted, not timed).
+  reachWork.reset();
+  scenery.ray('weapon.handgun', { x: 0, y: 0, z: 3 }, { x: 0, z: -1 }, 6);
+  view.update(scene, world, new Vector3(0, 0, 3), null);
+  expect(view.stamps).toHaveLength(1);
+  expect(reachWork.scans).toBeGreaterThan(0);
+  expect(reachWork.scans).toBeLessThanOrEqual(MAX_SCAN_TRIS);
+  expect(reachWork.candidates).toBeLessThanOrEqual(MAX_CANDS);
+  expect(reachWork.touchChecks).toBeLessThanOrEqual(MAX_CANDS * MAX_CANDS);
+
+  // Full blast (up to 16 wall rays) on the 20,000-triangle wall: bounded per-ray work.
+  reachWork.reset();
+  scenery.explosion('weapon.grenade', { x: 0, z: 0.6 }, 1.0, 4);
+  view.update(scene, world, new Vector3(0, 0, 3), null);
+  expect(view.stamps.length).toBeGreaterThan(1);
+  expect(reachWork.scans).toBeLessThanOrEqual(17 * MAX_SCAN_TRIS);
+  expect(reachWork.candidates).toBeLessThanOrEqual(17 * MAX_CANDS);
+  expect(reachWork.touchChecks).toBeLessThanOrEqual(17 * MAX_CANDS * MAX_CANDS);
+
+  // Distant hit (>24 m from viewer): skips surfaceReach entirely (0 scans) and uses a small fixed mark.
+  reachWork.reset();
+  scenery.ray('weapon.handgun', { x: 0, y: 0, z: 3 }, { x: 0, z: -1 }, 6);
+  view.update(scene, world, new Vector3(0, 0, 40), null);
+  expect(reachWork.scans).toBe(0);
+  const farSlot = view.stamps.length - 1;
+  const posAttr = view.geometry.getAttribute('position');
+  let maxRadius = 0;
+  for (let i = farSlot * 96; i < (farSlot + 1) * 96; i++) {
+    maxRadius = Math.max(maxRadius, Math.hypot(posAttr.getX(i), posAttr.getY(i)));
+  }
+  expect(maxRadius).toBeGreaterThan(0.02);
+  expect(maxRadius).toBeLessThan(0.09);
+
+  // Off-screen hit (behind camera frustum): skips surfaceReach entirely (0 scans).
+  const camera = new PerspectiveCamera(50, 16 / 9, 0.1, 100);
+  camera.position.set(0, 0, 3);
+  camera.lookAt(0, 0, 10); // looking away from the wall at z=0
+  camera.updateMatrixWorld();
+  camera.updateProjectionMatrix();
+  view.onBeforeRender(null as never, scene as never, camera, view.geometry, view.material, null as never);
+  reachWork.reset();
+  scenery.ray('weapon.handgun', { x: 0, y: 0, z: 3 }, { x: 0, z: -1 }, 6);
+  view.update(scene, world, new Vector3(0, 0, 3), null);
+  expect(reachWork.scans).toBe(0);
+
+  view.dispose();
+  geometry.dispose();
+  material.dispose();
 });

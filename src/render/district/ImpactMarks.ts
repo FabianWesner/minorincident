@@ -7,16 +7,20 @@ import {
   Color,
   DoubleSide,
   DynamicDrawUsage,
+  Frustum,
   Mesh,
   MeshBasicNodeMaterial,
   Matrix4,
+  Sphere,
   Vector3,
 } from 'three/webgpu';
-import { finishes, REACH_RAYS, tangentBasis, type Contact } from './ImpactSurface';
+import { finishes, measureSurfaceReach, REACH_RAYS, tangentBasis, type Contact } from './ImpactSurface';
 
 const capacity = 512,
   vertices = 96;
-type Stamp = Contact & { action: string; blast: number; angle: number; serial: number; pose?: Matrix4 };
+const REACH_DIST_SQ = 24 * 24;
+const FAR_MARK_RADIUS = 0.068;
+type Stamp = Contact & { action: string; blast: number; angle: number; serial: number; pose?: Matrix4; distant?: boolean };
 const color = new Color();
 const tintA = new Color();
 const tintB = new Color();
@@ -89,6 +93,7 @@ function stampLayout(stamp: Stamp, close: boolean) {
           : 0.118;
   if (hole) radius = (def.pellets ?? 1) > 1 ? 0.013 : 0.019;
   else if (close && sharp) radius = 0.075;
+  else if (stamp.distant) radius = Math.min(radius, FAR_MARK_RADIUS);
 
   let rot = rail ? 0 : angle;
   if (finish === 'wood' && !sharp && Math.abs(normal.y) < 0.5) rot = Math.PI / 2 + Math.sin(serial * 11) * 0.12;
@@ -121,6 +126,11 @@ export class ImpactMarks extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
   private readonly moving = new Set<number>();
   private readonly current = new Matrix4();
   private readonly delta = new Matrix4();
+  private readonly reachPool = Array.from({ length: capacity }, () => new Float32Array(REACH_RAYS));
+  private readonly viewFrustum = new Frustum();
+  private readonly projView = new Matrix4();
+  private readonly hitSphere = new Sphere();
+  private hasFrustum = false;
   get sequence(): number {
     return this.serial;
   }
@@ -160,6 +170,11 @@ export class ImpactMarks extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
     this.modes = damageModes(this.geometry);
     this.name = 'scenery-scars';
     this.frustumCulled = false;
+    this.onBeforeRender = (_renderer, _scene, camera) => {
+      this.projView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      this.viewFrustum.setFromProjectionMatrix(this.projView);
+      this.hasFrustum = true;
+    };
     this.reset();
   }
   discard(id: string, removed?: (point: Vector3) => boolean): void {
@@ -179,6 +194,7 @@ export class ImpactMarks extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
   reset(): void {
     this.stamps.length = 0;
     this.moving.clear();
+    this.hasFrustum = false;
     this.geometry.setDrawRange(0, 0);
     this.visible = false;
   }
@@ -199,7 +215,31 @@ export class ImpactMarks extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
         }
       }
     }
-    const stamp: Stamp = { ...hit, action, blast, angle, serial };
+    let reach = hit.reach;
+    let distant = false;
+    if (!reach && hit.surface) {
+      const near = hit.point.distanceToSquared(viewer) <= REACH_DIST_SQ;
+      const visible = !this.hasFrustum || this.viewFrustum.intersectsSphere(this.hitSphere.set(hit.point, 0.75));
+      if (near && visible) {
+        const slotReach = this.reachPool[index];
+        if (
+          measureSurfaceReach(
+            hit.surface.geometry,
+            hit.surface.matrixWorld,
+            hit.point,
+            hit.normal,
+            hit.surface.flipped,
+            hit.surface.faceIndex,
+            slotReach,
+          )
+        ) {
+          reach = slotReach;
+        }
+      } else {
+        distant = true;
+      }
+    }
+    const stamp: Stamp = { ...hit, surface: undefined, reach, action, blast, angle, serial, distant };
     if (hit.motion) stamp.pose = hit.motion(new Matrix4());
     if (stamp.pose) this.moving.add(index);
     else this.moving.delete(index);
@@ -325,10 +365,14 @@ export class ImpactMarks extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
     this.upload(index);
   }
   private upload(index: number): void {
-    for (const attr of [this.positions, this.colors, this.normals]) {
-      attr.addUpdateRange(index * vertices * 3, vertices * 3);
-      attr.needsUpdate = true;
-    }
+    const start = index * vertices * 3,
+      count = vertices * 3;
+    this.positions.addUpdateRange(start, count);
+    this.positions.needsUpdate = true;
+    this.colors.addUpdateRange(start, count);
+    this.colors.needsUpdate = true;
+    this.normals.addUpdateRange(start, count);
+    this.normals.needsUpdate = true;
   }
   dispose(): void {
     this.geometry.dispose();
