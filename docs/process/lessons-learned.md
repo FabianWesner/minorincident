@@ -751,3 +751,8 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** four healthy officers reached the on-ramp and half of them never the army. A half-second trace of each lost officer (distance, speed, infected within 3 m) showed it at once: the courier runs 4.5 m/s, an officer in contact made 0.2 to 3, because he planted his feet for every baton blow. Nine metres behind her he now keeps walking (`follow.breakFree.pressOnM`).
 - **Apply:** trace what the lost ones did before moving hordes about; relocating the street horde helped as much, but only made the run easier. Try the neighbouring values as well (8, 9 and 10 m all give 3.1 or more), or one lucky seed set decides.
 - **Apply:** a flag that passes on the one seed the audit plays can be luck. The third wave reached a standing courier after 12 s, never and 20 s on three seeds; the next change tipped it. Check neighbours of a thin pass before calling it fixed.
+
+### 2027-01-01 — what she carries between two swings, cars on their sides (lane/hold-turn)
+- **Found:** a check of the hold at rest and of single blows passed while the axe stood at her cheek between two blows. Only whole chains with pauses of many lengths showed it, 48 to 119 bad pictures per weapon.
+- **Apply:** a constant that clears one chain can fail in the next: the poses are searched, so a small change tips them. Try the neighbouring values, one process for each, because a weapon of her own size is kept after its first use.
+- **Apply:** pictures left in a folder by an earlier run look like the new ones. Look at the time of the files before judging a sheet.
