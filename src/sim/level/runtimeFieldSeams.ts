@@ -566,6 +566,10 @@ export const runtimeFieldSeams = {
     levels: ['L8', 'L9', 'L10'],
     reason: 'L8 requests permanent lethal damage for its authored arena attack; the L9 train smashes infected for good.',
   },
+  'src/sim/world/SolidGeometry.ts:SolidBox.holdsBodies': {
+    levels: ['L3'],
+    reason: 'L3 keeps the people shot against its shut street gate on the street side: they press on a thin barrier with no room to fall behind them.',
+  },
   'src/sim/followers/types.ts:BandPlan.ingress': {
     levels: ['L5'],
     reason: 'L5 routes a following survivor through its authored shelter entry before ordinary cover reactions.',
