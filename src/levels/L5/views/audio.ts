@@ -23,6 +23,7 @@ const eventCues = {
   'l5.searching': 'ui.tick',
   'l5.accounted': 'ui.tick',
   'l5.shutter': 'door.gate',
+  'l5.shut': 'door.gate',
   'l5.sheltered': 'ui.tick',
   'l5.cue': 'ui.tick',
   'l5.found': 'ui.pickup',
@@ -43,6 +44,10 @@ export const levelFiveAudio: LevelAudio = {
     if (event.type === 'l5.shutter') {
       host.play(eventCues[event.type], { rate: 0.79, lowpass: 1900 });
       host.play('prop.scrape', { gain: 0.44, rate: 0.86 });
+      return true;
+    }
+    if (event.type === 'l5.shut') {
+      host.play(eventCues[event.type], { gain: 1.3, rate: 0.6, lowpass: 1200 });
       return true;
     }
     // Keep the search radio local to Mia. Narration and nearby survivors have no transmitter.

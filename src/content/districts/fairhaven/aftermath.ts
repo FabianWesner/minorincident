@@ -36,6 +36,10 @@ export const l5Metro = {
   gatherM: 15,
   waitS: 10,
   occupantViewS: 3,
+  /** The shutter is down after so long, the screen goes dark, and the level is over (s). */
+  shutterS: 5,
+  darkS: 5.3,
+  overS: 6.2,
   lookoutAfterS: 0,
   occupants: 24,
   occupantBounds: { min: 20, max: 30 },

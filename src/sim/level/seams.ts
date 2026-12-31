@@ -383,7 +383,7 @@ export const levelSeams = {
           levels: ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'],
           reason: 'Every campaign controller supplies its population policy through this shared lifecycle contract.',
         },
-        story: { levels: ['L1', 'L2', 'L4', 'L7', 'L8', 'L9', 'L10'], reason: 'L1,2,4,7,8,9,10 The listed controllers implement this mission lifecycle callback for their own mission; shared Mission invokes it by contract.' },
+        story: { levels: ['L1', 'L2', 'L4', 'L5', 'L7', 'L8', 'L9', 'L10'], reason: 'L1,2,4,5,7,8,9,10 The listed controllers implement this mission lifecycle callback for their own mission; shared Mission invokes it by contract.' },
         keepsWorldOnDeath: { levels: ['L1', 'L4'], reason: 'L1,4 The listed controllers implement this mission lifecycle callback for their own mission; shared Mission invokes it by contract.' },
         onEntitiesRestored: { levels: ['L1'], reason: 'L1 repairs its tutorial state after checkpoint entity restoration.' },
         onRestored: {

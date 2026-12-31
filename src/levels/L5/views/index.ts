@@ -1,4 +1,5 @@
 import { barOut, DaylightFilm } from './daylightFilm';
+import { shutterDown, ShutterFilm } from './shutterFilm';
 import { cellarBar } from '../../../render/district/cellarBar';
 import { cellarWalls } from '../../../render/district/cellarWalls';
 import { smallRoom } from '../../../render/View';
@@ -46,13 +47,13 @@ class MetroGloom implements LevelView {
   }
 }
 
-/** The shutter lowers over two seconds once the group is through. */
+/** The shutter lowers once the group is through. */
 class MetroShutter implements LevelView {
   constructor(private readonly host: LevelViewHost) {}
   scenery(): void {
     const shutterAt = this.host.world.systems.missions?.state.l5?.shutterAt,
       districts = this.host.districts();
-    if (districts) poseMetroShutter(districts, shutterAt ? (this.host.world.tick - shutterAt) / 120 : 0);
+    if (districts) poseMetroShutter(districts, shutterAt ? shutterDown((this.host.world.tick - shutterAt) / 60) : 0);
   }
   dispose(): void {}
 }
@@ -61,14 +62,17 @@ class MetroFinaleCamera implements LevelView {
   private focus: Vector3 | null = null;
   private readonly offset = new Vector3();
   private readonly film: DaylightFilm;
+  private readonly ending: ShutterFilm;
   constructor(private readonly host: LevelViewHost) {
     this.film = new DaylightFilm(host);
+    this.ending = new ShutterFilm(host);
   }
   camera({ player, seconds, companionId }: LevelCameraFrame): void {
     const { world, view } = this.host;
     const metro = world.systems.missions?.state.l5;
     view.setStreet(metro?.phase === 'cellar' || metro?.metroAt ? smallRoom : 0);
     this.film.update();
+    this.ending.update();
     // Once the shutter moves, frame the queue across the stairs instead of from inside it.
     if (view.streetPreview) view.streetCutaway = !!metro?.shutterAt;
     const door = metro?.metroAt ? world.systems.missions?.def.anchors['l5-metro-shutter'] : undefined;
@@ -124,6 +128,7 @@ class MetroFinaleCamera implements LevelView {
   }
   dispose(): void {
     this.film.dispose();
+    this.ending.dispose();
     this.host.view.streetCutaway = false;
   }
 }
