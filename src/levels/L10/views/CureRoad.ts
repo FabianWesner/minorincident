@@ -1,3 +1,4 @@
+import { postWindows } from './postWindows';
 import { crossingCrash } from '../../../content/districts/crossingCrash';
 import type { Placement } from '../../../content/districts/types';
 import { float } from 'three/tsl';
@@ -122,6 +123,7 @@ export class CureRoad extends DistrictDressing {
         const canopyLipM = 3.4;
         this.lamp(x + canopyLipM * Math.cos(yaw), z - canopyLipM * Math.sin(yaw), false, 4, 7);
       }
+      if (assetId === 'bld.cure-security-post') this.model(postWindows(), x, z, yaw, true);
       if (assetId === 'prop.l10-quarantine-gantry') this.model(gateMarkings(), x, z, yaw, 'whole');
       if (assetId === 'kit.guard-tower') {
         this.model(towerLamps(), x, z, yaw, 'whole');
