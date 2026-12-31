@@ -7,7 +7,8 @@ import type { View } from '../../../src/render/View';
 import { windPhase } from '../../../src/render/Grass';
 import { Foliage } from '../../../src/render/Foliage';
 import { Street } from '../../../src/render/district/StreetPlanting';
-import { BoxGeometry, type BufferGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, Object3D, PerspectiveCamera } from 'three';
+import { BoxGeometry, type BufferGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, Object3D, PerspectiveCamera, Quaternion, Vector3 } from 'three';
+import type { LooseView } from '../../../src/render/loose/LooseView';
 
 test('empty placement families never reach the WebGPU first-instance warm-up', () => {
   const surfaces = [
@@ -148,6 +149,56 @@ test('worn crowns exist only for hedge references and stay quiet until worn', ()
       flat = worn.find(mesh => mesh.name === 'worn-crown:hedge|flat')!;
     expect([bite.count, bite.visible]).toEqual([1, true]);
     expect([flat.count, flat.visible]).toEqual([0, false]);
+  } finally {
+    foliage.dispose();
+    material.dispose();
+    geometry.dispose();
+  }
+});
+
+test('drift leaf callbacks update their own visible slot', () => {
+  const foliage = new Foliage(
+      { look: { values: { foliageDensity: 1, foliageHeight: 1, windStrength: 1 } } } as Materials,
+      windPhase(),
+    ),
+    geometry = new BoxGeometry();
+  geometry.name = 'street-drift';
+  geometry.computeBoundingSphere();
+  const material = new MeshBasicMaterial(),
+    placements = [0, 20].map(x => new Matrix4().makeTranslation(x, 0, -5)),
+    callbacks: ((body: { position: Vector3; rotation: Quaternion }) => void)[] = [],
+    loose = {
+      sheet(_x: number, _z: number, _yaw: number, _leaf: boolean, paint: (body: { position: Vector3; rotation: Quaternion }) => void) {
+        callbacks.push(paint);
+      },
+    } as unknown as LooseView,
+    camera = new PerspectiveCamera(45, 1, 0.1, 40);
+  const move = (x: number) => {
+    camera.position.x = x;
+    camera.updateMatrixWorld();
+    foliage.update({ camera } as View);
+  };
+  try {
+    foliage.addGroundCover(geometry, material, placements, false, loose, 'leaf');
+    const mesh = foliage.children[0] as InstancedMesh,
+      matrix = new Matrix4();
+    expect(callbacks).toHaveLength(2);
+    move(0);
+    callbacks[0]({ position: new Vector3(1, 0, -5), rotation: new Quaternion() });
+    mesh.getMatrixAt(0, matrix);
+    expect(matrix.elements[12]).toBeCloseTo(1);
+    callbacks[1]({ position: new Vector3(20.5, 0, -5), rotation: new Quaternion() });
+    mesh.getMatrixAt(0, matrix);
+    expect(matrix.elements[12]).toBeCloseTo(1);
+    move(20);
+    mesh.getMatrixAt(0, matrix);
+    expect(matrix.elements[12]).toBeCloseTo(20.5);
+    callbacks[0]({ position: new Vector3(7, 0, -5), rotation: new Quaternion() });
+    mesh.getMatrixAt(0, matrix);
+    expect(matrix.elements[12]).toBeCloseTo(20.5);
+    callbacks[1]({ position: new Vector3(25, 0, -5), rotation: new Quaternion() });
+    mesh.getMatrixAt(0, matrix);
+    expect(matrix.elements[12]).toBeCloseTo(25);
   } finally {
     foliage.dispose();
     material.dispose();

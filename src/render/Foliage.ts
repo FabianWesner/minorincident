@@ -242,14 +242,15 @@ export class Foliage extends Group {
     // Street planting transforms are fixed at installation. The caster
     // margin still depends on quality, so keep the unexpanded spheres.
     const bounds = placements.map(pose => geometry.boundingSphere!.clone().applyMatrix4(pose));
-    const visibleIndices = new Int32Array(placements.length).fill(-1);
+    const visibleIndices = new Int32Array(placements.length).fill(-1),
+      slots = new Int32Array(placements.length).fill(-1);
     if (loose && geometry.name === 'street-drift') placements.forEach((pose, i) => {
       const e = pose.elements, size = new Vector3().setFromMatrixScale(pose);
       loose.sheet(e[12], e[14], Math.atan2(e[8], e[0]), true, body => {
         pose.compose(body.position, body.rotation, size);
         bounds[i].copy(geometry.boundingSphere!).applyMatrix4(pose);
-        const slot = visibleIndices.indexOf(i, 0);
-        if (slot < 0 || slot >= mesh.count) return;
+        const slot = slots[i];
+        if (slot < 0 || slot >= mesh.count || visibleIndices[slot] !== i) return;
         mesh.setMatrixAt(slot, pose);
         mesh.instanceMatrix.needsUpdate = true;
       });
@@ -260,7 +261,7 @@ export class Foliage extends Group {
       placements,
       bounds,
       visibleIndices,
-      slots: new Int32Array(placements.length).fill(-1),
+      slots,
       kind,
       worn: new Uint8Array(placements.length),
       tall,
