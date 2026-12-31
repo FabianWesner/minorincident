@@ -56,8 +56,7 @@ export const l3 = {
     stationShare: 0.2,
     /** PO 2026-12-31 ("make it bigger. More room and a larger fight at the station"): the street gate is shut and holds the street
      * crowd in front of the police line. It goes down under `crowd` infected within `leanM` of it, between `earliestS` and `latestS` after
-     * the alarm; the burning truck goes up (`blast`) as it
-     * falls, and the officers east of `frontX` then fall back to `secondLine`.
+     * the alarm; the burning wreck goes up (`blast`) as it falls, and the officers east of `frontX` then fall back to `secondLine`.
      * Until then they fire into it one after another: the first from `volleyFrom` infected, each further one from `volleyStep` more. */
     gate: {
       crowd: 28,
@@ -76,6 +75,8 @@ export const l3 = {
       ] as readonly P[],
     },
     stationMinimum: [3, 5, 4] as readonly number[],
+    /** How many of each wave come round the truck in the yard. */
+    yardCover: [5, 3, 0] as readonly number[],
     /** Stream front-loading (time ~ (i/n)^streamFront): about a quarter of a wave is out within 2 s, so the alarm shows a fight at once. */
     streamFront: 3,
     /** Brief l3-polish (alarm: first infected on screen at 5.8 s; the street fights at the east gate sat just outside the close

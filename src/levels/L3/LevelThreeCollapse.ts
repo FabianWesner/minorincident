@@ -330,7 +330,7 @@ export class LevelThreeCollapse {
         // no courier preference or compulsory approach; senses may interrupt it.
         ai.rush(
           id,
-          fallback ? player : cover ? { x: this.alarmCoverSources[0].x - 4, z: this.alarmCoverSources[1].z + 2.5 } : RUSH[q.dir],
+          fallback || (cover && dist(player, this.alarmCoverSources[0]) < 14) ? player : cover ? { x: this.alarmCoverSources[0].x - 4, z: this.alarmCoverSources[1].z + 2.5 } : RUSH[q.dir],
           tick + ticks(60),
           cover && s.phase === 'attack',
         );

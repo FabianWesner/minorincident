@@ -249,8 +249,9 @@ export const l3Dressing: readonly L3Dressing[] = [
       [162.0, -1.0],
     ] as const
   ).map(([x, z]) => d('army', 'army', 'prop.jersey-barrier', x, z, { yaw: 0 })),
-  // The army truck left across Station Road burns behind the crowd at the street gate (last in the list: the ids are positions).
+  // A pickup burns on Station Road behind the crowd at the street gate and goes up as it falls (last in the list: the ids are positions).
   fire('yard', -118.3, -4.4, 0.95),
+  d('abandoned', 'yard', 'veh.pickup-red', -119.4, -6.4, { yaw: 0.35, decay: 'wrecked' }),
 ].map(entry => (entry.street === 'army' ? { ...entry, x: entry.x + l3ArmyOffset } : entry));
 
 /** Two staggered crash lines force Oak -> Boulevard; their ends overlap the solid lot frontages.
@@ -481,7 +482,7 @@ function l3Dress(layout: DistrictLayout): void {
   for (const [i, entry] of l3Dressing.entries())
     if (!entry.entity)
       add(`l3-${entry.kind}-${i}`, entry.assetId, entry.x, entry.z, entry.yaw ?? 0, entry.scale ?? 1, entry.decay, entry.orientedFootprint);
-  const cover = add(l3AlarmCoverId, 'veh.military-truck', -120.8, -6.8),
+  const cover = add(l3AlarmCoverId, 'veh.military-truck', -130.8, -7.6),
     box = l3AlarmCoverBox;
   layout.colliders.push({
     id: `${l3AlarmCoverId}/cargo`,

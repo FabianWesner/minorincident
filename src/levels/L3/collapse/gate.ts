@@ -12,7 +12,7 @@ import type { LevelThreeCollapse } from '../LevelThreeCollapse';
 const id = 'l3-street-gate';
 export const streetGate: SolidBox = { x: l3.map.yard.x1, y: 0.95, z: 0, halfX: 0.08, halfY: 0.95, halfZ: 5 };
 
-const heldFire = { x0: l3.map.yard.x1, x1: l3.map.yard.x1 + 8, z0: -9, z1: 9 };
+const outside = { x0: l3.map.yard.x1, x1: l3.map.yard.x1 + 8, z0: -9, z1: 9 };
 
 /** Shut from the start of the level; the retreat always finds it open. */
 export const gateShut = (s: { gateBurstAt?: number; fallbackAt: number }): boolean => !s.gateBurstAt && !s.fallbackAt;
@@ -34,7 +34,7 @@ function fireOrder({ world, s }: LevelThreeCollapse, crowd: number): void {
   for (const officer of s.officerIds) {
     const front = (world.entities.get(officer)?.transform.x ?? -Infinity) > frontX;
     if (!gateShut(s) || (front && crowd >= from)) held.delete(officer);
-    else held.set(officer, [heldFire]);
+    else held.set(officer, [outside]);
     if (front) from += volleyStep;
   }
 }
@@ -65,7 +65,7 @@ export function burstGate(controller: LevelThreeCollapse): void {
   s.gateBurstAt = world.tick;
   placeGate(controller);
   world.events.emit({ type: 'gate.changed', tick: world.tick, id, open: true });
-  // The burning truck goes up behind the crowd and throws it through the gate; a part of it stays down, so the way out is there to fight for.
+  // The burning wreck goes up behind the crowd and throws it through the gate; a part of it stays down, so the way out is there to fight for.
   const { def, x, z } = l3.attack.gate.blast,
     player = world.entities.get(1);
   if (player && dist(player.transform, { x, z }) > explosionDef(def).radius + 2)
