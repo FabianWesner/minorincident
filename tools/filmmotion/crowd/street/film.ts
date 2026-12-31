@@ -530,8 +530,9 @@ export class Film {
     return !(e.id === 1 && eyes.through) && !e.hidden && !e.infected?.hidden && !e.pendingAdmission?.hidden && !(e.civilian?.state === 'infected' && !e.infected) && (e.passengerOf === undefined || boards(e) || onVehicleStep(e));
   }
   private dressed(e: EntitySnapshot, who: string, mirrorPose = false) {
-    const { x, z, yaw } = e.transform;
-    const pose = mirrorPose ? [x, z, yaw + Math.PI / 2, e.id] as const : [] as const;
+    // Scenery passengers have only a seat. Only a walking mirror needs
+    // the simulation transform to initialise its pose.
+    const pose = mirrorPose ? [e.transform.x, e.transform.z, e.transform.yaw + Math.PI / 2, e.id] as const : [] as const;
     const d = new Doll(this.lit.get(who)!, this.stocks.get(who)!, who, this.ground, ...pose);
     d.colours = worn(who, kinds[who].ill, e.id, d.model.areas, e.civilian?.ally?.role);
     return d;

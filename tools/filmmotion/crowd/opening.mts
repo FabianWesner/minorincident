@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { levelPackages } from '../../../src/sim/level/levelRegistry';
 import { runLevel } from '../../sim-runner/levels';
-import { identityOf } from './street/appear';
+import { identityOf, looksInfected } from './street/appear';
 import { registeredCast } from '../../qa/registeredCast';
 import { lookModelOf } from '../../../src/render/npc/civilian/shared';
 import { figureTable } from '../../../src/render/characters/film/figureTable';
@@ -33,7 +33,7 @@ async function arrivals(id: Parameters<typeof runLevel>[0]) {
           if (!entry) continue;
           const choices = [entry, ...(entry.also ?? [])];
           const pair = choices[e.id % choices.length];
-          const file = e.infected && pair.turned ? pair.turned : pair.file;
+          const file = looksInfected(e) && pair.turned ? pair.turned : pair.file;
           level[file] = Math.min(level[file] ?? Infinity, world.tick);
         }
       },

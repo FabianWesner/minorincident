@@ -12,6 +12,13 @@ export function identityOf(world: SimWorld, entity: EntitySnapshot) {
   return presentationOf(world).cast?.identity?.(world, entity);
 }
 
+/** A scripted lurker walks as a civilian in the simulation. Its glowing
+ * eyes and shamble call for the same twin as a real turn. */
+export function looksInfected(e: EntitySnapshot): boolean {
+  const c = e.civilian;
+  return !!e.infected || (!!c?.eyesGlow && c.adult !== false && c.story?.clip === 'shamble');
+}
+
 /** Every look named anywhere in plain data. */
 function named(data: unknown, looks: Set<string>, table: FigureTable) {
   const seen = new Set<unknown>(), left = [data];

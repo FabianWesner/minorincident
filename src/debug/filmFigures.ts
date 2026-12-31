@@ -71,7 +71,7 @@ export function staysOriginal(e: EntitySnapshot, world?: SimWorld, props?: Routi
 function needsOriginal(e: EntitySnapshot, props?: RoutineProps): boolean {
   const c = e.civilian;
   // Walks to the door of a vehicle, up its step and climbs in or out himself (rest.ts, boards); a rider is the crowd's.
-  if (e.passengerOf !== undefined) return !c || (!!c.story && !(acts(e) && /^npc-(sit-down|stand-up)$/.test(c.story.clip)));
+  if (e.passengerOf !== undefined) return !c || (!!c.story && c.story.clip !== 'npc-cower' && !(acts(e) && /^npc-(sit-down|stand-up)$/.test(c.story.clip)));
   if (!c || e.infected) return false;
   const step = c.schedule?.[c.scheduleStep ?? 0];
   if (c.story && c.story.clip !== 'npc-cower' && !plays(e) && !acts(e)) return true;
