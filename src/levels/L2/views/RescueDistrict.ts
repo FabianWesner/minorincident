@@ -1,6 +1,7 @@
 import { citrusBadge, marketFronts, mosaic, terrace, windowBays, windowStock, type MarketFront } from './shopDisplays';
 import { footprint } from '../../../render/LightField';
-import { colors, marketSpill } from '../../../render/loose/scatter';
+import { colors } from '../../../render/loose/scatter';
+import { marketSpill } from './marketSpill';
 import { bridgeApproachM } from '../rescueDressing';
 import { bridgeApproach } from './bridgeApproach';
 import { bayHardware, bayLights, baySpill, turnoutRack, washWater } from './apparatusBay';

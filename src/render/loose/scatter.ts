@@ -15,7 +15,6 @@ export const looseShapes = {
   carton: { radius: 0.204, height: 0.036, mass: 0.12, bounce: 0.08, drag: 4.9, cue: 'prop.sandbag' },
 } satisfies Record<string, Shape>;
 export type Kind = keyof typeof looseShapes;
-const inks = ['red', 'gold', 'green', 'plum'] as const;
 export const colors = { red: palette.survivorRed, gold: palette.schoolBusYellow, green: palette.foliageLight, plum: palette.redDark };
 export interface Drop {
   kind: Kind;
@@ -23,25 +22,6 @@ export interface Drop {
   z: number;
   scale: number;
   yaw: number;
-}
-
-/** Original tiled-market spiral, opened just enough for non-overlapping contact discs at rest. */
-export function marketSpill(low: boolean) {
-  const drops: (Drop & { kind: keyof typeof colors })[] = [];
-  const count = low ? 17 : 29;
-  for (let i = 0; i < count; i++) {
-    const t = (i + 0.5) / count;
-    let x = -46.36 + 0.76 * Math.cos(i * 2.4) - 0.58 * t;
-    let z = -43.82 + 2.71 * t * t + 0.21 * Math.sin(i * 3.1);
-    const scale = 1 + 0.14 * Math.cos(i * 3);
-    for (let n = 0; n < 16; n++) {
-      if (drops.every(d => Math.hypot(d.x - x, d.z - z) >= (scale + d.scale) * fruit.radius + 0.005)) break;
-      x += 0.047 * Math.sin(n * 1.7);
-      z += 0.052;
-    }
-    drops.push({ x, z, scale, yaw: i * 2.4, kind: inks[i % 4] });
-  }
-  return drops;
 }
 
 export function model(kind: Kind, low: boolean) {
