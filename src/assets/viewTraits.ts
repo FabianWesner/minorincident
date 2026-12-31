@@ -63,6 +63,8 @@ export interface AssetViewTraits extends FigureViewTraits {
   readonly neonSign?: true;
   /** Hydrant palette swap (its own red). */
   readonly hydrantPalette?: true;
+  /** Isolation ward end markings. The entry stripes retain their own colour. */
+  readonly wardEnds?: true;
   /** Its single light owns all emissive geometry (the packed mesh has no lantern name). */
   readonly singleLight?: true;
   /** Clear window panes kept as their own transparent mesh (an open cabin behind them). */
@@ -164,6 +166,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'prop.checkpoint-gate': { splitDoors: ['gateArm'] },
   'kit.evacuation-lane': { notTucked: true },
   'kit.observation-deck': { notTucked: true },
+  'prop.cure-iso-tent': { wardEnds: true },
   'prop.cure-container-stack': { courierCut: true },
   'kit.reception-plaza': { courierCut: true },
   'kit.army-checkpoint': { splitDoors: ['gateArm'], mechanism: 'boom-gate' },
