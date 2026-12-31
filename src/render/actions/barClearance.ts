@@ -38,11 +38,11 @@ export class BarClearance {
   /** Reserve a circle over each living ally or civilian caught in a hold.
    * The point comes from the same blended frame used for picking. Process
    * the lowest head first so a lifted bar clears the people behind it too. */
-  reserve(camera: PerspectiveCamera, width: number, height: number) {
+  reserve(camera: PerspectiveCamera, width: number, height: number, center = this.body.head, radius = 0.373) {
     const p = this.people[this.count] ?? new Vector3();
-    p.copy(this.body.head).applyMatrix4(camera.matrixWorldInverse);
+    p.copy(center).applyMatrix4(camera.matrixWorldInverse);
     if (-p.z <= camera.near) return;
-    const r = (0.373 * height * camera.projectionMatrix.elements[5]) / (-2 * p.z);
+    const r = (radius * height * camera.projectionMatrix.elements[5]) / (-2 * p.z);
     p.applyMatrix4(camera.projectionMatrix);
     p.set(((p.x + 1) * width) / 2, ((1 - p.y) * height) / 2, r);
     let i = this.count++;
