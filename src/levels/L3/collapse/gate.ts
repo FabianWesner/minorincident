@@ -21,11 +21,20 @@ export function placeGate(controller: LevelThreeCollapse): void {
   const { world, s } = controller,
     shut = gateShut(s);
   world.solids.setBarrier(id, shut ? streetGate : null);
-  // The gate is plated to the chest: the officers save their rounds for whoever comes through the side gates and the station.
-  const held = world.systems.npcs!.civilians.fireExclusions;
+  fireOrder(controller, 0);
+}
+
+/** While the gate holds, the front line fires through the bars one officer after another as the crowd grows (so it thins, but never
+ * vanishes); everyone else keeps his rounds for whoever comes through the side gates and the station. */
+function fireOrder({ world, s }: LevelThreeCollapse, crowd: number): void {
+  const held = world.systems.npcs!.civilians.fireExclusions,
+    { frontX, volleyFrom, volleyStep } = l3.attack.gate;
+  let from: number = volleyFrom;
   for (const officer of s.officerIds) {
-    if (shut) held.set(officer, [heldFire]);
-    else held.delete(officer);
+    const front = (world.entities.get(officer)?.transform.x ?? -Infinity) > frontX;
+    if (!gateShut(s) || (front && crowd >= from)) held.delete(officer);
+    else held.set(officer, [heldFire]);
+    if (front) from += volleyStep;
   }
 }
 
@@ -43,8 +52,10 @@ export function gateUpdate(controller: LevelThreeCollapse): void {
   const { world, s } = controller,
     g = l3.attack.gate,
     since = world.tick - s.attackAt;
-  if (!gateShut(s) || since < ticks(g.earliestS)) return;
-  if (since >= ticks(g.latestS) || leaning(controller) >= g.crowd) burstGate(controller);
+  if (!gateShut(s) || !s.attackAt) return;
+  const crowd = leaning(controller);
+  fireOrder(controller, crowd);
+  if (since >= ticks(g.earliestS) && (since >= ticks(g.latestS) || crowd >= g.crowd)) burstGate(controller);
 }
 
 export function burstGate(controller: LevelThreeCollapse): void {

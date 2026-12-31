@@ -56,9 +56,12 @@ export const l3 = {
     stationShare: 0.2,
     /** PO 2026-12-31 ("make it bigger. More room and a larger fight at the station"): the street gate is shut and holds the street
      * crowd in front of the police line. It goes down under `crowd` infected within `leanM` of it, between `earliestS` and `latestS` after
-     * the alarm; the officers east of `frontX` then fall back to `secondLine`. */
+     * the alarm; the officers east of `frontX` then fall back to `secondLine`.
+     * Until then they fire into it one after another: the first from `volleyFrom` infected, each further one from `volleyStep` more. */
     gate: {
       crowd: 28,
+      volleyFrom: 6,
+      volleyStep: 5,
       leanM: 3,
       earliestS: 17,
       latestS: 25,

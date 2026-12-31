@@ -675,3 +675,8 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** all native checks passed, yet in the real L2 bay nobody of the crew did anything: the game puts a cup, a bag or a telephone into their hands (`RoutineProps.preferred`), which only the page knows and the CPU street does not.
 - **Apply:** before tuning, print in one short browser run what each person in the target scene does and why not; and give the check the props the page gives.
 - **Found:** in the browser a hand stood out behind the back for seconds, in no native check. Figures small in the picture take two ticks in one step, and a spring solved step by step blows up there once it is fast. **Apply:** solve springs exactly (`Repose`), and run motion checks at a small scale as well (`checkFar`).
+
+### 2026-12-31 — the station fight in Level 3 (lane/l3-station)
+- **Found:** "small and hard to read" was not a matter of numbers. The attackers were shot as fast as they came, so 0 to 3 were in the picture for the first 14 s, and a truck stood in front. A shut gate that gathers the same attackers in front of the police line gives three times the crowd with almost the same total.
+- **Apply:** a physical barrier with navigation left open (`solids.setBarrier`) makes the infected press on a gate; nothing else is needed for a mass that leans on it.
+- **Apply:** a held crowd arrives all at once. Check the minute after the big moment (deaths at the exit, squad at the end of the level) with full runs, not only the scene; and run the idle bot, who has nobody to protect him where he starts.
