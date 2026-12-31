@@ -6,7 +6,14 @@ export interface Shot {
   size: 'wide' | 'two' | 'detail' | 'close' | 'shoulder';
   // Target along the line of action, height, angle from that line, range, rise, vertical lens, dolly travel, fill.
   frame: readonly [number, number, number, number, number, number, number, number];
+  /** The lens rides inside a vehicle, where the table alone knows the free places. */
+  inside?: true;
 }
+
+/** What someone does in a shot, over what the game has them do: turns of the head in radians (to their left, down, to the shoulder), of the eyes, and shapes of the face from 0 to 1. "steady" is how much of their own turning of the head is left out. */
+export type Acting = Partial<
+  Record<'turn' | 'nod' | 'tilt' | 'glance' | 'shut' | 'smile' | 'browUp' | 'browDown' | 'fear' | 'frown' | 'open' | 'press' | 'lookDown' | 'lookUp' | 'steady', number>
+>;
 
 /** Side of the line, and whether the view must be free of railings. */
 const tries = [
@@ -30,6 +37,8 @@ export class Shots {
   cut = false;
   reaction = 0;
   concerned = false;
+  /** Who acts in the running shot, by entity. */
+  readonly cast = new Map<number, Acting>();
   private barred?: (from: Point, to: Point) => boolean;
 
   frame(host: LevelViewHost, a: Point, b: Point, floor: number, shot: Shot, progress: number) {
@@ -48,7 +57,8 @@ export class Shots {
       const range = distance + travel * t;
       this.position.set(range * Math.cos(bearing), rise, range * Math.sin(bearing)).add(this.target);
     };
-    if (this.cut) {
+    if (this.cut && shot.inside) this.choice = 0;
+    else if (this.cut) {
       // First a place without a railing before the lens, if need be from the other side of the line.
       const side = this.side;
       for (const [turn, open] of shot.size === 'wide' ? wideTries : tries) {
@@ -81,6 +91,7 @@ export class Shots {
   /** `barred`: railings the level draws itself, which no other sight test knows. */
   reset(side = 1, barred?: (from: Point, to: Point) => boolean) {
     this.current = undefined;
+    this.cast.clear();
     this.side = side;
     this.barred = barred;
   }

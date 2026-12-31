@@ -45,6 +45,10 @@ export const l2 = {
     cornerRadiusM: 9,
     cornerBlendM: 4,
     boardInteractS: 0.6,
+    /** The ride is a film scene of about 10 s (PO 2026-12-31): it opens on the engine at speed on Juniper, this far along the route. */
+    filmedFromM: 58,
+    /** People who run away from the market as the engine passes them: where they are when it opens, where they run to, and how fast. */
+    runners: { from: [[-33.6, -18], [-32.7, -20.2], [-33.4, -24.5]] as readonly P[], toZ: 16, ms: 4.3 },
   },
   /** Beat 4-5: arrival, doors, release and the ambush reveal. */
   rescue: {

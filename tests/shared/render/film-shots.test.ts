@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { View } from '../../../src/render/View';
 import type { LevelViewHost } from '../../../src/render/levelView';
+import { part } from '../../../src/render/film';
 import { Shots, type Shot } from '../../../src/render/shots';
 
 const actor = { x: 2, y: 0.72, z: 3 };
@@ -72,4 +73,34 @@ test('the last shot glides back to the chosen lens without moving the simulation
   expect(view.showingFilm).toBe(false);
   expect(view.camera.position).toEqual(plain.camera.position);
   expect(view.camera.fov).toEqual(plain.camera.fov);
+});
+
+test('inside a vehicle the lens stays where it was put', () => {
+  const host = stage(() => true),
+    shots = new Shots();
+  expect(shots.frame(host, actor, partner, 0, { ...shot, inside: true }, 0)).toBe(shots);
+});
+
+test('a part goes from key to key, and what a key leaves out is over there', () => {
+  const keys = [
+    [1, { nod: 0.2 }],
+    [2, { nod: 0.4, smile: 1 }],
+  ] as const;
+  expect(part(0, keys)).toEqual({ nod: 0.2, smile: 0 });
+  expect(part(1.5, keys).nod).toBeCloseTo(0.3);
+  expect(part(1.5, keys).smile).toBeCloseTo(0.5);
+  expect(part(9, keys)).toEqual({ nod: 0.4, smile: 1 });
+});
+
+test('a skipped scene hurries the story only while it holds her', () => {
+  const view = new View();
+  let left = 5;
+  view.hurry = () => left > 0;
+  view.runUnseen(() => {
+    left--;
+    view.update(actor, 1 / 60);
+  }, 1e4);
+  expect(left).toBe(0);
+  expect(view.hurry).toBeUndefined();
+  expect(view.runUnseen(() => left--)).toBe(false);
 });

@@ -739,6 +739,7 @@ export class Film {
         const dx = o.d.at(0, t) - eye.x, dz = o.d.at(2, t) - eye.z;
         if (dx * dx + dz * dz < 0.62 ** 2 && Math.abs(eye.y - o.d.at(1, t) - 0.48) < 0.82) continue;
       }
+      o.d.acting = view.filmShot?.cast.get(id);
       if (id === 1) {
         // The subway has a first-person view of its own, without the street lenses.
         o.d.firstPerson = view.eye ? camera : undefined;

@@ -6,10 +6,11 @@ import { foresee, sever, swatch } from '../../filmlab/cut';
 import type { Shared } from '../../filmlab/surfaces';
 import type { Limit } from '../../filmlab/thin';
 import { toolOf, tools } from '../core/actions';
-import { qconj, qmul, qrot } from '../core/math';
+import { qaxis, qconj, qeuler, qmul, qrot } from '../core/math';
 import { held as sized, weapons, type WeaponName } from '../core/weapons';
 import { sheetOf, type Character } from '../cast';
 import { Figure } from '../core/figure';
+import type { Acting } from '../../../src/render/shots';
 import { calm } from '../core/gait';
 import { Puppet } from '../core/puppet';
 import { B, type Skeleton } from '../core/skeleton';
@@ -396,6 +397,8 @@ export class Doll {
   /** Puts itself into the crowd's picture, with all it wears. */
   reaction?: number;
   concerned = false;
+  /** Its part in the running film shot. */
+  acting?: Acting;
   firstPerson?: Object3D;
   contactScale = 1;
   crowd(t: number, c: Crowd, whole = false, contact?: Skinning) {
@@ -405,7 +408,7 @@ export class Doll {
     if (!this.full && !whole && this.light && this.size > 1) this.size = 1;
     this.drawn = whole || this.size > 0;
     if (!this.drawn) return void this.things(t, c);
-    if (!this.still || !this.written) { this.write(t, c, contact); this.written = this.still; }
+    if (!this.still || !this.written || this.acting) { this.write(t, c, contact); this.written = this.still; }
     this.carry.write(t, c);
     const pupil = this.shown.pupil;
     const near = whole || this.size > 2 || !this.light, small = !near && this.size < 2, light = (this.size < 1 && this.speck) || this.light!;
@@ -431,6 +434,11 @@ export class Doll {
       this.weights[faceOrder.indexOf('browUp')] = this.concerned ? 0.34 + up * 0.54 : 0.74 - up * 0.48;
       this.weights[faceOrder.indexOf('smile')] = this.concerned ? 0.36 * (1 - up) : 0.18 + 0.78 * up;
     }
+    const { acting } = this;
+    if (acting) {
+      for (const name in acting) { const i = faceOrder.indexOf(name); if (i >= 0) this.weights[i] = acting[name as keyof Acting]!; }
+      if (acting.shut !== undefined) for (const [i, name] of ['blinkL', 'blinkR', 'blinkMidL', 'blinkMidR'].entries()) this.weights[faceOrder.indexOf(name)] = i < 2 ? acting.shut : 4 * acting.shut * (1 - acting.shut);
+    }
     this.shapes = c.face(this.row, this.weights);
     const d = c.data, from = this.row * c.stride;
     for (let j = 0; j < n; j++) {
@@ -446,6 +454,17 @@ export class Doll {
         const angle = Math.max(0, Math.min(1, (age + 0.4) * 4, (0.86 - age) * 4)) * (head ? 0.14 : 0.09);
         const sn = Math.sin(angle), cs = Math.cos(angle);
         [x, y, z, w] = [x * cs + w * sn, y * cs + z * sn, z * cs - y * sn, w * cs - x * sn];
+      }
+      if (acting) {
+        const eye = j === this.eyeAt[0] || j === this.eyeAt[1], share = joints[j] === 'head' ? 0.65 : joints[j] === 'neck' ? 0.35 : 0;
+        if (eye || share) {
+          if (share && acting.steady) {
+            const left = 1 - acting.steady, long = Math.hypot(x * left, y * left, z * left, w * left + Math.sign(w) * acting.steady);
+            [x, y, z, w] = [x * left / long, y * left / long, z * left / long, (w * left + Math.sign(w) * acting.steady) / long];
+          }
+          const turned = eye ? qaxis([], 0, 1, 0, acting.glance ?? 0) : qeuler([], (acting.turn ?? 0) * share, (acting.nod ?? 0) * share, (acting.tilt ?? 0) * share);
+          [x, y, z, w] = qmul([], [x, y, z, w], turned);
+        }
       }
       let px = home[k] + shift[k], py = home[k + 1] + shift[k + 1], pz = home[k + 2] + shift[k + 2];
       if (j === this.hipAt) {
