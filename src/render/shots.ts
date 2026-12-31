@@ -25,6 +25,9 @@ const wideTries = [...tries, [-1, false]] as const;
 /** Beside the target, over the width of two people facing each other. */
 const acrossM = [0, 0.5, -0.5];
 
+/** A bystander nearer than this to the line of sight is in the picture's way. */
+const bodyM = 0.5;
+
 /** Camera coordinates are relative to the actors. Keep the chosen side of their line across cuts. */
 export class Shots {
   private side = 1;
@@ -35,12 +38,22 @@ export class Shots {
   fov = 0;
   fill = 0;
   cut = false;
-  reaction = 0;
+  /** Seconds since she looked up from what she was given; nothing: her face is her own. */
+  reaction?: number;
   concerned = false;
+  /** Who plays in the scene. When known, nobody else may stand before the lens. */
+  players?: ReadonlySet<number>;
   /** Who acts in the running shot, by entity. */
   readonly cast = new Map<number, Acting>();
   private barred?: (from: Point, to: Point) => boolean;
 
+  /** A picture whose lens a scene has placed itself. */
+  placed(fov: number, fill: number, cut: boolean) {
+    this.fov = fov;
+    this.fill = fill;
+    this.cut = cut;
+    return this;
+  }
   frame(host: LevelViewHost, a: Point, b: Point, floor: number, shot: Shot, progress: number) {
     const [along, height, angle, distance, rise, fov, travel, fill] = shot.frame;
     const axis = Math.atan2(b.z - a.z, b.x - a.x);
@@ -66,7 +79,12 @@ export class Shots {
         this.choice = options.findIndex((_, i) =>
           [0, 0.5, 1].every(t => {
             place(i, t);
-            return host.world.solids.clear(this.position, 0.19, 1, false) && !scenery?.occludesSegment(this.position, this.target) && (!open || this.unbarred());
+            return (
+              host.world.solids.clear(this.position, 0.19, 1, false) &&
+              !scenery?.occludesSegment(this.position, this.target) &&
+              (!open || this.unbarred()) &&
+              this.unhidden(host)
+            );
           }),
         );
         if (this.choice >= 0) break;
@@ -79,6 +97,21 @@ export class Shots {
     this.fill = fill;
     return this;
   }
+  private unhidden(host: LevelViewHost): boolean {
+    const { players, position: p } = this;
+    if (!players) return true;
+    const dx = this.target.x - p.x,
+      dz = this.target.z - p.z,
+      square = dx * dx + dz * dz;
+    for (const e of host.world.entities.iterate()) {
+      if (players.has(e.id) || e.hidden || !(e.civilian || e.infected || e.companion || e.survivor)) continue;
+      const x = e.transform.x - p.x,
+        z = e.transform.z - p.z,
+        k = Math.max(0, Math.min(0.85, (x * dx + z * dz) / square));
+      if (Math.hypot(x - k * dx, z - k * dz) < bodyM) return false;
+    }
+    return true;
+  }
   private readonly aim = new Vector3();
   private unbarred(): boolean {
     const { barred } = this;
@@ -86,7 +119,9 @@ export class Shots {
     const dx = this.target.x - this.position.x,
       dz = this.target.z - this.position.z,
       d = Math.hypot(dx, dz) || 1;
-    return acrossM.every(m => !barred(this.position, this.aim.set(this.target.x - (dz / d) * m, this.target.y, this.target.z + (dx / d) * m)));
+    return acrossM.every(
+      m => !barred(this.position, this.aim.set(this.target.x - (dz / d) * m, this.target.y, this.target.z + (dx / d) * m)),
+    );
   }
   /** `barred`: railings the level draws itself, which no other sight test knows. */
   reset(side = 1, barred?: (from: Point, to: Point) => boolean) {

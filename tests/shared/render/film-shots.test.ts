@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { View } from '../../../src/render/View';
 import type { LevelViewHost } from '../../../src/render/levelView';
-import { part } from '../../../src/render/film';
+import { part } from '../../../src/render/acting';
 import { Shots, type Shot } from '../../../src/render/shots';
 
 const actor = { x: 2, y: 0.72, z: 3 };

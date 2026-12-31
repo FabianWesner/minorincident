@@ -153,3 +153,9 @@ export function useBakedCivilianPose(
 
 /** Visibility radius in metres for scripted set pieces on the phone tier. */
 export const lowSetPieceRange = 48;
+
+/** How far a prop of this bounding radius (m) is drawn at eye level. Small dressing ends early. A tent, a tree or a fence came out of nothing at
+ * a seventh of the picture's height, so nothing ends before it is about a fifteenth of it. `look`: the player steers the lens. */
+export function streetPropRange(radius: number, look: boolean): number {
+  return Math.max(look ? 15 + 10 * radius : 22 + 18 * radius, 30 * radius);
+}

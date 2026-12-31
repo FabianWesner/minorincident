@@ -4,6 +4,8 @@ import { l7DepartureOf } from '../services';
 import { streetLight } from './nightWatch';
 import { Street } from '../../../render/district/StreetPlanting';
 import { RuinedCity } from './RuinedCity';
+import { DepartureView } from './DepartureView';
+import { viewProbes } from '../../../presentation/ViewQa';
 import { isFollower } from '../../../render/HealthBars';
 
 const shadowIntervalTicks = 6;
@@ -84,6 +86,7 @@ export const levelSevenViews: LevelViews = {
     if (stage !== 'actors' || !l7DepartureOf(host.world)) return [];
     const views: LevelView[] = [new DepartureLighting(host)];
     if (host.materials && host.districts()) views.push(new Street(host, undefined, 'ash'), new RuinedCity(host));
+    if (__QA_HOOKS__ && viewProbes.figures) views.push(new DepartureView(host));
     return views;
   },
 };

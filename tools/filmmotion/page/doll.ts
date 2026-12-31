@@ -98,6 +98,8 @@ export class Doll {
   private was!: Float64Array;
   private readonly hip = [0, 0, 0];
   private readonly hipWas = [0, 0, 0];
+  /** Metres above the place where it moves: on the roof of a car. */
+  above = 0;
   private hipBone!: Object3D;
   private readonly hipAt: number; private readonly eyeAt: number[];
   /** Limbs that are off: this doll cannot be healed, only replaced. */
@@ -472,7 +474,7 @@ export class Doll {
         // with a retracted eye too, without moving a solved grip or seat.
         const lens = contact ? undefined : this.firstPerson;
         px = lens?.position.x ?? hipWas[0] * s + hip[0] * t;
-        py = hipWas[1] * s + hip[1] * t;
+        py = hipWas[1] * s + hip[1] * t + this.above;
         pz = lens?.position.z ?? hipWas[2] * s + hip[2] * t;
         // The launcher's rear bell sits at cheek height. Rest it outside
         // the sight line, carrying the two arms and both grips together.
@@ -553,6 +555,6 @@ export class Doll {
   /** Place and turn of a joint as this picture shows it. */
   joint(j: number, place: { fromArray(a: ArrayLike<number>, at: number): unknown }, turn: { fromArray(a: ArrayLike<number>, at: number): unknown }) { place.fromArray(this.place, j * 3); turn.fromArray(this.turn, j * 4); }
   at(k: number, t: number) {
-    return this.hipWas[k] + (this.hip[k] - this.hipWas[k]) * t;
+    return this.hipWas[k] + (this.hip[k] - this.hipWas[k]) * t + (k === 1 ? this.above : 0);
   }
 }

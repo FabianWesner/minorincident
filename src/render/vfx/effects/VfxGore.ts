@@ -257,8 +257,9 @@ export class VfxGore {
         this.state.colorblind ? 0 : kill ? 6 : 5,
         color,
       );
-      const distance = this.state.world.systems.combat?.query.clearDistance({ x, z }, direction, 1.8) ?? 1.8;
-      if (distance < 1.75)
+      const size = heavy ? 0.8 : 0.45,
+        distance = this.wallBehind(x, base, z, direction, size);
+      if (distance !== undefined)
         this.state.surfaceSplats.spawn(
           this.state.time,
           12,
@@ -268,11 +269,26 @@ export class VfxGore {
           Math.atan2(direction.z, direction.x) + Math.PI / 2,
           0,
           0,
-          heavy ? 0.8 : 0.45,
+          size,
           this.state.colorblind ? 0 : 5,
           color,
         );
     }
+  }
+  /** Metres to a wall that carries the whole splash. Over a sandbag or past the end of a wall it would hang in the air. */
+  private wallBehind(x: number, base: number, z: number, direction: { x: number; z: number }, size: number): number | undefined {
+    const query = this.state.world.systems.combat?.query;
+    if (!query) return;
+    const half = size * 0.45;
+    let near = Infinity,
+      far = 0;
+    for (const [side, up] of [[0, half], [0, -half], [half, 0], [-half, 0]]) {
+      const from = { x: x - direction.z * side, y: base + 0.8 + up, z: z + direction.x * side };
+      const distance = query.clearDistance(from, direction, 1.8);
+      near = Math.min(near, distance);
+      far = Math.max(far, distance);
+    }
+    return far < 1.75 && far - near < 0.12 ? near : undefined;
   }
   /** Hit flashes fade (boss hits hold a stronger pulse); expired slots are swapped out. */
   decayHitFlashes(): void {

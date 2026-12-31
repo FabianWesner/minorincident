@@ -22,14 +22,14 @@ export class Words {
   news() { const w = this.all.slice(this.sent); this.sent = this.all.length; return w; }
 }
 /** Numbers for one body. */
-const resting = 24;
-export const size = 69 + resting + responses.length;
+const resting = 25;
+export const size = 70 + resting + responses.length;
 const number = (x: number | undefined | null) => (x === undefined || x === null ? NaN : x), flag = (x: unknown) => +!!x;
 /** Of a mood, in this order; then the place it looks at. */
 const feels = ['fear', 'resolve', 'pain', 'grief', 'relief', 'guard', 'cower', 'hunger', 'rage', 'anger', 'slow', 'lurk', 'focus', 'hides', 'gesture'] as const;
 export function write(e: EntitySnapshot, d: Float64Array, n: number, words: Words, mood?: Mood, says?: Assault, rest?: Rest) {
   const { transform: t, infected: i, civilian: c, survivor, escort, infectionRise, knockbackSlide: s } = e, a = c?.ally, x = i?.specialAttack, r = e.combat?.reaction, end = n + size;
-  d[n++] = e.id; d[n++] = flag(e.hidden); d[n++] = t.x; d[n++] = t.z; d[n++] = facing(e); d[n++] = e.health.current; d[n++] = flag(e.corpse);
+  d[n++] = e.id; d[n++] = flag(e.hidden); d[n++] = e.attachedTo === undefined ? NaN : t.y; d[n++] = t.x; d[n++] = t.z; d[n++] = facing(e); d[n++] = e.health.current; d[n++] = flag(e.corpse);
   d[n++] = words.number(e.body?.missing.join('|'));
   d[n++] = flag(i?.special === 'grab'); d[n++] = words.number(i?.state); d[n++] = number(i?.attackId); d[n++] = number(i?.until);
   d[n++] = words.number(x?.move); d[n++] = words.number(x?.stage); d[n++] = number(x?.startTick); d[n++] = number(x?.activeTick);
@@ -46,9 +46,8 @@ export function write(e: EntitySnapshot, d: Float64Array, n: number, words: Word
   n += 9;
   d[n - 3] = number(rest?.thing); d[n - 2] = number(rest?.lift);
   for (let k = 0; k < 6; k++) d[n - 1 + k] = number(rest?.grips?.[k]);
-  d[n + 5] = number(rest?.rise);
-  n += 6;
-  d[n++] = number(rest?.pace);
+  d[n + 5] = number(rest?.rise); d[n + 6] = number(rest?.shut); d[n + 7] = number(rest?.pace);
+  n += 8;
   d[n++] = flag(mood);
   for (const k of feels) d[n++] = number(mood?.[k]);
   for (let k = 0; k < 3; k++) d[n++] = number(mood?.watch?.[k]);
@@ -60,7 +59,7 @@ const maybe = (x: number) => (Number.isNaN(x) ? undefined : x);
 export function read(d: Float64Array, n: number, words: string[], into?: EntitySnapshot): EntitySnapshot {
   const word = () => words[d[n++]] as never, num = () => maybe(d[n++]) as never, yes = () => !!d[n++];
   const e = (into ?? {}) as Record<string, unknown>;
-  e.id = d[n++]; e.hidden = yes(); e.transform = { x: d[n++], z: d[n++], yaw: d[n++] }; e.health = { current: d[n++] }; e.corpse = yes() || undefined;
+  e.id = d[n++]; e.hidden = yes(); const y = num(); e.attachedTo = y === undefined ? undefined : 1; e.transform = { y, x: d[n++], z: d[n++], yaw: d[n++] }; e.health = { current: d[n++] }; e.corpse = yes() || undefined;
   const missing = word() as string | undefined;
   e.body = missing === undefined ? undefined : { missing: missing ? missing.split('|') : [] };
   const low = yes(), state = word(), attackId = num(), until = num(), move = word(), stage = word(), startTick = num(), activeTick = num();
@@ -94,8 +93,8 @@ export function restOf(d: Float64Array, n: number, into?: Rest): Rest | undefine
   r.does = doings[d[at++]]; r.turn = d[at++]; r.said = d[at++];
   for (const k of natures) r.nature[k] = d[at++];
   r.place = three(at); r.seat = three(at + 3); r.thing = Number.isNaN(d[at + 6]) ? undefined : d[at + 6]; r.lift = Number.isNaN(d[at + 7]) ? undefined : d[at + 7];
-  r.grips = Number.isNaN(d[at + 8]) && Number.isNaN(d[at + 11]) ? undefined : Array.from(d.subarray(at + 8, at + 14)); r.rise = Number.isNaN(d[at + 14]) ? undefined : d[at + 14];
-  r.pace = maybe(d[at + 15]);
+  r.grips = Number.isNaN(d[at + 8]) && Number.isNaN(d[at + 11]) ? undefined : Array.from(d.subarray(at + 8, at + 14)); r.rise = Number.isNaN(d[at + 14]) ? undefined : d[at + 14]; r.shut = Number.isNaN(d[at + 15]) ? undefined : d[at + 15];
+  r.pace = maybe(d[at + 16]);
   return r;
 }
 /** The mood that travelled with the body at `n`. */

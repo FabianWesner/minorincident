@@ -9,6 +9,7 @@ import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { RoutineProps } from '../render/npc/RoutineProps';
 import { viewProbes } from '../presentation/ViewQa';
+import { filmStage } from '../render/filmStage';
 import { figureTable } from '../render/characters/film/figureTable';
 
 /** Must run before the renderer and the first level are made. */
@@ -44,6 +45,7 @@ export async function installFilmFigures(): Promise<void> {
     },
     exchange(matrix) { eyes.courier?.exchange(matrix); },
     footfalls: () => eyes.courier?.footfalls,
+    behind: () => eyes.courier?.behind,
     presentCourier(character, blocked, stage, bicycle, frame) {
       if (character instanceof CharacterView) character.present(blocked, stage, bicycle, frame);
     },
@@ -55,7 +57,7 @@ export async function installFilmFigures(): Promise<void> {
 /** Whoever's scene needs the crowd's body keeps it to the end of that sight of him: until he has got in somewhere, or nobody has asked for him for a while. When that was last. */
 const kept = new WeakMap<SimWorld, Map<number, number>>();
 export function staysOriginal(e: EntitySnapshot, world?: SimWorld, props?: RoutineProps): boolean {
-  if (onVehicleStep(e)) return false;
+  if (onVehicleStep(e) || (world && filmStage(world).roles.has(e.id))) return false;
   const needs = needsOriginal(e, props);
   if (world && props && e.civilian && !e.infected) {
     let last = kept.get(world);

@@ -306,6 +306,10 @@ export class MissionUI {
     if (offscreen) {
       const rack = document.querySelector('.hud-weapon-rack')?.getBoundingClientRect();
       if (rack && rack.width > 0 && markerX < rack.right + 30 && markerY > rack.top - 30) markerY = rack.top - 30;
+      // Nor on the words of a message.
+      const words = this.subtitle.hidden ? undefined : this.subtitle.getBoundingClientRect();
+      if (words?.width && markerX > words.left - 24 && markerX < words.right + 24 && markerY > words.top - 26 && markerY < words.bottom + 26)
+        markerY = words.top > 26 + top ? words.top - 26 : words.bottom + 26;
     }
     style(this.marker, 'left', `${markerX}px`);
     style(this.marker, 'top', `${markerY}px`);

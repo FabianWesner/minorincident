@@ -4,7 +4,8 @@
  */
 import type { LevelViewHost } from '../../../render/levelView';
 import type { StagedPose } from '../../../render/npc/RoutineProps';
-import { ahead, FilmScene, part, type Take } from '../../../render/film';
+import { part } from '../../../render/acting';
+import { ahead, FilmScene, type Take } from '../../../render/FilmScene';
 import type { Shot } from '../../../render/shots';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import { playerBus } from '../war/convoy';
@@ -39,16 +40,16 @@ export class ConvoyFilm {
   }
   private readonly takes: readonly Take[] = [
     // The kerb of Plaza Way as the coach comes round the corner.
-    { s: 2, shot: corner, line: () => ({ a: { x: 12.8, z: -31 }, b: { x: 12.8, z: -30 }, floor: 0 }) },
+    { seconds: 2, shot: corner, line: () => ({ a: { x: 12.8, z: -31 }, b: { x: 12.8, z: -30 }, floor: 0 }) },
     // Past two neighbours on the pavement, who wave at it.
-    { s: 2.4, shot: street, line: () => ({ a: { x: 16.4, z: -23 }, b: { x: 16.4, z: -22 }, floor: 0 }) },
-    { s: 2.7, shot: aisle, line: () => this.along(seat.forward, seat.right) },
-    { s: 3.6, shot: glass, line: () => this.along(seat.forward, seat.right) },
-    { s: Infinity, shot: square, line: () => ({ a: { x: -11, z: -3 }, b: { x: -11, z: -4 }, floor: 0 }) },
+    { seconds: 2.4, shot: street, line: () => ({ a: { x: 16.4, z: -23 }, b: { x: 16.4, z: -22 }, floor: 0 }) },
+    { seconds: 2.7, shot: aisle, line: () => this.along(seat.forward, seat.right) },
+    { seconds: 3.6, shot: glass, line: () => this.along(seat.forward, seat.right) },
+    { seconds: Infinity, shot: square, line: () => ({ a: { x: -11, z: -3 }, b: { x: -11, z: -4 }, floor: 0 }) },
   ];
   update(): void {
     const s = this.state;
-    const t = this.film.play(s?.seated ? s.rideAt : undefined, this.takes);
+    const t = this.film.follow(s?.seated ? s.rideAt : undefined, this.takes);
     if (t === undefined && !this.poses.size) return;
     this.wave(t !== undefined);
     if (t === undefined) return;
@@ -86,6 +87,6 @@ export class ConvoyFilm {
     this.host.npcs()?.setStagedPoses(this.poses);
   }
   dispose(): void {
-    this.film.stop(false);
+    this.film.stop();
   }
 }

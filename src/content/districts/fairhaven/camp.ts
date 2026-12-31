@@ -36,6 +36,8 @@ export const l4ConvoyColumn = {
   rideS: [10, 14] as P,
   /** Control returns this long after the bus stops (<= 0.5 s, AC04). */
   controlS: 0.3,
+  /** Where the game sets her down when she gets out of the front door: metres ahead of the middle of the bus and off it, far enough that the view from above looks over the roof at her. Whoever follows her has the door free after so many turns of half a second. */
+  getOut: { ahead: 1.9, off: 4.1, ranks: 3 },
 } as const;
 
 /** Where the convoy route ends (the head of the parked column). */

@@ -1,0 +1,65 @@
+import { afterEach, expect, test, vi } from 'vitest';
+import { emptyInput } from '../../../src/core/InputFrame';
+import { cureHangar } from '../../../src/levels/L10/data/story';
+import { HangarView } from '../../../src/levels/L10/views/HangarView';
+import { filmStage } from '../../../src/render/filmStage';
+import { stateHash } from '../../../src/sim/world/stateHash';
+import { loadLevel } from '../../../tools/sim-runner/load';
+import { filmHost } from '../../helpers/filmScene';
+
+afterEach(() => vi.unstubAllGlobals());
+
+async function talk(film: 'watched' | 'skipped' | 'none', samGone = false) {
+  const w = await loadLevel('L10', 1),
+    mission = w.systems.missions!,
+    { state } = mission;
+  w.systems.combat!.damage.god = true;
+  for (const [id, step] of Object.entries(state.steps)) if (id !== 'research') step.status = step.status === 'active' ? 'completed' : step.status;
+  state.steps.research.status = 'active';
+  const at = { x: cureHangar.entrance.x, z: cureHangar.entrance.z + 3, y: 0.7 };
+  expect(w.solids.relocate(w.entities.get(1)!, at, 'fixture.hangar', 3, false)).toBe(true);
+  const { host, view, press, waiting } = filmHost(w),
+    scene = new HangarView(host),
+    seen: string[] = [];
+  let lost = 0,
+    films = 0;
+  for (let i = 0; i < 2700; i++) {
+    w.applyInput(emptyInput(), 'keyboard');
+    w.update();
+    if (samGone && state.actors['hangar-sam']) w.entities.get(state.actors['hangar-sam'])!.health.current = 0;
+    if (film === 'none') continue;
+    scene.camera();
+    if (view.showingFilm) {
+      films++;
+      if (!view.filmShot) lost++;
+      const { size } = (view.filmShot as unknown as { current?: { size: string } })?.current ?? { size: '-' };
+      if (seen.at(-1) !== size) seen.push(size);
+    }
+    if (film === 'skipped' && films === 200) press();
+  }
+  expect(state.states['hangar-dialogue-done']).toBe(true);
+  expect(view.showingFilm).toBe(false);
+  expect(waiting()).toBe(0);
+  expect(filmStage(w).roles.size).toBe(0);
+  const result = { hash: stateHash(w.getState()), films, lost, seen };
+  scene.dispose();
+  w.dispose();
+  return result;
+}
+
+test('the hangar goes on the same whether its film is watched, skipped or never shown', async () => {
+  const watched = await talk('watched'),
+    skipped = await talk('skipped'),
+    none = await talk('none');
+  expect(watched.films).toBeGreaterThan(2200);
+  expect(watched.lost, 'every shot finds a free place').toBe(0);
+  expect(skipped.films).toBeLessThan(203);
+  expect(skipped.hash).toBe(none.hash);
+  expect(watched.hash).toBe(none.hash);
+});
+
+test('without Sam the film still has a picture for every line', async () => {
+  const { films, lost } = await talk('watched', true);
+  expect(films).toBeGreaterThan(2200);
+  expect(lost).toBe(0);
+});

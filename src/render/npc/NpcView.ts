@@ -604,8 +604,10 @@ export class NpcView extends Group {
     style(this.bark, 'display', this.world.tick < this.barkUntil && threat ? '' : 'none');
     if (threat) {
       this.point.set(threat.transform.x, 0.7, threat.transform.z).project(camera);
-      const length = Math.hypot(this.point.x, this.point.y) || 1;
-      style(this.bark, 'left', `${((this.point.x / length) * 0.4 + 0.5) * innerWidth}px`);
+      // At the edge of the picture, clear of the faces in it. What is behind the lens is projected the wrong way round.
+      if (this.point.z > 1) this.point.multiplyScalar(-1);
+      const length = Math.max(Math.abs(this.point.x), Math.abs(this.point.y)) || 1;
+      style(this.bark, 'left', `${((this.point.x / length) * 0.42 + 0.5) * innerWidth}px`);
       style(this.bark, 'top', `${(0.5 - (this.point.y / length) * 0.4) * innerHeight}px`);
       text(
         this.bark,

@@ -37,7 +37,7 @@ import { InstancedGroup } from './InstancedGroup';
 import type { Grass, windPhase } from './Grass';
 import type { View } from './View';
 import { Foliage } from './Foliage';
-import { pickLod, propLod, lodPolicy, privacyFenceLodPolicy, featureLodPolicy, type Lod } from './lodPolicy';
+import { pickLod, streetPropRange, propLod, lodPolicy, privacyFenceLodPolicy, featureLodPolicy, type Lod } from './lodPolicy';
 import { seeThrough } from './SeeThrough';
 import { terrainPrefetchSeconds } from '../sim/world/TerrainChunks';
 import type { NightAccents } from './NightAccents';
@@ -269,11 +269,11 @@ export class DistrictView extends Group {
     target?: { x: number; y: number; z: number },
     subject?: Box3,
     vehicleSilhouette = false,
-    companion?: { x: number; y: number; z: number },
+    companion?: { x: number; y: number; z: number }, members?: readonly Box3[],
   ): void {
     this.foliage.update(view, view.heroLevel ? undefined : player, target);
     const time = this.frameSeconds ? this.phase.value : undefined;
-    this.occlusion.update(view, this.foliage.reveal, player, subject, vehicleSilhouette, companion, time);
+    this.occlusion.update(view, this.foliage.reveal, player, subject, vehicleSilhouette, companion, time, members);
   }
   private frameSeconds = 0;
   /** Enemy bars test drawn solid geometry: navigation boxes intentionally omit roofs and upper walls. */
@@ -442,7 +442,7 @@ export class DistrictView extends Group {
       // Bound detail by distance and projected size; preserve the independent low-tier policy.
       const prop = worldAssets[entry.id].category === 'prop',
         factor = prop && lodKind !== 'feature' ? Math.min(1, radius / 5) : 1;
-      if (view.streetLevel && prop && distance > (view.look ? 15 + 10 * this.bounds.radius : 22 + 18 * this.bounds.radius)) continue;
+      if (view.streetLevel && prop && distance > streetPropRange(this.bounds.radius, !!view.look)) continue;
       const detailDistance = distance / factor;
       // Warm only tiers reachable within the shared two-second travel horizon, before
       // frustum entry or a band promotion can draw a coarser stand-in. Large feature props keep their middle tier on phones.

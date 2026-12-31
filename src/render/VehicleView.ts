@@ -645,7 +645,7 @@ export class VehicleView extends Group {
       for (const [i, actorId] of storyCar.crewIds.entries()) {
         const actor = this.world.entities.get(actorId);
         if (actor?.hidden && actor.passengerOf === id)
-          wanted.push({ actorId, seat: i === 0 ? 'driverSeat' : `crewSeat${i}`, driver: false });
+          wanted.push({ actorId, seat: i === 0 ? 'driverSeat' : `crewSeat${i}`, driver: i === 0 });
       }
     }
     return wanted;
@@ -790,7 +790,7 @@ export class VehicleView extends Group {
   courierOccluded = false;
   updateReveal(subject?: Box3, courier?: Box3, cutHulls?: Set<number>): void {
     this.courierOccluded = false;
-    if (subject) this.occlusion.setSubject(this.view.camera.position, subject);
+    if (subject) this.occlusion.setSubject(this.view.camera.position, subject, this.view.heroLevel);
     this.occlusion.setCore(courier);
     const ridden = this.playerVehicle();
     const onFoot = !this.world.entities.get(1)?.hidden;

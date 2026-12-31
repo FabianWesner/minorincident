@@ -3,7 +3,8 @@
  * The shot for it is her on the floor against the wall, with the dog's head on her knee.
  */
 import type { LevelViewHost, StagedHero } from '../../../render/levelView';
-import { ahead, FilmScene, part, type Take } from '../../../render/film';
+import { part } from '../../../render/acting';
+import { ahead, FilmScene, type Take } from '../../../render/FilmScene';
 import type { Shot } from '../../../render/shots';
 
 const door: Shot = { size: 'shoulder', inside: true, frame: [0, 1.32, 142, 1.75, 0.28, 38, -0.2, 0.5] };
@@ -30,10 +31,10 @@ export class CellarFilm {
     this.film = new FilmScene(host);
     const seat = () => ahead({ ...this.at(wall), y: 0, yaw: north }, 0);
     this.takes = [
-      { s: 1.4, shot: door, line: () => ahead({ ...host.world.entities.get(1)!.transform, yaw: -north }, 0) },
-      { s: 1.3, shot: bulb, line: () => ({ a: this.at(lamp), b: this.at(wall), floor: 0 }) },
-      { s: 2.1, shot: slide, line: seat },
-      { s: Infinity, shot: rest, line: seat },
+      { seconds: 1.4, shot: door, line: () => ahead({ ...host.world.entities.get(1)!.transform, yaw: -north }, 0) },
+      { seconds: 1.3, shot: bulb, line: () => ({ a: this.at(lamp), b: this.at(wall), floor: 0 }) },
+      { seconds: 2.1, shot: slide, line: seat },
+      { seconds: Infinity, shot: rest, line: seat },
     ];
   }
   private at(p: { x: number; z: number }) {
@@ -44,7 +45,7 @@ export class CellarFilm {
     const { host } = this,
       { world } = host,
       s = world.systems.missions?.state.l4,
-      t = this.film.play(s?.barredAt || undefined, this.takes);
+      t = this.film.follow(s?.barredAt || undefined, this.takes);
     if (t === undefined) return this.clear();
     if (world.tick !== this.shook && (world.tick - s!.barredAt) % 75 === 0) {
       // Every hit above shakes some of the ceiling down.
@@ -102,7 +103,7 @@ export class CellarFilm {
     this.host.presentCourierStage(undefined);
   }
   dispose(): void {
-    this.film.stop(false);
+    this.film.stop();
     this.clear();
   }
 }
