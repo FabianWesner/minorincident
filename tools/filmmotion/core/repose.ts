@@ -528,7 +528,14 @@ export class Repose implements Hands {
       const w = ease(0, 1, arm.w) * (1 - busy[a]);
       arm.waits = idle ? Math.min(0.7, arm.waits + 4 * dt) : Math.max(0, arm.waits - dt);
       if (w <= 0) continue;
-      if (arm.waits > 0) { if (a === this.turns) this.around(a, 2 * dt); const way = ease(0, 0.4, arm.waits); for (let k = 0; k < 3; k++) w3[k] = arm.at[k] + arm.off[k] * way; qrot(v, chest, w3); } else qrot(v, chest, arm.at);
+      if (arm.waits > 0) {
+        if (a === this.turns) this.around(a, 2 * dt);
+        const way = ease(0, 0.4, arm.waits);
+        for (let k = 0; k < 3; k++) w3[k] = arm.at[k] + arm.off[k] * way;
+        const dx = w3[0] - sg * this.broad, dy = w3[1] - this.high, dz = w3[2], dl = Math.hypot(dx, dy, dz);
+        if (w3[1] > this.high && dl > 0.95 * this.long) { const sc = (0.95 * this.long) / dl; w3[0] = sg * this.broad + dx * sc; w3[1] = this.high + dy * sc; w3[2] = dz * sc; }
+        qrot(v, chest, w3);
+      } else qrot(v, chest, arm.at);
       qrot(u, chest, arm.pole);
       const had = p[o + A.reach];
       for (let k = 0; k < 3; k++) { p[o + A.hand + k] = mix(had ? p[o + A.hand + k] : v[k] + root[k], v[k] + root[k], w); p[o + A.elbowTo + k] = u[k]; }
