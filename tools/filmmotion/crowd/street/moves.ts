@@ -374,6 +374,12 @@ export class Moves<D extends Body = Body> {
     o.x = t.x; o.z = t.z;
     if (f.mode === 'up' && way > ticks) return void (this.stand(d, e), (o.off = [0, 0]));
     const lying = this.lying(o), dead = this.dead(e), slide = e.knockbackSlide;
+    // Another try: she does not get up as the one who died, without what fell out of her hand.
+    if (o.hands && f.dead && !dead) {
+      this.stand(d, e, mark ?? undefined);
+      Object.assign(o, { x: t.x, z: t.z, yaw: t.yaw, off: [0, 0], down: false, moved: true, by: -1, still: 0, laid: 0, blow: undefined });
+      return;
+    }
     // A crawler can wear any infected model. The game supplies its gait.
     if (!lying && !dead && f.mode === 'up' && e.infected?.special === 'grab') f.prostrate();
     if (lying && !o.down) {
