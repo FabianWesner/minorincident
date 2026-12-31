@@ -2255,6 +2255,10 @@ export class Figure {
         const gap = this.gap(e) - 0.002;
         if (Math.abs(gap) < 0.001 || (swings && gap > 0)) break;
         goal[1] -= gap * w;
+        // Folding over a planted hand can tip it onto its fingers. Do not
+        // chase that height past the shoulder before the elbow has turned.
+        if (!leg && !swings && this.arms.tipped[i] > this.arms.palm[i] && -down < 0.6 * arm)
+          goal[1] = Math.min(goal[1], this.arms.high[i] + 0.06 * arm * this.beat);
       }
       if (this.swivel(b, goal, side)) { body.human(e, shown); this.place(b + 1); this.place(e); }
       // Last of all as it is turned now: that always lands.
