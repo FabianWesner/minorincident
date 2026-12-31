@@ -141,3 +141,12 @@ it('loads every expected file for a save applied after view creation, even befor
   restoring(world, false);
   expect(restoredCast(world, cast)).toBeUndefined();
 });
+
+it('streams the distant patrol first without postponing a nearby infected', () => {
+  const { world } = scene(levelNinePresentation);
+  const due = new Map([['screamer', 0], ['brute', 9000]]);
+  reserveOpening(world, due, figureTable);
+  expect(due.get('screamer')).toBe(0);
+  expect(due.get('brute')).toBe(1201);
+  expect(due.get('clerk-infected')).toBe(1201);
+});

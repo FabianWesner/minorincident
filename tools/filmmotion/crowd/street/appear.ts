@@ -1,4 +1,5 @@
 // Which film figures a level can show, read from the level itself: whom its crowd registers, who stands in it, its own data, and the town's people, any of whom may turn.
+import { openingTicks } from './horizon';
 import { lookModelOf } from '../../../../src/render/npc/civilian/shared';
 import type { FigureTable } from '../../../../src/render/characters/film/figureTable';
 import { pedestrianBodies } from '../../../../src/data/npcs';
@@ -36,7 +37,8 @@ export function looksOf(world: SimWorld, registered: Registered, table: FigureTa
   const looks = new Set<string>([...pedestrianBodies, 'npc.civilian-kid']);
   for (const [key, { asset }] of registered) looks.add(key).add(asset);
   for (const e of world.entities.iterate()) { const look = lookModelOf(e); if (look) looks.add(look); }
-  named([presentationOf(world).cast?.looks?.(world), viewConfigOf(world).crowd, world.level, world.rules], looks, table);
+  const cast = presentationOf(world).cast;
+  named([cast?.looks?.(world), cast?.soon, viewConfigOf(world).crowd, world.level, world.rules], looks, table);
   return looks;
 }
 /** The files for them, twins included, of those that are `there`: a person without his twin stays the game's (who.ts). */
@@ -58,9 +60,16 @@ export function restoredCast(world: SimWorld, cast: string[]) {
   if (restores.has(world) || started) return new Map(cast.map(file => [file, 0]));
 }
 
-/** A restored scene can create people before the first background load completes. */
+/** Prioritise the first arrivals without delaying anyone already in range. */
 export function reserveOpening(world: SimWorld, due: Map<string, number>, table: FigureTable) {
-  for (const { look, first } of presentationOf(world).cast?.looks?.(world) ?? []) {
+  const cast = presentationOf(world).cast;
+  for (const look of cast?.soon ?? []) {
+    const entry = table[look];
+    if (!entry) continue;
+    const file = entry.file;
+    due.set(file, Math.min(due.get(file) ?? Infinity, openingTicks + 1));
+  }
+  for (const { look, first } of cast?.looks?.(world) ?? []) {
     const entry = first && table[look];
     if (!entry) continue;
     for (const pair of [entry, ...(entry.also ?? [])]) {

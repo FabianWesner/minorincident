@@ -2,7 +2,7 @@ import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import times from './opening.json' with { type: 'json' };
 
 const forecast: Record<string, Record<string, number>> = times;
-const openingTicks = 20 * 60;
+export const openingTicks = 20 * 60;
 export function expected(id: string) {
   return Object.entries(forecast[id] ?? {}).filter(([, tick]) => tick <= openingTicks).map(([name]) => name);
 }
