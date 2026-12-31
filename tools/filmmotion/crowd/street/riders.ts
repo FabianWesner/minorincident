@@ -9,21 +9,23 @@ import { shaded } from '../../../filmlab/crowd';
 import type { Doll } from '../../page/doll';
 import { rides, RidePose, type Cab } from './rides';
 import { brother } from './brother';
-import { filmed } from './who';
+import { filmed, filmedLook } from './who';
 
 /** The seat each copy was last put on. A coach poses its passengers once, a car in every picture. */
-const seats = new Map<VehicleOccupant, { seat: Object3D; driver: boolean }>();
+const seats = new Map<VehicleOccupant, { seat: Object3D; driver: boolean; fit: number }>();
 const put = VehicleOccupant.prototype.pose, end = VehicleOccupant.prototype.dispose;
-VehicleOccupant.prototype.pose = function (seat, wheel, ...rest) {
-  put.call(this, seat, wheel, ...rest);
-  // Without an actor behind it (the full buses of the checkpoint) it stays the game's; hers is drawn by CharacterView.
-  if (this.actorId > 1) seats.set(this, { seat, driver: !!wheel });
+VehicleOccupant.prototype.pose = function (seat, wheel, fit, ...rest) {
+  put.call(this, seat, wheel, fit, ...rest);
+  // Hers is drawn by CharacterView; one without an actor that is no scenery only warms up the shaders.
+  if (this.actorId > 1 || this.scenery) seats.set(this, { seat, driver: !!wheel, fit: fit ?? 1 });
 };
 VehicleOccupant.prototype.dispose = function () { seats.delete(this); end.call(this); };
 
 const drawn = (o: Object3D | null) => { let top = o; for (; o; o = o.parent) { if (!o.visible) return false; top = o; } return !!(top as { isScene?: boolean } | null)?.isScene; };
 /** What a roof leaves of the light. */
 const roof = 0.55;
+/** Nobody of the simulation sits there: just enough of a person to be dressed. */
+const sitter = (id: number) => ({ id, health: { current: 1, max: 1 } }) as EntitySnapshot;
 type Rider = { d: Doll; who: string; pose: RidePose };
 export class Riders {
   readonly all = new Map<number, Rider>();
@@ -40,10 +42,10 @@ export class Riders {
   step(alpha: number, mid: { x: number; z: number }, reach: number, ready: (who: string) => boolean) {
     const now = (this.world.tick + alpha) / 60, dt = Math.min(0.05, now - this.last), sits = new Set<number>();
     this.last = now;
-    for (const [copy, { seat, driver }] of seats) {
-      const e = this.world.entities.get(copy.actorId);
+    for (const [copy, { seat, driver, fit: own }] of seats) {
+      const e = copy.scenery ? sitter(copy.actorId) : this.world.entities.get(copy.actorId);
       const child = e?.escort?.child && brother(this.world);
-      const who = e && e.health.current > 0 && drawn(copy) ? (child ? 'brother' : filmed(e)) : undefined;
+      const who = e && e.health.current > 0 && drawn(copy) ? (copy.scenery ? filmedLook(copy.asset, e.id) : child ? 'brother' : filmed(e)) : undefined;
       const { elements: m } = seat.matrixWorld, near = !!who && ready(who) && Math.hypot(m[12] - mid.x, m[14] - mid.z) < reach;
       copy.model.visible = !near;
       if (!near) continue;
@@ -53,8 +55,8 @@ export class Riders {
       if (fresh) { r?.d.dispose(); const d = this.make(e!, who!); if (d.model.areas) d.colours = shaded(d.colours, d.model.areas, roof); this.all.set(e!.id, (r = { d, who: who!, pose: new RidePose(d.skeleton) })); }
       // Between two draws of the same moment nothing moves.
       if (!fresh && dt <= 0) continue;
-      const kind = this.kind(e!), { d, pose } = r!, { skin, body } = d.figure;
-      const fit = kind === 'coach' ? coachSeat.fit : rides[kind].fit, at = pose.cab({ seat, driver, kind, weight: 1 }, fit);
+      const kind = copy.scenery ? 'coach' : this.kind(e!), { d, pose } = r!, { skin, body } = d.figure;
+      const fit = copy.scenery ? own : kind === 'coach' ? coachSeat.fit : rides[kind].fit, at = pose.cab({ seat, driver, kind, weight: 1 }, fit);
       skin.local.set(at.local);
       // Hair, clothes and glances go by where the joints are.
       at.world.forEach((q, j) => { for (let k = 0; k < 4; k++) skin.world[j][k] = q[k]; });

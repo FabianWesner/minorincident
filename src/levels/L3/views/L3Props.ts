@@ -210,6 +210,7 @@ export class L3Props extends Group {
                   models[(row + side + busIndex) % models.length],
                   this.materials,
                 );
+                passenger.scenery = true;
                 bus.add(passenger);
                 passenger.pose(seat, undefined, coachSeat.fit);
                 this.passengers.push(passenger);
@@ -224,16 +225,16 @@ export class L3Props extends Group {
     const riders = await Promise.all(Array.from({ length: waiting.seats }, (_, i) =>
       VehicleOccupant.load(this.registry, -1 - this.passengers.length - i, models[i % models.length], this.materials, this.low),
     ));
-    const seat = new Group();
-    this.add(seat);
     for (const [i, rider] of riders.entries()) {
+      const seat = new Group();
+      this.add(seat);
       seat.position.set(waiting.centreX + (i - (waiting.seats - 1) / 2) * waiting.step, waiting.hipY, waiting.front + waiting.inset);
       seat.rotation.y = facingStreet + (i % 2 ? 0.17 : -0.17);
+      rider.scenery = true;
       this.add(rider);
       rider.pose(seat, undefined, waiting.fit);
       this.queue.push(rider);
     }
-    seat.removeFromParent();
   }
   /** QA view of the static checkpoint passengers (GameView.diagnostics().levels). */
   diagnostics() {
