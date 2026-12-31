@@ -699,6 +699,7 @@ export class Figure {
       actor.ground = (gait.feet[0].y + gait.feet[1].y) / 2;
       actor.step(dt, this.intent, gait, live);
       this.hold?.step(dt, !actor.name && this.armed(), this.intent, gait, this.busy);
+      gait.settling = !!this.repose?.rest?.place;
       gait.update(dt, this.intent, live, !!actor.name || !!this.hold);
       // Something small in the hand is carried a little ahead of the thigh and away from it.
       const small = this.weapon && !this.hold && !gait.carry;
@@ -1086,11 +1087,13 @@ export class Figure {
   private readonly kin: number[][] = [];
   /** Seconds the trunk of a dead body has been lying. */
   private lies = 0;
+  private landedTurn = 0;
   private trunk?: number;
   /** Once it lies, what a dead body still does it does slowly. In the air again, over an edge or down a step, it falls as things fall. */
   private settle(dt: number) {
     const b = this.body, [x, y, z] = this.skin.place[this.trunk ??= this.s.joints.indexOf('chest')], falls = this.dead && this.mode === 'fall';
     const low = y - this.world.top(x, z, y) < 0.3 * this.s.height, held = b.touch.some(t => t > 0);
+    if (falls && !this.lies) this.landedTurn = b.bend(B.head)[2];
     // Bouncing off the ground it does not get up again.
     this.lies = !falls ? 0 : !low ? Math.max(0, this.lies - 4 * dt) : held || b.asleep || this.lies > 0 ? this.lies + dt : 0;
     // The forearm lies and the hand stands up from it: the arm rolls on, further than a sleeve likes.
@@ -1985,6 +1988,18 @@ export class Figure {
         if (by > 1e-4) qmul(shown.subarray(12, 16), qaxis(q, nod[0] / by, 0, nod[1] / by, by), shown.subarray(12, 16));
         this.body.human(b, shown);
         this.place(b);
+        // A broad belly rolls the trunk on after impact. A partly turned cheek
+        // catches as it crosses the ground. Face down or fully on one side it rolls free.
+        if (s.rocks && this.body.stout && this.lies > 0) {
+          const from = this.landedTurn, neck = this.sheet.neck, side = Math.abs(from) / neck;
+          const drag = ease(0.5, 0.95, Math.abs(this.fallTo[1])) * ease(0.1, 0.7, this.lies)
+            * ease(0.15, 0.45, side) * (1 - ease(0.8, 1, side));
+          const [x, z, turn] = this.body.bend(b, shown);
+          if (drag && turn * from < 0 && Math.abs(turn - from) > neck) {
+            this.body.set(b, shown, x, z, mix(turn, from + Math.sign(turn) * neck, drag));
+            this.place(b);
+          }
+        }
         const gap = this.gap(b), l = Math.max(n, 0.35 * s.radius[b]);
         const along = nod[0] * dx + nod[1] * dz, step = Math.max(-Math.max(0, along), clamp((0.15 * (gap - out)) / l, -0.012, this.body.touch[b] ? 0.012 : 0));
         nod[0] += dx * step; nod[1] += dz * step;
@@ -2102,11 +2117,16 @@ export class Figure {
       for (const b of B.leg) if (this.body.alive[b + 2]) {
         this.place(b); this.place(b + 1); this.place(b + 2);
         const h = b * 3, k = h + 3, f = h + 6, up = (joint[k + 1] - this.world.top(joint[k], joint[k + 2], joint[k + 1]) - s.radius[b + 1]) / s.shin;
-        const w = ease(0.5, 0.58, up) * ease(1.4, 2.1, this.lies) * (1 - ease(0.1, 0.3, Math.abs(joint[k + 1] - joint[h + 1]) / s.thigh));
+        // Even a bent leg can balance on its heel with the knee above the hip.
+        const tilt = (joint[k + 1] - joint[h + 1]) / s.thigh, bend = this.body.bend(b + 1, shown)[0];
+        const level = (1 - ease(0.1, 0.3, Math.abs(tilt))) * (1 - ease(0.7, 0.9, bend));
+        // Let the heel finish sliding first, while it can still open the knee.
+        const raised = ease(2.5, 2.95, this.lies) * ease(0.08, 0.16, tilt) * ease(0.42, 0.55, (joint[k + 1] - joint[f + 1]) / s.shin) * (1 - ease(1, 1.3, bend));
+        const w = ease(0.5, 0.58, up) * ease(1.4, 2.1, this.lies) * Math.max(level, raised);
         if (!w) continue;
         const x = joint[f] - joint[h], y = joint[f + 1] - joint[h + 1], z = joint[f + 2] - joint[h + 2], l = Math.hypot(x, y, z) || 1;
         const sign = clamp((x * (joint[k + 2] - joint[h + 2]) - z * (joint[k] - joint[h])) / (l * s.shin * 0.08), -1, 1);
-        const by = sign * 0.39 * w * (1 - ease(0.7, 0.9, this.body.bend(b + 1, shown)[0]));
+        const by = sign * 0.39 * w;
         if (!by) continue;
         qaxis(q, x / l, y / l, z / l, by);
         for (const j of [b, b + 1]) { const o = shown.subarray(j * 4, j * 4 + 4); qmul(o, q, o); }

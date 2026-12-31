@@ -78,7 +78,46 @@ def badge(o, D):
     o.loose.append(Moving('strand', 'cord', 'cordcard', 'chest', ('card',), dict(joints=1)))
 
 
-KINDS = dict(necktie=necktie, bow=bow, badge=badge)
+def field(o, D):
+    """Folded kerchief. The upper turn follows the neck below the jaw.
+    The two ends cross in front and disappear inside the shirt."""
+    from .. import plump
+    s = o.s; M = s.M; g = M.wide; neck = M.J['neck']
+    m, n = (112, 45) if s.film else (32, 10)
+    a = np.linspace(-np.pi, np.pi, m, endpoint=False)
+    x, y = np.sin(a), np.cos(a); front = np.maximum(0, y)
+    body = W.Surface(M.P, M.b.faces)
+    def radius(h):
+        c = neck - [0, 0, h * g]
+        return np.mean([np.linalg.norm(body.cast(c, [side, 0, 0])[0] - c) for side in (-1, 1)])
+    r = radius(.18)
+    # At the back the collar stands high. Carry the turn up to the nape,
+    # dipping again below the jaw and the chin strap.
+    def high(c): return r * (-D['rise'] - .58 * step((.25 - c) / .56) + .37 * np.maximum(0, c) ** 2)
+    top = high(y); bottom = r * (.24 + .86 * front ** 3)
+    t = np.linspace(0, 1, n)[:, None]
+    z = top + (bottom - top) * t
+    # Two shallow folds with a diagonal tuck at the throat.
+    wave = 2 * t + .18 * x + .24 * np.abs(x - .13) * front
+    roll = .045 * np.cos(2 * np.pi * wave) * (1 - t)
+    flare = (.43 + .37 * x ** 2) * t ** 2
+    R = r * (1.055 + roll + flare + .09 * front * (1 - t))
+    rows = np.stack([R * x, R * y, z], axis=2)
+    turn = rows[0] * [.87, .87, 1] + [0, 0, .04 * r]
+    V, F = plump.skin(neck + np.vstack([turn[None], rows]))
+    s.add('kerchief', *plump.inside(V, F, 1.25), D['mat'], 'collar')
+    def hold(P, near):
+        k = step((neck[2] - P[:, 2] + .1 * r) / (.65 * r))
+        nape = step(((neck[2] - P[:, 2]) / r - .76) / .46)
+        return dict(chest=.88 - .66 * k - .16 * nape, neck=.12 + .51 * k - .11 * nape, head=.15 * k + .27 * nape)
+    s.pieces[-1].hold = hold
+    # Allow for cloth thickness where the band closes around the neck.
+    X, Y, Z = (M.P - neck).T; d = np.hypot(X, Y); c = Y / np.maximum(d, 1e-6)
+    u = (Z - high(c)) / r
+    s.back.append(.18 * r * step((u + .12) / .32) * (1 - step((u - .5) / .6)) * (1 - step((d / r - 1.1) / .45)) * (M.b.parts['head'] < .5))
+
+
+KINDS = dict(field=field, necktie=necktie, bow=bow, badge=badge)
 
 
 def wear(s, name='necktie', **over): D = {**tables.load(FILE)[name], **over}; o = Worn(s, D); KINDS[D['kind']](o, D); return o
