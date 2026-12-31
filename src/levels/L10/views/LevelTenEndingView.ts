@@ -262,11 +262,13 @@ export class LevelTenEndingView extends Group {
     const front = state?.cureFront,
       phase = state?.epilogue?.phase;
     const slot = state?.epilogue ? this.shotAt(seconds) : null,
-      montage = slot && this.shotReady[slot.shot] ? slot : null;
+      // The film of the release goes on into the first of these pictures.
+      montage = slot && this.shotReady[slot.shot] && !view.showingFilm ? slot : null;
     this.glow.begin(view.camera);
     if (montage) {
       const { shot, start, end } = montage;
       this.montage = true;
+      view.returnsTo = this.position;
       this.glow.offset.z = away;
       this.stage.visible = true;
       for (const [i, group] of this.shotGroups.entries()) group.visible = i === shot;
@@ -299,6 +301,7 @@ export class LevelTenEndingView extends Group {
       const back = this.montage;
       if (back) {
         this.montage = false;
+        view.returnsTo = undefined;
         this.glow.offset.z = 0;
         view.follow();
       }
