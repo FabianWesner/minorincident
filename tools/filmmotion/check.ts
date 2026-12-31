@@ -571,11 +571,13 @@ if (what.includes('wounds')) for (const w of mortal) for (const cuts of [[B.shin
 // The game takes limbs off the infected alone (src/sim/combat/severRules.ts).
 if (what.includes('wounds')) for (const w of mortal.filter(w => sheetOf(w).undead)) {
   /** Seconds the trunk is up while the hip is down. `held`: the measure itself, a trunk that is kept from tipping. */
-  const stuck = (how: string, seed: number, held = false) => {
+  const stuck = (how: string, seed: number, held = false, blow?: 'claw' | 'hammer' | 'swoop') => {
     const f = make(w, new World(), calm(), seed), hip = f.s.joints.indexOf('hip'), neck = f.s.joints.indexOf('neck'), { V } = f.body;
     let now = 0, most = 0;
+    if (held) (f as unknown as { pitch: () => void }).pitch = () => {};
     f.hops = true;
     for (let k = 0; k < 40; k++) f.tick(dt);
+    if (blow) { f.act(blow, 0.6, [0, 0.75 * f.s.height, 0.6]); for (let k = 0; k < 40; k++) f.tick(dt); }
     if (how === 'swept') f.sweep();
     if (how === 'dead') f.die(0.1, 0.1);
     f.cut(B.leg[0]);
@@ -592,7 +594,9 @@ if (what.includes('wounds')) for (const w of mortal.filter(w => sheetOf(w).undea
     return most;
   };
   const ways = ['standing', 'swept', 'dead', 'beheaded', 'later'].map(how => [how, Math.max(...[1, 2, 3].map(seed => stuck(how, seed)))] as const);
-  say(ways.every(([, t]) => t < 0.2) && stuck('standing', 1, true) > 0.5, `${w} loses both legs, upright on its hips for ${ways.map(([how, t]) => `${t.toFixed(2)} s ${how}`).join(', ')}; kept from tipping ${stuck('standing', 1, true).toFixed(2)} s`);
+  // Swept out of a blow the trunk leans one way and is thrown another: it may pass through upright, but not balance there.
+  const struck = Math.max(...(['claw', 'hammer', 'swoop'] as const).flatMap(blow => [1, 2, 3].map(seed => stuck('swept', seed, false, blow))));
+  say(ways.every(([, t]) => t < 0.2) && struck < 0.6 && stuck('standing', 1, true) > 0.5, `${w} loses both legs, upright on its hips for ${ways.map(([how, t]) => `${t.toFixed(2)} s ${how}`).join(', ')}, ${struck.toFixed(2)} s swept out of a blow; kept from tipping ${stuck('standing', 1, true).toFixed(2)} s`);
 }
 // It props its chest up and looks where it is going, and turns over from its back without being heaved up.
 if (what.includes('wounds')) for (const w of mortal) for (const cut of [B.shin[0], B.leg[0]]) {
