@@ -10,6 +10,7 @@ import { sitHipHeight } from '../../../../src/sim/district/seats';
 import { type Doing, type Rest, things } from '../../core/repose';
 import { type One, spared } from './moves';
 import { B } from '../../core/skeleton';
+import { startled } from './startled';
 import { column } from './column';
 import { club } from './neighbours';
 import { type Turn, Waits } from './waits';
@@ -136,6 +137,7 @@ export class Rests {
       if (away) { const s = mixed(e.id, Math.floor(r.said / 3.4)) < 0.5 ? 1 : -1; spot[0] += s * 1.1 * Math.sin(e.transform.yaw); spot[2] += s * 1.1 * Math.cos(e.transform.yaw); spot[1] -= 0.25; }
       o.mood.watch = spot;
     }
+    if (props?.alarm && !pose && !speaks && !a && !boards(e)) startled(o, r, props.alarm);
     r.pace = undefined;
     if (!pose && !moves && !r.grips && !boards(e)) {
       const mate = column(this.world, this.drawn, o, r);

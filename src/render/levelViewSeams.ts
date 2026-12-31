@@ -678,6 +678,7 @@ export const levelViewSeams = {
   'LevelViewHost.warmHidden': { dispatch: 'level', levels: ['L10'], reason: 'The finale compiles a detached cure-scene batch before it becomes visible.' },
   'LevelViewHost.stageWarmup': { dispatch: 'level', levels: ['L10'], reason: 'The finale schedules its incremental hidden-root warm-up.' },
   'LevelViewHost.prepareAround': { dispatch: 'level', levels: ['L10'], reason: 'The finale prepares district detail around its authored ending point.' },
+  'NpcView.setAlarm': { dispatch: 'level', levels: ['L1'], reason: 'People watching the Annex react to its warning light and alarm bell.' },
   'NpcView.setCompanionRestDelay': { dispatch: 'level', levels: ['L10'], reason: 'The finale controls when its companion settles between authored beats.' },
   'NpcView.setConversationObstacles': { dispatch: 'level', levels: ['L10'], reason: 'The finale supplies its moving obstacles for conversation placement.' },
   'NpcView.setConversationStarts': { dispatch: 'level', levels: ['L8'], reason: 'The zoo supplies authored conversation starting positions.' },

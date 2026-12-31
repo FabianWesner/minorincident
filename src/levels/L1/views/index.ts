@@ -79,13 +79,19 @@ class DeliveryView implements LevelView {
   private response() {
     const { world } = this.host;
     const npcs = this.host.npcs();
-    if (npcs) npcs.noise = undefined;
+    if (npcs) {
+      npcs.noise = undefined;
+      npcs.setAlarm();
+    }
     const story = world.systems.missions?.state.l1;
     if (story?.phase !== 'accident') return;
     const at = story.flickerAt + ticks(l1v2.accident.eventAtS.blast);
     const shieldPhase = (world.tick - at) / 146;
-    if (shieldPhase < 0 || shieldPhase >= 1) return;
     const vent = anchorLookup(world.systems)('lab-smoke-vent');
+    const since = world.tick - story.flickerAt;
+    const bell = since - ticks(l1v2.accident.eventAtS.smoke);
+    if (npcs && vent && bell < 180) npcs.setAlarm({ bell: bell >= 0, age: bell >= 0 ? bell : since, source: vent });
+    if (shieldPhase < 0 || shieldPhase >= 1) return;
     if (npcs && vent) npcs.noise = { tick: world.tick - at, source: vent };
     const player = world.entities.get(1)!;
     const pose = player.survivor;
@@ -255,6 +261,7 @@ class DeliveryView implements LevelView {
     const npcs = this.host.npcs();
     if (npcs) {
       npcs.greeting = undefined;
+      npcs.setAlarm();
       npcs.parcel = undefined;
       npcs.noise = undefined;
     }
