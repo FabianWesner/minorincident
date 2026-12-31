@@ -24,6 +24,10 @@ import { Reticle } from './Reticle';
 
 const nextMode: Record<PerspectiveMode, PerspectiveMode> = { game: 'behind', behind: 'eyes', eyes: 'game' };
 const glideSeconds = 0.4;
+/** The lens gives way to a person at this rate, m/s. */
+const passingSpeed = 7;
+/** From the chase of a vehicle down behind her back, or the other way. */
+const changeSeconds = 0.9;
 const pitchLimits = { behind: [-0.5, 0.95], eyes: [-0.82, 1.01] } as const;
 const restPitch = 0.1;
 /** Metres from her eyes inside which her own body would fill the picture. */
@@ -64,6 +68,9 @@ export class HeroCamera {
   private idle = 0;
   /** 0..1 of the glide from `from` (offset from her feet) to the pose of the current mode. */
   private glide = 1;
+  private glideTime = glideSeconds;
+  /** What she was carried by, last time. */
+  private carrier?: Carrier;
   private readonly from = pose();
   private readonly wanted = pose();
   private readonly shown = pose();
@@ -170,6 +177,7 @@ export class HeroCamera {
     const ride = view.streetPreview ? passenger : undefined;
     const carrier = this.follow(player, focus, seconds, ride);
     this.seated(ride);
+    this.change(carrier);
     if (ride) {
       // Do not fly through the roof to switch between cab and chase.
       this.glide = 1;
@@ -192,6 +200,31 @@ export class HeroCamera {
     }
     this.present(carrier);
   }
+  /** She gets in or out: the lens behind her swings over instead of jumping. */
+  private change(carrier: Carrier): void {
+    const { from, shown, feet } = this, before = this.carrier;
+    this.carrier = carrier;
+    if (!before || before === carrier || !this.view.streetPreview || this.mode !== 'behind' || this.glide === 0) return;
+    from.position.copy(shown.position).sub(feet);
+    if (from.position.lengthSq() > 15 * 15) return;
+    from.forward.copy(shown.forward);
+    from.fov = shown.fov;
+    this.glide = 1e-3;
+    this.glideTime = changeSeconds;
+    this.boom.reset();
+    if (before === 'car' && carrier === 'foot') this.pastCar();
+  }
+  /** With the car she got out of at her back the lens would see nothing but its roof: it comes round to look along it. */
+  private pastCar(): void {
+    const { entities, systems } = this.world,
+      car = entities.get(systems.vehicles?.transition?.carId ?? -1);
+    if (!car) return;
+    const x = car.transform.x - this.feet.x,
+      z = car.transform.z - this.feet.z;
+    if (-(Math.cos(this.heading) * x + Math.sin(this.heading) * z) < 0.35 * Math.hypot(x, z)) return;
+    const along = wrap(-car.transform.yaw - this.heading);
+    this.round = Math.abs(along) < Math.PI / 2 ? along : wrap(along + Math.PI);
+  }
   /** The lens turns with a vehicle that somebody else drives. Through her eyes she looks around from there. */
   private seated(ride?: EntitySnapshot): void {
     const course = ride && -ride.transform.yaw;
@@ -209,6 +242,7 @@ export class HeroCamera {
     camera.getWorldDirection(this.from.forward);
     this.from.fov = camera.fov;
     this.glide = 0;
+    this.glideTime = glideSeconds;
     this.reach = 0;
     this.boom.reset();
     this.round = 0;
@@ -341,7 +375,10 @@ export class HeroCamera {
       }
     }
     // In a corner without any room the lens stands in the hedge or the wall rather than on her head.
-    const free = Math.max(round ? Math.min(clearOf(this.side.copy(this.feet).addScaledVector(up, eyeHeight), this.pivot, position), wanted) : 0, Math.min(limit, freeReach(this.world, scenery, this.pivot, position, limit, trim)));
+    const least = round ? Math.min(clearOf(this.side.copy(this.feet).addScaledVector(up, eyeHeight), this.pivot, position), wanted) : 0;
+    // Somebody who walks in between pushes the lens on, quickly but on a way one can follow.
+    if (this.reach < Infinity) limit = Math.max(limit, Math.min(wanted, this.reach - passingSpeed * seconds));
+    const free = Math.max(least, Math.min(limit, freeReach(this.world, scenery, this.pivot, position, limit, trim)));
     // In at once, so a wall is never between; out again slowly, so a row of posts does not pump the picture.
     this.reach = free < this.reach || this.glide === 0 ? free : this.reach + (free - this.reach) * (1 - Math.exp(-5 * seconds));
     this.eye.copy(this.pivot).addScaledVector(forward, this.boom.ahead());
@@ -357,7 +394,7 @@ export class HeroCamera {
   }
   private blend(seconds: number): void {
     const { from, wanted, shown } = this;
-    this.glide = Math.min(1, this.glide + seconds / glideSeconds);
+    this.glide = Math.min(1, this.glide + seconds / this.glideTime);
     const t = this.glide * this.glide * (3 - 2 * this.glide);
     shown.position.copy(from.position).add(this.feet).lerp(wanted.position, t);
     shown.forward.copy(from.forward).lerp(wanted.forward, t).normalize();
@@ -385,6 +422,7 @@ export class HeroCamera {
   private release(): void {
     const { view } = this;
     this.glide = 1;
+    this.carrier = undefined;
     if (view.playLens === this.lens) view.playLens = undefined;
     if (view.eye === this) view.eye = undefined;
     view.behind = undefined;

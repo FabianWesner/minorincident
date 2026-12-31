@@ -1,5 +1,5 @@
 /** Camera target, framing, aim and quake updates for each presented scene frame. */
-import type { ViewQa } from '../../presentation/ViewQa';
+import { viewProbes, type ViewQa } from '../../presentation/ViewQa';
 import type { SceneActors } from './SceneActors';
 import type { SceneDistricts } from './SceneDistricts';
 /** Simulation-tick camera framing for story shots, level cameras, vehicle focus and explicit snaps. */
@@ -80,7 +80,9 @@ export class SceneCameraFrame {
       const crew = actors.vehicles?.presentedCrew;
       const ride = crew?.seated ? crew.id : actors.entityAssets?.presentedCourierVehicle;
       this.hero.vehicles = actors.vehicles ?? undefined;
-      this.hero.advance(player, focus, seconds, actors.districts?.occlusion, ride == null ? undefined : this.world.entities.get(ride));
+      const behind = viewProbes.figures?.behind?.();
+      const body = behind && focus === player.transform ? { x: focus.x + behind.x, y: focus.y, z: focus.z + behind.z } : focus;
+      this.hero.advance(player, body, seconds, actors.districts?.occlusion, ride == null ? undefined : this.world.entities.get(ride));
       const cut = this.death.update(this.view, player, shot ? undefined : actors.districts?.occlusion, this.world.solids);
       if (this.snap) {
         this.snap = false;

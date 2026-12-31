@@ -59,6 +59,13 @@ export function restoredCast(world: SimWorld, cast: string[]) {
   if (restores.has(world) || started) return new Map(cast.map(file => [file, 0]));
 }
 
+/** The files of whom the level needs first from where it is now. */
+export function firstFiles(world: SimWorld, table: FigureTable) {
+  return (presentationOf(world).cast?.looks?.(world) ?? []).flatMap(({ look, first }) =>
+    (first && table[look] ? [table[look], ...(table[look].also ?? [])] : []).flatMap(({ file, turned }) => (turned ? [file, turned] : [file])),
+  );
+}
+
 /** Prioritise the first arrivals without delaying anyone already in range. */
 export function reserveOpening(world: SimWorld, due: Map<string, number>, table: FigureTable) {
   for (const { look, first, soon } of presentationOf(world).cast?.looks?.(world) ?? []) {

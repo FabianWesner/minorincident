@@ -53,11 +53,12 @@ import { FollowThrough } from './followThrough';
 import { Touches } from './touches';
 import { markOf, measures, running } from '../../../filmpack/fitted';
 import { Children } from './brother';
-import { reserveOpening, restoredCast } from './appear';
+import { firstFiles, reserveOpening, restoredCast } from './appear';
 import { expected, horizon } from './horizon';
 import { schedule } from './schedule';
 import { filmed, lookOf, person, worn } from './who';
 import { Riders } from './riders';
+import { Understudies } from './understudies';
 import { weaveTexture } from '../../../filmlab/weave';
 import weaveSource from '../../../filmlab/weave.ts?raw';
 import { loadWeave } from '../../../filmpack/loadWeave';
@@ -292,6 +293,7 @@ const show = (film: Film) => { now = film; };
 const { bounds, top } = { bounds: pickBodies.bounds.bind(pickBodies), top: pickBodies.top.bind(pickBodies) }, box = new Box3();
 pickBodies.bounds = (id: number, out: Box3, onto?: Matrix4) => now?.bounds(id, out, onto) ?? bounds(id, out, onto);
 export const finishCast = () => now?.finishCast();
+export const drawnByCrowd = (id: number) => now?.understudies.plays(id) ?? false;
 export const headOf = (id: number, out: Vector3) => now?.head(id, out) ?? false;
 pickBodies.top = (id: number, onto: Matrix4) => now?.bounds(id, box, onto)?.max.y ?? top(id, onto);
 
@@ -501,6 +503,11 @@ export class Film {
       this.stocks.set(who,stock);
       return stock;
   }
+  /** Whom a running scene shows, and whom the level needs from its present checkpoint on. */
+  private nextScene(view: View) {
+    const files = [...(view.filmShot?.players ?? [])].flatMap(id => { const e = this.stage.world.entities.get(id); return e ? (filmed(e) ?? []) : []; });
+    return casting?.table ? [...files, ...firstFiles(this.world, casting.table)] : files;
+  }
   private async stream(view: View) {
     if (!this.order?.later.length) return;
     let start = 0;
@@ -512,7 +519,7 @@ export class Film {
       start = performance.now();
     };
     for (let remaining = this.order.later.length; remaining > 0; remaining--) {
-      const who = this.order.next(this.world.entities.iterate(), eyeRange(view).mid, filmed);
+      const who = this.order.next(this.world.entities.iterate(), eyeRange(view).mid, filmed, this.nextScene(view));
       try {
         await pause();
         const learnt: Promise<void>[] = [];
@@ -674,6 +681,11 @@ export class Film {
   /** What this picture asks of a body beside its moves. */
   private direct(id: number, { d, e }: One<Doll>, { filmShot, eye, camera }: View) {
     d.above = this.moves.carried(e);
+    // The ground under a car may fall away, a ravine under a bridge: his feet keep to the car, wherever the body still stands.
+    if (d.above > 1 && d.figure.mode === 'up') {
+      const { s, skin: { place } } = d.figure, foot = (side: string) => place[s.joints.indexOf('foot' + side)][1];
+      d.above = e.transform.y - 0.7 - Math.min(foot('L'), foot('R')) + s.ankle;
+    }
     d.acting = filmShot?.cast.get(id);
     if (id !== 1) return;
     // The subway has a first-person view of its own, without the street lenses.
@@ -682,16 +694,23 @@ export class Film {
     d.concerned = !!filmShot?.concerned;
   }
   private aboard = false;
-  update(view: View, alpha: number) {
+  /** Who is on in this picture, and as whom; before the game's crowd draws the others. */
+  private went = 0; private every = false; private turned = false;
+  /** Whoever is not loaded yet stays with the game's crowd. */
+  readonly understudies = new Understudies();
+  /** As the scene has him. */
+  staged(e: EntitySnapshot) { return this.stage.world.entities.get(e.id) ?? e; }
+  admit(view: View, alpha: number) {
     if (!this.ready) return;
     this.lastView = view;
     if (!this.streaming && this.pictures >= 4 && this.world.tick > 2) this.streaming = this.stream(view);
-    const { crowd, cost, stage: { world } } = this, { camera } = view, { mid, near, gone } = eyeRange(view);
+    const { cost, understudies, stage: { world } } = this, { camera } = view, { mid, near, gone } = eyeRange(view);
+    understudies.see(view.filmShot); this.turned ||= !!view.filmShot?.cut;
     this.bearing.update(camera, world.tick + alpha, view.streetLevel && !!view.eye, stepShare(view));
     if (this.beside) { const t = performance.now(); this.take(); cost.motion += performance.now() - t; }
     // The scene's clock has gone back to the game's: nobody has been anywhere yet.
     if (this.takes !== this.stage.takes) { this.takes = this.stage.takes; for (const id of [...this.all.keys()]) this.leave(id); }
-    const staged = eyes.courier?.mark || eyes.courier?.passenger;
+    const staged = eyes.courier?.mark || eyes.courier?.passenger || eyes.courier?.leaving;
     for (const [id, o] of this.all) {
       const e = world.entities.get(id);
       // The game puts a corpse of its own in the place of whoever will not rise again: the same body goes on lying there.
@@ -708,23 +727,28 @@ export class Film {
     if (courier && ((this.aboard && !eyes.courier?.passenger) || (warp && !courier.e.riding && courier.e.health.current > 0)))
       this.moves.enter(courier.e, courier.who, courier.d, courier.hands);
     this.aboard = !!eyes.courier?.passenger;
-    let every = false;
-    const went = this.tick < 0 ? 1 : Math.max(0, world.tick - this.tick);
+    this.every = false;
+    const went = this.went = this.tick < 0 ? 1 : Math.max(0, world.tick - this.tick);
     // Who comes into reach at the edge comes one a picture. Many at once are a place just loaded: all of them now, nobody plays yet.
     if (went || !this.all.size) {
       const come: [EntitySnapshot, string][] = [];
       let wait = 0;
+      understudies.begin();
       for (const e of world.entities.iterate()) {
         const far = Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z), who = this.all.has(e.id) || !this.seen(e) || ((e.id !== 1 || !staged) && far > near && !this.visibleAtEye(view, e, false) && !this.awaited(view, e)) ? undefined : filmed(e, true);
-        if (who && this.order && !this.order.admitted(who)) continue;
-        if (who) { come.push([e, who]); if (far > 18 || this.moves.dead(e)) wait++; }
+        if (who && understudies.gives(e.id, !this.order || this.order.admitted(who))) { come.push([e, who]); if (far > 18 || this.moves.dead(e)) wait++; }
       }
       const all = this.pictures < 4 || wait > 12;
       let came = 0;
-      for (const [e, who] of come) if (all || !(Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z) > 18 || this.moves.dead(e)) || !came++) this.enter(e, who);
+      for (const [e, who] of come) if (all || !(Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z) > 18 || this.moves.dead(e)) || !came++) this.enter(e, who); else understudies.waits(e.id);
+      understudies.end();
       if (all) this.moves.lay(1e9);
-      every = all;
+      this.every = all;
     }
+  }
+  update(view: View, alpha: number) {
+    if (!this.ready) return;
+    const { crowd, cost, went, every, stage: { world } } = this, { camera } = view, { mid } = eyeRange(view);
     this.moves.lay(this.patience);
     const a = performance.now(), eye = camera.position, scale = view.viewportHeight / (2 * Math.tan((camera.fov * Math.PI) / 360));
     // After a long picture the figures catch up over the next ones, or it would make the next one long too. Until then they are two ticks behind at most.
@@ -741,6 +765,7 @@ export class Film {
       this.answers.step(f, world.tick, this as Source);
       f.guard = player.e.weapons && !eyes.courier?.occupied && !eyes.courier?.sight && !eyes.stage?.exchange ? this.fists.step(world) : 0;
     }
+    if (n && this.turned) { this.moves.faceAnew(); if (this.beside) this.beside.cut = true; this.turned = false; }
     this.moves.step(n, [eye.x, eye.y, eye.z], scale, this.pictures);
     if (n) this.severed.step(this.all.values());
     // What has been cut off a dead one may still roll when he lies still.
@@ -844,7 +869,7 @@ export class Film {
     const l = light as StreetLight, afar = Math.min(1, Math.max(0, (view.radius - 12) / 7));
     // In the street views only while the lens looks over a group: then no head between it and her covers her.
     // A depth offset would bring her shoes in front of the water surface.
-    const realDepth = this.lighting.courierWading || eyes.courier?.passenger || eyes.courier?.operating;
+    const realDepth = this.lighting.courierWading || eyes.courier?.passenger || eyes.courier?.leaving || eyes.courier?.operating;
     l.ahead.value = realDepth ? 0 : view.streetLevel ? overGroup * (view.behind?.above ?? 0) : 0.3 + 0.5 * afar;
     l.film.value = Number(!!view.filmShot);
     l.own.value = view.filmShot?.fill ?? (0.8 + 0.6 * afar) * l.left.own;

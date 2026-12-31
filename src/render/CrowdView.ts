@@ -289,7 +289,7 @@ export class CrowdView extends CrowdState {
       if (!this.disposed) console.error(error);
     });
   }
-  private requestBatch(def: CrowdDef, lod: CrowdLod): Promise<void> {
+  protected requestBatch(def: CrowdDef, lod: CrowdLod): Promise<void> {
     const key = `${crowdModelKey(def)}:${lod}`;
     if (this.batches.has(key)) return Promise.resolve();
     const previous = this.pending.get(key);
@@ -331,7 +331,7 @@ export class CrowdView extends CrowdState {
   }
   /** The registered model that draws this body. A role or look the level never registered would silently wear the runner's
    * body instead of its own figure: say so once (`npm run qa:figures` plays every level against the same rule). */
-  private figureKey(e: EntitySnapshot): string {
+  protected figureKey(e: EntitySnapshot): string {
     const role = e.civilian?.enclosureAnimal ? `healthy.${e.civilian.enclosureAnimal}` : e.archetype,
       variant = crowdVariant(e);
     const roleKey = this.modelKey(role),

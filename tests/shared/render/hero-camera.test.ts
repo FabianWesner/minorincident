@@ -484,3 +484,52 @@ test('in a small room the picture cuts back to the game view: no frame lies betw
   expect(view.camera.position.y).toBeCloseTo(above, 5);
   expect(view.playLens).toBeUndefined();
 });
+
+test('getting out of a car, the lens behind her comes down on a way one can follow', () => {
+  const { view, player, hero, allow } = stage();
+  view.streetPreview = true;
+  allow('behind');
+  const vehicles = { active: 7 as number | null },
+    car = { transform: player.transform };
+  const world = (hero as unknown as { world: { systems: object; entities: { get: (id: number) => unknown } } }).world;
+  world.systems = { vehicles };
+  world.entities.get = id => (id === 7 ? car : player);
+  const step = () => {
+    hero.advance(player, player.transform, 1 / 60);
+    view.update(player.transform, 1 / 60);
+    return view.camera.position.clone();
+  };
+  let at = step();
+  for (let i = 0; i < 90; i++) at = step();
+  const chase = at.distanceTo(new Vector3(player.transform.x, 0, player.transform.z));
+  vehicles.active = null;
+  let most = 0;
+  for (let i = 0; i < 90; i++) {
+    const next = step();
+    most = Math.max(most, next.distanceTo(at));
+    at = next;
+  }
+  expect(chase).toBeGreaterThan(5);
+  expect(at.distanceTo(new Vector3(player.transform.x, 0, player.transform.z))).toBeLessThan(4);
+  expect(most).toBeLessThan(0.25);
+});
+
+test('getting on and off a bicycle, the lens behind her does not jump either', () => {
+  const { view, player, hero, allow } = stage();
+  view.streetPreview = true;
+  allow('behind');
+  const world = (hero as unknown as { world: { systems: object } }).world,
+    bicycle = { riding: false };
+  world.systems = { vehicles: { active: null, bicycle } };
+  let at: Vector3 | undefined, most = 0;
+  for (let i = 0; i < 270; i++) {
+    bicycle.riding = i >= 90 && i < 180;
+    hero.advance(player, player.transform, 1 / 60);
+    view.update(player.transform, 1 / 60);
+    const next = view.camera.position.clone();
+    if (at && i > 60) most = Math.max(most, next.distanceTo(at));
+    at = next;
+  }
+  expect(most).toBeGreaterThan(0.005);
+  expect(most).toBeLessThan(0.1);
+});

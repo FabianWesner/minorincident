@@ -260,6 +260,10 @@ export class Repose implements Hands {
   }
   /** The only hand that has nothing to hold; nothing: both. */
   private free(r: Rest) { return r.thing === undefined ? this.one : things[r.thing] === 'coffee' ? 1 - cupHand(this.odd) : 0; }
+  private patTurn = -1;
+  private lookInstead = false;
+  /** The decision for this shoulder, held through the gesture. */
+  get tooClose() { return this.rest?.does === 'comfort' && !!this.beside && this.lookInstead; }
   private act(r: Rest, i: Intent) {
     const { does, nature: n } = r, side = hash(this.odd, 2) < 0.6 ? 1 : 0, w = this.wish, t = r.said;
     w.fill(0);
@@ -269,6 +273,17 @@ export class Repose implements Hands {
       // On the way down or up it only does that; once it sits, the hands it does not need stay where they lie.
       if (this.sits <= 0.25) for (const g of this.goals) g.w = g.shrug = 0;
       this.beside = does === 'comfort' && r.grips ? this.toChest(r.grips, 3 * +Number.isNaN(r.grips[0])) : undefined;
+      // Decide once, before leaning. A wrist closer than this folds the elbow past about 114 degrees and turns the palm up.
+      if (this.beside && this.patTurn !== r.turn) {
+        this.patTurn = r.turn;
+        const [x, y, z] = Array.from(this.beside), back = 0.75 * this.s.radius[B.hand[x < 0 ? 1 : 0]];
+        this.lookInstead = Math.hypot(Math.abs(x) - this.broad - 0.1 * back, y - this.high - 0.65 * back, z - 0.75 * back) < 0.55 * this.long;
+      }
+      if (this.beside && this.lookInstead) {
+        // In the street the gaze already follows the neighbour, just as when listening.
+        if (!i.look) w[1] = Math.sign(this.beside[0]) * 0.95 * ease(0.1, 0.65, t) * (1 - ease(2.6, 3.3, t));
+        return;
+      }
       this.acts = true;
       if (!this.sits || this.sits > 0.95) wait(this, does, t, side, this.odd, i, this.free(r));
       // What hangs from the hand would swing into the legs of whoever bends or goes down.
@@ -428,6 +443,7 @@ export class Repose implements Hands {
   }
   /** Every tick, over the standing pose. */
   write(p: Pose, dt: number, i: Intent, gait: Gait, busy: number[], last: Solved, quiet: boolean) {
+    if (this.rest?.does !== 'comfort') this.patTurn = -1;
     const given = this.rest, stands = quiet && !gait.moving, act = given && waiting(given.does);
     this.t += dt;
     // Who still sets its feet when a small action begins leaves it out: it would come in half way through.

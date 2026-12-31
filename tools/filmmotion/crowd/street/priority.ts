@@ -6,7 +6,9 @@ export function priority(later: string[], ready: Set<string>) {
   const jumps: Jump[] = [];
   const misses = new Set<string>();
   const pending = new Map<string, { event: Jump; start: number }>();
-  function next(entities: Iterable<EntitySnapshot>, here: { x: number; z: number }, file: (e: EntitySnapshot) => string | undefined) {
+  function next(entities: Iterable<EntitySnapshot>, here: { x: number; z: number }, file: (e: EntitySnapshot) => string | undefined, wanted: readonly string[] = []) {
+    const called = wanted.find(who => queue.includes(who));
+    if (called) return queue.splice(queue.indexOf(called), 1)[0];
     let best = 64;
     let index = 0;
     for (const e of entities) {

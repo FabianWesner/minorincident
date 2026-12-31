@@ -68,7 +68,7 @@ export class Riders {
       const kind = copy.scenery ? 'coach' : this.kind(e!), { d, pose } = r!, { skin, body } = d.figure;
       // On a coach they have time for something of their own, unless they are afraid just now; in a car on the run nobody has.
       r!.calm = clamp(r!.calm + ((e!.feelings?.fear ?? 0) > 0.4 ? -5 : 1) * dt, 0, 1);
-      const fit = copy.scenery ? own : kind === 'coach' ? coachSeat.fit : rides[kind].fit, at = pose.cab({ seat, driver, kind, weight: 1 }, fit, kind === 'coach' ? stir(e!.id, now, r!.calm) : undefined);
+      const fit = copy.scenery ? own : kind === 'coach' ? coachSeat.fit : rides[kind].fit, at = pose.cab({ seat, driver, kind, weight: 1, wheel: driver ? seat.parent?.getObjectByName('steeringWheel') : undefined }, fit, kind === 'coach' ? stir(e!.id, now, r!.calm) : undefined);
       skin.local.set(at.local);
       // Hair, clothes and glances go by where the joints are.
       at.world.forEach((q, j) => { for (let k = 0; k < 4; k++) skin.world[j][k] = q[k]; });

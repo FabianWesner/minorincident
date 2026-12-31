@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 import { viewProbes } from '../../src/presentation/ViewQa';
 import { View } from '../../src/render/View';
+import { unloadedCast } from './unloadedCast';
 import type { LevelViewHost } from '../../src/render/levelView';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 import { stateHash } from '../../src/sim/world/stateHash';
@@ -13,6 +14,7 @@ export function filmHost(world: SimWorld): LevelViewHost {
   vi.stubGlobal('KeyboardEvent', class extends Event {});
   const view = new View();
   view.reset(world.entities.get(1)!.transform);
+  unloadedCast(world, view);
   return { world, view, districts: () => undefined, npcs: () => null, vfx: () => null, postEffect() {}, character: () => null } as unknown as LevelViewHost;
 }
 
