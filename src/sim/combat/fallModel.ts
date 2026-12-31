@@ -331,6 +331,32 @@ function settleLanding(
   return { ...landing, yaw };
 }
 
+/** A body with no room to lie at a thin barrier slumps back until it is clear, which can be the far side. Barriers that ask for it
+ * (`holdsBodies`) keep the whole lying body on the side it stood on: moved out along the barrier's thin axis. */
+function keepSide(boxes: readonly FootprintBox[], start: { x: number; z: number }, at: { x: number; z: number }, yaw: number, margin: number) {
+  const c = dCos(yaw),
+    s = dSin(yaw);
+  let moved = false;
+  for (const box of boxes) {
+    if (!box.holdsBodies) continue;
+    const axis = box.halfX <= box.halfZ ? 'x' : 'z',
+      along = axis === 'x' ? 'z' : 'x',
+      half = axis === 'x' ? box.halfX : box.halfZ;
+    if (Math.abs(start[along] - box[along]) > (axis === 'x' ? box.halfZ : box.halfX)) continue;
+    const side = start[axis] >= box[axis] ? 1 : -1;
+    let reach = -Infinity;
+    for (const circle of lyingBodyCircles) {
+      const offset = axis === 'x' ? c * circle.x + s * circle.z : c * circle.z - s * circle.x;
+      reach = Math.max(reach, circle.r - side * offset);
+    }
+    const nearest = half + reach + margin;
+    if ((at[axis] - box[axis]) * side >= nearest) continue;
+    at[axis] = box[axis] + side * nearest;
+    moved = true;
+  }
+  return moved;
+}
+
 /** Resolve impulse at the hit point before tracing the lying footprint. A leg
  * removes support on its side, a shoulder takes torque about the spine. */
 function balance(e: EntitySnapshot, zone: ZoneResult, travelM: number, jitter: number) {
@@ -467,6 +493,11 @@ export function fall(
     landing = { x: settled.x, z: settled.z };
     yaw = settled.yaw;
     world.spatial.set(e.id, landing.x, landing.z);
+  }
+  if (keepSide(boxes, start, landing, yaw, margin)) {
+    mid = undefined;
+    e.transform.x = landing.x;
+    e.transform.z = landing.z;
   }
   replay(world, e, start, mid ?? landing, mid ? landing : undefined);
   e.transform.yaw = yaw;

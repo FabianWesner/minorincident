@@ -10,9 +10,10 @@ import type { SolidBox } from '../../../sim/world/SolidGeometry';
 import type { LevelThreeCollapse } from '../LevelThreeCollapse';
 
 const id = 'l3-street-gate';
-export const streetGate: SolidBox = { x: l3.map.yard.x1, y: 0.95, z: 0, halfX: 0.08, halfY: 0.95, halfZ: 5 };
+export const streetGate: SolidBox = { x: l3.map.yard.x1, y: 0.95, z: 0, halfX: 0.08, halfY: 0.95, halfZ: 5, holdsBodies: true };
 
-const outside = { x0: l3.map.yard.x1, x1: l3.map.yard.x1 + 8, z0: -9, z1: 9 };
+const outside = { x0: l3.map.yard.x1, x1: l3.map.yard.x1 + 8, z0: -9, z1: 9 },
+  behind = { x0: l3.map.yard.x0, x1: l3.attack.gate.frontX, z0: l3.map.yard.z0, z1: l3.map.yard.z1 };
 
 /** Shut from the start of the level; the retreat always finds it open. */
 export const gateShut = (s: { gateBurstAt?: number; fallbackAt: number }): boolean => !s.gateBurstAt && !s.fallbackAt;
@@ -26,15 +27,18 @@ export function placeGate(controller: LevelThreeCollapse): void {
 }
 
 /** While the gate holds, the front line fires through the bars one officer after another as the crowd grows (so it thins, but never
- * vanishes); everyone else keeps his rounds for whoever comes through the side gates and the station. */
+ * vanishes), and the first `gateOnly` of them have no eye for the yard behind; everyone else keeps his rounds for whoever comes through
+ * the side gates and the station. */
 function fireOrder({ world, s }: LevelThreeCollapse, crowd: number): void {
   const held = world.systems.npcs!.civilians.fireExclusions,
-    { frontX, volleyFrom, volleyStep } = l3.attack.gate;
-  let from: number = volleyFrom;
+    { frontX, volleyFrom, volleyStep, gateOnly } = l3.attack.gate;
+  let from: number = volleyFrom,
+    fronts = 0;
   for (const officer of s.officerIds) {
     const front = (world.entities.get(officer)?.transform.x ?? -Infinity) > frontX;
-    if (!gateShut(s) || (front && crowd >= from)) held.delete(officer);
-    else held.set(officer, [outside]);
+    const areas = [...(front && crowd >= from ? [] : [outside]), ...(front && fronts++ < gateOnly ? [behind] : [])];
+    if (!gateShut(s) || !areas.length) held.delete(officer);
+    else held.set(officer, areas);
     if (front) from += volleyStep;
   }
 }

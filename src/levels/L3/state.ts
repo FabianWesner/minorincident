@@ -40,7 +40,7 @@ export interface L3State {
   lost: { id: number; cause: 'bite' | 'kill' | 'separated'; tick: number }[];
   turnedOfficers: number[];
   /** Station waves still waiting at their emergence points (`id` 0 = not yet out). */
-  waves: { id: number; dir: 'river' | 'blvd' | 'oak' | 'commerce' | 'station'; source?: 'yard-cover'; at: number; wave: number }[];
+  waves: { id: number; dir: 'river' | 'blvd' | 'oak' | 'commerce' | 'station'; source?: 'yard-cover' | 'runner'; at: number; wave: number }[];
   waveIds: number[];
   wavesSpawned: number;
   /** Corridor population: segments populated, the planned emergences (with their first visible point for the audit) and ids. */

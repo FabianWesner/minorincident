@@ -12,7 +12,8 @@ import type { LevelThreeCollapse, Dir, Pending } from '../LevelThreeCollapse';
 import { mercyFraction, easePending } from './mercy';
 
 /** Emergence points of one attack direction: the river-path end, or building doors on the avenue east of the yard. */
-export function emergenceSources(dir: Dir): Point[] {
+export function emergenceSources(dir: Dir, source?: string): Point[] {
+  if (source === 'runner') return l3.attack.runnerFrom.map(([x, z]) => ({ x, z }));
   if (dir === 'river')
     return [
       { x: -157, z: -32 },

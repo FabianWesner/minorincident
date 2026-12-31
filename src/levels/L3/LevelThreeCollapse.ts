@@ -296,7 +296,7 @@ export class LevelThreeCollapse {
         const doors = retreating
           ? this.doors().filter(p => dist(p, player) <= 30 && (p.x - player.x) * velocity.x + (p.z - player.z) * velocity.z >= 0)
           : [];
-        const sources = doors.length ? doors : cover && !retreating ? this.alarmCoverSources : emergenceSources(q.dir);
+        const sources = doors.length ? doors : cover && !retreating ? this.alarmCoverSources : emergenceSources(q.dir, q.source);
         const usable = (list: Point[], covered: boolean) =>
           list
             .filter(
@@ -334,7 +334,8 @@ export class LevelThreeCollapse {
           tick + ticks(60),
           cover && s.phase === 'attack',
         );
-        if (s.phase === 'attack' && !cover && (q.dir === 'station' || q.dir === 'commerce')) {
+        if (s.phase === 'attack' && q.source) ai.press(id, 1, tick + ticks(30), l3.attack.courierBiasM);
+        else if (s.phase === 'attack' && (q.dir === 'station' || q.dir === 'commerce')) {
           ai.press(id, 1, tick + ticks(30), l3.density.playerBiasM);
           world.entities.get(id)!.infected!.human!.search.completeApproach = true;
         }
@@ -647,6 +648,10 @@ export class LevelThreeCollapse {
         if (q.id && s.phase === 'attack') {
           const arriving = world.entities.get(q.id)?.infected?.human;
           if (q.source === 'yard-cover' && arriving?.mode === 'attracted' && arriving.search.completeApproach) continue;
+          if (q.source) {
+            world.systems.infected!.press(q.id, 1, tick + ticks(30), l3.attack.courierBiasM);
+            continue;
+          }
           if (q.dir === 'station' || q.dir === 'commerce') {
             world.systems.infected!.press(q.id, 1, tick + ticks(30), l3.density.playerBiasM);
             const brain = world.entities.get(q.id)?.infected?.human;

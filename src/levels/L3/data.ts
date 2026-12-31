@@ -62,6 +62,8 @@ export const l3 = {
       crowd: 28,
       volleyFrom: 6,
       volleyStep: 5,
+      /** PO 2026-12-31 (the fight must not be harmless): this many front officers have eyes for the gate only, not for the yard behind them. */
+      gateOnly: 3,
       leanM: 3,
       earliestS: 17,
       latestS: 25,
@@ -76,7 +78,17 @@ export const l3 = {
     },
     stationMinimum: [3, 5, 4] as readonly number[],
     /** How many of each wave come round the truck in the yard. */
-    yardCover: [5, 3, 0] as readonly number[],
+    yardCover: [8, 0, 0] as readonly number[],
+    /** How many of each wave run in from the open south side past the officers. They and those round the truck prefer the courier by
+     * `courierBiasM`: backing away does not get her out of the fight. */
+    runners: [4, 2, 0] as readonly number[],
+    runnerFrom: [
+      [-131, 25],
+      [-129, 27],
+      [-133, 27],
+      [-131, 29],
+    ] as readonly P[],
+    courierBiasM: 12,
     /** Stream front-loading (time ~ (i/n)^streamFront): about a quarter of a wave is out within 2 s, so the alarm shows a fight at once. */
     streamFront: 3,
     /** Brief l3-polish (alarm: first infected on screen at 5.8 s; the street fights at the east gate sat just outside the close

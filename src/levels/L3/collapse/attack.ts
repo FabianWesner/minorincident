@@ -21,12 +21,17 @@ export function planWaves({ s, world }: LevelThreeCollapse): void {
       police = Math.max(l3PopulationCount(a.stationMinimum[w]), Math.round(n * a.stationShare));
     for (let i = 0; i < n; i++) {
       // The street and side gates front-load: a visible group first, the others string out behind it. The station door sends one after
-      // another. A few come round the truck in the yard at once: the fight is at her too, not only at the gate.
-      const stream = i < police ? (i / police) ** 2 : dPow((i - police) / (n - police), a.streamFront);
+      // another. A few come round the truck in the yard at once and the runners follow one by one: the fight is at her too, not only at
+      // the gate.
+      const cover = i >= police && i < police + a.yardCover[w],
+        run = i - police - a.yardCover[w],
+        runner = run >= 0 && run < a.runners[w];
+      const stream =
+        i < police ? i / police : runner ? (run + 1) / (a.runners[w] + 1) : dPow((i - police) / (n - police), a.streamFront);
       s.waves.push({
         id: 0,
-        dir: i < police ? 'station' : direction(i - police, n - police, w),
-        ...(i >= police && i < police + a.yardCover[w] ? { source: 'yard-cover' as const } : {}),
+        dir: i < police ? 'station' : runner ? sides[i % 2] : direction(i - police, n - police, w),
+        ...(cover ? { source: 'yard-cover' as const } : runner ? { source: 'runner' as const } : {}),
         at: world.tick + ticks(wave.atS + stream * a.streamS + (i % 3) * 0.15),
         wave: w,
       });

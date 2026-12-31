@@ -718,3 +718,5 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** street lamps have a mask of their own, and the general disc cut them a second time: the head hung as a round plate over a stump. One thing, one mask.
 - **Found:** a fade was not the only way to vanish. At eye level props ended at a range by size: tents and trees came out of nothing 70 to 90 pixels high.
 - **Apply:** `scene calls` do not show a shader cut. Take each picture twice, with and without the cutaway, and compare.
+- **Found:** people shot against a thin shut gate lay on its far side: with no room behind them the fall model slides the body back until it is clear, through the barrier. **Apply:** a barrier people die against sets `holdsBodies` (opt-in, other levels unchanged). Trace one body from death to rest before blaming the drawing.
+- **Found:** a courier who backed away in L3 was never hit because nobody came from the side she backs to; more attackers from the front only raised the damage. **Apply:** trace the kiting run second by second and place a few attackers on the open side.
