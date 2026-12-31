@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
+import { ClosingView } from '../../../src/levels/L10/views/ClosingView';
 import { ReleaseView } from '../../../src/levels/L10/views/ReleaseView';
 import { l10PursuitOf } from '../../../src/levels/L10/services';
 import { emptyInput } from '../../../src/core/InputFrame';
@@ -60,7 +61,21 @@ async function release(film: boolean, { skipAt = Infinity, head = true } = {}) {
   expect(view.showingFilm).toBe(false);
   expect(waiting(), 'no key is listened to any more').toBe(0);
   expect(filmStage(w).roles.size).toBe(0);
-  const result = { hash: stateHash(w.getState()), cuts, lines: [...lines], woke: mission.state.states['twist-bravo'], him: w.entities.get(id)?.civilian?.model };
+  // On to the steps in the morning: as far as the view going up over the land.
+  mission.state.cureFront!.elapsed = 45 * 60 - 1;
+  const steps = new ClosingView(host),
+    morning: string[] = [];
+  for (let i = 0; i < 330; i++) {
+    step();
+    if (!film) continue;
+    steps.camera();
+    const size = (view.filmShot as unknown as { current: { size: string } } | undefined)?.current.size ?? 'game';
+    if (morning.at(-1) !== size) morning.push(size);
+    if (skipAt < Infinity && i === 30) press();
+  }
+  steps.dispose();
+  expect(waiting()).toBe(0);
+  const result = { hash: stateHash(w.getState()), morning, cuts, lines: [...lines], woke: mission.state.states['twist-bravo'], him: w.entities.get(id)?.civilian?.model };
   scene.dispose();
   w.dispose();
   return result;
@@ -74,7 +89,9 @@ test('watching, skipping or never having the release film leaves the same ending
   expect(watched.him).toBe('npc.national-guard');
   expect(watched.cuts.map(([, size]) => size)).toEqual(['detail', 'close', 'wide', 'detail', 'close', 'two', 'game']);
   expect(watched.lines[0]).toMatch(/I was still running/);
+  expect(watched.morning).toEqual(['two', 'close', 'game']);
   expect(skipped.cuts.at(-1)![0]).toBeLessThan(303);
+  expect(skipped.morning).toEqual(['two', 'game']);
   expect(skipped.hash).toEqual(watched.hash);
   expect(plain.hash).toEqual(watched.hash);
 });

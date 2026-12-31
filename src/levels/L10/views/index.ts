@@ -1,6 +1,7 @@
 import { viewProbes } from '../../../presentation/ViewQa';
 import { HangarView } from './HangarView';
 import { ReleaseView } from './ReleaseView';
+import { ClosingView } from './ClosingView';
 import { smallRoom } from '../../../render/View';
 import { l10PursuitOf } from '../services';
 /**
@@ -461,7 +462,7 @@ export const levelTenViews: LevelViews = {
       new LevelTenCamera(host),
       new CureMist(host),
     );
-    if (__QA_HOOKS__ && viewProbes.figures) views.push(new HangarView(host), new ReleaseView(host));
+    if (__QA_HOOKS__ && viewProbes.figures) views.push(new HangarView(host), new ReleaseView(host), new ClosingView(host));
     if (host.materials && host.districts()?.world.districts[0]?.layout.roads.edges.length) views.push(new CureRoad(host));
     // L10 opens on L9's crash site: the same river, banks, far-bank run-off and the span's fallen bays (PO 2026-12-17).
     if (host.materials && host.districts()) views.push(new CrossingSite(host, { fallen: true }));
