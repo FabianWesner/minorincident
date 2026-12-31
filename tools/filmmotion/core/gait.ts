@@ -126,6 +126,8 @@ export class Gait {
   private glance = [0, 0];
   /** 1: a bat in the right hand. */
   carry = 0;
+  /** How the right arm carries what it has, instead of the sheet's own way. */
+  arm?: number[];
   private carried = 0;
   private rub = 0;
   private rubs = false;
@@ -673,9 +675,9 @@ export class Gait {
         p[o + A.roll] = mix(p[o + A.roll], 0.2 + 0.25 * u, r); p[o + A.wrist] = mix(p[o + A.wrist], 0.3, r); p[P.curl + a] = mix(p[P.curl + a], a ? 0.65 : 0.4, r); p[P.head + 1] += 0.03 * r;
       }
       if (a === 1 && this.carried > 0.001) {
-        const r = this.carried * (1 - 0.5 * i.stagger), h = this.c.carry;
-        p[o + A.swing] = mix(p[o + A.swing], h[0] + (0.1 + 0.12 * run) * w * go + 0.02 * breath, r); p[o + A.out] = mix(p[o + A.out], h[1], r); p[o + A.twist] = mix(p[o + A.twist], h[2], r);
-        p[o + A.elbow] = mix(p[o + A.elbow], h[3] + 0.03 * breath + 0.08 * w * run, r); p[o + A.roll] = mix(p[o + A.roll], h[4], r); p[o + A.wrist] = mix(p[o + A.wrist], h[5], r); p[o + A.cock] = mix(p[o + A.cock], h[6], r);
+        const r = this.carried * (1 - 0.5 * i.stagger), h = this.arm ?? this.c.carry, much = h[7] ?? 1;
+        p[o + A.swing] = mix(p[o + A.swing], h[0] + (h[8] ?? 0) * run + (0.1 + 0.12 * run) * w * go * much + 0.02 * breath, r); p[o + A.out] = mix(p[o + A.out], h[1], r); p[o + A.twist] = mix(p[o + A.twist], h[2], r);
+        p[o + A.elbow] = mix(p[o + A.elbow], h[3] + 0.03 * breath + 0.08 * w * run * much, r); p[o + A.roll] = mix(p[o + A.roll], h[4], r); p[o + A.wrist] = mix(p[o + A.wrist], h[5], r); p[o + A.cock] = mix(p[o + A.cock], h[6], r);
         p[P.curl + a] = mix(p[P.curl + a], 0.8, this.carried);
       }
       if (sole >= 0) {

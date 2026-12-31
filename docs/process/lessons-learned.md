@@ -695,3 +695,6 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** two causes behind "there is a car in front of me but not shown". Vehicles without damage parts had a plain 80 HP and were taken away whole after two axe swings (explosions already had the rule, blows and shots did not). And the cutaway in the view from behind had no plane at her place, so it also cut the car she faced.
 - **Apply:** a rule for one kind of damage belongs to all (`outlastsHits`), and a new view that uses the cutaway needs `revealFront`.
 - **Apply:** a triangle count does not see a shader cut. `tools/qa/ghost-cars.mts` names the opened cars; look at those pictures.
+### 2026-12-31 — how she carries the axe (lane/axe-hold)
+- **Found:** the axe lay in her ponytail at rest and every check was green: the room round the head (`Actor.clear`) is measured on the head's own skin, and hair that swings belongs to other joints. A blow at nothing aimed at a point 0.8 m off, so the hands with the end of the handle came to her neck.
+- **Apply:** measure what is carried against the drawn skin with hair, over rest, gaits and the whole return of each blow (`checkHold.ts`), at her size in the game and with the real `Hands`, not with the studio's blows alone.
