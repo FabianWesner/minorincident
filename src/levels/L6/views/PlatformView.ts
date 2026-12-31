@@ -111,7 +111,7 @@ export class PlatformView implements LevelView {
     const metro = mission?.state.l6;
     const distance = Math.hypot(at.x - l6.flashlight.x, at.z - l6.flashlight.z);
     const equipped = mission?.state.items.includes('headlamp');
-    this.prompt.hidden = !underway || card || !metro || metro.phase !== 'shelter' || distance > 12;
+    this.prompt.hidden = !underway || mission?.state.phase !== 'playing' || !metro || metro.phase !== 'shelter' || distance > 12;
     if (!this.prompt.hidden) {
       const text = equipped ? (metro?.flashlight ? 'F  ·  Flashlight on' : 'F  ·  Flashlight off')
         : 'Walk to the flashlight  ·  ' + Math.round(distance) + ' m';
