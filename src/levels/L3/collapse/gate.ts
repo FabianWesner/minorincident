@@ -4,6 +4,7 @@
  * Once it is down the officers in the front line fall back to the patrol cars. Functions of the LevelThreeCollapse controller.
  */
 import { l3 } from '../data';
+import { explosionDef } from '../../../data/explosions';
 import { dist, ticks } from '../../../core/maths';
 import type { SolidBox } from '../../../sim/world/SolidGeometry';
 import type { LevelThreeCollapse } from '../LevelThreeCollapse';
@@ -65,10 +66,10 @@ export function burstGate(controller: LevelThreeCollapse): void {
   placeGate(controller);
   world.events.emit({ type: 'gate.changed', tick: world.tick, id, open: true });
   // The burning truck goes up behind the crowd and throws it through the gate; a part of it stays down, so the way out is there to fight for.
-  const { def, x, z, radius } = l3.attack.gate.blast,
+  const { def, x, z } = l3.attack.gate.blast,
     player = world.entities.get(1);
-  if (player && dist(player.transform, { x, z }) > radius + 2)
-    world.systems.explosions?.blast(def, { x, z }, { sourceId: 0, radius, fires: false });
+  if (player && dist(player.transform, { x, z }) > explosionDef(def).radius + 2)
+    world.systems.explosions?.blast(def, { x, z }, { sourceId: 0 });
   // The front line gives up the sandbags: each officer runs to the nearest free place by the patrol cars, still shooting on arrival.
   const places = l3.attack.gate.secondLine.map(([x, z]) => ({ x, z }));
   for (const officer of s.officerIds) {

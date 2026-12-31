@@ -67,7 +67,7 @@ export const l3 = {
       earliestS: 17,
       latestS: 25,
       frontX: -132,
-      blast: { def: 'explosion.tank-shell', x: -121, z: -4.2, radius: 4.5 },
+      blast: { def: 'explosion.vehicle-tank', x: -121, z: -4.2 },
       secondLine: [
         [-136.2, -4],
         [-136.6, 4.4],
