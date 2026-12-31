@@ -11,6 +11,7 @@ const groups = [
   ['neighbour-woman', 'office-woman'],
   ['soldier', 'soldier-sergeant'],
   ['policeman', 'policewoman'],
+  ['firefighter', 'firefighter-b', 'firefighter-c'],
   ['mother-infected', 'jogger-infected'],
   ['trial-zombie', 'clerk-infected', 'student-infected', 'driver-infected', 'baseball-infected', 'barbecue-infected', 'skater-infected'],
 ];

@@ -1,0 +1,86 @@
+{
+ "name": "firefighter-b",
+ "grown": 1,
+ "body": {
+  "base": "woman-slim",
+  "head": 26.5,
+  "eye": 6.4
+ },
+ "face": {
+  "base": "woman",
+  "skin": "rosy",
+  "eyes": "green",
+  "teeth": "even",
+  "set": {
+   "age": 0.85,
+   "furrows": 0.75,
+   "deep": 0.55,
+   "jaw": 0.35,
+   "nose": 0.25,
+   "cheeks": -0.25,
+   "cheerful": 0.25
+  }
+ },
+ "hair": {
+  "style": "low-bun",
+  "tones": "red",
+  "brows": "plain"
+ },
+ "outfit": [
+  [
+   "sweater",
+   {
+    "cut": "turnout"
+   }
+  ],
+  [
+   "trousers",
+   {
+    "cut": "turnout"
+   }
+  ],
+  [
+   "shoes",
+   {
+    "cut": "boot",
+    "color": [
+     "#2a2625",
+     "#1f1c1b",
+     "#383230"
+    ],
+    "mats": {
+     "cloth_bootlace": {
+      "color": "#3a3634"
+     }
+    }
+   }
+  ],
+  [
+   "hat",
+   {
+    "cut": "fire",
+    "color": "#26252a"
+   }
+  ],
+  [
+   "gloves",
+   {
+    "cut": "turnout"
+   }
+  ],
+  [
+   "bands",
+   {
+    "cut": "turnout"
+   }
+  ]
+ ],
+ "wear": {
+  "dirt": 0.35,
+  "worn": 0.35
+ },
+ "motion": {
+  "persona": "firm",
+  "voice": "woman-1"
+ }
+}
