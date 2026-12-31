@@ -192,6 +192,7 @@ export const levelSeams = {
 
     'combat.overrideDamageAmount': { levels: ['L10'], reason: 'L10 supplies the resolved pursuit hit amount.' },
     'combat.status.apply': { levels: ['L10'], reason: 'L10 applies its cure discharge burning status to the Mega during the finale hold.' },
+    'combat.status.end': { levels: ['L4'], reason: 'The war leaves the flames at the cellar door outside when she goes down.' },
     'combat.overrideRestoreSequence': { levels: ['L10'], reason: 'L10 restores the sequence above retained pursuit rocket IDs.' },
     'combat.overrideIntent': { levels: ['L9'], reason: 'The crossing claims combat intent while its authored hatch sequence is committed.' },
     'infected.setOrderInterruptionHeld': { levels: ['L4'], reason: 'L4 keeps a routed cohort on its authored leg.' },
