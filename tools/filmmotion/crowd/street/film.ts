@@ -36,6 +36,7 @@ import { assaultOf } from './assault';
 import { type Prey, preyOf, touchOf } from './attacks';
 import { Beside } from './beside';
 import { remembered } from './ground';
+import { stationSteps } from './treads';
 import { guns, Hands } from './guns';
 import { Moods } from './moods';
 import { boards, Rests } from './rest';
@@ -339,7 +340,7 @@ export class Film {
     this.shared = { light: new StreetLight(lighting), ao: { value: float(1) }, detail: undefined, crowd: this.crowd } as Shared;
     this.shared.light.set(rigs.night());
     this.ground.flat = false;
-    this.ground.land = this.land = remembered((x, z) => live.street?.(x, z) ?? world.systems.districts?.groundHeight(x, z) ?? 0);
+    this.ground.land = this.land = remembered(stationSteps(world.systems.districts, (x, z) => live.street?.(x, z) ?? world.systems.districts?.groundHeight(x, z) ?? 0));
     this.moves = new Moves<Doll>(world, this.ground, (at, height) => (!this.crowd.sees(at, height) ? 0 : this.crowd.inside ? 2 : 1));
     this.moods = new Moods(world, this.moves.all);
     this.riders = new Riders(world, (e, who) => this.dressed(e, who));
