@@ -490,8 +490,8 @@ body:not(.full-ui) > #game > .hud-tracker{position:fixed;left:24px;right:auto;to
   border:1.5px solid #ffebbfdb;
   border-radius:24px;
 }
-/* Under the heat bar of a gun, not behind it. */
-body:not(.touch-ui) .hud:has(> .hud-heat-panel:not([hidden])) > .hud-vehicle-hint { bottom:90px; }
+/* With the heat bar of a gun there it stands over the bar and a subtitle of two lines, clear of the gauges. */
+body:not(.touch-ui) .hud:has(> .hud-heat-panel:not([hidden])) > .hud-vehicle-hint { bottom:calc(264px * var(--text-scale)); }
 .hud-vehicle-hint::before {
   content:''; display:inline-block; width:15px; height:14px; margin-right:8px;
   background:var(--honey); vertical-align:-2px;
