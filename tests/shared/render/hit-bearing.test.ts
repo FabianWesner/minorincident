@@ -24,6 +24,9 @@ it('shows simultaneous hits, respects reduced motion and clears on expiry or lea
     hits.add(32, { x: 0, z: 1 }, camera.position, 6);
     hits.update(camera, 35, true, 0);
     expect(marks.size).toBe(2);
+    const widths = [...marks].map(mark => Number(/width:min\(([\d.]+)vmin/.exec(mark.style.cssText)?.[1]));
+    expect(widths[0]).toBeGreaterThan(15);
+    expect(widths[1]).toBeGreaterThan(widths[0]);
     expect(camera.quaternion.equals(base)).toBe(true);
     hits.update(camera, 35, true, 1);
     expect(camera.quaternion.angleTo(base)).toBeGreaterThan(0.03);

@@ -8,14 +8,17 @@ export function bearing(forward: Point, from: Point) {
   return Math.atan2(forward.x * from.z - forward.z * from.x, forward.x * from.x + forward.z * from.z);
 }
 
-function marker() {
+const width = (force: number) => 15 + force * 9;
+
+function marker(force: number) {
   const mark = document.createElement('div');
   mark.dataset.testid = 'hit-bearing';
   mark.setAttribute('aria-hidden', 'true');
-  mark.style.cssText = 'position:fixed;z-index:23;pointer-events:none;width:58px;height:17px;filter:drop-shadow(0 0 2px #210e10) drop-shadow(0 1px 1px #210e10)';
-  const arrow = document.createElement('div');
-  arrow.style.cssText = 'height:100%;background:linear-gradient(#fff5dc 18%,#ff8250 48%,#b52818);clip-path:polygon(0 100%,50% 0,100% 100%,50% 62%)';
-  mark.append(arrow);
+  const span = width(force);
+  mark.style.cssText = `position:fixed;z-index:23;pointer-events:none;width:min(${span}vmin,240px);height:min(${span * 0.15}vmin,36px);filter:drop-shadow(0 2px 3px #210e10)`;
+  const arc = document.createElement('div');
+  arc.style.cssText = `height:100%;border-radius:50% 50% 0 0/100% 100% 0 0;border-top:${5 + force * 6}px solid #ff6733;box-shadow:0 -3px #301414,inset 0 3px #301414;clip-path:ellipse(50% 100% at 50% 0)`;
+  mark.append(arc);
   document.querySelector('#game')?.append(mark);
   return mark;
 }
@@ -45,11 +48,16 @@ export class HitBearing {
       }
       const angle = bearing(this.forward, blow);
       const side = Math.sin(angle), ahead = Math.cos(angle);
-      // A fixed inset leaves the cue beside the dialogue and above the HUD.
+      // Allow for the ends of the rotated arc, including hits near a corner.
+      const half = width(blow.force) / 2;
+      const inset = (projection: number) => {
+        const extent = Math.abs(projection);
+        return `max(34px, 16px + min(${half * extent}vmin, ${120 * extent}px))`;
+      };
       const edge = 1 / Math.max(Math.abs(side), Math.abs(ahead));
-      const mark = blow.mark ??= marker();
-      mark.style.left = `calc(50% + (50% - 22px) * ${side * edge})`;
-      mark.style.top = `calc(50% - (50% - 22px) * ${ahead * edge})`;
+      const mark = blow.mark ??= marker(blow.force);
+      mark.style.left = `calc(50% + (50% - ${inset(ahead)}) * ${side * edge})`;
+      mark.style.top = `calc(50% - (50% - ${inset(side)}) * ${ahead * edge})`;
       mark.style.transform = 'translate(-50%, -50%) rotate(' + angle + 'rad)';
       mark.style.opacity = String(Math.min(1, (42 - age) / 24));
       // One short deflection, eased back to the untouched player aim.

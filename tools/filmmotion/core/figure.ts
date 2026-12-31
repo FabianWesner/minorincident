@@ -1,3 +1,4 @@
+import { bareFist } from './bareFist';
 // One living figure: intent in, joints out, once per tick of the game.
 import type { Sheet } from './characters';
 import { fit } from './nature';
@@ -620,6 +621,7 @@ export class Figure {
     this.astray = 0;
     solved.centres(this.body.X, this.body.Q);
     this.skin.write(shown, hip, solved.collar, this.toe, this.fingers);
+    this.closeFists();
     this.carried.tick(dt);
   }
   /** How much is left, 1 to 0, of the way the body differed from the plan when it went. */
@@ -1434,6 +1436,7 @@ export class Figure {
     }
     this.grasp(dt);
     this.skin.write(shown, hip, this.solved.collar, this.toe, this.fingers);
+    this.closeFists();
     this.drop(dt);
     this.carried.tick(dt);
   }
@@ -2467,6 +2470,11 @@ export class Figure {
     this.stand(0);
     if (!leg) this.stand(1);
     this.skin.write(this.shown, this.hip, this.solved.collar, this.toe, this.fingers);
+    this.closeFists();
+  }
+  private closeFists() {
+    if (!this.weapon && !this.sheet.unharmed && this.mode === 'up')
+      bareFist(this.skin, this.actor.bareStrike ? 1 : this.actor.name ? 0 : this.guard);
   }
   /** Is it lying quietly? */
   get resting() {

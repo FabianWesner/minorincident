@@ -1,11 +1,11 @@
 // Her own body as she sees it: the whole figure as it stands, runs and strikes, hung under the lens by its neck.
 import type { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import type { Figure } from '../../core/figure';
-import { clamp, cross, mix, qaxis, qbasis, qmul, qrot, qslerp, unit, wrap, type Vec } from '../../core/math';
+import { clamp, cross, ease, mix, qaxis, qbasis, qmul, qrot, qslerp, unit, wrap, type Vec } from '../../core/math';
 import { Solved } from '../../core/pose';
 import { B, type Skeleton } from '../../core/skeleton';
 import { fingerOf, Skinning } from '../../core/skinning';
-import { closeGrip } from './bars';
+import { bareFist } from '../../core/bareFist';
 import { above, ahead, tooNear } from './lensRoom';
 
 const palm = 0.05;
@@ -100,7 +100,7 @@ export class OwnBody {
     hip[1] -= this.duck;
     const place = (j: number) => skin.place[j].map((x, k) => x + hip[k]);
     const blade = weapon?.kind === 'one', two = !!weapon && (blade || weapon.kind === 'two'), idle = !f.actor.name;
-    this.grip = clamp(this.grip + ((two || !weapon) && idle ? dt / 0.16 : -dt / 0.07), 0, 1);
+    this.grip = clamp(this.grip + ((two || !weapon) && (idle || (!weapon && f.actor.bareStrike)) ? dt / 0.16 : -dt / 0.07), 0, 1);
     const held = weapon && !two ? 0 : two ? this.grip : this.grip * fists, w = held * held * (3 - 2 * held);
 
     const wrists = hands.map(place), shoulders = B.arm.map(b => place(s.joints.indexOf(b === B.arm[0] ? 'armL' : 'armR')));
@@ -134,7 +134,7 @@ export class OwnBody {
       if (s.joints[j].startsWith('toe') || !w || (blade && s.joints[j].endsWith('L'))) q.set(a);
       else qslerp(q, a, Array.from(q), w);
     }
-    if (!weapon) closeGrip(skin, w);
+    if (!weapon) bareFist(skin, w);
     return skin;
   }
 
@@ -143,15 +143,18 @@ export class OwnBody {
     const blade = stick?.kind === 'one', axis = unit(blade ? local(0.12, 0.62, 0.78) : local(-0.49, 0.81, 0.32)), drop = Math.sin(pitch - 0.25) * 0.32;
     for (const i of blade ? [1] : [0, 1]) {
       const sign = i ? -1 : 1, turn = [0, 0, 0, 1];
-      const grip = blade ? local(-0.24, 0.27 - drop, 0.4) : stick ? local(-0.103, 0.396 - drop, 0.39) : local(sign * 0.15, 0.31 - drop, 0.38);
+      const grip = blade ? local(-0.24, 0.27 - drop, 0.4) : stick ? local(-0.103, 0.396 - drop, 0.39) : local(sign * 0.16, 0.355 - drop, i ? 0.405 : 0.475);
       if (stick) {
         const z = axis.map(v => -sign * v), x = unit(cross([], local(0, -0.3, -1), z));
         qbasis(turn, x, cross([], z, x), z);
         if (!i) for (let k = 0; k < 3; k++) grip[k] += axis[k] * (stick.second ?? 0) * stick.scale * f.sheet.tool;
       } else qbasis(turn, local(0.9, 0.288 * sign, -0.327 * sign), local(0, -0.75, -0.6614), local(-0.436 * sign, 0.595, -0.675));
+      // Keep the other hand up. The punching hand follows the shared contact
+      // pose through impact, then comes back to the same guard.
+      const by = !stick && f.actor.punchingHand === i ? w * ease(0.025, 0.1, Math.abs(f.actor.toHit)) : w;
       const pad = qrot([], turn, this.s.grip[i]), from = [eye.x, hip[1], eye.z];
-      for (let k = 0; k < 3; k++) wrists[i][k] = mix(wrists[i][k], from[k] + grip[k] - pad[k], w);
-      qslerp(palms[i], palms[i].slice(), turn, w);
+      for (let k = 0; k < 3; k++) wrists[i][k] = mix(wrists[i][k], from[k] + grip[k] - pad[k], by);
+      qslerp(palms[i], palms[i].slice(), turn, by);
     }
   }
 

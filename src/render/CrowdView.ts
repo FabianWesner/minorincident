@@ -118,6 +118,9 @@ export class CrowdView extends CrowdState {
       this.k9Vest.init(this.shading);
     }
     await this.planBatches(definitions);
+    // With only infected roles, overlap the remaining animal tiers with the film load.
+    if (this.staged && crowd.infectedOnlyCast && definitions.some(def => this.replacedAsset?.(def.asset)))
+      this.startStreaming();
     if (crowd.loadingBatches.length) {
       // An opening shot cannot wait for first-visibility streaming.
       await Promise.all(crowd.loadingBatches.map(([id, lod]) => this.requestBatch(this.definitions.get(this.modelAliases.get(id)!)!, lod)));
@@ -264,6 +267,8 @@ export class CrowdView extends CrowdState {
       }),
     );
   }
+  protected replacedAsset?(asset: string): boolean;
+
   /** Same authored tiers, prepared after the first gameplay frames. Visible
    * arrivals can join these deduplicated requests ahead of the background queue. */
   startStreaming(): void {
@@ -274,6 +279,9 @@ export class CrowdView extends CrowdState {
       let remaining = this.crowd.backgroundBatchBudget;
       for (const [key, lods] of this.plannedLods) {
         if (this.disposed || remaining <= 0) return;
+        // Keep the on-demand requests and opening tiers for every model.
+        // A replaced body needs no second speculative bake behind the film cast.
+        if (this.replacedAsset?.(this.definitions.get(key)!.asset)) continue;
         await Promise.all(lods.slice(0, remaining).map(lod => this.requestBatch(this.definitions.get(key)!, lod)));
         remaining -= lods.length;
       }
