@@ -32,16 +32,19 @@ import { life, richFace } from '../../life/show';
 import { armoury, Doll, files, lights, readAhead, specks } from '../../page/doll';
 import { sleeves } from '../../page/sleeves';
 import { pictures, type Stock } from '../../page/stock';
+import { filmStage, type FilmStage } from '../../../../src/render/filmStage';
 import { assaultOf } from './assault';
+import { cue } from './cue';
 import { type Prey, preyOf, touchOf } from './attacks';
 import { Beside } from './beside';
 import { remembered } from './ground';
+import { stationSteps } from './treads';
 import { guns, Hands } from './guns';
 import { Moods } from './moods';
 import { boards, Rests } from './rest';
 import { Held } from './things';
 import type { RoutineProps } from '../../../../src/render/npc/RoutineProps';
-import { Moves } from './moves';
+import { Moves, type One } from './moves';
 import { casting, film as kinds, eyes } from './given';
 import { Solids } from './solids';
 import { endsOf, mirror, play } from './tape';
@@ -60,6 +63,7 @@ import weaveSource from '../../../filmlab/weave.ts?raw';
 import { loadWeave } from '../../../filmpack/loadWeave';
 import { nearby } from '../../../filmlab/thin';
 import { Near } from '../../../filmpack/near';
+import { Severed } from './severed';
 
 /** From config.ts. */
 const code = import.meta.glob<string>(['../../core/{aside,down,math,pose,skeleton,skinning,surface}.ts', '../../page/joints.ts'], { query: '?raw', import: 'default', eager: true });
@@ -122,6 +126,12 @@ class StreetLight extends RigLight {
   readonly bends = uniform(0.35);
   /** What is left of the sun, of her own light and of her edge. All of it was found by night; by day the same would burn out skin, hair and white cloth. */
   readonly left = { sun: 1, own: 1, edge: 1 };
+  private tame(lit: import('three/webgpu').Node<'vec3'>) {
+    const peak = lit.r.max(lit.g).max(lit.b).max(1e-4).toVar(), room = this.most.sub(this.bends);
+    return lit.mul(peak.sub(this.bends).max(0).div(room).negate().exp().oneMinus().mul(room).add(peak.min(this.bends)).div(peak));
+  }
+  /** 1 while a film is on: everybody's skin keeps its colour in the light of a close shot, as hers always does. */
+  readonly film = uniform(0);
   byDay(day: number) {
     Object.assign(this.left, { sun: 1 - 0.35 * day, own: 1 - 0.5 * day, edge: 1 - 0.6 * day });
     // At every hour of the game: her hair warm instead of pale, the copper by which one finds her, and dead eyes as red as those of the game's own figures.
@@ -134,9 +144,8 @@ class StreetLight extends RigLight {
       const again = own.userData.again;
       if (again) own.userData.again = (...a) => {
         const m = again(...a), rim = normalView.dot(positionView.negate().normalize()).abs().oneMinus().pow(1.7).mul(this.edge);
-        const lit = (own.name === 'film_hair' ? m.colorNode.rgb.mul(this.locks) : m.colorNode.rgb).add(color('#80ddce').mul(rim)).toVar(), peak = lit.r.max(lit.g).max(lit.b).max(1e-4).toVar(), room = this.most.sub(this.bends);
-        const kept = peak.sub(this.bends).max(0).div(room).negate().exp().oneMinus().mul(room).add(peak.min(this.bends));
-        m.colorNode = vec4(lit.mul(kept.div(peak)), m.colorNode.a);
+        const lit = (own.name === 'film_hair' ? m.colorNode.rgb.mul(this.locks) : m.colorNode.rgb).add(color('#80ddce').mul(rim)).toVar();
+        m.colorNode = vec4(this.tame(lit), m.colorNode.a);
         // By corner, not by pixel: depth written by the pixel keeps the card from skipping what is hidden, 2 ms where the crowd is thickest.
         const seen = cameraProjectionMatrix.mul(vec4(positionView, 1)).toVar(), nearer = cameraProjectionMatrix.mul(vec4(positionView.xy, positionView.z.add(this.ahead).min(cameraNear.negate().mul(1.01)), 1)).toVar();
         (m as { vertexNode?: unknown }).vertexNode = vec4(seen.xy, nearer.z.div(nearer.w).mul(seen.w), seen.w);
@@ -158,7 +167,7 @@ class StreetLight extends RigLight {
       const key = own.userData.alike ?? '', first = this.worn.get(key);
       if (first) own.colorNode = first;
       else if (own.userData.alike && !/eye|emissive/.test(own.name)) this.worn.set(key, own.colorNode);
-      if (again) own.userData.again = (...a) => { const m = again(...a); m.colorNode = vec4(m.colorNode.rgb.mul(close), m.colorNode.a); return m; };
+      if (again) own.userData.again = (...a) => { const m = again(...a); const lit = m.colorNode.rgb.mul(close).toVar(); m.colorNode = vec4(/eye|emissive/.test(own.name) ? lit : mix(lit, this.tame(lit), this.film), m.colorNode.a); return m; };
     }
   }
   /** The same light and the same shadows with another fill, for all of a kind. */
@@ -335,20 +344,24 @@ export class Film {
   get count() { return this.beside?.last?.count ?? this.moves.count; }
   /** `beside`: of the worker. */
   readonly cost = { cut: 0, beside: 0, old: 0, motion: 0, life: 0, place: 0, shadows: 0, frames: 0, ticks: 0 };
+  /** What a film scene lets people do here; without one it is the game itself. */
+  private readonly stage: FilmStage; private takes = 0;
   constructor(private readonly world: SimWorld, private readonly live: LiveCrowd, private readonly lighting: Lighting) {
+    this.stage = filmStage(world);
     this.shared = { light: new StreetLight(lighting), ao: { value: float(1) }, detail: undefined, crowd: this.crowd } as Shared;
     this.shared.light.set(rigs.night());
     this.ground.flat = false;
-    this.ground.land = this.land = remembered((x, z) => live.street?.(x, z) ?? world.systems.districts?.groundHeight(x, z) ?? 0);
-    this.moves = new Moves<Doll>(world, this.ground, (at, height) => (!this.crowd.sees(at, height) ? 0 : this.crowd.inside ? 2 : 1));
-    this.moods = new Moods(world, this.moves.all);
+    this.ground.land = this.land = remembered(stationSteps(world.systems.districts, (x, z) => live.street?.(x, z) ?? world.systems.districts?.groundHeight(x, z) ?? 0));
+    this.moves = new Moves<Doll>(this.stage.world, this.ground, (at, height) => (!this.crowd.sees(at, height) ? 0 : this.crowd.inside ? 2 : 1));
+    this.moods = new Moods(this.stage.world, this.moves.all, world);
+    this.severed = new Severed(world);
     this.riders = new Riders(world, (e, who) => this.dressed(e, who));
-    this.rests = new Rests(world, this.moves.all, this.land, () => casting?.props?.(world));
+    this.rests = new Rests(this.stage.world, this.moves.all, this.land, () => casting?.props?.(world));
     // There a hit also shows for a moment.
     if (casting?.strict) this.crowd.flashes = new Map();
     // In a level of the game whoever falls comes to rest against its walls and cars.
     if (casting?.strict) this.moves.solids = new Solids(world, this.ground).put;
-    if (apart) { this.beside = new Beside(world, this.land); this.moves.mine = o => o.e.id === 1; }
+    if (apart) { this.beside = new Beside(this.stage.world, this.land); this.moves.mine = o => o.e.id === 1; }
     this.moves.asks = e => assaultOf(world, e);
     this.touches = new Touches(world, id => this.all.get(id)?.d.figure);
     this.stopHits = world.events.on('combat.hit', s => {
@@ -541,6 +554,7 @@ export class Film {
   readonly riders: Riders;
   private enter(e: EntitySnapshot, who: string) {
     const d = this.dressed(e, who, !!this.beside && e.id !== 1);
+    d.found = limb => this.severed.find(e.id, limb);
     this.root.add(d.gore.root);
     this.beside?.come(e.id, who);
     if (!this.beside || e.id === 1) return void this.moves.enter(e, who, d, e.id === 1 ? new Hands(d, this.world) : undefined);
@@ -641,28 +655,48 @@ export class Film {
       this.root.add(d.gore.root);
     }
   }
+  private readonly severed: Severed;
   private leave(id: number) {
     const o = this.all.get(id)!;
+    this.severed.leave(id, o.d.gore);
     o.d.dispose();
     this.all.delete(id);
     this.beside?.leave(id);
   }
+  /** Lies where a story comes back to: there from the first picture on. */
+  private awaited({ returnsTo: to }: View, e: EntitySnapshot) {
+    return !!to && Math.hypot(e.transform.x - to.x, e.transform.z - to.z) < 26 && this.moves.dead(e);
+  }
   private visibleAtEye(view: View, e: EntitySnapshot, present: boolean) {
     const { x, y, z } = e.transform;
     return inPicture(view, x, y, z, !!e.civilian?.survivor, present);
+  }
+  /** What this picture asks of a body beside its moves. */
+  private direct(id: number, { d, e }: One<Doll>, { filmShot, eye, camera }: View) {
+    d.above = this.moves.carried(e);
+    d.acting = filmShot?.cast.get(id);
+    if (id !== 1) return;
+    // The subway has a first-person view of its own, without the street lenses.
+    d.firstPerson = eye ? camera : undefined;
+    d.reaction = filmShot?.reaction;
+    d.concerned = !!filmShot?.concerned;
   }
   private aboard = false;
   update(view: View, alpha: number) {
     if (!this.ready) return;
     this.lastView = view;
     if (!this.streaming && this.pictures >= 4 && this.world.tick > 2) this.streaming = this.stream(view);
-    const { world, crowd, cost } = this, { camera } = view, { mid, near, gone } = eyeRange(view);
+    const { crowd, cost, stage: { world } } = this, { camera } = view, { mid, near, gone } = eyeRange(view);
     this.bearing.update(camera, world.tick + alpha, view.streetLevel && !!view.eye, stepShare(view));
     if (this.beside) { const t = performance.now(); this.take(); cost.motion += performance.now() - t; }
+    // The scene's clock has gone back to the game's: nobody has been anywhere yet.
+    if (this.takes !== this.stage.takes) { this.takes = this.stage.takes; for (const id of [...this.all.keys()]) this.leave(id); }
     const staged = eyes.courier?.mark || eyes.courier?.passenger;
     for (const [id, o] of this.all) {
       const e = world.entities.get(id);
-      if (e !== o.e || !this.seen(e) || filmed(e) !== o.who || ((id !== 1 || !staged) && Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z) > gone && !this.visibleAtEye(view, e, true))) this.leave(id);
+      // The game puts a corpse of its own in the place of whoever will not rise again: the same body goes on lying there.
+      if (e?.corpse && !o.e.corpse && this.moves.dead(o.e)) o.e = e;
+      if (e !== o.e || !this.seen(e) || filmed(e) !== o.who || ((id !== 1 || !staged) && Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z) > gone && !this.visibleAtEye(view, e, true) && !this.awaited(view, e))) this.leave(id);
     }
     // Arrival places the player directly on the pavement. Restart the
     // walking solver there, even when a replay skipped the whole journey.
@@ -681,7 +715,7 @@ export class Film {
       const come: [EntitySnapshot, string][] = [];
       let wait = 0;
       for (const e of world.entities.iterate()) {
-        const far = Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z), who = this.all.has(e.id) || !this.seen(e) || ((e.id !== 1 || !staged) && far > near && !this.visibleAtEye(view, e, false)) ? undefined : filmed(e, true);
+        const far = Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z), who = this.all.has(e.id) || !this.seen(e) || ((e.id !== 1 || !staged) && far > near && !this.visibleAtEye(view, e, false) && !this.awaited(view, e)) ? undefined : filmed(e, true);
         if (who && this.order && !this.order.admitted(who)) continue;
         if (who) { come.push([e, who]); if (far > 18 || this.moves.dead(e)) wait++; }
       }
@@ -700,6 +734,7 @@ export class Film {
     const life = this.moves.cost.life;
     this.moods.step(!!eyes.courier?.sight);
     this.rests.step();
+    for (const [id, role] of this.stage.roles) { const o = this.all.get(id); if (o) cue(o, role, this.stage.tick, this.all); }
     const player = this.all.get(1);
     if (n && player) {
       const f = player.d.figure;
@@ -707,6 +742,7 @@ export class Film {
       f.guard = player.e.weapons && !eyes.courier?.occupied && !eyes.courier?.sight && !eyes.stage?.exchange ? this.fists.step(world) : 0;
     }
     this.moves.step(n, [eye.x, eye.y, eye.z], scale, this.pictures);
+    if (n) this.severed.step(this.all.values());
     // What has been cut off a dead one may still roll when he lies still.
     if (n) for (const { d, still } of this.all.values()) if (still >= 60 && !d.gore.rests) for (let k = 0; k < n; k++) d.gore.tick(step, this.ground);
     const lived = this.moves.cost.life - life, drawn = this.beside ? this.tell(n, [eye.x, eye.y, eye.z], scale, every, alpha) : alpha;
@@ -726,16 +762,11 @@ export class Film {
       const t = o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha;
       // A late crowd pose can still cross the lens after the boom tested
       // the simulation. Check the interpolated actor, including hats.
-      if (view.streetLevel && id !== 1 && !first) {
+      if (view.streetLevel && id !== 1 && !first && !this.stage.roles.has(id)) {
         const dx = o.d.at(0, t) - eye.x, dz = o.d.at(2, t) - eye.z;
         if (dx * dx + dz * dz < 0.62 ** 2 && Math.abs(eye.y - o.d.at(1, t) - 0.48) < 0.82) continue;
       }
-      if (id === 1) {
-        // The subway has a first-person view of its own, without the street lenses.
-        o.d.firstPerson = view.eye ? camera : undefined;
-        o.d.reaction = view.filmShot?.reaction;
-        o.d.concerned = !!view.filmShot?.concerned;
-      }
+      this.direct(id, o, view);
       const hit = incoming.find(h => h.by === id && player && !this.between(o.d, player.d));
       if (hit && !this.contacts.has(o.d)) this.contacts.set(o.d, new FollowThrough());
       const correction = player && this.contacts.get(o.d)?.pose(o.d, player.d, world.tick, hit);
@@ -815,8 +846,23 @@ export class Film {
     // A depth offset would bring her shoes in front of the water surface.
     const realDepth = this.lighting.courierWading || eyes.courier?.passenger || eyes.courier?.operating;
     l.ahead.value = realDepth ? 0 : view.streetLevel ? overGroup * (view.behind?.above ?? 0) : 0.3 + 0.5 * afar;
+    l.film.value = Number(!!view.filmShot);
     l.own.value = view.filmShot?.fill ?? (0.8 + 0.6 * afar) * l.left.own;
-    l.edge.value = (0.25 + 0.25 * afar) * l.left.edge;
+    // Separate her outline from uniforms as a group closes in. One escort
+    // alone adds no light. Only the edge changes, never the depth test.
+    let press = 0;
+    const player = this.all.get(1)?.e;
+    if (player && !view.eye && !view.filmShot && !player.riding) {
+      const t = player.transform;
+      for (const { e, out } of this.all.values()) {
+        if (out || !e.civilian || e.infected || e.hidden || e.health.current <= 0 || e === player) continue;
+        const b = e.transform;
+        const square = (t.x - b.x) ** 2 + (t.z - b.z) ** 2 + (t.y - b.y) ** 2;
+        if (square < 4) press += Math.min(1, (4 - square) / 2.5);
+        if (press >= 4) break;
+      }
+    }
+    l.edge.value = (0.25 + 0.25 * afar) * l.left.edge + 0.22 * Math.max(0, Math.min(3, press - 1));
     const at = view.cameraTarget, zoom = view.radius / 19, was = r.getRenderTarget();
     // From afar nobody misses the shadow in the rim light.
     light.rim.on.value = Math.min(1, Math.max(0, (1 - zoom) / 0.2));
@@ -836,7 +882,7 @@ export class Film {
   dispose() {
     this.cancelled = true;
     this.bearing.clear();
-    this.stopShots(); this.stopHers(); this.stopHits(); this.touches.dispose();
+    this.severed.dispose(); this.stopShots(); this.stopHers(); this.stopHits(); this.touches.dispose();
     for (const id of [...this.all.keys()]) this.leave(id);
     for (const d of this.extras.splice(0)) d.dispose();
     this.children?.dispose();

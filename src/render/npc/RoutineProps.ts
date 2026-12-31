@@ -56,6 +56,7 @@ export type StagedPose = Transform & { waveAt?: number; bracedWrists?: { L: Vect
 const caneHandle = new Vector3(0.035, -0.045, 0.025);
 /** Small shared rigid accessories follow the same baked hand matrix as the GPU civilian. */
 export class RoutineProps extends Group {
+  alarm?: { bell: boolean; age: number; source: { x: number; z: number } };
   benchTime = 0;
   /** Per-actor prop choices submitted by a level view. */
   preferred: ReadonlyMap<number, CivilianProp> = new Map();

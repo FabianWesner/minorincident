@@ -1,0 +1,109 @@
+/**
+ * Into the cellar, filmed. Why it exists: the door is barred, and now that nobody needs her to be strong her legs give way.
+ * The shot for it is her on the floor against the wall, with the dog's head on her knee.
+ */
+import type { LevelViewHost, StagedHero } from '../../../render/levelView';
+import { part } from '../../../render/acting';
+import { ahead, FilmScene, type Take } from '../../../render/FilmScene';
+import type { Shot } from '../../../render/shots';
+
+const door: Shot = { size: 'shoulder', inside: true, frame: [0, 1.32, 142, 1.75, 0.28, 38, -0.2, 0.5] };
+const bulb: Shot = { size: 'wide', inside: true, frame: [0, 1.85, -62, 1.35, -0.25, 44, -0.15, 0.4] };
+const slide: Shot = { size: 'two', inside: true, frame: [0.1, 0.72, 19, 1.9, 0.25, 44, -0.15, 0.55] };
+const rest: Shot = { size: 'close', inside: true, frame: [0.1, 0.62, 14, 1.5, 0.1, 34, -0.12, 0.6] };
+
+/** From the middle of the cellar: the wall beside the door, and the lamp. North is -z. */
+const wall = { x: -0.6, z: 3.06 },
+  lamp = { x: -1.666, z: 0.68 },
+  north = Math.PI / 2;
+const slideS = [2.7, 4.3] as const,
+  lands = 4.9,
+  /** The dog comes past the foot of the stairs, this far off her own line. */
+  slant = 0.6;
+
+export class CellarFilm {
+  private readonly film: FilmScene;
+  private readonly heroes = new Map<number, StagedHero>();
+  private staged = false;
+  private shook = 0;
+  private readonly takes: readonly Take[];
+  constructor(private readonly host: LevelViewHost) {
+    this.film = new FilmScene(host);
+    const seat = () => ahead({ ...this.at(wall), y: 0, yaw: north }, 0);
+    this.takes = [
+      { seconds: 1.4, shot: door, line: () => ahead({ ...host.world.entities.get(1)!.transform, yaw: -north }, 0) },
+      { seconds: 1.3, shot: bulb, line: () => ({ a: this.at(lamp), b: this.at(wall), floor: 0 }) },
+      { seconds: 2.1, shot: slide, line: seat },
+      { seconds: Infinity, shot: rest, line: seat },
+    ];
+  }
+  private at(p: { x: number; z: number }) {
+    const [x, , z] = this.host.districts()?.world.districts[0].layout.anchors['cellar-interior']?.position ?? [0, 0, 0];
+    return { x: x + p.x, z: z + p.z };
+  }
+  update(): void {
+    const { host } = this,
+      { world } = host,
+      s = world.systems.missions?.state.l4,
+      t = this.film.follow(s?.barredAt || undefined, this.takes);
+    if (t === undefined) return this.clear();
+    if (world.tick !== this.shook && (world.tick - s!.barredAt) % 75 === 0) {
+      // Every hit above shakes some of the ceiling down.
+      this.shook = world.tick;
+      const p = this.at({ x: -0.6, z: 2.2 });
+      host.vfx()?.effect('ash', p.x, p.z, 1);
+    }
+    this.staged = true;
+    const survivor = world.entities.get(1)!.survivor!,
+      [from, to] = slideS,
+      u = Math.min(1, Math.max(0, (t - from) / (to - from))),
+      down = u * u * (3 - 2 * u),
+      p = this.at(wall);
+    host.presentCourierStage({
+      pose: { ...survivor, animation: t < 1.4 ? 'rack-grab' : 'idle', animationTick: s!.barredAt },
+      stowed: true,
+      facingYaw: t < 1.4 ? -north : undefined,
+      seat: t < 1.4 ? undefined : { ...p, y: 0.62 - 0.46 * down, yaw: north },
+    });
+    this.film.shots.cast.set(
+      1,
+      part(t, [
+        [0, { nod: 0.1, press: 0.7, browDown: 0.4 }],
+        [1.4, { nod: 0.3, press: 0.3, shut: 0.4, browUp: 0.3 }],
+        [2.8, { nod: -0.3, browUp: 0.7, fear: 0.4, open: 0.2 }],
+        [4.2, { nod: 0.12, shut: 0.9, browUp: 0.6, frown: 0.5, press: 0.3 }],
+        [5, { nod: 0.2, turn: -0.35, browUp: 0.6, frown: 0.35 }],
+        [6, { nod: 0.26, turn: -0.45, tilt: -0.08, browUp: 0.55, smile: 0.28 }],
+      ]),
+    );
+    this.dog(p, t);
+  }
+  /** It comes to her right side and lays its head on her knee. */
+  private dog(p: { x: number; z: number }, t: number): void {
+    const { host } = this,
+      away = Math.max(0, lands - t) * 0.8,
+      stage: StagedHero = {
+        x: p.x + 0.46 + away * Math.sin(slant),
+        y: 0,
+        z: p.z - 0.62 - away * Math.cos(slant),
+        yaw: -north - slant,
+        speed: away ? 0.8 : 0,
+        distance: Math.min(t, lands) * 0.8,
+        ...(away ? {} : { headTarget: { x: p.x + 0.2, z: p.z - 0.4, pitch: -0.2 } }),
+      };
+    this.heroes.clear();
+    for (const e of host.world.entities.iterate()) if (e.companion) this.heroes.set(e.id, stage);
+    host.presentHeroStages(this.heroes);
+  }
+  private clear(): void {
+    if (!this.staged) return;
+    this.staged = false;
+    this.heroes.clear();
+    this.host.presentHeroStages(this.heroes);
+    this.host.presentCourierStage(undefined);
+  }
+  dispose(): void {
+    this.film.stop();
+    this.clear();
+  }
+}

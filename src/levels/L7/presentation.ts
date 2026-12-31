@@ -6,6 +6,13 @@ import { l7DepartureOf, l7EncountersOf } from './services';
 import { dHypot } from '../../core/deterministicMath';
 
 export const levelSevenPresentation: LevelPresentation = {
+  cast: {
+    // The column starts together. Both alternates need their turned twins too.
+    looks: () => [
+      { look: 'npc.civilian-man-a.aftermath', first: true },
+      { look: 'npc.civilian-woman-a', first: true },
+    ],
+  },
   config: {
     effects: { ashOpacity: 0.14 },
     loading: {

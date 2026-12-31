@@ -18,6 +18,7 @@ import { propSequence } from './scenarios/propSequence';
 import { renderAudio } from './audioHarness';
 import type { ActionState, GearTier, SurvivorVariant } from '../data/survivor';
 import { Vector3 } from 'three';
+import { Shots } from '../render/shots';
 import { CrowdFigureProbe } from '../render/characters/CrowdFigureProbe';
 import { corpseLayout } from '../render/characters/CorpseLayout';
 import type { Action, BindingMap } from '../data/bindings';
@@ -184,6 +185,8 @@ export interface SSTestApi {
     /** Vertical field of view (degrees) and aspect of the rendered camera. */
     lens(): { fovDeg: number; aspect: number; firstPerson: boolean };
     cinematic(pose: import('../render/View').CameraPose, instant?: boolean): void;
+    /** Tries a film picture from the next step on; null gives the view back. */
+    film(pose: (import('../render/View').CameraPose & { fill?: number }) | null): void;
   };
   /** E02 presentation patch: cameraShake, bloom, cheapDof, timeOfDay; idPass/occludersVisible are test probes. */
   settings: { set(patch: Partial<Settings>): void };
@@ -699,6 +702,13 @@ function cameraApi(game: Game): SSTestApi['camera'] {
       return a ? { x: a.x, z: a.z } : null;
     },
     cinematic: (pose, instant) => game.view.view.cinematic(pose, instant),
+    film: pose => {
+      const shot = pose && Object.assign(new Shots(), { fov: pose.fovDeg ?? 35, fill: pose.fill ?? 0.5, cut: true });
+      shot?.position.fromArray(pose!.position);
+      shot?.target.fromArray(pose!.target);
+      if (shot) game.view.view.film(shot);
+      else game.view.view.endShot(false);
+    },
   };
 }
 /** VFX render steps and synthetic events. */

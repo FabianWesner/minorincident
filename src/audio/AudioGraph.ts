@@ -123,7 +123,7 @@ export class AudioGraph {
   constructor(
     readonly context: BaseAudioContext,
     public tier: 'high' | 'low' = 'high',
-    mutedOutput = false,
+    private readonly mutedOutput = false,
     reservedVoices = 0,
   ) {
     this.limiter = new VoiceLimiter(tier, reservedVoices);
@@ -479,6 +479,16 @@ export class AudioGraph {
     gain.setValueAtTime(voice.wet * dbGain(this.depth(bus, time)), time);
     for (const at of [this.radioUntil, this.megaUntil].filter(at => at > time).sort((a, b) => a - b))
       gain.setValueAtTime(voice.wet * dbGain(this.depth(bus, at + 1e-5)), at);
+  }
+  /** Nothing is heard of a story that runs on unseen; called again for as long as it does. */
+  hush(): void {
+    if (this.mutedOutput) return;
+    const { gain } = this.output,
+      t = this.context.currentTime;
+    gain.cancelScheduledValues(t);
+    gain.setValueAtTime(0, t);
+    gain.setValueAtTime(0, t + 0.15);
+    gain.linearRampToValueAtTime(1, t + 0.6);
   }
   /** Dialogue and blast envelopes compose as dB offsets; an overlap cannot erase either duck. */
   duck(kind: 'radio' | 'mega', time = this.context.currentTime, duration = kind === 'radio' ? 3 : 0.8): void {

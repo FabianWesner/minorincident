@@ -144,6 +144,9 @@ export class NpcView extends Group {
     this.quality = tier;
     this.civilians.setQuality(tier);
   }
+  setAlarm(alarm?: import('./RoutineProps').RoutineProps['alarm']): void {
+    this.civilians.props.alarm = alarm;
+  }
   /** Supply held props for actors whose story staging overrides their ordinary routine. */
   setPreferredProps(props: ReadonlyMap<number, import('../../sim/npc/types').CivilianProp>): void {
     this.civilians.setPreferredProps(props);

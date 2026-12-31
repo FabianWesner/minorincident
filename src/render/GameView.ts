@@ -486,6 +486,8 @@ export class GameView implements Lifecycle {
   }
   /** Camera range, district resources and the cellar grade bounds for the level being loaded. */
   private prepareLoad(): void {
+    // An ending seen from high above raises the near plane too; the next level must not start with it.
+    this.camera.near = 0.1;
     // The crossing survey views span hundreds of metres, including portrait framing.
     this.camera.far = this.world.systems.districts?.districts.some(d => !!d.layout.terrainChunks?.length) ? 1600 : 600;
     this.camera.updateProjectionMatrix();

@@ -19,6 +19,7 @@ import { campaignLoadout } from '../sim/progression/apply';
 import { defaultBindings, type Action } from '../data/bindings';
 import { Hud } from './Hud';
 import { AimCursor, aimCursorAllowed } from './AimCursor';
+import { CameraControl, viewKeyEntry } from './cameraControl';
 import { debugFlagEnabled } from './debugFlag';
 import { button, node, setHidden } from './dom';
 import { pauseDebugPanel } from './pauseDebugPanel';
@@ -58,6 +59,8 @@ export class GameUI {
   private readonly pauseButton = button('pause-button', 'Ⅱ Pause', () => this.pause());
   /** HUD Home button: one tap back to the initial menu; progress stays at the last checkpoint. */
   private readonly homeButton = homeButton('home-button', () => this.show('title'));
+  private readonly camera: CameraControl;
+  private readonly guide = node('p', 'controls-guide');
   constructor(
     private readonly game: Game,
     levelViews: LevelViewRegistry = {},
@@ -72,6 +75,7 @@ export class GameUI {
       /* Storage may be disabled. */
     }
     this.settings = new Settings(storage);
+    this.camera = new CameraControl(game, () => this.resume());
     this.hud = new Hud(game, levelViews);
     this.debugInfoModule = this.debugInfoEnabled ? import('./DebugInfo') : null;
   }
@@ -92,7 +96,7 @@ export class GameUI {
     this.pauseButton.replaceChildren(node('span', 'pause-icon', 'Ⅱ '), pauseLabel);
     this.homeButton.hidden = true;
     this.build();
-    document.querySelector('#game')!.append(this.root, this.pauseButton, this.homeButton);
+    document.querySelector('#game')!.append(this.root, this.pauseButton, this.camera.play, this.homeButton);
     this.aimCursor = new AimCursor(this.game.view.renderer.domElement, document.querySelector<HTMLElement>('#game')!);
     window.addEventListener('keydown', this.key, true);
     window.addEventListener('pointerdown', this.unhide, true);
@@ -208,11 +212,7 @@ export class GameUI {
   }
   /** Pausing freezes the game but leaves the scene fully visible; the menu is a compact bar on top (screenshots). */
   private buildPause(): void {
-    const pause = this.panel(
-      'pause',
-      'Paused',
-      'WASD / arrows move · mouse aims · LMB shoots · Space aim assist · E / F interact · Q / Shift+Q cycle · RMB next · P / Esc resume · R restart · H hide UI',
-    );
+    const pause = this.panel('pause', 'Paused', '');
     pause.setAttribute('aria-modal', 'false');
     pause.append(
       button('resume-game', 'Resume', () => this.resume()),
@@ -220,6 +220,7 @@ export class GameUI {
         this.back = 'pause';
         this.show('settings');
       }),
+      this.camera.menu,
       button('pause-restart', 'Restart level', () => this.askRestart()),
       button('pause-hide-ui', 'Hide UI (H)', () => this.hideUi(true)),
       homeButton('pause-title', () => this.show('title'), true),
@@ -365,13 +366,7 @@ export class GameUI {
     }
     const controls = node('div', 'settings-controls');
     controls.className = 'settings-controls';
-    controls.append(
-      node(
-        'p',
-        'controls-guide',
-        'WASD / arrows move; mouse aims; LMB shoots; Space shoots with aim assist. Q and Shift+Q cycle weapons; RMB selects the next weapon; G uses the corgi lure; E / F interacts. In a vehicle: W gas, S brake then reverse, A / D steer the front wheels left / right.',
-      ),
-    );
+    controls.append(this.guide);
     const action = node('select', 'binding-action');
     action.setAttribute('aria-label', 'Action to rebind');
     for (const name of Object.keys(defaultBindings) as Action[]) {
@@ -520,12 +515,15 @@ export class GameUI {
       const list = this.screens.get('credits')?.querySelector<HTMLElement>('.credits-list');
       if (list) list.scrollTop = 0;
     }
+    if (screen === 'settings') {
+      this.guide.textContent = `WASD / arrows move; mouse aims; LMB shoots; Space shoots with aim assist. Q and Shift+Q cycle weapons; RMB selects the next weapon; G uses the corgi lure; E / F interacts${viewKeyEntry(this.game, '; ', 'changes the view')}. In a vehicle: W gas, S brake then reverse, A / D steer the front wheels left / right.`;
+    }
     if (screen === 'pause') {
       this.setRestartConfirm(false);
       this.screens.get('pause')!.querySelector('[data-testid=detail-pause]')!.textContent =
         this.game.input.scheme === 'touch'
           ? 'P / Esc to resume · R to restart · H hides the UI for screenshots'
-          : 'WASD / arrows move · mouse aims · LMB shoots · Space aim assist · E / F interact · Q / Shift+Q cycle · RMB next · P / Esc resume · R restart · H hide UI';
+          : `WASD / arrows move · mouse aims · LMB shoots · Space aim assist · E / F interact · Q / Shift+Q cycle · RMB next${viewKeyEntry(this.game, ' · ', 'change view')} · P / Esc resume · R restart · H hide UI`;
     }
     for (const [name, panel] of this.screens) panel.hidden = name !== screen;
     this.root.hidden = screen === null;
@@ -539,6 +537,7 @@ export class GameUI {
     }
     this.pauseButton.hidden = screen !== null;
     this.homeButton.hidden = true;
+    this.camera.sync(false);
     this.syncAimCursor();
   }
   /** Show the laser aim marker only in live mouse gameplay, never over menus, cards, cinematics or touch UI. */
@@ -668,6 +667,7 @@ export class GameUI {
       this.pauseButton,
       !this.game.campaignUI.root.hidden || this.screen !== null || (!!mission && !['playing', 'cinematic'].includes(mission.state.phase)),
     );
+    this.camera.sync(!this.pauseButton.hidden);
     // Home is hidden during cutscenes, briefings, results and loading (only live play), and via CSS while the UI is hidden (H).
     // "This home symbol is not needed"; Home stays in the pause menu.
     setHidden(this.homeButton, true);
@@ -765,6 +765,12 @@ export class GameUI {
         this.askRestart();
         return;
       }
+      if (this.game.input.bindings.action(event.code) === 'cycleCamera') {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        this.camera.resumeNext();
+        return;
+      }
       if (event.code === 'KeyH') {
         event.preventDefault();
         this.hideUi(true);
@@ -792,6 +798,7 @@ export class GameUI {
     this.root.remove();
     this.pauseButton.remove();
     this.homeButton.remove();
+    this.camera.dispose();
     this.aimCursor?.dispose();
     this.aimCursor = null;
     this.hud.dispose();

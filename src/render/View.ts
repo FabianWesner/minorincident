@@ -26,6 +26,12 @@ export interface Look {
   readonly above?: number;
   turn(right: number, down: number): void;
   aimPoint?(): { x: number; z: number };
+  /** Where her next step forward goes. Behind her the lens swings after it. */
+  readonly course?: number;
+  /** In a seat: how far she has turned her head from where the seat faces, to the right and down. */
+  readonly glance?: { turn: number; down: number };
+  /** She turns round on the spot she stands on; the lens comes after her. */
+  turnBack?(): void;
 }
 export interface CameraPose {
   position: [number, number, number];
@@ -41,13 +47,15 @@ export class View {
   readonly simCamera = new PerspectiveCamera(cameraFraming.fovDeg, 16 / 9, 0.1, 600);
   /** A driving lens never moves the steering plane above the horizon. */
   get pointerCamera(): PerspectiveCamera {
-    return this.returning || this.filmShot || (this.cycleCamera && this.playLens) || this.simPointer ? this.simCamera : this.camera;
+    return this.returning || this.filmShot || (this.cycleCamera && this.playLens && !this.freeCursor) || this.simPointer ? this.simCamera : this.camera;
   }
   private readonly simTarget = new Vector3();
   /** CSS pixels for projected-size LOD selection, independent of render DPR. */
   viewportHeight = 900;
   readonly focus = new Vector3();
   readonly cameraTarget = new Vector3();
+  /** While a story shows pictures from far away: the place it comes back to. The dead there stay laid out. */
+  returnsTo?: { x: number; z: number };
   readonly azimuth = Math.PI / 4;
   readonly polar = cameraFraming.polar;
   radius: number = cameraFraming.radiusM;
@@ -115,10 +123,12 @@ export class View {
   cycleCamera?: () => void;
   /** A first-person driving lens: the pointer steers on the follow rig's ground plane, not through the cab camera. */
   simPointer = false;
+  /** Behind her the cursor aims in the picture that is shown. */
+  freeCursor = false;
   eye?: Look;
-  /** The camera behind her: the mouse turns it like the eye, her body stays in the picture. */
+  /** The camera behind her: she leads and it swings after her; the cursor stays free to aim. */
   behind?: Look;
-  /** What the mouse turns while no cursor aims; undefined in the view from above. */
+  /** The player's own lens at her height; undefined in the view from above. */
   get look(): Look | undefined {
     return this.eye ?? this.behind;
   }
@@ -148,6 +158,16 @@ export class View {
   get streetLevel(): boolean { return this.streetPreview && this.heroLevel; }
   /** Her body would fill the picture. */
   hideBody = false;
+  /** A film scene was skipped: the story runs on unseen for as long as this holds (`runUnseen`). */
+  hurry?: () => boolean;
+  /** One frame of it. False when there is nothing to hurry through. */
+  runUnseen(step: () => void, budgetMs = 24): boolean {
+    const hurrying = () => this.hurry?.() || !!(this.hurry = undefined);
+    if (!hurrying()) return false;
+    const until = performance.now() + budgetMs;
+    while (hurrying() && performance.now() < until) step();
+    return true;
+  }
   filmFallback = false;
   filmShot?: import('./shots').Shots;
   /** The line said in the film, below the picture until it is read, also when the film is over by then. No bubble says it again. */
@@ -179,6 +199,25 @@ export class View {
     this.filmShot = undefined;
   }
   playLens?: { position: Vector3; target: Vector3; frame(zoom: number, aspect: number): number };
+  /** A level shows a tall landmark from lower down: eases the follow rig towards this framing by `weight` 0..1.
+   * Display only: the director keeps the follow pose, and player zoom stays as it is underneath. */
+  outlook?: { target: Vector3; radius: number; polar: number; fovDeg: number; weight: number };
+  private readonly outlookOffset = new Vector3();
+  /** The outlook while nothing else owns the picture. */
+  private get lookout() {
+    return this.playLens || this.filmShot || this.spot || this.inspectionPose || this.blend > 0 ? undefined : this.outlook;
+  }
+  private standBack(centre: Vector3): void {
+    const outlook = this.lookout;
+    if (!outlook) {
+      this.camera.position.copy(centre).add(this.offset);
+      return;
+    }
+    const w = outlook.weight, radius = this.radius * this.driveScale;
+    centre.lerp(outlook.target, w);
+    this.outlookOffset.setFromSphericalCoords(radius + (outlook.radius - radius) * w, this.polar + (outlook.polar - this.polar) * w, this.azimuth);
+    this.camera.position.copy(centre).add(this.outlookOffset);
+  }
   private applyFraming(seconds: number): void {
     const target = this.framing?.(this.focus.x, this.focus.z),
       scale = target?.scale ?? 1,
@@ -192,7 +231,7 @@ export class View {
       this.simCamera.fov = next;
       this.simCamera.updateProjectionMatrix();
     }
-    const display = this.filmShot?.fov ?? (this.playLens && !this.spot && !this.inspectionPose ? this.playLens.frame(this.zoomRatio, this.camera.aspect) : next);
+    const display = this.filmShot?.fov ?? (this.playLens && !this.spot && !this.inspectionPose ? this.playLens.frame(this.zoomRatio, this.camera.aspect) : next + ((this.lookout?.fovDeg ?? next) - next) * (this.lookout?.weight ?? 0));
     if (display !== this.camera.fov) {
       this.camera.fov = display;
       this.camera.updateProjectionMatrix();
@@ -261,11 +300,13 @@ export class View {
     this.eye = this.behind = undefined;
     this.heroLevel = this.hideBody = false;
     this.filmFallback = false;
-    this.filmShot = this.returning = undefined;
+    this.filmShot = this.returning = this.returnsTo = undefined;
     this.filmLine.clear();
+    this.hurry = undefined;
     this.playLens = undefined;
+    this.outlook = undefined;
     this.cycleCamera = undefined;
-    this.simPointer = false;
+    this.simPointer = this.freeCursor = false;
     this.maxZoom = zoomLimits[1];
     this.zoomReturn = 0;
     this.encounterScale = this.epilogueScale = 1;
@@ -413,7 +454,7 @@ export class View {
             this.focus.z + (this.pullZ - this.focus.z) * weight,
           )
         : this.cameraTarget.copy(this.focus);
-    this.camera.position.copy(pulled).add(this.offset);
+    this.standBack(pulled);
     if (this.playLens && !this.spot && !this.inspectionPose) {
       this.camera.position.copy(this.playLens.position);
       pulled.copy(this.playLens.target);

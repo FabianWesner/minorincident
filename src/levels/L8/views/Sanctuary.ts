@@ -1,3 +1,4 @@
+import { l8Of } from '../access';
 import { smallRoom } from '../../../render/View';
 import { crossings, waterHeight } from '../shallows';
 import { ShallowWater } from '../../../render/vfx/ShallowWater';
@@ -258,8 +259,11 @@ export class Sanctuary extends DistrictDressing implements LevelView {
   fieldLights() {
     const field = this.view.lighting()?.field;
     if (!field?.active) return;
-    const { x, z } = this.view.view.focus;
-    for (const light of this.lamps) if (Math.abs(light.x - x) < fieldExtentM && Math.abs(light.z - z) < fieldExtentM) field.push(light);
+    const { x, z } = this.view.view.focus,
+      zoo = l8Of(this.view.world.systems.missions)?.state,
+      // As they drive away the lamps go out one by one, the farthest first.
+      dark = zoo?.departureFrom ? zoo.departureFrom.z - 60 + ((this.view.world.tick - zoo.chaseAt) / 60) * 26 : -Infinity;
+    for (const light of this.lamps) if (light.z > dark && Math.abs(light.x - x) < fieldExtentM && Math.abs(light.z - z) < fieldExtentM) field.push(light);
   }
 
   lighting() {

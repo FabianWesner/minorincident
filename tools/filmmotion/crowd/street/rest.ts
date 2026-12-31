@@ -9,9 +9,29 @@ import { characterOf } from '../../../../src/sim/character/character';
 import { sitHipHeight } from '../../../../src/sim/district/seats';
 import { type Doing, type Rest, things } from '../../core/repose';
 import { type One, spared } from './moves';
-import { B } from '../../core/skeleton';
+import { B, type Skeleton } from '../../core/skeleton';
+import { deep } from '../../core/surface';
+import { startled } from './startled';
+import { column } from './column';
 import { club } from './neighbours';
 import { type Turn, Waits } from './waits';
+
+const blocked = new WeakMap<Skeleton, boolean>();
+/** A boom in front of the lips stands clear of the face on one side. Compare at mouth height, below glasses and above a strap. */
+export function mouthBlocked(s: Skeleton) {
+  const known = blocked.get(s);
+  if (known !== undefined) return known;
+  const r = s.radius[B.head], face = { s, at: new Float64Array(48), turn: new Float64Array(64) };
+  face.turn[4 * B.head + 3] = 1;
+  const front = (side: number) => {
+    const p = [side * 0.18 * r, 0.36 * r, 1.6 * r];
+    while (p[2] > 0.5 * r && deep(face, B.head, p) < 0) p[2] -= 0.002;
+    return p[2];
+  };
+  const obstruction = Math.abs(front(1) - front(-1)) > 0.2 * r;
+  blocked.set(s, obstruction);
+  return obstruction;
+}
 
 /** The parts of the game's scenes, by the crowd's clip. */
 const parts: Record<string, Doing | undefined> = {
@@ -87,7 +107,7 @@ export class Rests {
     }
     const r = this.own.get(e.id) ?? { does, turn, said: 0, nature: { ...characterOf(e) } };
     this.own.set(e.id, r);
-    this.holds(r, e, step?.prop, props);
+    this.holds(r, e, o.d.figure.s, step?.prop, props);
     // Nobody to talk to and no part in a scene: it waits as people do, with the hand that is free. Whoever has something in both, or was put there by a scene, looks about.
     const seat = step?.seat, off = seat && !pose && Math.hypot(e.transform.x - step.target.x, e.transform.z - step.target.z) > 0.75, down = step?.activity === 'sit' && !!c.activityUntil && !off;
     const has = r.thing === undefined ? undefined : things[r.thing];
@@ -135,12 +155,21 @@ export class Rests {
       if (away) { const s = mixed(e.id, Math.floor(r.said / 3.4)) < 0.5 ? 1 : -1; spot[0] += s * 1.1 * Math.sin(e.transform.yaw); spot[2] += s * 1.1 * Math.cos(e.transform.yaw); spot[1] -= 0.25; }
       o.mood.watch = spot;
     }
+    if (props?.alarm && !pose && !speaks && !a && !boards(e)) startled(o, r, props.alarm);
+    r.pace = undefined;
+    if (!pose && !moves && !r.grips && !boards(e)) {
+      const mate = column(this.world, this.drawn, o, r);
+      if (mate) {
+        const { x, z, yaw } = e.transform, t = mate.transform;
+        r.grips = this.shoulder(e, mate.id, [x, z, yaw], [t.x, t.z, t.yaw]);
+      }
+    }
     return r;
   }
   private readonly pats = new Map<number, number[]>();
   /** The outside of the nearer shoulder, half way up, of whoever sits beside it, for the hand on that side. */
-  private shoulder(e: EntitySnapshot, id: number, own?: number[]) {
-    const f = this.drawn.get(id)?.d.figure, at = this.own.get(id)?.place;
+  private shoulder(e: EntitySnapshot, id: number, own?: number[], walking?: number[]) {
+    const f = this.drawn.get(id)?.d.figure, at = walking ?? this.own.get(id)?.place;
     if (!f || !at || !own) return;
     const { s, body: { X } } = f, [ax, ay, az] = s.offset[B.arm[0]], com = s.com[B.chest], a = at[2] + Math.PI / 2, sn = Math.sin(a), cs = Math.cos(a), b = own[2] + Math.PI / 2;
     // Whose left the other one is at.
@@ -159,12 +188,12 @@ export class Rests {
     m.fear = Math.max(m.fear, fear); m.grief = Math.max(m.grief, grief!); m.resolve = Math.max(m.resolve, resolve!); m.guard = Math.max(m.guard, 1); m.relief = 0;
   }
   /** What it has in the hand, and how far that is up: a drinker takes a sip every eight seconds, a gardener tips the can as long as it waters. */
-  private holds(r: Rest, e: EntitySnapshot, prop: string | undefined, props?: RoutineProps) {
+  private holds(r: Rest, e: EntitySnapshot, s: Skeleton, prop: string | undefined, props?: RoutineProps) {
     const c = e.civilian!, now = this.world.tick, name = (c.story ? c.story.prop : prop) ?? props?.preferred.get(e.id) ?? e.appearance?.handProp ?? undefined, i = things.indexOf(name as never);
     // On duty the hands are free: a cup, a bag or a telephone only where the scene itself gives it.
     r.thing = i < 0 || c.state !== 'calm' || (idle.has(name!) && onDuty(e) && name !== (c.story ? c.story.prop : prop)) ? undefined : i;
     r.lift = undefined;
-    if (things[i] === 'coffee') { const t = (now / 60 + (props?.benchTime ?? 0) + e.id * 1.7) % 8; r.lift = t > 5.4 ? Math.sin(Math.PI * Math.min(1, (t - 5.4) / 2.5)) ** 1.2 : 0; }
+    if (things[i] === 'coffee' && !mouthBlocked(s)) { const t = (now / 60 + (props?.benchTime ?? 0) + e.id * 1.7) % 8; r.lift = t > 5.4 ? Math.sin(Math.PI * Math.min(1, (t - 5.4) / 2.5)) ** 1.2 : 0; }
     const step = c.schedule?.[c.scheduleStep ?? 0];
     if (things[i] === 'watering-can') r.lift = step?.activity === 'water' && step.facing && c.activityUntil ? Math.min(1, Math.max(0, (now - (c.activityStarted ?? 0) - 20) / 30)) : 0;
   }

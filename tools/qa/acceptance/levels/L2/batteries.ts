@@ -87,12 +87,12 @@ async function batterySeed(tier: Tier, add: Add, observations: Record<string, un
           'L2-03',
           'native ride seating and timing',
           ride,
-          '15–25s; all seated; exits≤4s; control≤0.5s',
+          '9–13s; all seated; exits≤4s; control≤0.5s',
           ride
             ? ride.passenger &&
                 ride.seatedEveryTick &&
-                ride.seconds >= 15 &&
-                ride.seconds <= 25 &&
+                ride.seconds >= 9 &&
+                ride.seconds <= 13 &&
                 ride.crewExitS >= 0 &&
                 ride.crewExitS <= 4 &&
                 ride.controlS >= 0 &&

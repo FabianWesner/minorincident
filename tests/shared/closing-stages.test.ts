@@ -8,7 +8,7 @@ test('closing character stages follow the ending clock and clear afterward', () 
   const companion = { id: 2, companion: {} };
   const state = { epilogue: { phase: 'thanks', phaseTicks: 60 }, counters: { 'epilogue-ticks': 2700 } };
   const world = { entities: { get: (id: number) => id === 1 ? player : companion, iterate: () => [player, companion] },
-    systems: { missions: { state, def: { anchors: { 'cure-console': { x: 100, z: 50 } } } } } } as unknown as SimWorld;
+    levelServices: {}, systems: { missions: { state, def: { anchors: { 'cure-console': { x: 100, z: 50 } } } } } } as unknown as SimWorld;
   const heroes = new Map<number, StagedHero>(), courier = closingStages(world, heroes)!;
   expect(courier.pose.animation).toBe('idle'); expect(courier.pose.scriptedClip).toBe('npc-sit');
   const seat = courier.seat!, dog = heroes.get(2)!;

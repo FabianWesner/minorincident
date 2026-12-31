@@ -20,6 +20,7 @@ export type Intent = {
   bearing?: Bearing;
   /** Slower beat and a dragging foot on a walk. */
   slow?: number;
+  cadence?: number;
   /** Tension interrupts idle habits. For the infected it also brings the hands up. */
   tension?: number;
   /** 0 to 1 each. */
@@ -82,6 +83,8 @@ export class Gait {
   quietly = false;
   /** Something else bears it: the feet stay where they are, and no weight goes from one to the other. */
   seated = false;
+  /** Going to a mark, for instance backing up to a seat. */
+  settling = false;
   private lastHabit = '';
   /** The body as solved a tick ago: a hand on a strap needs to know where the strap is. */
   last?: Solved;
@@ -123,6 +126,8 @@ export class Gait {
   private glance = [0, 0];
   /** 1: a bat in the right hand. */
   carry = 0;
+  /** How the right arm carries what it has, instead of the sheet's own way. */
+  arm?: number[];
   private carried = 0;
   private rub = 0;
   private rubs = false;
@@ -466,7 +471,7 @@ export class Gait {
     this.run += (ease(0.66, 1.05, n) - this.run) * follow(12, dt);
     // Running costs some people more than others: it shows while they run and for a while after.
     if (c.wind) this.winded = clamp(this.winded + (this.run > 0.4 ? dt / c.wind : -dt / 9), 0, 0.9);
-    const run = this.run, rate = ((0.17 + 0.32 * Math.sqrt(n)) * root * c.cadence * (1 + 0.25 * i.stagger + 0.12 * i.scared - 0.08 * tired)) / leg;
+    const run = this.run, rate = ((0.17 + 0.32 * Math.sqrt(n)) * root * c.cadence * (i.cadence ?? 1) * (1 + 0.25 * i.stagger + 0.12 * i.scared - 0.08 * tired)) / leg;
     this.stand += (clamp(mix(mix(0.7, 0.58, ease(0.1, 0.55, n)), 0.31, ease(0.6, 1.6, n)) + 0.05 * c.drag, 0.28, 0.75) - this.stand) * (this.moving ? follow(9, dt) : 1);
     // Ease back into the stance after a strike. Its contact pose owns the arms and spine.
     const b = !performing && !this.carry && this.gone === undefined && !this.hiding && i.bearing ? this.bearing : undefined;
@@ -670,9 +675,9 @@ export class Gait {
         p[o + A.roll] = mix(p[o + A.roll], 0.2 + 0.25 * u, r); p[o + A.wrist] = mix(p[o + A.wrist], 0.3, r); p[P.curl + a] = mix(p[P.curl + a], a ? 0.65 : 0.4, r); p[P.head + 1] += 0.03 * r;
       }
       if (a === 1 && this.carried > 0.001) {
-        const r = this.carried * (1 - 0.5 * i.stagger), h = this.c.carry;
-        p[o + A.swing] = mix(p[o + A.swing], h[0] + (0.1 + 0.12 * run) * w * go + 0.02 * breath, r); p[o + A.out] = mix(p[o + A.out], h[1], r); p[o + A.twist] = mix(p[o + A.twist], h[2], r);
-        p[o + A.elbow] = mix(p[o + A.elbow], h[3] + 0.03 * breath + 0.08 * w * run, r); p[o + A.roll] = mix(p[o + A.roll], h[4], r); p[o + A.wrist] = mix(p[o + A.wrist], h[5], r); p[o + A.cock] = mix(p[o + A.cock], h[6], r);
+        const r = this.carried * (1 - 0.5 * i.stagger), h = this.arm ?? this.c.carry, much = h[7] ?? 1;
+        p[o + A.swing] = mix(p[o + A.swing], h[0] + (h[8] ?? 0) * run + (0.1 + 0.12 * run) * w * go * much + 0.02 * breath, r); p[o + A.out] = mix(p[o + A.out], h[1], r); p[o + A.twist] = mix(p[o + A.twist], h[2], r);
+        p[o + A.elbow] = mix(p[o + A.elbow], h[3] + 0.03 * breath + 0.08 * w * run * much, r); p[o + A.roll] = mix(p[o + A.roll], h[4], r); p[o + A.wrist] = mix(p[o + A.wrist], h[5], r); p[o + A.cock] = mix(p[o + A.cock], h[6], r);
         p[P.curl + a] = mix(p[P.curl + a], 0.8, this.carried);
       }
       if (sole >= 0) {
@@ -815,7 +820,9 @@ export class Gait {
           const k = at / stand, off = mix(0.52, 0.42, run), size = clamp((speed * this.cycle) / (1.2 * leg), 0, 1);
           const to = f.land * (1 - ease(0, 0.17, k)) + (back ? -0.32 : mix(0.72, 1.0, run) * c.push * size * (1 - 0.5 * bad)) * ((clamp(k - off, 0, 1) / (1 - off)) ** 1.7);
           // Called back from pushing off, because the beat has jumped, a heel comes down no faster than one can see.
-          f.pitch += Math.max(-0.15, (to - f.pitch) * follow(k < 0.2 ? 60 : 30, dt));
+          // Backing onto a mark, ease the heel down as it takes the weight, before the knee is straight.
+          const rate = back && this.settling ? 24 : k < 0.2 ? 60 : 30;
+          f.pitch += Math.max(-0.15, (to - f.pitch) * follow(rate, dt));
           this.pose(f);
         }
       }
@@ -929,8 +936,8 @@ export class Gait {
       if (f.swing || this.drop) continue;
       let from = f.pitch;
       for (let k = 0; k < 4 && y > end() && f.pitch < cap[a]; k++) { from = f.pitch; f.pitch = Math.min(cap[a], f.pitch + 0.1); this.pose(f); }
-      // Standing it comes up exactly as far as it has to: whole steps would make it tremble.
-      if (speed < 0.1 && f.pitch > from && y <= end()) {
+      // Standing or backing onto a mark, lift only as far as needed. A whole step here snaps a nearly straight knee.
+      if ((speed < 0.1 || (this.settling && this.back)) && f.pitch > from && y <= end()) {
         let to = f.pitch;
         for (let k = 0; k < 6; k++) { f.pitch = (from + to) / 2; this.pose(f); if (y > end()) from = f.pitch; else to = f.pitch; }
         f.pitch = to; this.pose(f);

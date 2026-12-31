@@ -683,3 +683,38 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Worked:** the way out was deadly in 7 of 10 runs, and fewer attackers in the last wave did not help. An explosion behind the crowd at the big moment (existing `explosions.blast`) thinned it once, so the picture stayed full before and the exit became fair.
 - **Found:** cutting a wave left a floor behind (`stationMinimum`), so its station share was 35 % instead of 20 %; only the acceptance battery saw it. **Apply:** after changing a count, look for floors and shares next to it, and run the battery before calling the numbers final.
 - **Found:** the shut gate made the hold harmless: nobody reached her for 17 s (seven `qa:threat` flags, none before). Full pictures and good bot numbers hid it. **Apply:** whenever attackers are held back, run `threat-audit --levels Lx` before calling it done; deaths and damage going down is a warning, not only good news.
+### 2026-12-31 — film scenes in levels 2 to 5 (lane/scenes-early)
+- **Worked:** a scene is a table of shots over the running game and never touches the simulation. Skipping a scene that holds the player runs the rest of it unseen and fast, so one hash test per scene proves that watching and skipping are the same.
+- **Found:** a figure whose heading changes every tick (staged to look at a passing bus) never gestures. Keep the staged heading fixed and turn only head and eyes.
+- **Found:** the entity's `y` is not her height: she is about 1.3 m tall, the sergeant 1.4 m. Aim close shots at 1.1 to 1.3 m above the floor; the first guesses showed hats and hair.
+- **Apply:** L5 stays black in a paused test page after the jump from the cellar to the street, with both renderers. Let the page run for a quarter of a second after `emergedAt`; live play is fine.
+- **Apply:** a staged person still looks at whoever speaks, on top of the acting. `steady` in the shot's cast leaves that out.
+
+### 2026-12-31 — cut-off heads that vanished (orchestrator)
+- **Found:** about two seconds after a permanent death the game replaces the living entity by a corpse with the same number. The street saw "another entity", took the figure away and built a new one, without its cut-off parts. Each check had looked at the moment of the cut, none at the minute after it.
+- **Apply:** follow a thing through its whole life in real time (cut, fall, corpse, leaving the picture, coming back), and write down every figure that leaves or enters with a reason. A second gap of the same kind: the old parts could be kicked and stopped at walls; when a system is replaced, list what the old one could do and tick it off.
+### 2026-12-31 — a landmark in L10 (lane/l10-landmark)
+- **Found:** in the view from above a 13 m tower is cut off at its door: the frame shows about 4 m of height 9 m up-screen. Light and glow do not help. A landmark needs its own moment of the lens (`View.outlook`: display only, the director keeps the follow pose), and the courier must stay above the subtitle box.
+- **Found:** from behind and through her eyes the mill first stood dark. The 128 flame cards were used up by nearer entries of the list, because at eye level the whole street is in view. A level's staged fires now come first.
+- **Mistake:** three small sights were first put where a map says "beside the road". The crows took off outside the picture. Work out from the camera which spot is in the frame at the moment it begins.
+- **Apply:** look at fire in real time, not after stepping: flames are drawn by the render clock and stand in the wrong place in stepped pictures.
+### 2026-12-31 — film scenes of the late levels (lane/scenes-late)
+- **Found:** bodies popped into the last shot of L10 because the ending's montage films a set 2600 m away: everybody at the console was dropped as out of reach and came back one a picture. A view that leaves and returns says where to (`View.returnsTo`), and the figures there stay.
+- **Found:** a line that waited in the bubble queue during a film was said again after it. `FilmLine` now remembers what the film said.
+- **Mistake:** the first look at four scenes was spoiled by the fixture, not by the scene: people put at y 0.7 under a raised street, a model that was not loaded yet, a passenger without a seat. Place people on `groundHeight`, and let the level run some seconds before the scene starts.
+- **Apply:** a face takes the picture when nothing brighter is near it: hands close to the lens burn out at the fill that suits a face. And two kneeling people need 0.85 m between them, or their heads merge from every side.
+- **Found:** three levels one after the other on one page showed what single starts never did: the L10 ending left its near plane of metres to every level after it. **Apply:** once per batch, play a level after the ending of another one, and restart from a checkpoint in the middle of a film.
+- **Mistake:** the shot after the crash was laid along the line away from the monster, so nobody had asked how her body lies: the lens lay low at her feet and looked up her legs. **Apply:** never, for any figure. Whoever lies, sits, kneels or falls is filmed from the side at shoulder height or from above the head, face and arms in the picture. Lay the shot along the body, and look at every shot of a scene for this one mistake before handing it over.
+
+### 2026-12-31 — the car that vanished (lane/ghost-car)
+- **Found:** two causes behind "there is a car in front of me but not shown". Vehicles without damage parts had a plain 80 HP and were taken away whole after two axe swings (explosions already had the rule, blows and shots did not). And the cutaway in the view from behind had no plane at her place, so it also cut the car she faced.
+- **Apply:** a rule for one kind of damage belongs to all (`outlastsHits`), and a new view that uses the cutaway needs `revealFront`.
+- **Apply:** a triangle count does not see a shader cut. `tools/qa/ghost-cars.mts` names the opened cars; look at those pictures.
+### 2026-12-31 — how she carries the axe (lane/axe-hold)
+- **Found:** the axe lay in her ponytail at rest and every check was green: the room round the head (`Actor.clear`) is measured on the head's own skin, and hair that swings belongs to other joints. A blow at nothing aimed at a point 0.8 m off, so the hands with the end of the handle came to her neck.
+- **Apply:** measure what is carried against the drawn skin with hair, over rest, gaits and the whole return of each blow (`checkHold.ts`), at her size in the game and with the real `Hands`, not with the studio's blows alone.
+### 2026-12-31 — what fades from behind and why (lane/see-through)
+- **Found:** the cutaway was made for the view from above: it opens a disc round everybody who matters (she, the ride, the dog, each infected, the goal). From behind, that joint box reaches past the lens and its disc covers the whole picture, so all that stands level with her faded, such as a tanker beside the bus. From behind only she counts, and what is level with her or ahead stays whole.
+- **Found:** street lamps have a mask of their own, and the general disc cut them a second time: the head hung as a round plate over a stump. One thing, one mask.
+- **Found:** a fade was not the only way to vanish. At eye level props ended at a range by size: tents and trees came out of nothing 70 to 90 pixels high.
+- **Apply:** `scene calls` do not show a shader cut. Take each picture twice, with and without the cutaway, and compare.

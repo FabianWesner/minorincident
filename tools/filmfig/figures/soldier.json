@@ -8,6 +8,7 @@
               ["trousers", { "cut": "field", "color": "#565b3d" }],
               ["belt", { "cut": "duty", "color": "#3a3128" }],
               ["shoes", { "cut": "boot", "color": ["#4a3527", "#36271e", "#2a2422"], "mats": { "cloth_bootlace": { "color": "#57493a" } } }],
-              ["hat", { "cut": "helmet", "color": "#565c3d" }] ],
+              ["hat", { "cut": "helmet", "color": "#565c3d" }],
+              ["neckwear", { "cut": "field", "color": "#535b39" }] ],
   "wear": { "dirt": 0.35, "worn": 0.35 },
   "motion": { "persona": "firm", "voice": "man-1" } }

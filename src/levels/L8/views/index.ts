@@ -3,6 +3,9 @@ import type { LevelView, LevelViewHost, LevelViews } from '../../../render/level
 import { L8FlamingoLandings } from './L8FlamingoLandings';
 import { Sanctuary } from './Sanctuary';
 import { L8Gates } from './L8Gates';
+import { FarewellView } from './FarewellView';
+import { DriveOffView } from './DriveOffView';
+import { viewProbes } from '../../../presentation/ViewQa';
 import { vehicleWidget } from './vehicleWidget';
 import { l8Of } from '../access';
 import { poseZooExitGate } from './zooExitGate';
@@ -25,6 +28,8 @@ function zooExitView(host: LevelViewHost): LevelView {
       const arena =
         world.scenario === 'L8' && at ? l8BossArenas.find(a => dHypot(at.x - a.centre.x, at.z - a.centre.z) < a.radius + 2) : undefined;
       districts?.setCanopyThinning(arena?.centre.x ?? 0, arena?.centre.z ?? 0, arena?.radius ?? 0);
+      // The scripted drive ends nose to a wall. Keep the passengers and the pursuit in the shot.
+      if (host.view.streetPreview) host.view.streetCutaway = !!departure?.departureFrom;
       const escapeOpen = departure?.departureFrom ? Math.min(1, (world.tick - departure.chaseAt) / 90) : 0;
       let open: number | undefined = departure ? escapeOpen : undefined;
       if (world.scenario === 'L8') {
@@ -35,7 +40,10 @@ function zooExitView(host: LevelViewHost): LevelView {
       }
       if (open !== undefined && districts) poseZooExitGate(districts.artParts(zooGateLeavesKey), open);
     },
-    dispose: () => host.districts()?.setCanopyThinning(0, 0, 0),
+    dispose() {
+      host.view.streetCutaway = false;
+      host.districts()?.setCanopyThinning(0, 0, 0);
+    },
   };
 }
 
@@ -157,6 +165,7 @@ export const levelEightViews: LevelViews = {
     ];
     if (!host.materials) return views;
     if (host.districts()) views.push(new Sanctuary(host));
+    if (__QA_HOOKS__ && viewProbes.figures) views.push(new FarewellView(host), new DriveOffView(host));
     const landings = new L8FlamingoLandings(host.world);
     const gates = new L8Gates(host.world, host.materials);
     views.push(

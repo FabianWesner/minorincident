@@ -18,7 +18,8 @@ export class Moods {
   private readonly minds = new Map<number, Mind>();
   private threats: EntitySnapshot[] = [];
   private tick = -1;
-  constructor(private readonly world: SimWorld, private readonly drawn: ReadonlyMap<number, One>) {}
+  /** `game`: whose losses and blasts everybody hears of, where `world` is a stage. */
+  constructor(private readonly world: SimWorld, private readonly drawn: ReadonlyMap<number, One>, private readonly game = world) {}
   /** Every tick of the game, before the figures move. `blind`: from her own eyes nothing may turn her head. */
   step(blind = false) {
     const { tick } = this.world, dt = this.tick < 0 || tick < this.tick ? 0 : (tick - this.tick) / 60;
@@ -88,7 +89,7 @@ export class Moods {
     return to;
   }
   private living(o: One, mind: Mind, dt: number, blind: boolean) {
-    const { e } = o, { world } = this, { mood: m, emotion } = mind, t = e.transform, now = world.tick, f = o.d.figure, field = emotionField(world), c = e.civilian, ally = c?.ally;
+    const { e } = o, { world } = this, { mood: m, emotion } = mind, t = e.transform, now = world.tick, f = o.d.figure, field = emotionField(this.game), c = e.civilian, ally = c?.ally;
     // The nearest one; the one it has been watching stays it until another comes clearly nearer.
     let foe: EntitySnapshot | undefined, least = Infinity, near = Infinity, around = 0;
     for (const x of this.threats) {
@@ -116,6 +117,27 @@ export class Moods {
     // Eyes and head: to the enemy, over the shoulder only when he is close; whoever runs away or strikes looks where that goes.
     mind.foe = foe?.id ?? 0;
     m.watch = undefined;
+    // When the rifle is down between shots, turn to the next target first.
+    if (ally?.gun && ally.targetId && !strikes && !held && !blind && f.mode === 'up' &&
+        (ally.reloadUntil ?? 0) <= now && (f.hold?.up ?? 0) < 0.1) {
+      const target = world.entities.get(ally.targetId);
+      if (target?.infected && !target.hidden && target.health.current > 0) {
+        m.watch = this.headOf(target, mind.spot);
+        return;
+      }
+    }
+    // With no target, watch a different sector from the next defender.
+    if (ally?.gun && !fights && !held && speed < 1.4 && (f.hold?.up ?? 0) < 0.1 && !blind &&
+        (ally.reloadUntil ?? 0) <= now && f.mode === 'up' && near > close) {
+      const beat = now / (38 + e.id % 17) + e.id * 2.4;
+      const side = Math.sin(e.id * 2.4) > 0 ? 1 : -1;
+      const yaw = t.yaw + side * (0.62 + 0.41 * Math.sin(beat));
+      mind.spot[0] = t.x + 4 * Math.cos(yaw);
+      mind.spot[1] = t.y + 0.72 + 0.32 * Math.cos(beat * 1.6);
+      mind.spot[2] = t.z - 4 * Math.sin(yaw);
+      m.watch = mind.spot;
+      return;
+    }
     if (!foe || near > sight || blind || held || f.actor.name === 'aim' || (f.hold?.up ?? 0) > 0.5 || (ally?.gun && fights)) return;
     const at = this.headOf(foe, mind.spot), way = Math.atan2(at[0] - t.x, at[2] - t.z) - t.yaw - Math.PI / 2, off = Math.abs(Math.atan2(Math.sin(way), Math.cos(way)));
     if (off < (speed > 2 || strikes ? 0.9 : near < close ? 9 : 1.9)) m.watch = at;

@@ -3,9 +3,9 @@ import { RiderContacts } from '../../../src/render/characters/RiderContacts';
 import { barCentres } from '../../../tools/filmmotion/crowd/street/bars';
 import { Attack, preyOf } from '../../../tools/filmmotion/crowd/street/attacks';
 import { Controls } from '../../../tools/filmmotion/crowd/street/controls';
-import { RidePose, rides, type Cab } from '../../../tools/filmmotion/crowd/street/rides';
+import { cabinLens, RidePose, rides, type Cab } from '../../../tools/filmmotion/crowd/street/rides';
 import type { CourierFrame } from '../../../src/render/characters/film/figureViews';
-import { Object3D, Vector3 } from 'three';
+import { Object3D, PerspectiveCamera, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { bicycleGeometry } from '../../../src/data/bicycleGeometry';
@@ -241,4 +241,21 @@ test('a leap that is first seen in the tick in which its windup ends still has a
   expect(leap.due).toBeGreaterThanOrEqual(1);
   expect(leap.due).toBeLessThanOrEqual(20);
   expect(leap.off.every(Number.isFinite)).toBe(true);
+});
+
+test('in the seat of a vehicle that turns, the picture goes where she looks', () => {
+  const seat = new Object3D(), camera = new PerspectiveCamera(), way = new Vector3();
+  const cab = { seat, driver: false, kind: 'vehicle.fire-engine', weight: 1 } as unknown as Cab;
+  const look = (yaw: number, glance?: { turn: number; down: number }) => {
+    seat.rotation.y = yaw;
+    seat.updateMatrixWorld();
+    cabinLens(camera, cab, glance);
+    camera.getWorldDirection(way);
+    return { heading: Math.atan2(way.z, way.x), down: -Math.asin(way.y) };
+  };
+  for (const yaw of [0, 0.7]) {
+    const ahead = look(yaw), right = look(yaw, { turn: 0.8, down: 0.2 });
+    expect(right.heading - ahead.heading).toBeCloseTo(0.8, 4);
+    expect(right.down - ahead.down).toBeCloseTo(0.2, 4);
+  }
 });

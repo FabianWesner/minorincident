@@ -22,6 +22,11 @@ interface RevealHost {
   probes(): RenderProbes | null;
   levels(): LevelView[];
 }
+/** Whoever the cut opens for: what lies beyond her stays whole. The view from behind cuts too, so it needs her place like the
+ * Game view; without it a car she faces lost its bodywork. Only through her own eyes nothing is cut. */
+export function revealAnchor(view: Pick<View, 'heroLevel' | 'streetLevel' | 'behind'>, player: Transform | undefined): Transform | undefined {
+  return !view.heroLevel || (view.streetLevel && view.behind) ? player : undefined;
+}
 export class SceneReveal {
   private readonly cutHulls = new Set<number>();
   readonly subject = new RevealSubject();
@@ -81,7 +86,7 @@ export class SceneReveal {
   /** See-through cut, hull reveal and foliage thinning around the courier. */
   updateOcclusion(current: Transform | undefined, room?: Vector4): void {
     let subject: Box3 | undefined, revealCompanion: { x: number; y: number; z: number } | undefined;
-    revealFront(this.view.camera, this.view.heroLevel ? undefined : current, room);
+    revealFront(this.view.camera, revealAnchor(this.view, current), room, this.view.heroLevel);
     applySolidReveal(this.world, current);
     if (current) {
       const objective = levelOcclusion(this.world, this.districts, current);
@@ -93,6 +98,7 @@ export class SceneReveal {
         seated: !!this.actors.vehicles?.presentedCrew?.seated,
         objective,
         infectedRadius: revealRadius(this.world),
+        fromBehind: this.view.heroLevel,
       });
       subject = this.subject.subject;
     }
@@ -102,7 +108,7 @@ export class SceneReveal {
     this.cutHulls.clear();
     this.actors.vehicles?.updateReveal(subject, subject && this.subject.courier, this.cutHulls);
     this.actors.entityAssets?.updateReveal(subject, subject && this.subject.courier, this.cutHulls);
-    this.districts?.updateFoliage(this.view, current, undefined, subject, !this.world.entities.get(1)?.hidden, revealCompanion);
+    this.districts?.updateFoliage(this.view, current, undefined, subject, !this.world.entities.get(1)?.hidden, revealCompanion, this.subject.members);
     // Scenes without a DistrictView (Scene Lab asphalt scenes with asset occluders) open the same bounded, immediate reveal.
     if (!this.districts) {
       seeThrough.cover.value = 0;

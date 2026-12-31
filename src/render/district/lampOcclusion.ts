@@ -43,12 +43,13 @@ class LanternReveal {
   constructor() {
     const fade = (lamp: ReturnType<typeof slot>) => positionWorld.xz.sub(lamp.xy).length().lessThan(1.37).select(lamp.z, 0);
     const noise = screenCoordinate.xy.floor().dot(vec2(0.06711056, 0.00583715)).fract().mul(52.9829189).fract();
-    this.mask = positionWorld.y.lessThan(0.491).or(noise.greaterThanEqual(fade(this.first).max(fade(this.second))));
+    this.mask = noise.greaterThanEqual(fade(this.first).max(fade(this.second)));
   }
   fitting(source: PaletteMaterial) {
     let owned = this.copies.get(source);
     if (!owned) {
-      owned = source.frozenCopy();
+      // The disc of the other props cut a lamp that stood beside her, down to its foot: a loose round plate on the pavement.
+      owned = source.frozenCopy().seeThrough(false);
       owned.maskNode = this.mask;
       this.copies.set(source, owned);
     }
@@ -66,7 +67,6 @@ class LanternReveal {
       const p = e.transform;
       if ((p.x - hero.x) ** 2 + (p.z - hero.z) ** 2 < 5.2 ** 2) this.nearby.push(p);
     }
-    if (!this.nearby.length) return;
     const eye = host.camera.position;
     const dog = host.npcs()?.companionHead(this.dog);
     this.nearby.push(hero);

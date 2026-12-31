@@ -570,7 +570,7 @@ export class Mission {
       input.pause ||
       input.move.x !== 0 ||
       input.move.z !== 0;
-    if (current.elapsed < ticksCeil(this.def.cinematics![current.id].seconds) && !(current.elapsed >= 30 && action)) return;
+    if (current.elapsed < ticksCeil(current.seconds ?? this.def.cinematics![current.id].seconds) && !(current.elapsed >= 30 && action)) return;
     this.state.cinematic = null;
     this.state.phase = current.resume;
     this.run(this.def.cinematics![current.id].actions);

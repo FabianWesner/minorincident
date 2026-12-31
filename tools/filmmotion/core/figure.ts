@@ -20,6 +20,7 @@ import { enter, type EntryStep } from './boxing';
 import { Skinning } from './skinning';
 import { World } from './world';
 import { Hold } from './hold';
+import { Grip, low } from './grip';
 import { Carried } from './carried';
 import { Loose } from './loose';
 import { Repose, type Rest } from './repose';
@@ -135,6 +136,7 @@ export class Figure {
     this.actor.single = sheet.single; this.actor.bow = sheet.bow; this.actor.detour = sheet.detour;
     this.actor.leg = this.gait.leg;
     this.busy = this.actor.busy;
+    this.grip = new Grip(this.s);
     this.gait.place(at);
     const w = s.total * 9.81 * s.at[0][1];
     // A muscle must at least hold what hangs on it, and strong ones more.
@@ -223,6 +225,8 @@ export class Figure {
   /** What it holds, and two hands on a long gun. */
   weapon?: Weapon;
   hold?: Hold;
+  /** The left hand on a handle that both carry. */
+  private readonly grip: Grip;
   /** The weapon against the hand as drawn: its model's grip (weapons.ts), and its turn. Scale: the weapon's by `sheet.tool`. */
   readonly inHand = { at: [0, 0, 0], turn: [0, 0, 0, 1] };
   /** Takes a weapon of the game into its hands, or lays it down. A child never gets one. */
@@ -239,6 +243,8 @@ export class Figure {
     const k = w ? w.scale * this.sheet.tool : 1;
     this.actor.room = w?.kind === 'two' ? { back: ((w.second ?? 0) - 0.12) * k, long: (w.hit[0] + 0.1) * k, thick: 0.03 } : w?.kind === 'thrown' ? { back: 0, long: 0.25 * k, thick: 0.02 } : undefined;
     this.gait.carry = w && (w.upright || toolOf(w).stick) ? 1 : 0;
+    this.gait.arm = !w || this.sheet.single ? undefined : w.kind === 'two' ? (w.stands ? low.long : low.two) : w.kind === 'one' ? low.one : undefined;
+    this.actor.inBoth = !!this.gait.arm && w!.kind === 'two';
     this.actor.tool = w ? sized(toolOf(w), this.sheet.tool) : tools.none;
   }
   /** On the target with it, `seconds` from now, and it stays there until `lower`. */
@@ -690,8 +696,8 @@ export class Figure {
   private think(dt: number) {
     if (this.mode !== 'up') this.hold?.step(dt, false, this.intent, this.gait, this.busy);
     const { plan, live, solved } = this, stick = !!this.actor.tool.stick;
-    // The right hand carries it, the left one takes hold for a blow only.
-    for (const i of [0, 1]) this.body.hold(i, (solved.sticks[i] = stick && (i === 1 || !!this.actor.name)));
+    // The right hand carries it; the left one takes hold for a blow, and of what is carried low in both.
+    for (const i of [0, 1]) this.body.hold(i, (solved.sticks[i] = stick && (i === 1 || !!this.actor.name || this.grip.on > 0)));
     if (this.mode === 'up') {
       this.control += (1 - this.control) * follow(12, dt);
       if (this.control > 0.995) this.control = 1;
@@ -699,6 +705,7 @@ export class Figure {
       actor.ground = (gait.feet[0].y + gait.feet[1].y) / 2;
       actor.step(dt, this.intent, gait, live);
       this.hold?.step(dt, !actor.name && this.armed(), this.intent, gait, this.busy);
+      gait.settling = !!this.repose?.rest?.place;
       gait.update(dt, this.intent, live, !!actor.name || !!this.hold);
       // Something small in the hand is carried a little ahead of the thigh and away from it.
       const small = this.weapon && !this.hold && !gait.carry;
@@ -753,6 +760,7 @@ export class Figure {
       this.aim();
       actor.punch(solved);
       this.swing(dt);
+      this.grip.step(solved, dt, actor.inBoth && this.armed() && !this.loose && !this.wounds.length && !this.sheet.carries && (!actor.name || actor.twoHanded || actor.home > 0), actor.second, actor.tool.second, !!actor.name && actor.t <= actor.hitAt);
       actor.touch(solved, this.time - this.armAt < 0.05 ? this.lastArm : undefined);
       this.quiet();
       return;
@@ -1055,6 +1063,15 @@ export class Figure {
     const up = qrot([0, 0, 0], q, [0, 1, 0]), n = Math.sin(this.fate * 12.9898 + (30 + a) * 78.233) * 43758.5453, along = 40 * (n - Math.floor(n) - 0.5) * most;
     // A hand still pitched up over a stalled elbow needs room to slide off the body.
     let slide = 35;
+    // A folded arm perched high above a rounded trunk can catch while
+    // the shoulder rolls underneath it. Help only while the whole forearm
+    // is still high and the hand is not already dropping freely.
+    if (this.s.rocks && this.lies > 0.25 && b.alive[B.hand[a]] && over(h) > 0.3) {
+      const palm = b.over(B.hand[a]), fore = b.over(B.fore[a]);
+      slide += 85 * ease(0.25, 0.4, this.lies) * ease(0.26, 0.29, palm / tall)
+        * ease(0.19, 0.21, fore / tall) * ease(-0.5, -0.3, b.V[h + 1] / tall)
+        * ease(0.04, 0.07, (palm - fore) / tall) * ease(1.4, 1.8, -b.bend(B.fore[a])[0]);
+    }
     if (this.lies > 0.6 && b.alive[B.hand[a]]) {
       const palm = b.over(B.hand[a]);
       slide += 18 * ease(-0.3, -0.1, b.V[f + 1]) * ease(0.13, 0.16, palm / tall) * ease(0.035, 0.065, (palm - b.over(B.fore[a])) / tall) * ease(0.6, 1, this.lies);
@@ -1086,11 +1103,13 @@ export class Figure {
   private readonly kin: number[][] = [];
   /** Seconds the trunk of a dead body has been lying. */
   private lies = 0;
+  private landedTurn = 0;
   private trunk?: number;
   /** Once it lies, what a dead body still does it does slowly. In the air again, over an edge or down a step, it falls as things fall. */
   private settle(dt: number) {
     const b = this.body, [x, y, z] = this.skin.place[this.trunk ??= this.s.joints.indexOf('chest')], falls = this.dead && this.mode === 'fall';
     const low = y - this.world.top(x, z, y) < 0.3 * this.s.height, held = b.touch.some(t => t > 0);
+    if (falls && !this.lies) this.landedTurn = b.bend(B.head)[2];
     // Bouncing off the ground it does not get up again.
     this.lies = !falls ? 0 : !low ? Math.max(0, this.lies - 4 * dt) : held || b.asleep || this.lies > 0 ? this.lies + dt : 0;
     // The forearm lies and the hand stands up from it: the arm rolls on, further than a sleeve likes.
@@ -1985,6 +2004,18 @@ export class Figure {
         if (by > 1e-4) qmul(shown.subarray(12, 16), qaxis(q, nod[0] / by, 0, nod[1] / by, by), shown.subarray(12, 16));
         this.body.human(b, shown);
         this.place(b);
+        // A broad belly rolls the trunk on after impact. A partly turned cheek
+        // catches as it crosses the ground. Face down or fully on one side it rolls free.
+        if (s.rocks && this.body.stout && this.lies > 0) {
+          const from = this.landedTurn, neck = this.sheet.neck, side = Math.abs(from) / neck;
+          const drag = ease(0.5, 0.95, Math.abs(this.fallTo[1])) * ease(0.1, 0.7, this.lies)
+            * ease(0.15, 0.45, side) * (1 - ease(0.8, 1, side));
+          const [x, z, turn] = this.body.bend(b, shown);
+          if (drag && turn * from < 0 && Math.abs(turn - from) > neck) {
+            this.body.set(b, shown, x, z, mix(turn, from + Math.sign(turn) * neck, drag));
+            this.place(b);
+          }
+        }
         const gap = this.gap(b), l = Math.max(n, 0.35 * s.radius[b]);
         const along = nod[0] * dx + nod[1] * dz, step = Math.max(-Math.max(0, along), clamp((0.15 * (gap - out)) / l, -0.012, this.body.touch[b] ? 0.012 : 0));
         nod[0] += dx * step; nod[1] += dz * step;
@@ -2102,11 +2133,16 @@ export class Figure {
       for (const b of B.leg) if (this.body.alive[b + 2]) {
         this.place(b); this.place(b + 1); this.place(b + 2);
         const h = b * 3, k = h + 3, f = h + 6, up = (joint[k + 1] - this.world.top(joint[k], joint[k + 2], joint[k + 1]) - s.radius[b + 1]) / s.shin;
-        const w = ease(0.5, 0.58, up) * ease(1.4, 2.1, this.lies) * (1 - ease(0.1, 0.3, Math.abs(joint[k + 1] - joint[h + 1]) / s.thigh));
+        // Even a bent leg can balance on its heel with the knee above the hip.
+        const tilt = (joint[k + 1] - joint[h + 1]) / s.thigh, bend = this.body.bend(b + 1, shown)[0];
+        const level = (1 - ease(0.1, 0.3, Math.abs(tilt))) * (1 - ease(0.7, 0.9, bend));
+        // Let the heel finish sliding first, while it can still open the knee.
+        const raised = ease(2.5, 2.95, this.lies) * ease(0.08, 0.16, tilt) * ease(0.42, 0.55, (joint[k + 1] - joint[f + 1]) / s.shin) * (1 - ease(1, 1.3, bend));
+        const w = ease(0.5, 0.58, up) * ease(1.4, 2.1, this.lies) * Math.max(level, raised);
         if (!w) continue;
         const x = joint[f] - joint[h], y = joint[f + 1] - joint[h + 1], z = joint[f + 2] - joint[h + 2], l = Math.hypot(x, y, z) || 1;
         const sign = clamp((x * (joint[k + 2] - joint[h + 2]) - z * (joint[k] - joint[h])) / (l * s.shin * 0.08), -1, 1);
-        const by = sign * 0.39 * w * (1 - ease(0.7, 0.9, this.body.bend(b + 1, shown)[0]));
+        const by = sign * 0.39 * w;
         if (!by) continue;
         qaxis(q, x / l, y / l, z / l, by);
         for (const j of [b, b + 1]) { const o = shown.subarray(j * 4, j * 4 + 4); qmul(o, q, o); }
@@ -2235,6 +2271,10 @@ export class Figure {
         const gap = this.gap(e) - 0.002;
         if (Math.abs(gap) < 0.001 || (swings && gap > 0)) break;
         goal[1] -= gap * w;
+        // Folding over a planted hand can tip it onto its fingers. Do not
+        // chase that height past the shoulder before the elbow has turned.
+        if (!leg && !swings && this.arms.tipped[i] > this.arms.palm[i] && -down < 0.6 * arm)
+          goal[1] = Math.min(goal[1], this.arms.high[i] + 0.06 * arm * this.beat);
       }
       if (this.swivel(b, goal, side)) { body.human(e, shown); this.place(b + 1); this.place(e); }
       // Last of all as it is turned now: that always lands.

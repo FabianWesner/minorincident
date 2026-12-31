@@ -85,7 +85,7 @@ export class SceneCameraFrame {
       if (this.snap) {
         this.snap = false;
         this.view.snapTo(focus);
-      } else this.view.update(focus, seconds, cut);
+      } else this.view.update(focus, seconds, cut || this.hero.cut);
       this.playerPosition.set(player.transform.x, player.transform.y - 0.5, player.transform.z);
       if (actors.labView) actors.occlusion.update(this.view.camera, this.playerPosition, seconds, actors.labView.playerMeshes);
     }

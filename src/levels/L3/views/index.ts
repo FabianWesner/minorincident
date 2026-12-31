@@ -2,6 +2,7 @@
  * Level 3 views: the highway checkpoint set-piece props and the station-attack camera (eased pull-back so the gate
  * streams stay on screen, and the wide rescue framing towards the army line).
  */
+import { GateFilm } from './gateFilm';
 import type { LevelCameraFrame, LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
 import { l3AttackView, l3ViewScale } from '../data';
 import { Street } from '../../../render/district/StreetPlanting';
@@ -38,9 +39,12 @@ class ObjectiveDistance implements LevelView {
 }
 
 class LevelThreeCamera implements LevelView {
+  private readonly film: GateFilm;
   private attackScale = 1;
   private readonly participants = new Set<number>();
-  constructor(private readonly host: LevelViewHost) {}
+  constructor(private readonly host: LevelViewHost) {
+    this.film = new GateFilm(host);
+  }
   update(): void {
     this.prepareConversation();
     this.host.presentMarker({ hidden: false, scale: this.host.view.encounterScale });
@@ -83,8 +87,10 @@ class LevelThreeCamera implements LevelView {
     const yardAttack = l3AttackView(world);
     const inYard = yardAttack ? 0.7 * Math.max(0, Math.min(1, (-116 - player.transform.x) / 8)) : 0;
     view.pull(rescue ? 202 : -127.5, 0, rescue ? (view.camera.aspect < 1 ? 0.45 : 0.8) : inYard, rescue ? 1.6 : undefined);
+    this.film.update();
   }
   dispose(): void {
+    this.film.dispose();
     this.participants.clear();
     this.host.healthBars()?.setAlliedEntities([]);
   }

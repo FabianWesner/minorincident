@@ -73,7 +73,8 @@ test('the key goes round game, behind, eyes, and the camera the simulation reads
       const away = view.camera.position.distanceTo(feet);
       expect(away).toBeGreaterThan(behindFraming.foot.back);
       expect(away).toBeLessThan(behindFraming.foot.back + 1.2);
-      expect(view.pointerCamera).toBe(view.simCamera);
+      // The cursor stays free behind her and aims in the picture that is shown.
+      expect(view.pointerCamera).toBe(view.camera);
     }
   }
   expect(saved).toEqual(['behind', 'eyes', 'game', 'behind']);
@@ -393,4 +394,93 @@ test('switching under a low ceiling starts inside the room on the first frame', 
     expect(view.camera.position.y).toBeLessThan(2.5);
     expect(view.look).toBeDefined();
   }
+});
+
+const angle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+/** Walks her as the keys do: `side` and `ahead` against the way the camera calls forward. */
+function walk(s: ReturnType<typeof stage>, side: number, ahead: number, ticks: number) {
+  const move = { x: 0, z: 0 };
+  (s.hero as unknown as { world: { inputFrame: unknown } }).world.inputFrame = { move };
+  for (let i = 0; i < ticks; i++) {
+    const way = s.hero.course + Math.atan2(side, ahead);
+    move.x = Math.cos(way);
+    move.z = Math.sin(way);
+    s.tick();
+  }
+  move.x = move.z = 0;
+}
+
+test('behind her the lens swings after a step to the side and stays put while she stands or walks ahead', () => {
+  const s = stage();
+  s.view.streetPreview = true;
+  s.allow('behind');
+  s.tick(60);
+  const start = s.hero.heading;
+  walk(s, 0, 1, 60);
+  expect(angle(s.hero.heading - start)).toBeCloseTo(0, 5);
+  walk(s, 1, 0, 55);
+  expect(angle(s.hero.heading - start)).toBeGreaterThan(1.3);
+  const turned = s.hero.heading;
+  s.tick(60);
+  expect(s.hero.heading).toBe(turned);
+  walk(s, -1, 1, 60);
+  expect(angle(s.hero.heading - turned)).toBeLessThan(-0.9);
+});
+
+test('turning back brings the lens round behind her while her way stays straight', () => {
+  const s = stage();
+  s.view.streetPreview = true;
+  s.allow('behind');
+  s.tick(60);
+  const start = s.hero.course;
+  s.hero.turnBack();
+  const back = s.hero.course;
+  expect(Math.abs(angle(back - start))).toBeCloseTo(Math.PI, 5);
+  let last = s.hero.heading;
+  for (let i = 0; i < 90; i++) {
+    walk(s, 0, 1, 1);
+    expect(angle(s.hero.course - back)).toBeCloseTo(0, 5);
+    expect(Math.abs(angle(s.hero.heading - last))).toBeLessThan(0.3);
+    last = s.hero.heading;
+  }
+  expect(angle(s.hero.heading - back)).toBeCloseTo(0, 5);
+});
+
+test('in a seat her eyes look around while the vehicle turns under her', () => {
+  const { view, player, hero, allow } = stage();
+  view.streetPreview = true;
+  allow('eyes');
+  const ride = { transform: { yaw: 0.4 } } as EntitySnapshot;
+  const drive = () => hero.advance(player, player.transform, 1 / 60, undefined, ride);
+  drive();
+  drive();
+  hero.turn(0.9, 0);
+  drive();
+  expect(hero.heading).toBeCloseTo(0.5, 5);
+  expect(view.eye?.glance?.turn).toBeCloseTo(0.9, 5);
+  expect(view.eye?.glance?.down).toBeCloseTo(0, 5);
+  ride.transform.yaw = 0.1;
+  drive();
+  expect(hero.heading).toBeCloseTo(0.8, 5);
+  hero.turn(9, 0);
+  drive();
+  expect(Math.abs(angle(hero.heading + 0.1))).toBeLessThanOrEqual(2.4 + 1e-6);
+});
+
+test('in a small room the picture cuts back to the game view: no frame lies between her eyes and the lens above', () => {
+  const { hero, view, player, allow, tick } = stage();
+  view.streetPreview = true;
+  view.streetRoom = smallRoom;
+  allow('eyes');
+  tick(40);
+  expect(view.eye).toBe(hero);
+  expect(hero.cut).toBe(false);
+  allow('game');
+  hero.advance(player, player.transform, 1 / 60);
+  expect(hero.cut).toBe(true);
+  view.update(player.transform, 1 / 60, hero.cut);
+  const above = view.camera.position.y;
+  view.present(0);
+  expect(view.camera.position.y).toBeCloseTo(above, 5);
+  expect(view.playLens).toBeUndefined();
 });

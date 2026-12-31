@@ -30,8 +30,10 @@ export const l4ConvoyColumn = {
     { id: 'truck-2', asset: 'veh.military-truck', len: 6.93, wid: 2.9 },
     { id: 'bus-1', asset: 'veh.evac-bus', len: 9.36, wid: 2.96 },
   ] as readonly { id: string; asset: string; len: number; wid: number; player?: boolean }[],
-  /** The ride must take 20-35 s for the courier's bus (E22-AC04). */
-  rideS: [20, 35] as P,
+  /** The ride is a film scene of about 12 s (PO 2026-12-31): it opens on the rolling column, this far before its bays. */
+  filmedM: 77,
+  rollMs: 6.8,
+  rideS: [10, 14] as P,
   /** Control returns this long after the bus stops (<= 0.5 s, AC04). */
   controlS: 0.3,
 } as const;
@@ -185,7 +187,7 @@ export function l4RoutePose(route: ReturnType<typeof l4Route>, s: number): { x: 
   return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f, yaw: a.yaw + delta * f, limit: Math.min(a.limit, b.limit) };
 }
 /**
- * Arc length of each convoy vehicle at the start (the tail inside the army gate) and when parked (head at the route end, the others
+ * Arc length of each convoy vehicle at the start (already on Harbor Street) and when parked (head at the route end, the others
  * behind it, `gapM` apart). Base stations preserve the column spacing; `l4ConvoyPose` adds the rear truck's parking approach.
  */
 export function l4ConvoyStations(length: number): { start: number[]; end: number[]; travel: number } {
@@ -197,7 +199,7 @@ export function l4ConvoyStations(length: number): { start: number[]; end: number
     end.push(at);
   }
   const tailStart = v[v.length - 1].len / 2 + 1,
-    travel = end[v.length - 1] - tailStart;
+    travel = Math.min(l4ConvoyColumn.filmedM, end[v.length - 1] - tailStart);
   return { start: end.map(e => e - travel), end, travel };
 }
 

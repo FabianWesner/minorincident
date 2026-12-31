@@ -931,7 +931,7 @@ export class Hud {
       this.storySize = { width: rect.width, height: rect.height };
       this.storyObstacles = [
         ...this.cuePanels,
-        ...document.querySelectorAll<HTMLElement>('.mission-subtitle,[data-testid="pause-button"],[data-testid="home-button"]'),
+        ...document.querySelectorAll<HTMLElement>('.mission-subtitle,[data-testid="pause-button"],[data-testid="camera-button"],[data-testid="home-button"]'),
       ].flatMap(panel => {
         const box = panel.getBoundingClientRect();
         return panel.hidden || !box.width || !box.height ? [] : [box];

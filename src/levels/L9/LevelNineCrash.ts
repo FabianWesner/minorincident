@@ -48,6 +48,8 @@ export interface L9CrashState {
   encounters?: L9EncounterState;
   driving?: L9DrivingState;
 }
+/** The Mega's place over the APC's: its soles, 0.7 m lower, stand on the cab. */
+const MEGA_ROOF = 1.9;
 const FALL = 90,
   IMPACT = 120,
   DAZED = 60,
@@ -334,7 +336,7 @@ export class LevelNineCrash {
     }
     const land = megaLandingTick(approachTicks),
       leapAt = land - MEGA_LEAP_ON,
-      roof = { x: car.transform.x + c * 1.4, y: car.transform.y + 2.7, z: car.transform.z - sn * 1.4 };
+      roof = { x: car.transform.x + c * 1.4, y: car.transform.y + MEGA_ROOF, z: car.transform.z - sn * 1.4 };
     let pose: { x: number; y: number; z: number };
     if (t < leapAt) {
       const at = behind(lerp(s.megaChaseGap, MEGA_LEAP_ON_M, t / Math.max(1, leapAt)));
@@ -362,7 +364,7 @@ export class LevelNineCrash {
       mega.infected!.hidden = false;
       Object.assign(mega.transform, {
         x: car.transform.x + c * 1.4,
-        y: car.transform.y + 2.7,
+        y: car.transform.y + MEGA_ROOF,
         z: car.transform.z - sn * 1.4,
         yaw: car.transform.yaw,
       });

@@ -9,7 +9,7 @@ import type { Gait, Intent } from './gait';
 import { type Hands, wait, waiting, type Wait, waits } from './waiting';
 
 /** What somebody at rest does. */
-export const doings = ['stand', 'talk', 'listen', 'plead', 'glance', 'hug', 'bang', 'press', 'give', 'sign', 'wave', 'lie', ...(Object.keys(waits) as Wait[])] as const;
+export const doings = ['stand', 'talk', 'listen', 'plead', 'glance', 'hug', 'bang', 'press', 'give', 'sign', 'wave', 'lie', 'kneel', ...(Object.keys(waits) as Wait[])] as const;
 export type Doing = (typeof doings)[number];
 /** Who it is, 0 to 1 each, as the game has it (sim/character): what a person does with the hands while nothing happens. */
 export type Nature = { courage: number; temper: number; company: number; wits: number; expression: number };
@@ -26,10 +26,14 @@ export type Rest = {
   thing?: number; lift?: number;
   /** Places in the world for the left and the right wrist: both hands on something that moves by itself. */
   grips?: number[];
+  /** Relative cadence in a walking group. */
+  pace?: number;
   /** Metres it has climbed already on the step of a car, on its way in or out. */
   rise?: number;
   /** How high that step is. */
   sill?: number;
+  /** How far it keeps its eyes shut, 0 to 1. */
+  shut?: number;
   nature: Nature;
 };
 /** What people carry about with them. */
@@ -76,8 +80,8 @@ export class Repose implements Hands {
   /** How far it sits, 0 to 1, and when it began to go down or up. */
   sits = 0;
   private go = 0;
-  /** How far the eyes are shut: most of those who lie sleep. */
-  get asleep() { return hash(this.odd, 26) < 0.65 ? ease(0.7, 1, this.flat) : 0; }
+  /** How far the eyes are shut: by its own will, and most of those who lie sleep. */
+  get asleep() { return Math.max(this.rest?.shut ?? 0, hash(this.odd, 26) < 0.65 ? ease(0.7, 1, this.flat) : 0); }
   /** How far it lies on its back, from sitting there. */
   flat = 0;
   /** For pictures and checks: these arms, whoever it is. */
@@ -90,7 +94,7 @@ export class Repose implements Hands {
   private readonly small = new Float64Array(6);
   readonly wish = new Float64Array(6);
   /** How far the hips are to go down, and are, share of the leg. */
-  sink = 0; kick = 0; private kicks = 0; private settled = 0; private stirs = 0; private late = -1; private low = 0;
+  sink = 0; /** On one knee, 0 to 1: is to be, and is. */ private knee = 0; private knelt = 0; kick = 0; private kicks = 0; private settled = 0; private stirs = 0; private late = -1; private low = 0;
   /** Seen from the chest: the shoulder of whoever sits beside it. */
   beside?: ArrayLike<number>;
   get sat() { return this.sits > 0.5; }
@@ -272,6 +276,7 @@ export class Repose implements Hands {
       this.acts = false;
     }
     else if (does === 'lie') this.lain();
+    else if (does === 'kneel') { this.knee = 1; w[3] += 0.3; w[0] += 0.12; for (const a of [0, 1]) this.put(a, -0.02, -0.52, 0.5, [-0.2, -0.3, 1], [-0.5, -0.7, 0], 0.2); }
     else if (does === 'talk') {
       this.speak(r);
       if (this.sat) {
@@ -321,9 +326,10 @@ export class Repose implements Hands {
         this.goals[1].quick = true; w[0] += 0.4 * (1 - up);
       }
     } else if (does === 'wave') {
-      // The elbow stays, forearm and hand swing about it; a rest after four or five.
+      // The elbow stays, forearm and hand swing about it; a rest after four or five. With the hand that is free.
       const on = ease(-0.75, -0.45, Math.sin(t * 1.5 + 0.9)), k = Math.sin(t * 10.5) * on;
-      this.put(1, 0.5 + 0.24 * k, 0.4 - 0.05 * Math.abs(k), 0.2, [0.75 * k, 1, 0.05], [0, 0, 1], 0.06, 1, 1, [1, -0.5, -0.1]); this.goals[1].quick = true; w[2] += 0.06 * k; w[5] += 0.08 * on;
+      const hand = r.thing === undefined ? 1 : (this.free(r) ?? 1);
+      this.put(hand, 0.5 + 0.24 * k, 0.4 - 0.05 * Math.abs(k), 0.2, [0.75 * k, 1, 0.05], [0, 0, 1], 0.06, 1, 1, [1, -0.5, -0.1]); this.goals[hand].quick = true; w[2] += 0.06 * k; w[5] += 0.08 * on;
     }
   }
   /** The trunk follows its wishes as fast as a blow. */
@@ -417,6 +423,7 @@ export class Repose implements Hands {
       qrot(v, [-Q[0], -Q[1], -Q[2], Q[3]], v);
       this.put(i, 0, 0, 0, [-0.5, -0.1, 1], [-0.75, -0.6, 0], 0.75, 0.7);
       g.at[0] = v[0] * sg; g.at[1] = v[1]; g.at[2] = v[2]; g.firm = true;
+      if (this.rest?.pace) g.quick = true;
     }
   }
   /** Every tick, over the standing pose. */
@@ -426,13 +433,13 @@ export class Repose implements Hands {
     // Who still sets its feet when a small action begins leaves it out: it would come in half way through.
     if (!act) this.late = -1; else if (!stands && given.said > 0.1) this.late = given.turn;
     const r: Rest | undefined = act && this.late === given.turn ? { ...given, does: 'stand' } : given, on = !!r && stands;
-    const holds = !!r && quiet && r.thing !== undefined;
+    const holds = !!r && quiet && (r.thing !== undefined || (!!r.pace && !!r.grips));
     this.where(last);
-    this.brisk = false; this.sink = this.kick = 0;
+    this.brisk = false; this.sink = this.kick = this.knee = 0;
     for (const g of this.goals) g.firm = g.quick = g.lies = g.acts = false;
     if (on || holds) {
       if (on) this.act(r, i); else { this.wish.fill(0); for (const g of this.goals) { g.w = 0; g.shrug = 0; } }
-      if (holds) this.carry(r, !on, dt);
+      if (holds && r.thing !== undefined) this.carry(r, !on, dt);
       else if (r.grips && r.does !== 'comfort') this.grasp(r.grips);
     } else { this.wish.fill(0); for (const g of this.goals) { g.w = 0; g.shrug = 0; } }
     // On a car's step both hands hold its frame.
@@ -453,7 +460,8 @@ export class Repose implements Hands {
     // Down on bent knees and up again; whoever is startled is up at once.
     this.low += (this.sink - this.low) * follow(on ? 9 : 16, dt);
     if (this.low > 1e-3) { const k = this.low * gait.leg; p[P.hip + 1] -= k; p[P.hip] -= 0.24 * k * Math.sin(i.yaw); p[P.hip + 2] -= 0.24 * k * Math.cos(i.yaw); p[P.pitch] += 0.8 * this.low; p[P.belly] += 0.35 * this.low; } else this.low = 0;
-    if (!on && !holds && !r?.rise && !this.low && arms[0].w < 1e-3 && arms[1].w < 1e-3) { arms[0].w = arms[1].w = this.laid[0] = this.laid[1] = 0; this.fresh = false; return; }
+    this.kneel(p, dt, i);
+    if (!on && !holds && !r?.rise && !this.low && !this.knelt && arms[0].w < 1e-3 && arms[1].w < 1e-3) { arms[0].w = arms[1].w = this.laid[0] = this.laid[1] = 0; this.fresh = false; return; }
     solve.solve(p, true);
     const chest = solve.Q[B.chest], root = solve.at[B.chest];
     // One hand a tick is looked after on its way round the body: that is enough, and half the work.
@@ -637,6 +645,27 @@ export class Repose implements Hands {
       const o = P.leg[a], sg = a ? -1 : 1, swing = 0.05 * s.shin * Math.sin(this.t * 2.6 + a * 2.2 + this.odd) * (0.4 + wander(this.t * 0.3, a)) * (1 - edge) + 0.17 * s.shin * this.kicks * Math.sin(this.t * 5.4 + a * Math.PI) * (1 - edge), far = 0.9 * s.thigh + swing, x = sg * 1.05 * s.hipSide;
       p[o + L.ankle] = mix(p[o + L.ankle], p[hip] + sn * far + cs * x, under); p[o + L.ankle + 1] = mix(p[o + L.ankle + 1], Math.max(floor, want), hangs); p[o + L.ankle + 2] = mix(p[o + L.ankle + 2], p[hip + 2] + cs * far - sn * x, under);
       p[o + L.air] = Math.max(p[o + L.air], hangs);
+    }
+  }
+  /** Down on one knee: the other foot stands ahead, the hips are a thigh above the ground. */
+  private kneel(p: Pose, dt: number, i: Intent) {
+    this.knelt = this.fresh ? this.knee : clamp(this.knelt + clamp(this.knee - this.knelt, -dt / 0.8, dt / 0.9), 0, 1);
+    const k = ease(0, 1, this.knelt);
+    if (!k) return;
+    const { s } = this, hip = P.hip, back = 1 - this.odd % 2, sn = Math.sin(i.yaw), cs = Math.cos(i.yaw), r = s.radius[B.shin[0]], sole = p[P.leg[0] + L.ankle + 1];
+    p[hip + 1] = mix(p[hip + 1], sole - s.ankle + r + 0.97 * s.thigh - s.hipDrop, k); p[P.pitch] = mix(p[P.pitch], 0.12, k);
+    for (const a of [0, 1]) {
+      const o = P.leg[a], sg = a ? -1 : 1, x = sg * s.hipSide * (a === back ? 1.1 : 1.5), far = a === back ? -0.86 * s.shin : 0.95 * s.thigh, up = a === back ? r + 0.02 - s.ankle : 0;
+      const to = [p[hip] + sn * far + cs * x, sole + up, p[hip + 2] + cs * far - sn * x];
+      for (let n = 0; n < 3; n++) p[o + L.ankle + n] = mix(p[o + L.ankle + n], to[n], k);
+      const down = a === back ? 1 : 0;
+      p[o + L.kneeTo] = mix(p[o + L.kneeTo], sn, k); p[o + L.kneeTo + 1] = mix(p[o + L.kneeTo + 1], -0.8 * down, k); p[o + L.kneeTo + 2] = mix(p[o + L.kneeTo + 2], cs, k);
+      if (!down) continue;
+      // It rests on the ball of the foot, the toes bent.
+      qeuler(q, i.yaw, 1.15, 0);
+      const t = p.subarray(o + L.turn, o + L.turn + 4);
+      qslerp(t, t, q, k);
+      p[o + L.air] = Math.max(p[o + L.air], k);
     }
   }
   /** From sitting on it to lying there: the trunk goes back while the legs come up, one after the other; one knee stays up with some. */

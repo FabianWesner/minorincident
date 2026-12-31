@@ -1,3 +1,4 @@
+import { outlastsHits } from '../../data/pushableProps';
 import type { Vec2 } from '../../core/maths';
 import { downed } from './Damage';
 import type { EntityStore } from '../world/EntityStore';
@@ -332,7 +333,7 @@ export class HitQuery {
     for (const id of this.nearby(origin, range + 1e-6)) {
       const target = this.entities.get(id)!;
       if (
-        target.environmentObject ||
+        outlastsHits(target) ||
         id === sourceId ||
         (target.health.current <= 0 && !(id === ground && downed(target))) ||
         (target.faction !== 'infected' &&
@@ -374,7 +375,7 @@ export class HitQuery {
     for (const id of this.nearby(origin, range + 0.5)) {
       const target = this.entities.get(id)!;
       if (
-        target.environmentObject ||
+        outlastsHits(target) ||
         id === sourceId ||
         excluded?.has(id) ||
         target.health.current <= 0 ||

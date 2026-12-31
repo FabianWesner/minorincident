@@ -87,6 +87,22 @@ export function eveningGrade(lighting: Lighting, progress: number, x: number, da
   lighting.syncSceneFog();
 }
 
+/** The pictures of the wave: dusk before the dust has come (0), warm light on every face after it (1). */
+export function healingGrade(lighting: Lighting, light: number) {
+  const { lerp } = MathUtils;
+  lighting.color.value.lerp(tint.set(ink.mustardLight), 0.25 + 0.6 * light);
+  lighting.sun.color.copy(lighting.color.value);
+  lighting.sun.intensity = lighting.intensity.value = lerp(1.25, 1.75, light);
+  lighting.skyAmbient.value.lerp(tint.set(ink.windowGlow), 0.45 * light);
+  lighting.groundAmbient.value.lerp(tint.set(ink.apronSage), 0.3 + 0.4 * light);
+  lighting.hemisphere.intensity *= lerp(1.15, 1.5, light);
+  lighting.fogColor.value.lerp(tint.set(ink.orange), 0.15 + 0.35 * light);
+  lighting.fogColorA.value.lerp(tint.set(ink.mustardLight), 0.1 + 0.4 * light);
+  lighting.look.nodes.haze.value.copy(lighting.fogColor.value);
+  lighting.look.nodes.gradeHighlight.value.lerp(tint.set(ink.mustardLight), 0.55 * light);
+  lighting.syncSceneFog();
+}
+
 /** Blend the afternoon grade back toward L9's moonlit crossing (the uniforms `Lighting.set` writes for that preset). */
 function crashSiteNight(lighting: Lighting, k: number) {
   const { lerp } = MathUtils,

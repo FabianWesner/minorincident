@@ -22,6 +22,8 @@ export const seeThrough = {
   front: uniform(new Vector3(0, 0, 1)).setGroup(renderGroup),
   /** Ground position for walls batched across both sides of a street. */
   player: uniform(new Vector2()).setGroup(renderGroup),
+  /** 1 while the lens stands behind her and looks the way she does. */
+  overShoulder: uniform(0).setGroup(renderGroup),
   /** Only non-solid street dressing can pass through the eye on foot. */
   trimDistance: uniform(0).setGroup(renderGroup),
   center: uniform(new Vector2(-10, -10)).setGroup(renderGroup),
@@ -155,9 +157,11 @@ export const seeThroughKeep = (eligible?: Node<'float'>, deck = false) => {
   if (!eligible) {
     // In one street mesh the end of the opposite wall can project
     // ahead of her along the alley. Only open the camera side of
-    // each axis on foot. A vehicle needs its full silhouette.
+    // each axis on foot. A vehicle needs its full silhouette. From
+    // behind her the lens can look along an axis, which kept half of
+    // what stood in front of it. The opening is narrow there anyway.
     const side = positionWorld.xz.sub(seeThrough.player).mul(seeThrough.front.xy);
-    const across = side.x.min(side.y).lessThan(0).and(seeThrough.retain.equal(0));
+    const across = side.x.min(side.y).lessThan(0).and(seeThrough.retain.equal(0)).and(seeThrough.overShoulder.equal(0));
     return behind.or(silhouette).or(across);
   }
   const fade = eligible.negate().add(4);
@@ -208,15 +212,17 @@ export const seeThroughKeepBoss = () => {
   return hole.greaterThan(noise);
 };
 
-/** The screen radius can cover a group, but the depth belongs to the player. */
-export function revealFront(camera: Camera, player?: { x: number; z: number }, room?: Vector4): void {
+/** The screen radius can cover a group, but the depth belongs to the player. `overShoulder`: the lens stands beside her, so the
+ * plane follows the viewing direction; one square to the line from the lens to her runs slantwise into the car she faces. */
+export function revealFront(camera: Camera, player?: { x: number; z: number }, room?: Vector4, overShoulder = false): void {
   const plane = seeThrough.front.value;
+  seeThrough.overShoulder.value = +(overShoulder && !!player);
   if (!player) {
     plane.set(0, 0, 1);
     return;
   }
-  const x = camera.position.x - player.x;
-  const z = camera.position.z - player.z;
+  const x = overShoulder ? camera.matrixWorld.elements[8] : camera.position.x - player.x;
+  const z = overShoulder ? camera.matrixWorld.elements[10] : camera.position.z - player.z;
   const length = Math.hypot(x, z);
   if (length < 0.001) {
     plane.set(0, 0, 1);
@@ -228,6 +234,12 @@ export function revealFront(camera: Camera, player?: { x: number; z: number }, r
   if (room && room.z > 0 && room.w > 0) depth = Math.max(depth, room.x * x + room.y * z);
   plane.set(x / length, z / length, -depth / length);
   seeThrough.player.value.set(player.x, player.z);
+}
+
+/** The CPU side of the same plane, for the choice of what may open at all: true for a point level with her or ahead of her. */
+export function beyondHer(point: { x: number; z: number }): boolean {
+  const { x, y, z } = seeThrough.front.value;
+  return point.x * x + point.z * y + z <= 0;
 }
 
 const revealCorner = new Vector3();

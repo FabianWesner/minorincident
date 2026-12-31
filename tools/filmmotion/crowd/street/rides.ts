@@ -55,7 +55,7 @@ const east = qaxis([], 0, 1, 0, Math.PI / 2);
 const point = new Vector3(), turn = new Quaternion();
 // The rendered seat already includes suspension and interpolation. Sample it
 // alongside the hands so the cab never moves a tick ahead of the passenger.
-export function cabinLens(camera: CourierFrame['camera'], cab: Cab) {
+export function cabinLens(camera: CourierFrame['camera'], cab: Cab, glance?: CourierFrame['glance']) {
   const row = rides[cab.kind];
   const { fit, slide } = row;
   cab.seat.getWorldQuaternion(turn);
@@ -72,6 +72,8 @@ export function cabinLens(camera: CourierFrame['camera'], cab: Cab) {
     point.applyQuaternion(turn);
     camera.lookAt(point.add(camera.position));
   }
+  // She may look around in her seat.
+  if (glance) camera.rotateOnWorldAxis(point.set(0, 1, 0), -glance.turn).rotateX(-glance.down);
   camera.updateMatrixWorld();
 }
 

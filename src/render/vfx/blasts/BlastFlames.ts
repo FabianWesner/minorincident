@@ -69,7 +69,9 @@ export class BlastFlames {
     this.state.fireColumns.forEach(this.services.writeFireShadow);
     this.state.columnShadows.count = this.state.frameShadows;
     this.state.columnShadows.instanceMatrix.needsUpdate = true;
-    this.state.fireColumns.forEach(this.services.writeFireColumn);
+    // At eye level the whole street can be in view and use up the cards. A level's own staged fire comes first.
+    for (const staged of [true, false])
+      for (const [id, column] of this.state.fireColumns) if (!!column.moving === staged) this.services.writeFireColumn(column, id);
     this.writeBurningGround(now);
     if (this.state.flameJet && now >= this.state.flameJet.until) this.services.clearFlameJet();
     if (this.state.flameJet) {

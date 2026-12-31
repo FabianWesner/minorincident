@@ -219,6 +219,7 @@ export function storyAnimals(
   }
   // The first wall breach can drop Hale with the impact while he waits outside
   // the yard. Keep the story beat at the entry, never by moving the group in.
+  // The yard engages while she still walks up the service lane with him some 13 m behind her, 25 m from the elephant.
   if (
     elephantArena?.phase === 1 &&
     t - elephantArena.startedAt < 30 &&
@@ -226,7 +227,7 @@ export function storyAnimals(
     hale &&
     elephant.infected?.specialAttack?.move === 'elephant.charge' &&
     !inRect(hale.transform, l8Route.find(stage => stage.id === 'elephant')!.zone) &&
-    distance(elephant.transform, hale.transform) < 12 &&
+    distance(elephant.transform, hale.transform) < 32 &&
     !controller.mission.state.states['hale-keys'] &&
     hale.civilian &&
     hale.health.current > 0
@@ -241,7 +242,7 @@ export function storyAnimals(
     shot.target = [hale.transform.x, 1, hale.transform.z];
     shot.position = [hale.transform.x + 16, 12, hale.transform.z + 18];
     controller.mission.cinematic('l8-hale');
-    s.haleFallAt = t + 120;
+    s.haleFallAt = t + 1; // He lies still when play goes on.
   }
   if (
     controller.mission.state.states['hale-keys'] &&

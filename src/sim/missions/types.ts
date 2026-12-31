@@ -153,7 +153,8 @@ export interface MissionState extends LevelStates {
   /** Lighting override a level sets at runtime (L6 night). */
   timeOfDay: TimeOfDay | null;
   subtitle: { id: string; text: string; until: number } | null;
-  cinematic: { id: string; elapsed: number; resume: 'playing' | 'retry' } | null;
+  /** `seconds`: how long the presentation plays this one, instead of the authored length (`paceCinematic`). */
+  cinematic: { id: string; elapsed: number; resume: 'playing' | 'retry'; seconds?: number } | null;
   failure: FailReason | null;
   stats: MissionResult;
   result: MissionResult | null;

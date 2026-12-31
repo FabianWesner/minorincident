@@ -6,10 +6,11 @@ import { foresee, sever, swatch } from '../../filmlab/cut';
 import type { Shared } from '../../filmlab/surfaces';
 import type { Limit } from '../../filmlab/thin';
 import { toolOf, tools } from '../core/actions';
-import { qconj, qmul, qrot } from '../core/math';
+import { qaxis, qconj, qeuler, qmul, qrot } from '../core/math';
 import { held as sized, weapons, type WeaponName } from '../core/weapons';
 import { sheetOf, type Character } from '../cast';
 import { Figure } from '../core/figure';
+import type { Acting } from '../../../src/render/shots';
 import { calm } from '../core/gait';
 import { Puppet } from '../core/puppet';
 import { B, type Skeleton } from '../core/skeleton';
@@ -19,7 +20,7 @@ import { alive, faceOrder, Shown } from '../life/show';
 import list from '../play/list.json' with { type: 'json' };
 import type { Skinning } from '../core/skinning';
 import { skeletonOf } from './joints';
-import { Gore } from './gore';
+import { Gore, type Place } from './gore';
 import { type Limb, limbs } from './limbs';
 import { copy, drop, lighten, part, pictures, stock, type Stock } from './stock';
 import { running } from '../../filmpack/fitted';
@@ -97,6 +98,8 @@ export class Doll {
   private was!: Float64Array;
   private readonly hip = [0, 0, 0];
   private readonly hipWas = [0, 0, 0];
+  /** Metres above the place where it moves: on the roof of a car. */
+  above = 0;
   private hipBone!: Object3D;
   private readonly hipAt: number; private readonly eyeAt: number[];
   /** Limbs that are off: this doll cannot be healed, only replaced. */
@@ -322,7 +325,9 @@ export class Doll {
     this.puppet.tick(dt);
     this.keep();
   }
-  /** `fly`: false for what it lost before anybody saw: no piece and no blood. */
+  /** Where a limb lies that it lost before anybody saw. */
+  found?: (limb: Limb) => Place | undefined;
+  /** `fly`: false for what it lost before anybody saw: no blood, and a piece only where one is found. */
   cut(limb: Limb, fly = true) {
     if (this.lost.includes(limb) || unharmed(this.who)) return;
     this.lost.push(limb);
@@ -345,8 +350,10 @@ export class Doll {
     // Every cut leaves shapes, and sometimes whole meshes, that only `dispose` can still find here.
     for (const m of this.model.meshes) this.note(m);
     const X = this.figure.body.X, c = B.chest * 3, known = { ...this.from.cuts, path };
-    if (fly) {
+    const place = fly ? undefined : this.found?.(limb);
+    if (fly || place) {
       this.gore.cut(this.model, limb, this.shared, new Vector3(X[c], X[c + 1], X[c + 2]), known);
+      if (place) this.gore.settle(place, this.figure.world);
       look(this.gore.meshes().filter(m => m.userData.pupil === undefined));
     } else sever(this.model, limb, this.shared, known, false);
     this.figure.cut(limbs[limb]);
@@ -392,6 +399,8 @@ export class Doll {
   /** Puts itself into the crowd's picture, with all it wears. */
   reaction?: number;
   concerned = false;
+  /** Its part in the running film shot. */
+  acting?: Acting;
   firstPerson?: Object3D;
   contactScale = 1;
   crowd(t: number, c: Crowd, whole = false, contact?: Skinning) {
@@ -401,7 +410,7 @@ export class Doll {
     if (!this.full && !whole && this.light && this.size > 1) this.size = 1;
     this.drawn = whole || this.size > 0;
     if (!this.drawn) return void this.things(t, c);
-    if (!this.still || !this.written) { this.write(t, c, contact); this.written = this.still; }
+    if (!this.still || !this.written || this.acting) { this.write(t, c, contact); this.written = this.still; }
     this.carry.write(t, c);
     const pupil = this.shown.pupil;
     const near = whole || this.size > 2 || !this.light, small = !near && this.size < 2, light = (this.size < 1 && this.speck) || this.light!;
@@ -427,6 +436,11 @@ export class Doll {
       this.weights[faceOrder.indexOf('browUp')] = this.concerned ? 0.34 + up * 0.54 : 0.74 - up * 0.48;
       this.weights[faceOrder.indexOf('smile')] = this.concerned ? 0.36 * (1 - up) : 0.18 + 0.78 * up;
     }
+    const { acting } = this;
+    if (acting) {
+      for (const name in acting) { const i = faceOrder.indexOf(name); if (i >= 0) this.weights[i] = acting[name as keyof Acting]!; }
+      if (acting.shut !== undefined) for (const [i, name] of ['blinkL', 'blinkR', 'blinkMidL', 'blinkMidR'].entries()) this.weights[faceOrder.indexOf(name)] = i < 2 ? acting.shut : 4 * acting.shut * (1 - acting.shut);
+    }
     this.shapes = c.face(this.row, this.weights);
     const d = c.data, from = this.row * c.stride;
     for (let j = 0; j < n; j++) {
@@ -443,13 +457,24 @@ export class Doll {
         const sn = Math.sin(angle), cs = Math.cos(angle);
         [x, y, z, w] = [x * cs + w * sn, y * cs + z * sn, z * cs - y * sn, w * cs - x * sn];
       }
+      if (acting) {
+        const eye = j === this.eyeAt[0] || j === this.eyeAt[1], share = joints[j] === 'head' ? 0.65 : joints[j] === 'neck' ? 0.35 : 0;
+        if (eye || share) {
+          if (share && acting.steady) {
+            const left = 1 - acting.steady, long = Math.hypot(x * left, y * left, z * left, w * left + Math.sign(w) * acting.steady);
+            [x, y, z, w] = [x * left / long, y * left / long, z * left / long, (w * left + Math.sign(w) * acting.steady) / long];
+          }
+          const turned = eye ? qaxis([], 0, 1, 0, acting.glance ?? 0) : qeuler([], (acting.turn ?? 0) * share, (acting.nod ?? 0) * share, (acting.tilt ?? 0) * share);
+          [x, y, z, w] = qmul([], [x, y, z, w], turned);
+        }
+      }
       let px = home[k] + shift[k], py = home[k + 1] + shift[k + 1], pz = home[k + 2] + shift[k + 2];
       if (j === this.hipAt) {
         // During swings the regular animation owns both arms. Carry them
         // with a retracted eye too, without moving a solved grip or seat.
         const lens = contact ? undefined : this.firstPerson;
         px = lens?.position.x ?? hipWas[0] * s + hip[0] * t;
-        py = hipWas[1] * s + hip[1] * t;
+        py = hipWas[1] * s + hip[1] * t + this.above;
         pz = lens?.position.z ?? hipWas[2] * s + hip[2] * t;
         // The launcher's rear bell sits at cheek height. Rest it outside
         // the sight line, carrying the two arms and both grips together.
@@ -530,6 +555,6 @@ export class Doll {
   /** Place and turn of a joint as this picture shows it. */
   joint(j: number, place: { fromArray(a: ArrayLike<number>, at: number): unknown }, turn: { fromArray(a: ArrayLike<number>, at: number): unknown }) { place.fromArray(this.place, j * 3); turn.fromArray(this.turn, j * 4); }
   at(k: number, t: number) {
-    return this.hipWas[k] + (this.hip[k] - this.hipWas[k]) * t;
+    return this.hipWas[k] + (this.hip[k] - this.hipWas[k]) * t + (k === 1 ? this.above : 0);
   }
 }

@@ -220,6 +220,25 @@ const own = {
 } satisfies Record<string, Action>;
 export const actions = { ...own, ...assaults, clawL: mirrored(own.claw) };
 
+/** After the hit, for whoever carries it low in both hands: down before the body and on to its place. Back over the shoulder an axe would stay in the hair. */
+const lowered: Partial<Record<ActionName, Key[]>> = {
+  forehand: [
+    { at: 1.15, hip: [0.05, -0.05, 0.1], yaw: 0.62, pitch: 0.12, roll: -0.07, back: [0.17, -0.12, 0.5], r: { az: 0.7, rad: 0.84, h: -0.35, dir: [1, -0.25], pole: [-0.7, -1] }, l: 'two' },
+    { at: 1.36, hip: [0.05, -0.05, 0.09], yaw: 0.6, pitch: 0.1, roll: -0.06, back: [0.14, -0.1, 0.6], r: { az: 0.72, rad: 0.8, h: -0.4, dir: [1.1, -0.25], pole: [-0.7, -1] }, l: 'two' },
+    { at: 1.7, hip: [0.02, -0.03, 0.03], yaw: 0.2, pitch: 0.05, back: [0.06, -0.03, 0.15], r: { az: 0.1, rad: 0.78, h: -0.45, dir: [0.3, -0.35], pole: [-1.2, -1] }, l: 'two' },
+    { at: 2 },
+  ],
+  overhead: [
+    { at: 1.68, hip: [0, -0.06, 0.03], yaw: 0.05, pitch: 0.1, back: [0.22, 0, 0.04], r: { az: -0.3, rad: 0.82, h: -0.5, dir: [-0.65, -0.35], pole: [-1.4, -1.2] }, l: 'two' },
+    { at: 2 },
+  ],
+  backhand: [
+    { at: 1.15, hip: [-0.05, -0.05, 0.08], yaw: -0.6, pitch: 0.1, roll: 0.06, back: [0.12, 0.1, -0.55], r: { az: -1.1, rad: 0.76, h: -0.25, dir: [-1.7, -0.1], pole: [-1.8, -0.8] }, l: 'two' },
+    { at: 1.36, hip: [-0.05, -0.05, 0.06], yaw: -0.55, pitch: 0.08, roll: 0.05, back: [0.1, 0.06, -0.5], r: { az: -1.15, rad: 0.72, h: -0.3, dir: [-1.85, -0.05], pole: [-1.8, -0.8] }, l: 'two' },
+    { at: 1.65, hip: [-0.03, -0.03, 0.03], yaw: -0.25, pitch: 0.05, roll: 0.02, back: [0.06, 0.02, -0.2], r: { az: -0.55, rad: 0.78, h: -0.45, dir: [-1.2, -0.35], pole: [-1.6, -0.9] }, l: 'two' },
+    { at: 2 },
+  ],
+};
 /** The same with one hand, for those who are too stiff or too big for two: the arm stays outside the head all the way. */
 const solo: Partial<Record<ActionName, Action>> = {
   forehand: {
@@ -425,7 +444,7 @@ export class Actor {
     // A very short time leaves no room for a long way back.
     const room = clamp(hit / 0.26, 0.4, 1);
     this.at = [0]; this.rows = [from];
-    const list = a.keys, hitKey = this.row(list.find(k => k.at === 1)!);
+    const after = this.inBoth && a === actions[name] ? lowered[name] : undefined, list = after ? [...a.keys.filter(k => k.at < after[0].at), ...after] : a.keys, hitKey = this.row(list.find(k => k.at === 1)!);
     for (const k of list) {
       const r = this.row(k);
       if (k.at < 1) for (let c = 0; c < SIZE; c++) r[c] = hitKey[c] + (r[c] - hitKey[c]) * room * wide;
@@ -433,10 +452,13 @@ export class Actor {
       this.rows.push(r);
     }
     this.rows.at(-1)!.fill(0);
+    this.twoHanded = this.inBoth && a.grip === 'stick' && list.some(k => k.l === 'two');
     if (a.grip === 'stick') {
       // A stick is never let go: back to where it was carried, and only there the arm's own pose takes over.
       this.at.push(this.at.at(-1)! + 0.22); this.rows.push(new Float64Array(SIZE));
       this.settle(from);
+      // Carried in both hands it stays in both.
+      if (this.twoHanded) for (const r of this.rows) r[ARM[1] + TWO] = 1;
     }
     // Arms that are not in use take their first or last place, only their weight fades.
     for (const o of ARM)
@@ -453,6 +475,9 @@ export class Actor {
   }
   /** One hand for everything. */
   single = false;
+  /** What it has in hand is carried low in both hands (grip.ts); and whether this action keeps both on it. */
+  inBoth = false;
+  twoHanded = false;
   /** Shoulders so far apart that the hands of straight arms cannot meet on a pistol. */
   readonly broad: boolean;
   /** Its head is wider than its shoulders. */
@@ -928,8 +953,11 @@ export class Actor {
     for (let last = swung[swung.length - 1]; t >= last.t; last = swung[swung.length - 1]) {
       const n = at.findIndex(k => k > last.t + 1e-6);
       if (n < 0 || n > at.length - 3) return last.to.map(j => j.slice());
-      const when = at[n] - last.t > 0.15 ? (at[n] + last.t) / 2 : at[n], cost = (w: { to: number[][]; miss: number }) => w.miss * w.miss + 0.25 * apart(w.to, last.to);
-      swung.push({ t: when, to: this.ways(i, base, this.sample(when, m), when, [last.to, ...around(last.to)]).reduce((u, w) => (cost(w) < cost(u) ? w : u)).to });
+      const when = at[n] - last.t > 0.15 ? (at[n] + last.t) / 2 : at[n], r = P.arm[1];
+      // Low in both hands it comes home the way the arm will hold it, or the last of the way would be a turn of the forearm that throws it up.
+      const rest = this.inBoth && this.t > this.hitAt ? [[-base[r + A.swing], -base[r + A.out], -base[r + A.twist]], [-base[r + A.elbow], 0, 0], [base[r + A.cock], -base[r + A.wrist], -base[r + A.roll]]] : undefined;
+      const cost = (w: { to: number[][]; miss: number }) => w.miss * w.miss + 0.25 * apart(w.to, last.to) + (rest ? 0.25 * apart(w.to, rest) : 0);
+      swung.push({ t: when, to: this.ways(i, base, this.sample(when, m), when, [last.to, ...(rest ? [rest] : []), ...around(last.to)]).reduce((u, w) => (cost(w) < cost(u) ? w : u)).to });
     }
     const n = swung.findIndex(w => w.t > t), v = swung[n - 1], w = swung[n], u = (t - v.t) / (w.t - v.t);
     return w.to.map((x, k) => x.map((x, c) => v.to[k][c] + (x - v.to[k][c]) * u));
