@@ -4,6 +4,7 @@ import type { Sheet } from './characters';
 import { fit } from './nature';
 import { Aside } from './aside';
 import { Hem } from './hem';
+import { Shaft } from './shaft';
 import { Hanging, lift } from './lift';
 import { limbs } from './limbs';
 import { Actor, sized, toolOf, tools, type ActionName, type Tool } from './actions';
@@ -227,6 +228,7 @@ export class Figure {
   weapon?: Weapon;
   hold?: Hold;
   /** The left hand on a handle that both carry. */
+  private readonly shaft = new Shaft();
   private readonly grip: Grip;
   /** The weapon against the hand as drawn: its model's grip (weapons.ts), and its turn. Scale: the weapon's by `sheet.tool`. */
   readonly inHand = { at: [0, 0, 0], turn: [0, 0, 0, 1] };
@@ -1565,6 +1567,11 @@ export class Figure {
     this.skin.write(shown, hip, collar, this.toe, this.fingers);
     if (this.weapon?.kind === 'two' && this.mode === 'up' && !this.loose) {
       this.grip.follow(shown, this.skin.place, dt, !!this.freeArms, action.inBoth, home > 0, !!action.name && home < 1, !!action.name && action.twoHanded && action.t > action.hitAt + 0.12, this.gait.run > 0, action.tool.second, this.fingers);
+      if (!this.freeArms && action.inBoth && action.name && action.tool.stick && action.toHit > dt) {
+        this.freeArms = shown.slice(16, 40);
+        this.freeCurl = this.fingers[0];
+      }
+      if (this.freeArms && this.armed() && !this.wounds.length && !this.sheet.carries) this.shaft.step(this, dt);
       if (this.freeArms) this.skin.write(shown, hip, collar, this.toe, this.fingers);
     }
     this.closeFists();
