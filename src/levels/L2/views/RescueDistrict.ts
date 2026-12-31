@@ -1,6 +1,6 @@
 import { citrusBadge, marketFronts, mosaic, terrace, windowBays, windowStock, type MarketFront } from './shopDisplays';
 import { footprint } from '../../../render/LightField';
-import { palette } from '../../../data/palette';
+import { colors, marketSpill } from '../../../render/loose/scatter';
 import { bridgeApproachM } from '../rescueDressing';
 import { bridgeApproach } from './bridgeApproach';
 import { bayHardware, bayLights, baySpill, turnoutRack, washWater } from './apparatusBay';
@@ -152,50 +152,24 @@ export function rescuePaving(x: number, z: number) {
 }
 
 export class RescueDistrict extends DistrictDressing {
-  // The cut fruit and juice stains share the same coordinates on the
-  // tiled plaza. Paint them with the paving to avoid a decal per item.
+  // Only the juice stays on the paving. Each apple carries its own contact shadow.
   private coveredMarket(low: boolean) {
     const [cx, cz, w, d] = pavingBounds.plaza;
-    const drops = new Sculpt(low ? 5 : 8);
-    const colors = [palette.survivorRed, palette.schoolBusYellow, palette.foliageLight, palette.redDark];
-    const radiusM = 0.088;
-    const reachM = 2.71;
-    const count = low ? 17 : 29;
-    const spillX = -46.36,
-      spillZ = -43.82;
+    const drops = marketSpill(low);
     const pavedY = 0.009;
     const map = paint(872, 1212, c => {
       paving(c, false);
       c.translate(c.canvas.width / 2, c.canvas.height / 2);
       c.scale(c.canvas.width / w, c.canvas.height / d);
-      for (let i = 0; i < count; i++) {
-        const t = (i + 0.5) / count;
-        const r = radiusM * (1 + 0.14 * Math.cos(i * 3));
-        const x = 0.76 * Math.cos(i * 2.4) - 0.58 * t;
-        const z = reachM * t * t + 0.21 * Math.sin(i * 3.1);
-        const ink = colors[i % colors.length];
-        const h = r + pavedY;
-        drops.egg(ink, [x, h, z], [r, r, r]);
-        if (!low && i % 3 === 1) drops.egg(palette.foliageDark, [x + 0.044, h + r, z], [0.063, 0.023, 0.042], 5);
-        c.save();
-        c.translate(spillX + x - cx, spillZ + z - cz);
-        if (i % 5 === 0) {
-          c.globalAlpha = 0.38;
-          c.fillStyle = ink;
-          c.beginPath();
-          c.ellipse(0.13, 0.06, 0.24, 0.091, 0.24 * i, 0, Math.PI * 2);
-          c.fill();
-        }
-        c.globalAlpha = 0.63;
-        const stain = c.createRadialGradient(0, 0, r * 0.3, 0, 0, r * 1.72);
-        stain.addColorStop(0, palette.hairChestnut);
-        stain.addColorStop(1, palette.hairChestnut + '00');
-        c.fillStyle = stain;
-        c.fillRect(-2 * r, -2 * r, 4 * r, 4 * r);
-        c.restore();
+      for (let i = 0; i < drops.length; i += 5) {
+        const { x, z, kind } = drops[i];
+        c.globalAlpha = 0.38;
+        c.fillStyle = colors[kind];
+        c.beginPath();
+        c.ellipse(x - cx + 0.13, z - cz + 0.06, 0.24, 0.091, 0.24 * i, 0, Math.PI * 2);
+        c.fill();
       }
     });
-    this.model(drops, spillX, spillZ, 0);
     const plaza = this.floor('plaza', map, cx, cz, w, d, pavedY, 0);
     // The district ground underneath these two overlays is lower than the
     // tiles. Register their tops for the boots and pooled contact shadows.
@@ -213,6 +187,7 @@ export class RescueDistrict extends DistrictDressing {
     const covered = this.floor('loading', tiles, lx, lz, lw, ld, apronTopM, 0);
     covered.updateMatrixWorld();
     this.view.districts()?.ground.add(covered);
+    this.view.districts()?.loose.addModels(drops, low);
   }
 
   fieldLights() {
