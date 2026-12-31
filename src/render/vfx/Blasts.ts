@@ -542,7 +542,7 @@ export class Blasts extends BlastState {
       c.ground = e.transform.y - (e.infected.legLost ? 0.59 : 0.23);
     }
     if (!this.services.sources.sourceVisible(c.x, c.z, (field ? 3 : (c.ambient?.radius ?? e?.hazard?.radius ?? 1.6)) * 3.2 + 3,
-      e?.infected ? e.transform.y : undefined)) return;
+      e?.infected ? e.transform.y : c.moving ? (c.ground ?? 0) + 2 : undefined)) return;
     const radiance = c.ambient?.radiance ?? 1;
     const big = c.ambient ? c.ambient.car : !!e?.vehicle,
       radius = c.lawn ? 1 : field ? 3 : c.ambient && !c.ambient.car ? c.ambient.radius : (e?.hazard?.radius ?? (big ? 1.6 : 0.8)),

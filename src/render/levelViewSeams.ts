@@ -44,6 +44,7 @@ export const levelViewSeams = {
   'src/render/View.ts:View.streetCutaway': { dispatch: 'level', levels: ['L5', 'L8', 'L10'], reason: 'The metro shutter, the zoo departure, the reveal of the Mega and the closing shot take the picture from the street cameras.' },
   'src/render/View.ts:View.simPointer': { dispatch: 'level', levels: ['L9'], reason: 'The first-person cab steers on the follow rig plane while the vehicle is controllable.' },
   'src/render/View.ts:View.eye': { dispatch: 'level', levels: ['L6'], reason: 'Eye direction aligns the display, controls and lamp.' },
+  'src/render/View.ts:View.outlook': { dispatch: 'level', levels: ['L10'], reason: 'The landmark at the first bend is taller than the follow framing shows.' },
   'src/render/View.ts:View.playLens': { dispatch: 'level', levels: ['L6', 'L9'], reason: 'Eye and cab views can steer the display lens independently of the spawn director.' },
   'src/render/PaletteMaterial.ts:ShadingMasks.road': { dispatch: 'level', levels: ['L1'], reason: 'The residential gutter shader supplies the asphalt mask directly on its shaded material.' },
   'src/render/levelView.ts:LevelView.lighting': { dispatch: 'level', levels: ['L1', 'L10', 'L2', 'L3', 'L4', 'L5', 'L7', 'L8', 'L9'], reason: 'Morning bounce, rescue haze, the cure grade, lifting afternoon haze, siege light, dust, moonlight and driving haze follow the final weather write.' },
