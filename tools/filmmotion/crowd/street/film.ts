@@ -524,21 +524,22 @@ export class Film {
     if (e.id === 1 && (eyes.courier?.passenger || eyes.courier?.mark)) return true;
     return !(e.id === 1 && eyes.through) && !e.hidden && !e.infected?.hidden && !e.pendingAdmission?.hidden && !(e.civilian?.state === 'infected' && !e.infected) && (e.passengerOf === undefined || boards(e) || onVehicleStep(e));
   }
-  private dressed(e: EntitySnapshot, who: string) {
-    const d = new Doll(this.lit.get(who)!, this.stocks.get(who)!, who, this.ground);
+  private dressed(e: EntitySnapshot, who: string, mirrorPose = false) {
+    const { x, z, yaw } = e.transform;
+    const pose = mirrorPose ? [x, z, yaw + Math.PI / 2, e.id] as const : [] as const;
+    const d = new Doll(this.lit.get(who)!, this.stocks.get(who)!, who, this.ground, ...pose);
     d.colours = worn(who, kinds[who].ill, e.id, d.model.areas, e.civilian?.ally?.role);
     return d;
   }
   /** Those who sit in vehicles. */
   readonly riders: Riders;
   private enter(e: EntitySnapshot, who: string) {
-    const d = this.dressed(e, who);
+    const d = this.dressed(e, who, !!this.beside && e.id !== 1);
     this.root.add(d.gore.root);
     this.beside?.come(e.id, who);
     if (!this.beside || e.id === 1) return void this.moves.enter(e, who, d, e.id === 1 ? new Hands(d, this.world) : undefined);
     const o = Moves.one(e, who, d);
     // It stands there until its first pose has come; a dead one is not drawn before.
-    d.reset(this.ground, o.x, o.z, o.yaw + Math.PI / 2, e.id);
     mirror(d);
     o.laid = +this.moves.dead(e);
     this.all.set(e.id, o);

@@ -108,7 +108,7 @@ export class Doll {
   /** The smallest one. Without a limb it is not used any more. */
   private speck?: Mesh[];
   readonly skeleton: Skeleton;
-  constructor(private readonly shared: Shared, private readonly from: Stock, readonly who: Character, world: World, x = 0, z = 0) {
+  constructor(private readonly shared: Shared, private readonly from: Stock, readonly who: Character, world: World, x = 0, z = 0, yaw = 0, seed = 1) {
     const m = (this.model = copy(from.model));
     this.skeleton = from.skeleton;
     this.light = from.light; this.speck = from.speck;
@@ -120,7 +120,7 @@ export class Doll {
     this.bones = (m.meshes.find(x => (x as SkinnedMesh).isSkinnedMesh) as SkinnedMesh).skeleton.bones;
     this.hipBone = m.bone('hip')!;
     this.root.add(m.root);
-    this.reset(world, x, z);
+    this.reset(world, x, z, yaw, seed);
   }
   static async load(who: Character, shared: Shared, world: World) { return new Doll(shared, await Doll.stock(who, shared), who, world); }
   /** Loads and dresses a figure once. `pause` lets the picture go on in between. `fewer`: with fewer triangles, by the name of the material (`Crowd.shorten`). */
