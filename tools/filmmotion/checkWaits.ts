@@ -1,4 +1,7 @@
 // People who wait, in the game's own terms: that each is an individual, and that nothing they do goes through anybody. `check.ts waits firefighter,elder`
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { pixar } from '../filmlab/root';
 import { Seated } from './core/seated';
 import { stir } from './crowd/street/stirs';
 import { waits, type Wait, waiting } from './core/waiting';
@@ -56,7 +59,32 @@ const varied = (t: ReturnType<typeof twenty>) => t.busy > 0.4 && t.alike < 0.3 &
 /** From one seat to the next, as on the game's benches. */
 const bay = 0.665;
 const benches = ['wrap', 'warm', 'hark', 'bury', 'comfort', 'heed', 'watch', 'brow', 'listen'] as const, perches = ['swing', 'nestle', 'hark'] as const;
+function shoulderContact(f: Double['figure'], neighbour: Double['figure']) {
+  const mate = preyOf(neighbour);
+  return Math.max(...hands(f).flatMap(p => [B.chest, ...B.arm].map(b => deep(mate, b, p))));
+}
+/** Exercise the decision and the drawn contact even when only a single close pair was requested. */
+function checkReachable(except: string, say: Say) {
+  let tested = 0;
+  for (const name of ['mrs-alvarez', 'marcus', 'pilot', 'bravo-two']) {
+    if (name === except) continue;
+    const file = join(pixar, 'figures', name, name);
+    if (!existsSync(file + '.glb') || !existsSync(file + '.json')) {
+      console.warn('n/a ', name + ' missing, cannot check shoulder contact');
+      continue;
+    }
+    register(name);
+    tested++;
+    const { o, both } = pair(name, name, bay, undefined, [40, 53], true);
+    o.rests.waits.of = who => who.e === o.me && o.world.tick > 200 ? { does: 'comfort', turn: 41, since: 200, mate: 53 } : undefined;
+    for (let k = 1; k <= 365; k++) o.tick({});
+    const f = both[0].d.figure;
+    say(!f.repose?.tooClose && shoulderContact(f, both[1].d.figure) > -0.05, `${name} still lays a hand on the shoulder`);
+  }
+  if (tested < 3) say(false, `only ${tested} other figures available for shoulder contact, need three`);
+}
 function checkSeats(name: string, next: string, child: boolean, one: boolean, say: Say) {
+  let skipped = 0, began = false, turn = Infinity, inside = -Infinity;
   let worst = 0, what = '', in_ = -9, into = '', slid = 0, foot = 0, touch = 9, leans = 9, kicked = 0, where = '';
   for (const does of child ? perches : benches) for (const seed of [40, 41, 45]) {
     if (one && ['wrap', 'warm', 'bury', 'comfort'].includes(does)) continue;
@@ -65,6 +93,7 @@ function checkSeats(name: string, next: string, child: boolean, one: boolean, sa
     // Once on a low wall.
     if (child) o.seat(o.me, 0, 0.3); else if (seed === 45) { o.seat(o.me, 0, -0.16); o.seat(both[1].e, side * bay, -0.16); }
     const was = new Map<string, number[]>();
+    let close = false, reached = false;
     let before = 0, hip: number[] | undefined, feet: number[][] = [], head = 0;
     o.rests.waits.of = who => (who.e === o.me && o.world.tick > start && o.world.tick <= start + long ? { does, turn: seed, since: start, mate: does === 'comfort' || does === 'nestle' || does === 'heed' || does === 'listen' ? 53 : undefined } : undefined);
     for (let k = 1; k < start + long + 90; k++) {
@@ -85,15 +114,39 @@ function checkSeats(name: string, next: string, child: boolean, one: boolean, sa
       if (does === 'nestle' && k === start + 160) leans = Math.min(leans, side * (joint(f, 'head')[0] - head));
       const drawn = preyOf(f);
       for (const p of hands(f)) for (const b of [B.hip, B.belly, B.chest, B.head, ...B.leg]) { const n = deep(drawn, b, p) - (k < start ? 0 : Math.max(0, before)); if (k < start) before = Math.max(before, n); else if (n > in_) { in_ = n; into = `${does} at ${((k - start) / 60).toFixed(2)} s, body ${b}, number ${seed}`; } }
-      if (does === 'comfort' && k === start + 165) { const mate = preyOf(both[1].d.figure); touch = Math.min(touch, Math.max(...hands(f).flatMap(p => [B.chest, ...B.arm].map(b => deep(mate, b, p))))); }
+      if (does === 'comfort' && k > start && k <= start + long) {
+        const neighbour = both[1].d.figure;
+        if (k === start + 1) close = !!f.repose?.tooClose;
+        if (!close) {
+          if (k === start + 165) touch = Math.min(touch, shoulderContact(f, neighbour));
+          continue;
+        }
+        // Even a single tick asking a hand to act instead of resting in the lap is a start.
+        reached ||= !!f.repose?.goals.some(g => g.acts);
+        if (k >= start + 60 && k <= start + 150) {
+          const v = qrot([0, 0, 0], f.drawn.subarray(B.head * 4, B.head * 4 + 4), [0, 0, 1]);
+          turn = Math.min(turn, side * Math.atan2(v[0], v[2]) * 180 / Math.PI);
+        }
+        const mate = preyOf(neighbour);
+        for (const p of hands(f)) for (const b of [B.hip, B.belly, B.chest, B.head, ...B.arm, ...B.fore, ...B.leg]) inside = Math.max(inside, deep(mate, b, p));
+      }
     }
+    if (close) { skipped++; began ||= reached; }
   }
   say(worst < 1, `${name} sits and waits: most ${worst.toFixed(2)} of what is smooth (${what})`);
   say(in_ < 0.03, `${name} sits and waits: a hand ${cm(in_)} cm deeper in the own body than at rest (${into})`);
   // The children's feet hang from this bench and always swing a little.
   say(slid < 0.015 && foot < (child ? 0.06 : 0.01), `${name} sits and waits: the hips go ${cm(slid)} cm, the feet ${cm(foot)} cm (${where})`);
   if (child) say(leans > 0.03 && kicked > 0.03, `${name} leans ${cm(leans)} cm towards the neighbour, swings the feet ${cm(kicked)} cm`);
-  else if (!one) say(touch > -0.05, `${name} lays a hand on the neighbour's shoulder: ${cm(-touch)} cm off it`);
+  else if (!one && touch !== 9) say(touch > -0.05, `${name} lays a hand on the neighbour's shoulder${skipped ? ' when there is room' : ''}: ${cm(-touch)} cm off it`);
+  if (skipped) {
+    if (began) say(false, `${name} starts reaching for a shoulder too close`);
+    else console.warn('n/a ', name + ' does not lay a hand on the shoulder, too close');
+    // Seated listeners in these bays turn 53 to 69 degrees from straight ahead. Require 50 throughout the settled look.
+    say(Number.isFinite(turn) && turn >= 50, `${name} turns at least ${turn.toFixed(1)} degrees to the close neighbour`);
+    say(inside < 0.005, `${name} keeps both hands ${cm(-inside)} cm from the close neighbour`);
+    checkReachable(name, say);
+  }
   const { o, both } = pair(name, next, bay, undefined, [40, 53], true);
   let most = -9, at = '';
   for (let k = 0; k < 3600; k++) {
