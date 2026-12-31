@@ -84,11 +84,19 @@ export function companionPasses(a: EntitySnapshot, b: EntitySnapshot): boolean {
     (!!b.companion?.infectedYield && a.id === 1)
   );
 }
+/** Behind somebody in a doorway one waits this many ticks at most, then squeezes past (npc/walkOut.ts). */
+export const doorPatience = 90;
+/** On his way out through a door he steps over whoever lies in it, and squeezes past other people once he has waited long enough. */
+function throughDoorway(a: EntitySnapshot, b: EntitySnapshot): boolean {
+  const way = a.civilian?.walkOut;
+  return !!way && !!b.civilian && !b.infected && (b.civilian.state === 'down' || (way.held ?? 0) >= doorPatience);
+}
 /** Passengers and clingers have an explicit owner. Cosmetics (dead bodies, debris) have no actor mask. */
 export function pairExempt(a: EntitySnapshot | undefined, b: EntitySnapshot): boolean {
   if (!a) return false;
   if (a.contactExempt === b.id || b.contactExempt === a.id) return true;
   if (companionPasses(a, b)) return true;
+  if (throughDoorway(a, b) || throughDoorway(b, a)) return true;
   if ((a.id === 1 && courierFollower(b)) || (b.id === 1 && courierFollower(a))) return true;
   const passenger = a.passengerOf,
     owner = a.attachedTo,

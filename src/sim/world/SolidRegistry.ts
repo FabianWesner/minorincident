@@ -493,7 +493,7 @@ export class SolidRegistry {
       // their snapshot in the correction loops; full audits still read actors.
       this.bodyRadii[e.id] = radius;
       this.bodyPoints[e.id] = e.transform;
-      this.hasPairExemptions ||= e.attachedTo !== undefined || e.contactExempt !== undefined || courierFollower(e);
+      this.hasPairExemptions ||= e.attachedTo !== undefined || e.contactExempt !== undefined || courierFollower(e) || !!e.civilian?.walkOut;
       this.committedPoses[e.id] = this.committed.get(e);
       this.contactProofs[e.id] = this.validated.get(e);
       this.maxActor = Math.max(this.maxActor, e.companion ? radius + 0.4 : radius);
