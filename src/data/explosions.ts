@@ -125,6 +125,8 @@ export const explosionDefs: Readonly<Record<string, ExplosionDef>> = Object.from
     }),
     // E22 tank main gun round (large class): clears a cluster, never in reach of the player or an ally (the L4 controller picks the target).
     def('explosion.tank-shell', 'large', 6, 220, 0.6, 9, { fires: { count: 1, radius: 1.2, seconds: 14, spread: 0 } }),
+    // A burning vehicle's tank behind a crowd: clears the near ranks only and leaves no new ground fires in the way out.
+    def('explosion.vehicle-tank', 'large', 5.5, 220, 0.6, 9),
     // E22 line break: the tank round sets off a fuel truck at the plaza edge, mega chain: tank, canopy-sized flash, then the main tank (E27 mega).
     def('explosion.fuel-truck', 'mega', 8, 220, 0.6, 9, {
       fx: 'blast.large',

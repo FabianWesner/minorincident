@@ -11,6 +11,8 @@ export interface L3State {
   doneAt: number;
   /** Tick the officers left in the yard pulled its gates shut behind the squad (0 = open). */
   gatesClosedAt: number;
+  /** Tick the crowd pushed the street gate down (absent or 0 = it stood). */
+  gateBurstAt?: number;
   /** Finale chase packs and boom closure are checkpoint state, never renderer state. */
   waitingIds?: number[];
   finaleAt?: number;
@@ -38,7 +40,7 @@ export interface L3State {
   lost: { id: number; cause: 'bite' | 'kill' | 'separated'; tick: number }[];
   turnedOfficers: number[];
   /** Station waves still waiting at their emergence points (`id` 0 = not yet out). */
-  waves: { id: number; dir: 'river' | 'blvd' | 'oak' | 'commerce' | 'station'; source?: 'yard-cover'; at: number; wave: number }[];
+  waves: { id: number; dir: 'river' | 'blvd' | 'oak' | 'commerce' | 'station'; source?: 'yard-cover' | 'runner'; at: number; wave: number }[];
   waveIds: number[];
   wavesSpawned: number;
   /** Corridor population: segments populated, the planned emergences (with their first visible point for the audit) and ids. */
@@ -98,6 +100,7 @@ export const l3Ticks = tickFields<L3State>({
   lastShot: { values: 'tick' },
   spills: { values: { obj: { at: 'tick' } } },
   gatesClosedAt: 'tick',
+  gateBurstAt: 'tick',
   barrierClosedAt: 'tick',
   lost: { each: { obj: { tick: 'tick' } } },
   alphaAt: 'tick',

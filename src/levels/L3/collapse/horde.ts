@@ -12,7 +12,8 @@ import type { LevelThreeCollapse, Dir, Pending } from '../LevelThreeCollapse';
 import { mercyFraction, easePending } from './mercy';
 
 /** Emergence points of one attack direction: the river-path end, or building doors on the avenue east of the yard. */
-export function emergenceSources(dir: Dir): Point[] {
+export function emergenceSources(dir: Dir, source?: string): Point[] {
+  if (source === 'runner') return l3.attack.runnerFrom.map(([x, z]) => ({ x, z }));
   if (dir === 'river')
     return [
       { x: -157, z: -32 },
@@ -21,9 +22,10 @@ export function emergenceSources(dir: Dir): Point[] {
     ];
   // The station door behind the line (police zombies) and the street beyond the east gate.
   if (dir === 'station') return [-144.2, -145.6].flatMap(x => [-8.7, -7.5, -6.3].map(z => ({ x, z })));
-  if (dir === 'commerce') return [-118, -116, -114, -112, -110, -108].flatMap(x => [-3, 0, 3].map(z => ({ x, z })));
-  const sign = dir === 'blvd' ? -1 : 1;
-  return [122, 124, 126].flatMap(x => [13, 15, 17].map(z => ({ x: -x, z: sign * z })));
+  if (dir === 'commerce') return [{ x: -121, z: 4.8 }, { x: -119.5, z: 1.6 }, { x: -119.5, z: -1.6 }, ...[-118, -116, -114, -112, -110, -108].flatMap(x => [-3, 0, 3].map(z => ({ x, z })))];
+  // The Boulevard stream uses the north-east gate and crosses the open forecourt; Oak's crowd joins the one at the street gate.
+  if (dir === 'blvd') return [-136, -133.5, -131, -128.5].flatMap(x => [-32, -30, -28].map(z => ({ x, z })));
+  return [-122, -124, -126].flatMap(x => [13, 15, 17].map(z => ({ x, z })));
 }
 
 /** Returning bodies hold S1 arrival slots too; later streets retain the E18 cap. */

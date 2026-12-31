@@ -39,11 +39,12 @@ export const l3 = {
     /** PO 2026-11-29 ("Amount of Zombies in L3 is too high. Let's cut by 50%."): every corridor count is halved
      * (residents, S1 budget/preload, horde, spills, pressure, finale packs); the station opening (waves, door share) and the live caps
      * stay (PO same day: "level three style is good, keep it as is" about the start; halving the waves left the yard fight harmless). */
-    /** PO 2026-11-07 ("Far too many Zombies"): 15 / 25 / 35 (were 30 / 60 / 100; low quality 15 / 30 / 50); low quality now uses the same waves. */
+    /** PO 2026-12-31 (station fight: "Yes, make it bigger"): 25 / 35 / 20, was 15 / 25 / 35 since PO 2026-11-07 ("Far too many Zombies",
+     * before that 30 / 60 / 100). Both quality tiers use the same waves. */
     waves: [
-      { atS: 0, count: 15 },
-      { atS: 14, count: 25 },
-      { atS: 40, count: 35 },
+      { atS: 0, count: 25 },
+      { atS: 14, count: 35 },
+      { atS: 40, count: 20 },
     ] as readonly { atS: number; count: number }[],
     fallback: { defenseS: 60, turned: 3, inside: 8 },
     /** Seconds between two emergences of one wave at one direction (they string out instead of a single blob). */
@@ -53,7 +54,43 @@ export const l3 = {
      * low-quality waves. Total counts stay fixed. */
     streamS: 18,
     stationShare: 0.2,
-    stationMinimum: [3, 5, 7] as readonly number[],
+    /** PO 2026-12-31 ("make it bigger. More room and a larger fight at the station"): the street gate is shut and holds the street
+     * crowd in front of the police line. It goes down under `crowd` infected within `leanM` of it, between `earliestS` and `latestS` after
+     * the alarm; the burning wreck goes up (`blast`) as it falls, and the officers east of `frontX` then fall back to `secondLine`.
+     * Until then they fire into it one after another: the first from `volleyFrom` infected, each further one from `volleyStep` more. */
+    gate: {
+      crowd: 28,
+      volleyFrom: 6,
+      volleyStep: 5,
+      /** PO 2026-12-31 (the fight must not be harmless): this many front officers have eyes for the gate only, not for the yard behind them. */
+      gateOnly: 3,
+      leanM: 3,
+      earliestS: 17,
+      latestS: 25,
+      frontX: -132,
+      blast: { def: 'explosion.vehicle-tank', x: -121, z: -4.2 },
+      secondLine: [
+        [-136.2, -4],
+        [-136.6, 4.4],
+        [-137.4, -1.6],
+        [-137.6, 1.8],
+      ] as readonly P[],
+    },
+    stationMinimum: [3, 5, 4] as readonly number[],
+    /** How many of each wave come round the truck in the yard. */
+    yardCover: [5, 3, 0] as readonly number[],
+    /** How many of each wave run in from the open south side past the officers. They and those round the truck prefer the courier by
+     * `courierBiasM`: backing away does not get her out of the fight. */
+    runners: [5, 2, 4] as readonly number[],
+    /** The first of each wave's street crowd come straight up the street in front of the gate: they are in the picture within 2 s. */
+    gateFirst: [4, 0, 0] as readonly number[],
+    runnerFrom: [
+      [-131, 25],
+      [-129, 27],
+      [-133, 27],
+      [-131, 29],
+    ] as readonly P[],
+    courierBiasM: 12,
     /** Stream front-loading (time ~ (i/n)^streamFront): about a quarter of a wave is out within 2 s, so the alarm shows a fight at once. */
     streamFront: 3,
     /** Brief l3-polish (alarm: first infected on screen at 5.8 s; the street fights at the east gate sat just outside the close
@@ -274,17 +311,18 @@ export const l3Anchors: Record<string, P> = {
   'l3-zone': [149 + l3ArmyOffset, 0],
   'l3-route': [-120, 0],
   'l3-sergeant': [-140.4, -12],
-  // Squad (start near the armory) and the six yard posts behind sandbags at the gates.
+  // Squad (start near the armory) and the six posts: a line of four behind the sandbags at the street gate, one towards the
+  // Boulevard gate across the forecourt, one at the back towards the river (PO 2026-12-31: the station fight is one picture).
   'l3-squad-1': [-141.6, -6.4],
   'l3-squad-2': [-133, -1.5],
   'l3-squad-3': [-133, 1.5],
   'l3-squad-4': [-132, 5],
-  'l3-post-1': [-131.2, -18.8],
-  'l3-post-2': [-129.0, -3.2],
-  'l3-post-3': [-129.0, 3.2],
-  'l3-post-4': [-131.2, 18.8],
-  'l3-post-5': [-156.6, -18.6],
-  'l3-post-6': [-144.0, 16.0],
+  'l3-post-1': [-150.4, 3.4],
+  'l3-post-2': [-130.2, -1.4],
+  'l3-post-3': [-130.2, 1.4],
+  'l3-post-4': [-130.3, 4],
+  'l3-post-5': [-151.6, -1.6],
+  'l3-post-6': [-130.3, -4],
   // Two riflemen on each of four checkpoint watchtower decks.
   'l3-soldier-1': [138.5, -8.25],
   'l3-soldier-2': [138.5, -6.95],

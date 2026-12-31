@@ -10,6 +10,8 @@ export interface SolidBox {
   halfY: number;
   yaw?: number;
   navBlocker?: boolean;
+  /** A thin gate or fence people die against: a lying body stays on the side it stood on (opt-in, see fallModel). */
+  holdsBodies?: boolean;
 }
 export interface Contact {
   depth: number;
