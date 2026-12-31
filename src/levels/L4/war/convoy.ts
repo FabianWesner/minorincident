@@ -13,7 +13,7 @@ import type { Point } from '../../../sim/npc/types';
 import type { CoverWall } from '../../../sim/combat/HitQuery';
 import { ticks } from '../../../core/maths';
 import { deriveStoryLock } from '../../../sim/level/worldFlags';
-import { dCos, dSin } from '../../../core/deterministicMath';
+import { dAtan2, dCos, dSin } from '../../../core/deterministicMath';
 import { type LevelFourWar, NAV_CONVOY } from '../LevelFourWar';
 import { queueSchedule } from './population';
 import { closeGate } from './perimeter';
@@ -205,16 +205,16 @@ export function arrive(war: LevelFourWar): void {
   const bus = world.entities.get(s.convoyIds[playerBus()])!,
     player = world.entities.get(1)!,
     side = plazaSide(bus.transform);
-  // At its rear corner: the follow camera looks from the south-east, so beside the middle of the bus she would stand behind it, unseen.
-  const spec = l4.convoy.vehicles[playerBus()],
-    off = spec.wid / 2 + 0.9,
-    back = spec.len / 2 - 0.2,
-    f = { x: dCos(bus.transform.yaw), z: -dSin(bus.transform.yaw) };
+  // Beside its front door, a step towards the rear, so whoever follows her out has the foot of the step free.
+  const f = { x: dCos(bus.transform.yaw), z: -dSin(bus.transform.yaw) },
+    { ahead, off } = l4.convoy.getOut;
   const out = war.clearance.safePoint(
-    war.snap({ x: bus.transform.x + side.x * off - f.x * back, z: bus.transform.z + side.z * off - f.z * back }, 0.45),
+    war.snap({ x: bus.transform.x + side.x * off + f.x * ahead, z: bus.transform.z + side.z * off + f.z * ahead }, 0.45),
     0.9,
   );
-  Object.assign(player.transform, { x: out.x, z: out.z });
+  // Along the bus and a little towards it: the lens at her back stands in the open and sees the door she comes out of.
+  const look = { x: f.x * 0.87 - side.x * 0.5, z: f.z * 0.87 - side.z * 0.5 };
+  Object.assign(player.transform, { x: out.x, z: out.z, yaw: -dAtan2(look.z, look.x) });
   player.hidden = false;
   s.seated = false;
   world.solids.clearance.clearPassengers();
@@ -245,7 +245,9 @@ export function arrive(war: LevelFourWar): void {
   for (const [k, id] of s.evacueeIds.entries()) {
     const e = world.entities.get(id);
     if (!e) continue;
-    getOff(world, buses[k % buses.length], e, Math.floor(k / buses.length));
+    // She is the first out of her own bus.
+    const from = buses[k % buses.length], first = from.id === bus.id ? l4.convoy.getOut.ranks : 0;
+    getOff(world, from, e, Math.floor(k / buses.length) + first);
     e.civilian!.pauseUntil = 0;
   }
   war.clearance.parkRoutines();
