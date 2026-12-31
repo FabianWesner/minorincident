@@ -26,6 +26,7 @@ export function spawnConvoy(war: LevelFourWar): void {
     s.convoyIds.push(spawnSetPiece(world, v.asset, { x: p.x, z: p.z, yaw: p.yaw }).id);
     s.convoyS.push(war.stations.start[i]);
   }
+  s.convoyV = l4.convoy.rollMs;
   board(war);
   spawnEvacuees(war);
 }

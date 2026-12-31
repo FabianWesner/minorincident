@@ -1,6 +1,7 @@
 /** Level 4 views: the early frame hook (machine-gun prewarm, the courier seated in the bus) and the late district/street views. */
 import { smallRoom } from '../../../render/View';
 import { convoyWake } from './convoyWake';
+import { ConvoyFilm } from './convoyFilm';
 import type { LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
 import { Street } from '../../../render/district/StreetPlanting';
 import { siegeLight, siegeRig } from './siegeLight';
@@ -27,8 +28,10 @@ const corpseSearch = {
 class FullFrameCinematics implements LevelView {
   private readonly stop: (() => void) | undefined;
   private readonly corpses: ReturnType<typeof corpseLayout> | undefined;
+  private readonly convoy: ConvoyFilm;
   constructor(private readonly host: LevelViewHost) {
     this.world = host.world;
+    this.convoy = new ConvoyFilm(host);
     this.corpses = corpseLayout(this.world);
     this.corpses?.configureGroundSearch(corpseSearch);
     const ui = host.missionUI();
@@ -46,6 +49,7 @@ class FullFrameCinematics implements LevelView {
   camera() {
     const { view, world } = this.host;
     view.setStreet(world.systems.missions?.state.l4?.phase === 'cellar' ? smallRoom : 0);
+    this.convoy.update();
   }
   private readonly phase = { ash: 0, fire: 0 };
   lightRig() {
@@ -80,6 +84,7 @@ class FullFrameCinematics implements LevelView {
   }
   dispose(): void {
     this.stop?.();
+    this.convoy.dispose();
     this.corpses?.configureGroundSearch();
   }
 }
