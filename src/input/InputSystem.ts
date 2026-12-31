@@ -227,7 +227,8 @@ export class InputSystem implements Lifecycle {
     this.touch.element.style.display = scheme === 'touch' ? 'grid' : 'none';
     this.scheme = scheme;
     this.hint.dataset.scheme = scheme;
-    this.hint.textContent =
+    const viewKey = scheme !== 'touch' && this.cycleCamera ? this.bindings.keyLabel('cycleCamera') : '';
+    const controls =
       this.gunDriving() && scheme !== 'touch'
         ? 'W gas · S brake / reverse · A / D steer · mouse aims · LMB fires the gatling · Space / K handbrake (throws boarders) · J horn · E / F exit'
         : this.drivingContext && scheme !== 'touch'
@@ -244,10 +245,15 @@ export class InputSystem implements Lifecycle {
             touch:
               'Stick to move (driving: up gas, down brake / reverse, left / right steer) · LEFT / RIGHT · swipe up to switch · pinch zoom · ACTION',
           }[scheme];
+    this.hint.textContent = viewKey ? `${controls} · ${viewKey} change view` : controls;
   }
   private readonly mouseActivity = (): void => {
     this.setScheme(this.moving() || !this.drivingContext || this.vehicleGunContext ? 'mouse-keyboard' : 'mouse-only');
   };
+  /** The view key and the view buttons. */
+  nextView(): void {
+    this.cycleCamera?.();
+  }
   /** Explicit HUD/device action, shared by pointer buttons and the keyboard/touch frame. */
   interactOnce(): void {
     this.interact = true;
@@ -299,7 +305,7 @@ export class InputSystem implements Lifecycle {
       return;
     }
     if (action === 'cycleCamera') {
-      if (held) this.cycleCamera?.();
+      if (held) this.nextView();
       return;
     }
     if (held && action) {

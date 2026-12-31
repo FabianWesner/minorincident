@@ -17,13 +17,14 @@ export function playerInput(game: Game): InputSystem {
       game.telemetry?.zoom(delta);
       view.zoom(delta);
     },
-    () => view.look ? -Math.PI / 2 - view.look.heading : view.azimuth,
-    () => {
-      if (view.perspective && !view.cycleCamera) viewHint('This scene has its own camera');
-      view.cycleCamera?.();
-      // The key press is the gesture a browser wants before it hands over the mouse.
-      if (view.perspective && view.perspective.mode !== 'game' && view.cycleCamera) input.pointer.lock();
-    },
+    () => (view.look ? -Math.PI / 2 - view.look.heading : view.azimuth),
+    view.perspective &&
+      (() => {
+        if (!view.cycleCamera) viewHint('This scene has its own camera');
+        view.cycleCamera?.();
+        // The key press is the gesture a browser wants before it hands over the mouse.
+        if (view.perspective!.mode !== 'game' && view.cycleCamera && !game.clock.paused && input.scheme !== 'touch') input.pointer.lock();
+      }),
     () => view.pointerCamera,
   );
   input.paused = () => game.clock.paused;
@@ -54,11 +55,15 @@ function browserStorage(): Storage | undefined {
   }
 }
 
-const viewNames: Record<PerspectiveMode, string> = {
-  game: 'View from above · V next view',
-  behind: 'From behind · mouse turns the view · Esc frees the pointer · V next view',
-  eyes: 'Through your eyes · mouse turns the view · Esc frees the pointer · V next view',
-};
+const viewNames: Record<PerspectiveMode, string> = { game: 'View from above', behind: 'From behind', eyes: 'Through your eyes' };
+
+/** The name of a view and how to turn and leave it. */
+export function viewText(mode: PerspectiveMode, touch: boolean, key: string): string {
+  const parts = [viewNames[mode]];
+  if (mode !== 'game') parts.push(...(touch ? ['drag to look around'] : ['mouse turns the view', 'Esc frees the pointer']));
+  if (!touch && key) parts.push(`${key} next view`);
+  return parts.join(' · ');
+}
 const hintMs = 5000;
 let hint: HTMLOutputElement | undefined;
 let hintTimer = 0;
@@ -84,7 +89,10 @@ export function updateAim(game: Game, dt: number): void {
   const { input } = game;
   const eye = game.view.view.look;
   const mode = game.view.view.perspective?.mode;
-  if (mode && mode !== hintedMode) viewHint(viewNames[(hintedMode = mode)]);
+  if (mode && mode !== hintedMode) {
+    hintedMode = mode;
+    viewHint(viewText(mode, input.scheme === 'touch', input.bindings.keyLabel('cycleCamera')));
+  }
   // Mouse-look only while playing: briefing/retry/result cards and the pause menu need the cursor back.
   const phase = game.world.systems.missions?.state.phase;
   if (!eye || game.clock.paused || (phase !== undefined && phase !== 'playing')) {
