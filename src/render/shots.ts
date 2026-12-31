@@ -47,6 +47,13 @@ export class Shots {
   readonly cast = new Map<number, Acting>();
   private barred?: (from: Point, to: Point) => boolean;
 
+  /** A picture whose lens a scene has placed itself. */
+  placed(fov: number, fill: number, cut: boolean) {
+    this.fov = fov;
+    this.fill = fill;
+    this.cut = cut;
+    return this;
+  }
   frame(host: LevelViewHost, a: Point, b: Point, floor: number, shot: Shot, progress: number) {
     const [along, height, angle, distance, rise, fov, travel, fill] = shot.frame;
     const axis = Math.atan2(b.z - a.z, b.x - a.x);
