@@ -812,7 +812,7 @@ export class GameView implements Lifecycle {
     this.actors.updateEntityViews(alpha);
     this.vfx?.motion.finish(this.quality === 'high');
     this.updateSceneryAndLights(current, survivor?.velocity);
-    this.revealState.updateOcclusion(current);
+    this.revealState.updateOcclusion(current, this.inCellar() ? this.cellarBounds : undefined);
     this.revealState.updateCourierForeground(current);
     this.updateOverlays();
     this.districtScene.districts?.scenery.update(this.scene, this.world, this.view.cameraTarget, this.vfx, this.impactSound);

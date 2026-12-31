@@ -64,3 +64,23 @@ test('a wader keeps an unfinished step when another actor in the same pool slot 
   water.dispose();
   (water.object.children[0] as InstancedMesh).geometry.dispose();
 });
+
+test('only the courier stepping into the water disables her crowd depth offset', () => {
+  const actors = [1, 2].map(id => ({
+    id, civilian: {}, health: { current: 1 }, transform: { x: 0, y: 0.7, z: -32 },
+  }));
+  const world = { tick: 0, entities: { restoreEpoch: 1, iterate: () => actors } };
+  const lighting = { courierWading: false };
+  const host = { world, lighting: () => lighting } as unknown as LevelViewHost;
+  const water = new ShallowWater(host, waterHeight, true, [-4, -36, 4, -28]);
+  water.update(0);
+  expect(lighting.courierWading).toBe(true);
+  actors[0].transform.y = 1.4;
+  water.update(0);
+  expect(lighting.courierWading).toBe(false);
+  actors[0].transform.y = 0.7;
+  water.update(0);
+  expect(lighting.courierWading).toBe(true);
+  water.dispose();
+  expect(lighting.courierWading).toBe(false);
+});

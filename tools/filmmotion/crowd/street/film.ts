@@ -781,7 +781,9 @@ export class Film {
     // From close by nobody has to look for her, and so much light would burn out her skin.
     const l = light as StreetLight, afar = Math.min(1, Math.max(0, (view.radius - 12) / 7));
     // In the street views only while the lens looks over a group: then no head between it and her covers her.
-    l.ahead.value = eyes.courier?.passenger || eyes.courier?.operating ? 0 : view.streetLevel ? overGroup * (view.behind?.above ?? 0) : 0.3 + 0.5 * afar;
+    // A depth offset would bring her shoes in front of the water surface.
+    const realDepth = this.lighting.courierWading || eyes.courier?.passenger || eyes.courier?.operating;
+    l.ahead.value = realDepth ? 0 : view.streetLevel ? overGroup * (view.behind?.above ?? 0) : 0.3 + 0.5 * afar;
     l.own.value = view.filmShot?.fill ?? (0.8 + 0.6 * afar) * l.left.own;
     l.edge.value = (0.25 + 0.25 * afar) * l.left.edge;
     const at = view.cameraTarget, zoom = view.radius / 19, was = r.getRenderTarget();

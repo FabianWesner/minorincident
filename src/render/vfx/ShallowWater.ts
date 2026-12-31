@@ -115,6 +115,8 @@ export class ShallowWater {
       for (const wave of this.waves) wave.t = -Infinity;
     }
     this.last = time;
+    const rig = this.host.lighting();
+    if (rig) rig.courierWading = false;
     let wet = false;
     if (this.wasWet) this.pixels.fill(0);
     for (const e of world.entities.iterate()) {
@@ -133,6 +135,7 @@ export class ShallowWater {
       const track = this.trackFor(e.id, time);
       if (!track) continue;
       if (h && y - (e.companion && !e.escort ? companionCenter : actorCenter) < h) {
+        if (rig && e.id === 1) rig.courierWading = true;
         if (track.id !== e.id || time - track.wet > 0.3) {
           track.id = e.id;
           track.x = x;
@@ -227,7 +230,10 @@ export class ShallowWater {
   private readonly size = new Vector3();
   dispose() {
     const rig = this.host.lighting();
-    if (rig && !this.low) rig.wetLegs = undefined;
+    if (rig) {
+      rig.courierWading = false;
+      if (!this.low) rig.wetLegs = undefined;
+    }
     this.field.dispose();
     this.surface.dispose();
     for (const mesh of [this.rings, this.drops]) {
