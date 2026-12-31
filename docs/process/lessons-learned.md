@@ -675,3 +675,9 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** all native checks passed, yet in the real L2 bay nobody of the crew did anything: the game puts a cup, a bag or a telephone into their hands (`RoutineProps.preferred`), which only the page knows and the CPU street does not.
 - **Apply:** before tuning, print in one short browser run what each person in the target scene does and why not; and give the check the props the page gives.
 - **Found:** in the browser a hand stood out behind the back for seconds, in no native check. Figures small in the picture take two ticks in one step, and a spring solved step by step blows up there once it is fast. **Apply:** solve springs exactly (`Repose`), and run motion checks at a small scale as well (`checkFar`).
+
+### 2026-12-31 — film scenes in levels 2 to 5 (lane/scenes-early)
+- **Worked:** a scene is a table of shots over the running game and never touches the simulation. Skipping a scene that holds the player runs the rest of it unseen and fast, so one hash test per scene proves that watching and skipping are the same.
+- **Found:** a figure whose heading changes every tick (staged to look at a passing bus) never gestures. Keep the staged heading fixed and turn only head and eyes.
+- **Found:** the entity's `y` is not her height: she is about 1.3 m tall, the sergeant 1.4 m. Aim close shots at 1.1 to 1.3 m above the floor; the first guesses showed hats and hair.
+- **Apply:** L5 stays black in a paused test page after the jump from the cellar to the street, with both renderers. Let the page run for a quarter of a second after `emergedAt`; live play is fine.

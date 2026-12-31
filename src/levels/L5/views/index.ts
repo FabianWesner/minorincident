@@ -1,3 +1,4 @@
+import { DaylightFilm } from './daylightFilm';
 import { cellarWalls } from '../../../render/district/cellarWalls';
 import { smallRoom } from '../../../render/View';
 import { streetDebris } from './streetDebris';
@@ -57,11 +58,15 @@ class MetroShutter implements LevelView {
 class MetroFinaleCamera implements LevelView {
   private focus: Vector3 | null = null;
   private readonly offset = new Vector3();
-  constructor(private readonly host: LevelViewHost) {}
+  private readonly film: DaylightFilm;
+  constructor(private readonly host: LevelViewHost) {
+    this.film = new DaylightFilm(host);
+  }
   camera({ player, seconds, companionId }: LevelCameraFrame): void {
     const { world, view } = this.host;
     const metro = world.systems.missions?.state.l5;
     view.setStreet(metro?.phase === 'cellar' || metro?.metroAt ? smallRoom : 0);
+    this.film.update();
     const door = metro?.metroAt ? world.systems.missions?.def.anchors['l5-metro-shutter'] : undefined;
     if (!door || !metro) {
       if (this.focus) {
@@ -113,7 +118,9 @@ class MetroFinaleCamera implements LevelView {
     this.offset.setFromSphericalCoords(view.radius, view.polar, angle).add(f);
     view.cinematic({ position: this.offset.toArray() as [number, number, number], target: f.toArray() as [number, number, number] });
   }
-  dispose(): void {}
+  dispose(): void {
+    this.film.dispose();
+  }
 }
 
 export const levelFiveViews = (square: (c: CanvasRenderingContext2D) => void): LevelViews => ({
