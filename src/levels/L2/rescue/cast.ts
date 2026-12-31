@@ -132,11 +132,16 @@ export function spawnCheckpoint(controller: LevelTwoRescue): void {
     { x: 82.2, z: 33 },
     { x: 84.4, z: 27.8 },
   ];
-  for (const at of line.slice(0, l2.checkpoint.civilians)) {
+  const { x: far, z: across } = l2.rescue.havenBehind;
+  for (const [i, at] of line.slice(0, l2.checkpoint.civilians).entries()) {
     const p = snapToClear(controller.world.systems.infected!.nav, at, 0.35);
-    controller.s.lineIds.push(
-      o.spawnPedestrian(p, { schedule: [{ activity: 'look', anchor: 'l2/line', target: p, facing: { x: 95, z: 30 }, ticks: 60 * 60 }] }),
-    );
+    const id = o.spawnPedestrian(p, { schedule: [{ activity: 'look', anchor: 'l2/line', target: p, facing: { x: 95, z: 30 }, ticks: 60 * 60 }] });
+    controller.s.lineIds.push(id);
+    // They have made it: whoever is frightened there runs further in, each to a place of his own, never out to what frightens him.
+    const u = (i + 0.5) / l2.checkpoint.civilians,
+      back = { x: far[i % 2] - (i % 2 ? 0.6 : -0.6), z: across[0] + u * (across[1] - across[0]) };
+    const panic = controller.world.entities.get(id)!.civilian!.panic;
+    if (panic) panic.haven = { route: [], leg: 0, ...snapToClear(controller.world.systems.infected!.nav, back, 0.35) };
   }
 }
 
@@ -163,12 +168,7 @@ export function spawnTrapped(controller: LevelTwoRescue, count: number): number[
     out = snapToClear(controller.world.systems.infected!.nav, { x: -49.6, z: -42.2 });
   for (let i = 0; i < count; i++) {
     const glass = l2.rescue.atGlass[i];
-    // Protected children use the authored child proportions at native scale (E08 rule).
-    const id = o.spawnPedestrian(
-      out,
-      { schedule: scheduleAt(out, { x: -44, z: -36 }), ...(glass?.[3] === 'child' ? { model: 'npc.civilian-kid', child: true } : {}) },
-      false,
-    );
+    const id = o.spawnPedestrian(out, { schedule: scheduleAt(out, { x: -44, z: -36 }) }, false);
     const e = controller.world.entities.get(id)!;
     e.civilian!.pauseUntil = Number.MAX_SAFE_INTEGER;
     // Everybody from the market runs as the rescue sends him.
@@ -178,7 +178,6 @@ export function spawnTrapped(controller: LevelTwoRescue, count: number): number[
     if (glass) {
       Object.assign(e.transform, { x: glass[0], z: glass[1], yaw: glass[2] });
       controller.world.spatial.set(id, glass[0], glass[1]);
-      if (glass[3] === 'child') e.civilian!.adult = false;
       e.civilian!.story = {
         clip: glassClip(controller, glass[3], i, controller.world.tick),
         start: controller.world.tick - ((i * 23) % 50),

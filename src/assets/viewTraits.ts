@@ -76,6 +76,10 @@ export interface AssetViewTraits extends FigureViewTraits {
   readonly clearPanes?: true;
   /** Its authored bay leaves are raised open. */
   readonly openBays?: readonly string[];
+  /** Open towards a separately drawn glass front in this decay variant: asset metres of the front (+x) and side (+z) walls, sill and eave. */
+  readonly openRoom?: { readonly decay: string; readonly front: number; readonly side: number; readonly sill: number; readonly eave: number };
+  /** Its panes are left out of their frames, so that one sees through. */
+  readonly openPanes?: PaletteToken;
   /** Raised walkable deck: preserve the near courier reveal cut on its surface. */
   readonly deckSurface?: true;
   readonly highwaySurface?: true;
@@ -189,7 +193,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'veh.rescue-unit': { medicalPaint: 'rescue' },
   'prop.l10-field-stretcher': { medicalPaint: 'mark' },
   'kit.army-checkpoint': { splitDoors: ['gateArm'], mechanism: 'boom-gate' },
-  'kit.market-doors': { splitDoors: ['marketLeafL', 'marketLeafR'], mechanism: 'swing-doors' },
+  'kit.market-doors': { openPanes: 'denimLight', splitDoors: ['marketLeafL', 'marketLeafR'], mechanism: 'swing-doors' },
   'int.metro-exit': { splitDoors: ['exitGate'], mechanism: 'gate-leaf' },
   'kit.dispersal-platform': { deckSurface: true, notTucked: true },
   'kit.dispersal-console': { occluderLensFraction: 0.25 },
@@ -332,7 +336,12 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'veh.evac-bus': { hingedWheels: true, coachRoster: true, clearPanes: true },
   'veh.school-bus': { hingedWheels: true, courierCut: true },
   'veh.wreck': { wreck: true },
-  'bld.supermarket': { rescueCutaway: true, splitRoof: true, darkRoofDeck: true },
+  'bld.supermarket': {
+    rescueCutaway: true,
+    splitRoof: true,
+    darkRoofDeck: true,
+    openRoom: { decay: 'flat', front: 3.4, side: 4.2, sill: 0.56, eave: 3.18 },
+  },
   'bld.pharmacy': { splitRoof: true, darkRoofDeck: true },
   'bld.gym': { splitRoof: true },
   'bld.cure-motor-shelter': { assembly: { kind: 'hangar', scale: [3, 1.6, 3] }, splitRoof: true },

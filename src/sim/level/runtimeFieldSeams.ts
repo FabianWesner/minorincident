@@ -63,8 +63,8 @@ export const runtimeFieldSeams = {
     reason: 'L2 and L8 initialize authored vehicle motion through the common braking state.',
   },
   'src/sim/outbreak/Outbreak.ts:PedestrianOptions.child': {
-    levels: ['L2', 'L8'],
-    reason: 'L2 and L8 author child civilians through the common pedestrian factory.',
+    levels: ['L8'],
+    reason: 'L8 authors child civilians through the common pedestrian factory.',
   },
   'src/sim/npc/types.ts:Civilian.ordered': { levels: ['L2'], reason: 'L2 marks the people from the market, who run as the rescue sends them.' },
   'src/sim/npc/types.ts:Civilian.eyesGlow': {

@@ -19,7 +19,7 @@ const actors: ActorSpec[] = atGlass.map(([, , yaw, role], i) => ({
   at: [-46 + (i % 2) * 4, -48 + Math.floor(i / 2) * 1.2],
   yaw: -yaw,
   state: 'idle',
-  look: { model: role === 'child' ? 'npc.civilian-kid' : i % 2 ? 'npc.civilian-woman-a' : 'npc.civilian-man-a', handProp: null },
+  look: { model: i % 2 ? 'npc.civilian-woman-a' : 'npc.civilian-man-a', handProp: null },
 }));
 const arms = ['upperArmL', 'upperArmR', 'armL', 'armR', 'foreArmL', 'foreArmR', 'handL', 'handR'];
 const report: Record<string, { role: string; clip: string; maxX: number; maxZ: number; side: 'east' | 'south'; root: number[] }> = {};

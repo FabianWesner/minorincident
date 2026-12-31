@@ -58,6 +58,40 @@ export function windowStock(s: Sculpt, centreM: number, widthM: number, low: boo
   }
 }
 
+/** The shop floor behind both fronts, centred on the market: boards the trapped people stand on (y 0.55, as their ground), painted back walls and full shelves where nobody waits. */
+export const marketRoomM = { x: -55.6 + l2.marketShiftX, z: -42.2 } as const;
+export function marketRoom(s: Sculpt, low: boolean) {
+  const floorM = 0.55,
+    [west, north, east, south] = [-3.5, -4.25, 4.1, 4.4];
+  for (let x = west, i = 0; x < east - 0.01; x += 0.95, i++)
+    s.box(i % 2 ? canvasTan : '#c9a77c', [x + 0.475, floorM - 0.03, (north + south) / 2], [0.945, 0.06, south - north]);
+  const wall = (centre: [number, number, number], size: [number, number, number]) => {
+    s.box('#f0dcb4', centre, size);
+    s.box(tealDark, [centre[0], floorM + 0.45, centre[2]], [size[0] + 0.03, 0.9, size[2] + 0.03]);
+  };
+  wall([west, 1.95, (north + south) / 2], [0.06, 2.8, south - north]);
+  wall([(west + east) / 2, 1.95, north], [east - west, 2.8, 0.06]);
+  const inks = [redDark, schoolBusYellow, tealLight, brick, picketWhite, navy];
+  const rack = (x: number, z: number, length: number, alongX: boolean) => {
+    const put = (u: number, y: number, size: number, h: number, depth: number, ink: string) =>
+      s.box(ink, alongX ? [x + u, y, z] : [x, y, z + u], alongX ? [size, h, depth] : [depth, h, size]);
+    const n = low ? Math.round(length * 1.6) : Math.round(length * 3);
+    for (const [row, y] of [0.75, 1.3, 1.85, 2.4].entries()) {
+      put(0, y, length, 0.05, 0.34, '#8a5a36');
+      if (row === 3) continue;
+      for (let i = 0; i < n; i++) {
+        // Gaps where the shelves were already half cleared.
+        if ((i * 7 + row * 3) % 5 === 0) continue;
+        const h = 0.24 + 0.05 * ((i + row) % 3);
+        put(((i + 0.5) / n - 0.5) * length, y + 0.025 + h / 2, (length / n) * 0.82, h, 0.24, inks[(Math.floor(i / 2) + row * 2) % inks.length]);
+      }
+    }
+    for (const end of [-0.5, 0.5]) put(end * length, 1.5, 0.05, 1.95, 0.36, '#6d4429');
+  };
+  rack(west + 0.24, -2.6, 2.9, false);
+  rack(-0.4, north + 0.24, 5.2, true);
+}
+
 // The terrace slab is part of the building kit. Its tile course follows
 // the two fixed parasol stems. Keep a quiet central field for combat.
 export const terrace = { x: -72.699, z: 15.76, widthM: 7.398, depthM: 18.72, topM: 0.192 };

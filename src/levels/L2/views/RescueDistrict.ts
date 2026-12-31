@@ -1,4 +1,4 @@
-import { citrusBadge, marketFronts, mosaic, terrace, windowBays, windowStock, type MarketFront } from './shopDisplays';
+import { citrusBadge, marketFronts, marketRoom, marketRoomM, mosaic, terrace, windowBays, windowStock, type MarketFront } from './shopDisplays';
 import { footprint } from '../../../render/LightField';
 import { colors } from '../../../render/loose/scatter';
 import { marketSpill } from './marketSpill';
@@ -126,6 +126,23 @@ const marketLights = marketFronts.map(({ x, z, east: facesEast }) =>
     direction: [0, -1, 0],
   }),
 );
+/** The shop's own lamps: whoever waits behind the glass has a lit face. */
+const roomLights = [
+  [1.2, -2.4],
+  [1.2, 1.2],
+  [-1.6, 1.4],
+].map(([x, z]) =>
+  footprint({
+    type: 'point',
+    color: 'light_window_warm',
+    intensity: 7,
+    range: 4.4,
+    flicker: 'none',
+    shadow: 'none',
+    position: [marketRoomM.x + x, 2.75, marketRoomM.z + z],
+    direction: [0, -1, 0],
+  }),
+);
 // Reflected beacon at the apron, timetable light and the street lamp by the gate.
 const routePools = [
   [-71.6, 44.8, 'light_siren_red'],
@@ -135,6 +152,7 @@ const routePools = [
 const serviceLights = [
   ...bayLights,
   ...marketLights,
+  ...roomLights,
   ...routePools.map(([x, z, color]) =>
     footprint({
       type: 'point',
@@ -272,6 +290,9 @@ export class RescueDistrict extends DistrictDressing {
       this.model(shopfront(low, front), front.x, front.z, yaw, true);
       this.sign(label, front.x + signDepthM * Math.sin(yaw), 3.285, front.z + signDepthM * Math.cos(yaw), 3.31, 0.458, yaw, true);
     }
+    const room = new Sculpt(low ? 6 : 8);
+    marketRoom(room, low);
+    this.model(room, marketRoomM.x, marketRoomM.z, 0);
     const side = this.floor(
       'side',
       paint(784, 392, c => paving(c, false)),
