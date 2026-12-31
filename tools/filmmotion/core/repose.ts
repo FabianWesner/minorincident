@@ -6,9 +6,10 @@ import { bedOf, type Bed } from './bed';
 import { B, type Skeleton } from './skeleton';
 import { deep, depth, type Drawn } from './surface';
 import type { Gait, Intent } from './gait';
+import { type Hands, wait, waiting, type Wait, waits } from './waiting';
 
 /** What somebody at rest does. */
-export const doings = ['stand', 'talk', 'listen', 'plead', 'glance', 'hug', 'bang', 'press', 'give', 'sign', 'wave', 'lie'] as const;
+export const doings = ['stand', 'talk', 'listen', 'plead', 'glance', 'hug', 'bang', 'press', 'give', 'sign', 'wave', 'lie', ...(Object.keys(waits) as Wait[])] as const;
 export type Doing = (typeof doings)[number];
 /** Who it is, 0 to 1 each, as the game has it (sim/character): what a person does with the hands while nothing happens. */
 export type Nature = { courage: number; temper: number; company: number; wits: number; expression: number };
@@ -65,9 +66,9 @@ const hang = (): Goal => ({ w: 0, at: [0, 0, 0], pole: [...down], tips: [0, -1, 
 export const stances = ['hang', 'clasp', 'cross', 'hip', 'hips', 'elbow', 'back'] as const;
 export type Stance = (typeof stances)[number];
 const hash = (a: number, b: number) => { const x = Math.sin((a % 9973) * 127.1 + (b % 9973) * 311.7) * 43758.5453; return x - Math.floor(x); };
-const w = [0, 0, 0], v = [0, 0, 0], u = [0, 0, 0], q = [0, 0, 0, 1], q2 = [0, 0, 0, 1];
+const w3 = [0, 0, 0], w = [0, 0, 0], v = [0, 0, 0], u = [0, 0, 0], q = [0, 0, 0, 1], q2 = [0, 0, 0, 1];
 
-export class Repose {
+export class Repose implements Hands {
   rest?: Rest;
   /** How far it sits, 0 to 1, and when it began to go down or up. */
   sits = 0;
@@ -80,20 +81,23 @@ export class Repose {
   only?: Stance;
   private seat = [0, 0, 0];
   private lift = 0;
-  private readonly arms = [0, 1].map(() => ({ w: 0, at: [0, 0, 0], pole: [...down], turn: [0, 0, 0, 1], sure: 0, curl: 0.3, shrug: 0, speed: [0, 0, 0], fast: 2.1 }));
-  private readonly goals = [hang(), hang()];
+  private readonly arms = [0, 1].map(() => ({ w: 0, at: [0, 0, 0], pole: [...down], turn: [0, 0, 0, 1], sure: 0, curl: 0.3, shrug: 0, speed: [0, 0, 0], fast: 2.1, off: [0, 0, 0], waits: 0 }));
+  readonly goals = [hang(), hang()];
   /** Nod, turn and tilt of the head, bend and turn of the trunk, as they are. */
   private readonly small = new Float64Array(6);
-  private readonly wish = new Float64Array(6);
+  readonly wish = new Float64Array(6);
+  /** How far the hips are to go down, and are, share of the leg. */
+  sink = 0; private low = 0;
   private t = 0;
   private bed?: Bed;
   private readonly solve: Solved;
   private readonly odd: number;
-  private readonly long: number;
+  readonly long: number;
   /** Half the breadth of the shoulders, and how high they are above the chest joint. */
-  private readonly broad: number; private readonly high: number;
+  readonly broad: number; private readonly high: number;
   private readonly drawn: Drawn & { at: Float64Array; turn: Float64Array };
-  constructor(private readonly s: Skeleton, seed: number) {
+  /** `one`: the only hand that is free, the other one always has a stick or a shield. */
+  constructor(readonly s: Skeleton, seed: number, private readonly one?: number) {
     this.solve = new Solved(s);
     this.odd = seed;
     this.long = s.upper + s.fore;
@@ -121,7 +125,7 @@ export class Repose {
     return like[k % 3 === 2 ? 1 : k % 6 === 4 ? 2 : 0][0];
   }
   /** Hand `i` at a place seen from the own shoulder, in lengths of the arm. */
-  private put(i: number, x: number, y: number, z: number, tips: number[], palm: number[], curl = 0.25, sure = 1, w = 1, pole = down) {
+  put(i: number, x: number, y: number, z: number, tips: number[], palm: number[], curl = 0.25, sure = 1, w = 1, pole = down) {
     const g = this.goals[i], { long, broad, high } = this;
     g.w = w; g.at[0] = broad + x * long; g.at[1] = high + y * long; g.at[2] = z * long;
     for (let k = 0; k < 3; k++) { g.tips[k] = tips[k]; g.palm[k] = palm[k]; g.pole[k] = pole[k]; }
@@ -179,7 +183,7 @@ export class Repose {
     w[3] += 0.07 * n.company;
   }
   /** Hand `i` on the thigh of side `t`, that far along it, on the cloth; `mid` 1: in the lap between both. */
-  private onThigh(i: number, t: number, far: number, mid = 0, curl = 0.35) {
+  onThigh(i: number, t: number, far: number, mid = 0, curl = 0.35) {
     const { last, s, goals } = this, g = goals[i], hip = last.at[B.leg[t]], knee = last.at[B.shin[t]], other = 1 - t, h2 = last.at[B.leg[other]], k2 = last.at[B.shin[other]], Q = last.Q[B.chest], from = last.at[B.arm[i]];
     for (let k = 0; k < 3; k++) u[k] = knee[k] - hip[k];
     const l = Math.hypot(u[0], u[1], u[2]) || 1, up = u[1] / l;
@@ -238,12 +242,13 @@ export class Repose {
     else if (a < 0.72 || n.temper < 0.45) { this.onThigh(side, side, 0.72); this.onThigh(1 - side, 1 - side, 0.5 + 0.3 * hash(this.odd, 33)); }
     else { this.onThigh(0, 0, 0.85, 0.2); this.onThigh(1, 1, 0.85, 0.2); w[3] += 0.34; w[0] -= 0.2; }
   }
-  private act(r: Rest) {
+  private act(r: Rest, i: Intent) {
     const { does, nature: n } = r, side = hash(this.odd, 2) < 0.6 ? 1 : 0, w = this.wish, t = r.said;
     w.fill(0);
     if (this.sits > 0.25 && does !== 'hug') this.keepSeated(side);
-    else this.keepArms(does === 'hug' ? 'cross' : does === 'stand' || does === 'listen' || does === 'talk' ? this.stance() : 'hang', side);
-    if (does === 'lie') this.lain();
+    else if (!waiting(does)) this.keepArms(does === 'hug' ? 'cross' : does === 'stand' || does === 'listen' || does === 'talk' ? this.stance() : 'hang', side);
+    if (waiting(does)) { for (const g of this.goals) g.w = g.shrug = 0; wait(this, does, t, side, this.odd, i, this.one); }
+    else if (does === 'lie') this.lain();
     else if (does === 'talk') this.speak(r);
     else if (does === 'listen') this.hear(r);
     else if (does === 'plead') {
@@ -352,9 +357,10 @@ export class Repose {
   }
   private readonly lips = [0, 0, 0];
   /** The mouth, seen from the chest. */
-  private mouth() {
-    const { last, s } = this, Q = last.Q[B.chest], r = s.radius[B.head], j = last.at[B.head];
-    qrot(v, last.Q[B.head], [0, 0.42 * r, 0.95 * r]);
+  private mouth() { const r = this.s.radius[B.head]; return this.seen([0, 0.42 * r, 0.95 * r]); }
+  seen(p: number[]) {
+    const { last } = this, Q = last.Q[B.chest], j = last.at[B.head];
+    qrot(v, last.Q[B.head], p);
     for (let k = 0; k < 3; k++) v[k] += j[k] - last.at[B.chest][k];
     return qrot(this.lips, [-Q[0], -Q[1], -Q[2], Q[3]], v);
   }
@@ -375,10 +381,10 @@ export class Repose {
     this.t += dt;
     const on = !!r && quiet && !gait.moving, holds = !!r && quiet && r.thing !== undefined;
     this.where(last);
-    this.brisk = false;
+    this.brisk = false; this.sink = 0;
     for (const g of this.goals) g.firm = g.quick = g.lies = false;
     if (on || holds) {
-      if (on) this.act(r); else { this.wish.fill(0); for (const g of this.goals) { g.w = 0; g.shrug = 0; } }
+      if (on) this.act(r, i); else { this.wish.fill(0); for (const g of this.goals) { g.w = 0; g.shrug = 0; } }
       if (holds) this.carry(r, !on, dt);
       else if (r.grips) this.grasp(r.grips);
     } else { this.wish.fill(0); for (const g of this.goals) { g.w = 0; g.shrug = 0; } }
@@ -386,7 +392,7 @@ export class Repose {
     if (quiet && r?.rise && r.rise > 0.03) for (const a of [0, 1]) { this.put(a, 0.12, 0.05 + 0.1 * a, 0.72, [0, 0.7, 1], [-0.5, 0, 1], 0.7); this.goals[a].quick = true; }
     // Hands that have a place do nothing else.
     gait.seated = this.sits > 0.5;
-    gait.quietly = this.goals.some(g => g.w > 0) || this.go > 0;
+    gait.quietly = this.goals.some(g => g.w > 0) || this.go > 0 || (on && waiting(r.does));
     this.sit(p, dt, on ? r.seat : undefined, i);
     if (quiet && (r?.rise || this.rise)) this.climb(p, dt, r?.rise ?? 0, i, r?.sill);
     // Syllables, with a breath between two groups of them.
@@ -396,7 +402,10 @@ export class Repose {
     for (let k = 0; k < 6; k++) small[k] += (wish[k] - small[k]) * follow(this.brisk ? 22 : k < 3 ? 9 : 5, dt);
     p[P.head + 1] += small[0]; p[P.head] += small[1]; p[P.head + 2] += small[2];
     p[P.pitch] += 0.4 * small[3] * (1 - this.sits); p[P.belly] += 0.5 * small[3]; p[P.chest] += 0.5 * small[3]; p[P.chest + 1] += small[4]; p[P.belly + 2] += 0.4 * small[5]; p[P.chest + 2] += 0.6 * small[5];
-    if (!on && !holds && !r?.rise && arms[0].w < 1e-3 && arms[1].w < 1e-3) { arms[0].w = arms[1].w = this.laid[0] = this.laid[1] = 0; this.fresh = false; return; }
+    // Down on bent knees and up again; whoever is startled is up at once.
+    this.low += (this.sink - this.low) * follow(on ? 9 : 16, dt);
+    if (this.low > 1e-3) { const k = this.low * gait.leg; p[P.hip + 1] -= k; p[P.hip] -= 0.24 * k * Math.sin(i.yaw); p[P.hip + 2] -= 0.24 * k * Math.cos(i.yaw); p[P.pitch] += 0.8 * this.low; p[P.belly] += 0.35 * this.low; } else this.low = 0;
+    if (!on && !holds && !r?.rise && !this.low && arms[0].w < 1e-3 && arms[1].w < 1e-3) { arms[0].w = arms[1].w = this.laid[0] = this.laid[1] = 0; this.fresh = false; return; }
     solve.solve(p, true);
     const chest = solve.Q[B.chest], root = solve.at[B.chest];
     for (const a of [0, 1]) {
@@ -439,8 +448,10 @@ export class Repose {
       arm.shrug += (g.shrug - arm.shrug) * follow(7, dt);
       this.laid[a] += ((g.w && (g.lies || g.firm) ? 1 : 0) - this.laid[a]) * (this.fresh ? 1 : follow(6, dt));
       const w = ease(0, 1, arm.w) * (1 - busy[a]);
+      arm.waits = on && waiting(r.does) ? 0.7 : Math.max(0, arm.waits - dt);
       if (w <= 0) continue;
-      qrot(v, chest, arm.at); qrot(u, chest, arm.pole);
+      if (arm.waits > 0) { this.around(a, dt); for (let k = 0; k < 3; k++) w3[k] = arm.at[k] + arm.off[k]; qrot(v, chest, w3); } else qrot(v, chest, arm.at);
+      qrot(u, chest, arm.pole);
       const had = p[o + A.reach];
       for (let k = 0; k < 3; k++) { p[o + A.hand + k] = mix(had ? p[o + A.hand + k] : v[k] + root[k], v[k] + root[k], w); p[o + A.elbowTo + k] = u[k]; }
       p[o + A.reach] = Math.max(had, w);
@@ -455,10 +466,31 @@ export class Repose {
   /** The own body as it was a tick ago, seen from the chest, to lay hands on. */
   private where(last: Solved) {
     const { at, turn } = this.drawn;
-    for (const b of [B.hip, B.belly, B.chest, B.leg[0], B.leg[1]]) { for (let k = 0; k < 3; k++) at[b * 3 + k] = last.at[b][k]; for (let k = 0; k < 4; k++) turn[b * 4 + k] = last.Q[b][k]; }
+    for (const b of [B.hip, B.belly, B.chest, B.head, B.leg[0], B.leg[1]]) { for (let k = 0; k < 3; k++) at[b * 3 + k] = last.at[b][k]; for (let k = 0; k < 4; k++) turn[b * 4 + k] = last.Q[b][k]; }
     this.last = last;
   }
   private last!: Solved;
+  /** A hand on its way from one thing to the next goes round the own trunk and head, not through them: wrist and finger tips, straight out from the middle of what is in the way. */
+  private around(a: number, dt: number) {
+    const { last, s } = this, arm = this.arms[a], Q = last.Q[B.chest], root = last.at[B.chest], tips = 0.08 * s.height, turn = arm.turn;
+    let most = 0, from: number = B.chest;
+    for (const y of [0, -tips]) {
+      qrot(u, turn, [0, y, 0]);
+      for (let k = 0; k < 3; k++) u[k] += arm.at[k];
+      qrot(v, Q, u);
+      for (let k = 0; k < 3; k++) v[k] += root[k];
+      // Only what is as high as that can be in the way.
+      for (const b of u[1] > 0.4 * this.high ? [B.head, B.chest] : [B.hip, B.belly, B.chest]) { const d = deep(this.drawn, b, v) + 0.25 * s.radius[B.hand[a]]; if (d > most) { most = d; from = b; } }
+    }
+    w3.fill(0);
+    if (most > 0) {
+      for (let k = 0; k < 3; k++) v[k] = last.at[from][k] - root[k];
+      qrot(u, [-Q[0], -Q[1], -Q[2], Q[3]], v);
+      const x = arm.at[0] - u[0], z = arm.at[2] - u[2], l = Math.hypot(x, z) || 1;
+      w3[0] = (x / l) * most * 1.2; w3[2] = (z / l) * most * 1.2;
+    }
+    for (let k = 0; k < 3; k++) arm.off[k] += (w3[k] - arm.off[k]) * follow(most ? 24 : 5, dt);
+  }
   /** Brings the wrist out of the own body, ahead or behind, until hand and sleeve lie on the clothes. */
   private clear(at: number[], a: number, lies = false) {
     const { last, s } = this, Q = last.Q[B.chest], root = last.at[B.chest], room = s.radius[B.hand[a]] * (this.sits > 0.5 ? 0.54 : 0.85), out = at[2] < -0.02 && !lies ? -1 : 1;

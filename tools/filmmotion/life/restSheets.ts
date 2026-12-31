@@ -1,4 +1,4 @@
-// People at rest, on the CPU: close up and as the game shows them.   node --import tsx tools/filmmotion/life/restSheets.ts talk|stances|clips [figure,…]
+// People at rest, on the CPU: close up and as the game shows them.   node --import tsx tools/filmmotion/life/restSheets.ts talk|stances|clips|waits [figure,…] [action,…]
 import { mkdirSync } from 'node:fs';
 import { pixar } from '../../filmlab/root';
 import { load } from '../load';
@@ -9,6 +9,8 @@ import { Matrix4, Quaternion, Vector3, type InstancedMesh } from 'three/webgpu';
 import { RoutineProps } from '../../../src/render/npc/RoutineProps';
 import { Held } from '../crowd/street/things';
 import { things } from '../core/repose';
+import { type Wait, waits } from '../core/waiting';
+import { peace } from './moods';
 import { Double, register, Scene } from './scene';
 
 const folder = pixar + '/step5/calm', [what = 'talk', names = 'clerk,sam'] = process.argv.slice(2);
@@ -18,6 +20,48 @@ const natures: Record<string, Rest['nature']> = {
   hot: { courage: 0.6, temper: 0.9, company: 0.5, wits: 0.4, expression: 0.7 }, kind: { courage: 0.5, temper: 0.2, company: 0.9, wits: 0.7, expression: 0.6 }, dull: { courage: 0.4, temper: 0.4, company: 0.4, wits: 0.1, expression: 0.1 },
 };
 const up = Math.PI / 2;
+/** A group that waits, in the game's own terms, seen from the game's side: a row for every name, a picture every second and a half. */
+if (what === 'group') {
+  const all = names.split(','), apart = Number(process.argv[4] ?? 1.3), rows: Row[] = all.map(() => []), temp = `${folder}/tmp-${all[0]}`;
+  for (const n of all) register(n);
+  mkdirSync(temp, { recursive: true });
+  const o = new Scene(all[0]), them = all.map((n, i) => {
+    const e = i ? o.add(40 + i * 7, 'civilian', 0, 0, { civilian: { state: 'calm' } }) : o.me, a = (i / all.length) * 2 * Math.PI;
+    let d = o.body;
+    if (i) o.moves.enter(e, n, (d = new Double(n)));
+    if (process.argv[5]) Object.assign(e.civilian!, { ally: { role: process.argv[5] } });
+    Object.assign(e.transform, { x: apart * Math.sin(a), z: apart * Math.cos(a), yaw: a + up + 0.5 * Math.sin(i * 5) });
+    return { d, e, portrait: new Portrait(find(n).file, temp) };
+  });
+  for (let k = 0; k < 20 * 60; k++) {
+    o.tick({});
+    if (k % 90 === 60) for (const [i, { d, e, portrait }] of them.entries()) rows[i].push({ img: portrait.draw(poseOf(d.figure, d.shown.life), { azimuth: 0.785, elevation: 0.75, tall: d.figure.s.height * 1.8, center: [e.transform.x, 0.55 * d.figure.s.height, e.transform.z], w: 150, h: 200 }), w: 150, h: 200, label: `${(k / 60).toFixed(0)} ${o.moves.all.get(e.id)!.rest?.does ?? '-'}` });
+  }
+  sheet(`${folder}/group-${all.join('-')}.jpg`, temp, rows);
+} else
+/** Every waiting action, from the side and as the game shows it. */
+if (what === 'waits') {
+  for (const name of names.split(',')) {
+    register(name);
+    const temp = `${folder}/tmp-${name}`, rows: Row[] = [], only = process.argv[4]?.split(',') ?? Object.keys(waits), tall = load(name).s.height;
+    mkdirSync(temp, { recursive: true });
+    const portrait = new Portrait(find(name).file, temp);
+    for (const does of only as Wait[]) {
+      const o = new Scene(name, true), f = o.body.figure, line: Row = [], long = waits[does];
+      for (let k = -60; k < long * 60 + 40; k++) {
+        f.calm({ does: k < 0 || k > long * 60 ? 'stand' : does, turn: 1, said: Math.max(0, k) / 60, nature: natures.kind });
+        f.repose!.only = 'hang';
+        o.moves.all.get(40)!.mood = { ...peace(), watch: k > 0 && (does === 'point' || does === 'follow') ? [6, 1.6, 5] : undefined };
+        o.tick({});
+        const n = line.length / 2, at = [0.12, 0.27, 0.42, 0.55, 0.7, 0.85, 1.1][n];
+        if (at === undefined || k < at * long * 60) continue;
+        for (const game of [false, true]) line.push({ img: portrait.draw(poseOf(f, o.body.shown.life), { azimuth: game ? 0.7 : 0.5, elevation: game ? 0.75 : 0.1, tall: tall * (game ? 1.75 : 1.3), center: [0, 0.55 * tall, 0], w: game ? 150 : 190, h: 230 }), w: game ? 150 : 190, h: 230, label: game ? '' : `${does} ${(k / 60).toFixed(1)}` });
+      }
+      rows.push(line);
+    }
+    sheet(`${folder}/waits-${name}.jpg`, temp, rows);
+  }
+} else
 if (what === 'things') {
   for (const name of names.split(',')) {
     register(name);

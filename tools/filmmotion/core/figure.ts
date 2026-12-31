@@ -92,7 +92,7 @@ export class Figure {
   /** Stands, sits, talks and holds things like people who have time (repose.ts); nothing for whoever never did. */
   repose?: Repose;
   /** What it does at rest; nothing: whatever it is getting on with. */
-  calm(rest?: Rest) { if (rest || this.repose) (this.repose ??= new Repose(this.s, this.seed)).rest = rest; }
+  calm(rest?: Rest) { if (rest || this.repose) (this.repose ??= new Repose(this.s, this.seed, this.sheet.carries === 'stick' ? 0 : this.sheet.carries ? 1 : undefined)).rest = rest; }
   private fallTo = [0, 0];
   private limp = 1;
   private readonly flinches: Flinch[] = [];

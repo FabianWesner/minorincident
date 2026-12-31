@@ -47,7 +47,7 @@ const heavyMoves: Record<string, 'slam' | 'throw' | 'shove'> = {
 };
 
 /** Nobody strikes them, and they strike nobody: children, and those who look like one. */
-const spared = (o: One) => o.d.figure.sheet.unharmed || /^(mia|trial-woman)\b/.test(o.who);
+export const spared = (o: One) => o.d.figure.sheet.unharmed || /^(mia|trial-woman)\b/.test(o.who);
 
 export class Moves<D extends Body = Body> {
   readonly all = new Map<number, One<D>>();
