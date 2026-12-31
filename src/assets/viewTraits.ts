@@ -304,7 +304,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'veh.helicopter-military': { ownGround: true, unbatched: true },
   'veh.relief-coach': { hingedWheels: true, clearPanes: true },
   'veh.evac-bus': { hingedWheels: true, coachRoster: true, clearPanes: true },
-  'veh.school-bus': { hingedWheels: true },
+  'veh.school-bus': { hingedWheels: true, courierCut: true },
   'veh.wreck': { wreck: true },
   'bld.supermarket': { rescueCutaway: true, splitRoof: true, darkRoofDeck: true },
   'bld.pharmacy': { splitRoof: true, darkRoofDeck: true },
