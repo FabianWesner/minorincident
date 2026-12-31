@@ -8,10 +8,13 @@ import type { AudioEventHost } from '../../../audio/AudioEventMapper';
 import { cureRecordingText } from '../dialogue';
 import { heartbeatOptions, type CueSpec } from '../../../data/audioCues';
 import type { SimWorld } from '../../../sim/root/SimWorld';
+import type { EntitySnapshot } from '../../../sim/world/types';
 import type { MissionState } from '../../../sim/missions/types';
 import { cureHangarConversation, insideCureHangar } from '../data/story';
 import { CureHymn } from './CureHymn';
 import { synthesizeFarmAudio } from './synthesis';
+import { signalMill } from '../signalMill';
+import { boardFallS, roadSights, sightTick, type RoadSight } from './roadSights';
 
 /** Farm scares (caption copied from docs/design/story-script.md, L10 chapter 1) and the hunt's heartbeat. */
 const cues: readonly CueSpec[] = [
@@ -50,12 +53,37 @@ function playCureRecording(host: AudioEventHost, t: number, text: string): void 
 const cureReleased = (world: SimWorld): boolean => (world.systems.missions?.state.cureFront?.elapsed ?? 0) > 0;
 const beforeCure = (world: SimWorld): boolean => !cureReleased(world);
 
+/** What the sights along the crash road sound like: seconds after they begin, cue, level. */
+const sightSounds: Readonly<Record<RoadSight, readonly (readonly [atS: number, cue: string, gain: number])[]>> = {
+  crows: [[0, 'far.night-bird', 1.1], [0.7, 'far.night-bird', 0.8]],
+  patrol: [[0, 'ambient.siren', 0.45]],
+  board: [[0, 'prop.creak', 0.9], [boardFallS, 'prop.break', 1], [boardFallS + 0.3, 'prop.wood', 0.7]],
+};
+
 /** Cure vent, release music and the distant road siren. */
 class CureAudioLayer implements LevelAudioLayer {
   private hymn: CureHymn | undefined;
   private sirenAt = -2700;
+  private readonly heard = new Set<string>();
   constructor(private readonly host: LevelAudioLayerHost) {}
-  update(): void {
+  private crashRoad(player: EntitySnapshot): void {
+    const { world } = this.host;
+    if (Math.hypot(player.transform.x - signalMill.x, player.transform.z - signalMill.z) < 45)
+      this.host.loop('mill:fire', 'explosion.crackle', { position: { x: signalMill.x, y: 5, z: signalMill.z }, gain: 0.55, rate: 0.8 });
+    else this.host.stopLoop('mill:fire');
+    for (const id of Object.keys(sightSounds) as RoadSight[]) {
+      const from = sightTick(world, id);
+      if (from === undefined) continue;
+      for (const [atS, cue, gain] of sightSounds[id]) {
+        const late = (world.tick - from) / 60 - atS, key = `${id}:${atS}`;
+        if (late < 0 || late > 0.5 || this.heard.has(key)) continue;
+        this.heard.add(key);
+        this.host.play(cue, { position: { x: roadSights[id].x, y: 1, z: roadSights[id].z }, gain });
+      }
+    }
+  }
+  update(player: EntitySnapshot): void {
+    this.crashRoad(player);
     const { world } = this.host, front = world.systems.missions?.state.cureFront;
     if (front) {
       this.hymn ??= new CureHymn(this.host.context, this.host.musicBus);
@@ -63,7 +91,7 @@ class CureAudioLayer implements LevelAudioLayer {
       this.host.loop('tide:vent', 'generator.idle', { position: { ...front.fronts[0], y: 2 }, gain: 0.55, lowpass: 1800 });
     } else this.host.stopLoop('tide:vent');
   }
-  ambient(player: import('../../../sim/world/types').EntitySnapshot): void {
+  ambient(player: EntitySnapshot): void {
     const world = this.host.world, front = world.systems.missions?.state.cureFront;
     // The district uses the residential tier. Its sprinkler and lawnmower
     // have no source here, and the first birds belong to the return journey.

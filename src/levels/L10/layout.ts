@@ -6,6 +6,7 @@ import { staticCollision } from '../../content/assets/staticCollision';
 import { worldAssets } from '../../content/assets/worldDefinitions';
 import type { DistrictLayout, Placement } from '../../content/districts/types';
 import { authoredOnRoad, clearLayoutLanes } from '../../content/districts/laneClearance';
+import { placeSignalMill } from './signalMill';
 import { cureLanes } from './streets';
 import { crossingCrash, farBankRoad } from '../../content/districts/crossingCrash';
 
@@ -23,6 +24,7 @@ export function levelTenLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
     l10Roadside(layout, kit);
     l10SetPieces(layout, kit);
     l10BreachWall(layout, kit);
+    placeSignalMill(layout);
     // PO L10 6cfd8e02 (a tree in the road): scenery and fixtures the roadside dressing left on a lane slide off it.
     clearLayoutLanes(layout, cureLanes(layout), p => !authoredOnRoad.test(p.id));
     // The R3 barricade is a single solid. Its embedded crates, fences and dumpsters
