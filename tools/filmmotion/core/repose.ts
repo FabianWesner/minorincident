@@ -250,7 +250,9 @@ export class Repose implements Hands {
     w.fill(0);
     if (this.sits > 0.25 && does !== 'hug') this.keepSeated(side);
     else if (!waiting(does)) this.keepArms(does === 'hug' ? 'cross' : does === 'stand' || does === 'listen' || does === 'talk' ? this.stance() : 'hang', side);
-    if (waiting(does)) { for (const g of this.goals) g.w = g.shrug = 0; wait(this, does, t, side, this.odd, i, this.free(r)); }
+    if (waiting(does)) { for (const g of this.goals) g.w = g.shrug = 0; wait(this, does, t, side, this.odd, i, this.free(r)); 
+      // What hangs from the hand would swing into the legs of whoever bends or goes down.
+      if (r.thing !== undefined && (things[r.thing] === 'bag' || things[r.thing] === 'watering-can')) { this.sink = 0; w[3] = clamp(w[3], -0.12, 0.05); w[4] *= 0.4; } }
     else if (does === 'lie') this.lain();
     else if (does === 'talk') this.speak(r);
     else if (does === 'listen') this.hear(r);
@@ -427,7 +429,7 @@ export class Repose implements Hands {
         arm.sure = 0; arm.curl = p[P.curl + a];
       }
       const idle = waits && (free ?? a) === a;
-      arm.w += clamp(g.w - arm.w, -dt / 0.7, dt / (idle ? 0.55 : 0.3));
+      arm.w += clamp(g.w - arm.w, -dt / 0.7, dt / (idle ? 0.15 : 0.3));
       if (this.fresh) arm.w = g.w;
       if (g.w) {
         for (let k = 0; k < 3; k++) u[k] = g.at[k] * (k ? 1 : sg);
