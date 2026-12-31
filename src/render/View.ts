@@ -158,7 +158,7 @@ export class View {
   hurry?: () => boolean;
   /** One frame of it. False when there is nothing to hurry through. */
   runUnseen(step: () => void, budgetMs = 24): boolean {
-    const hurrying = () => !!this.hurry;
+    const hurrying = () => this.hurry?.() || !!(this.hurry = undefined);
     if (!hurrying()) return false;
     const until = performance.now() + budgetMs;
     while (hurrying() && performance.now() < until) step();
@@ -390,7 +390,6 @@ export class View {
   /** Advances the rig by `seconds` (one fixed sim tick in play) and leaves the camera at the new tick pose.
    * `seconds === 0` re-poses without motion (reset, resize, presets) and snaps the interpolation history. */
   update(player: { x: number; z: number; y?: number }, seconds: number, cut = false): void {
-    if (this.hurry && !this.hurry()) this.hurry = undefined;
     // Mission/checkpoint teleports must be framed before their first presented frame.
     if (!this.blendTarget && !this.spot && Math.hypot(player.x - this.focus.x, player.z - this.focus.z) > 20) {
       this.focus.set(player.x, Math.max(0, (player.y ?? feetOffset) - feetOffset), player.z);

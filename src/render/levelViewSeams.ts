@@ -626,8 +626,8 @@ export const levelViewSeams = {
     reason: 'L4 and L10 supply their authored StagedCourier.seat through this shared contract.',
   },
   'src/render/levelView.ts:StagedCourier.stowed': {
-    dispatch: 'level', levels: ['L9'],
-    reason: 'L9 supplies its authored StagedCourier.stowed through this shared contract.',
+    dispatch: 'level', levels: ['L4', 'L5', 'L9'],
+    reason: 'L4, L5 and L9 supply their authored StagedCourier.stowed through this shared contract.',
   },
   'src/render/levelView.ts:StagedHero.headTarget': {
     dispatch: 'level', levels: ['L4', 'L10'],

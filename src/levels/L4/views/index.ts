@@ -107,7 +107,7 @@ export const levelFourViews: LevelViews = {
           new SirenBeacon(host),
           convoyWake(host),
           new ShopFloor(host),
-          cellarWalls(host, () => !!host.world.systems.missions?.state.l4?.descendAt),
+          cellarWalls(host, 'int.basement-cellar', () => !!host.world.systems.missions?.state.l4?.descendAt),
         );
       return views;
     }

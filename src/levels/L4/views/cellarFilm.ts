@@ -59,7 +59,7 @@ export class CellarFilm {
       down = u * u * (3 - 2 * u),
       p = this.at(wall);
     host.presentCourierStage({
-      pose: { ...survivor, animation: t < 1.4 ? 'rack-grab' : 'idle', animationTick: s!.barredAt, velocity: { x: 0, z: 0 } },
+      pose: { ...survivor, animation: t < 1.4 ? 'rack-grab' : 'idle', animationTick: s!.barredAt },
       stowed: true,
       facingYaw: t < 1.4 ? -north : undefined,
       seat: t < 1.4 ? undefined : { ...p, y: 0.62 - 0.46 * down, yaw: north },
