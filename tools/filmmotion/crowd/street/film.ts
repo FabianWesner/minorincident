@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 // Film figures at the places of the game's bodies. Reads the simulation, writes nothing into it.
+import { eyeRange, inPicture } from './eyeRange';
 import { onVehicleStep } from '../../../../src/data/vehicleDoors';
 import { Box3, BufferAttribute, BufferGeometry, DefaultLoadingManager, Group, type Matrix4, MeshBasicNodeMaterial, DoubleSide, Mesh, Scene, SkinnedMesh, Vector3, WebGPUCoordinateSystem, WebGPURenderer } from 'three/webgpu';
 import { cameraNear, cameraPosition, cameraProjectionMatrix, color, float, mix, normalView, positionView, positionWorld, uniform, vec3, vec4 } from 'three/tsl';
@@ -253,7 +254,7 @@ class Throng extends Crowd {
 }
 /** Seen by the game's sun and headlights alone. */
 const casts = 3;
-const near = 26, gone = 32, step = 1 / 60;
+const step = 1 / 60;
 /** All but the heroine are moved in a worker, one picture later: only so 95 % of the pictures stay under 17 ms at zoom 0.5 (measured 29 December). `?worker=0`: everything in one. */
 const apart = new URLSearchParams(location.search).get('worker') !== '0';
 const v3 = new Vector3();
@@ -475,7 +476,7 @@ export class Film {
       start = performance.now();
     };
     for (let remaining = this.order.later.length; remaining > 0; remaining--) {
-      const who = this.order.next(this.world.entities.iterate(), view.cameraTarget, filmed);
+      const who = this.order.next(this.world.entities.iterate(), eyeRange(view).mid, filmed);
       try {
         await pause();
         const learnt: Promise<void>[] = [];
@@ -621,18 +622,22 @@ export class Film {
     this.all.delete(id);
     this.beside?.leave(id);
   }
+  private visibleAtEye(view: View, e: EntitySnapshot, present: boolean) {
+    const { x, y, z } = e.transform;
+    return inPicture(view, x, y, z, !!e.civilian?.survivor, present);
+  }
   private aboard = false;
   update(view: View, alpha: number) {
     if (!this.ready) return;
     this.lastView = view;
     if (!this.streaming && this.pictures >= 4 && this.world.tick > 2) this.streaming = this.stream(view);
-    const { world, crowd, cost } = this, { camera } = view, mid = view.cameraTarget;
+    const { world, crowd, cost } = this, { camera } = view, { mid, near, gone } = eyeRange(view);
     this.bearing.update(camera, world.tick + alpha, view.streetLevel && !!view.eye, stepShare(view));
     if (this.beside) { const t = performance.now(); this.take(); cost.motion += performance.now() - t; }
     const staged = eyes.courier?.mark || eyes.courier?.passenger;
     for (const [id, o] of this.all) {
       const e = world.entities.get(id);
-      if (e !== o.e || !this.seen(e) || filmed(e) !== o.who || ((id !== 1 || !staged) && Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z) > gone)) this.leave(id);
+      if (e !== o.e || !this.seen(e) || filmed(e) !== o.who || ((id !== 1 || !staged) && Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z) > gone && !this.visibleAtEye(view, e, true))) this.leave(id);
     }
     // Arrival places the player directly on the pavement. Restart the
     // walking solver there, even when a replay skipped the whole journey.
@@ -651,7 +656,7 @@ export class Film {
       const come: [EntitySnapshot, string][] = [];
       let wait = 0;
       for (const e of world.entities.iterate()) {
-        const far = Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z), who = this.all.has(e.id) || !this.seen(e) || ((e.id !== 1 || !staged) && far > near) ? undefined : filmed(e, true);
+        const far = Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z), who = this.all.has(e.id) || !this.seen(e) || ((e.id !== 1 || !staged) && far > near && !this.visibleAtEye(view, e, false)) ? undefined : filmed(e, true);
         if (who && this.order && !this.order.admitted(who)) continue;
         if (who) { come.push([e, who]); if (far > 18 || this.moves.dead(e)) wait++; }
       }
@@ -722,7 +727,7 @@ export class Film {
         if (m.visible && sleeves(m, o.d.skeleton)?.geometry.index?.count !== m.geometry.index?.count) crowd.add(m, o.d.row, 0, 0, 0, 'shade', o.d.row);
     }
     this.children?.draw(world, crowd);
-    this.riders.step(alpha, mid, near, who => this.stocks.has(who));
+    this.riders.step(alpha, view, who => this.stocks.has(who));
     for (const { d } of this.riders.all.values()) d.crowd(1, crowd, false, d.figure.skin);
     if (!first) for (const { d } of this.all.values()) if (crowd.prepare(d)) break;
     crowd.end();

@@ -22,6 +22,8 @@ import { storyHidesHud } from '../presentation/objectiveView';
 import { presentationOf } from '../presentation/levelPresentation';
 import type { HealthBarDiagnostics } from './game/viewDiagnostics';
 import { attribute, vec4, renderOutput, texture, viewportUV, Fn, Discard, fwidth, uv } from 'three/tsl';
+import { BarPriority, endangered } from './actions/barPriority';
+import { screenNoise } from './SeeThrough';
 import { BarClearance } from './actions/barClearance';
 import { Ray, ShapeType, type Collider } from '@dimforge/rapier3d-compat';
 import { infectedDefinitions, infectedTraits } from '../data/infected';
@@ -164,6 +166,8 @@ interface BarContext {
   nearbyAttackerIds: Set<number>;
 }
 interface BarSlot {
+  opacity?: number;
+  priority?: boolean;
   follower: boolean;
   unoccluded: boolean;
   displaySize: { width: number; height: number };
@@ -193,6 +197,8 @@ export class HealthBars extends Group {
   private readonly screenPoint = new Vector3();
   private readonly heroBounds = new Box3();
   private readonly heroScreen = { left: 0, top: 0, right: 0, bottom: 0 };
+  private readonly priority = new BarPriority();
+  private aim?: number;
   private readonly clearance?: BarClearance;
   private readonly rows: { e: EntitySnapshot; slot: BarSlot; depth: number; from: number }[] = [];
   private readonly ray = new Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 });
@@ -226,7 +232,10 @@ export class HealthBars extends Group {
     this.unoccluded.minFilter = this.unoccluded.magFilter = LinearFilter;
     this.unoccluded.needsUpdate = true;
     this.stopHit = world.events.on('combat.hit', event => {
-      if (event.type !== 'combat.hit' || event.amount <= 0) return;
+      if (event.type !== 'combat.hit') return;
+      this.priority.begin(world.entities.restoreEpoch, world.tick);
+      this.priority.hit(event.sourceId, event.targetId, world.tick);
+      if (event.amount <= 0) return;
       const e = world.entities.get(event.targetId);
       if (
         !e?.infected ||
@@ -253,6 +262,7 @@ export class HealthBars extends Group {
     material.userData.batchFeatures = 'health-bars';
     // Convert each bar fragment directly; a full-screen output transform would overwrite the game image.
     material.fragmentNode = Fn(() => {
+      Discard(attribute('_barOpacity', 'float').lessThanEqual(screenNoise()));
       const tone = attribute('_placementColor', 'vec3');
       if (companionHead) {
         const mask = this.courierMask.sample(viewportUV).a.toVar();
@@ -271,6 +281,7 @@ export class HealthBars extends Group {
     const makeMeshes = (colors: readonly string[]) =>
       colors.map((color, i) => {
         const mesh = new InstancedMesh(new PlaneGeometry(1, 1), material, 400);
+        mesh.geometry.setAttribute('_barOpacity', new InstancedBufferAttribute(new Float32Array(400), 1));
         mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(400 * 3), 3);
         this.layerColors.set(mesh, { color: new Color(color), gain: i === 0 ? 'outline' : i === 2 ? 'fill' : null });
         staticInstanceAttributes(mesh);
@@ -314,8 +325,20 @@ export class HealthBars extends Group {
       isFollower(e) ||
       (squad.has(e.id) && e.health.current > 0 && !e.hidden && !e.corpse && !e.infection) ||
       isHurtFightingAlly(e);
+    this.priority.begin(this.world.entities.restoreEpoch, this.world.tick);
+    const input = this.world.inputFrame;
+    this.aim = input?.attackTarget?.id;
+    let gap = 0.65;
     let followerCount = 0;
-    for (const e of this.world.entities.iterate()) if (ally(e)) followerCount++;
+    for (const e of this.world.entities.iterate()) {
+      if (ally(e)) followerCount++;
+      if (input?.attackTarget || !input?.aimPoint || !e.infected || e.hidden || e.health.current <= 0) continue;
+      const d = Math.hypot(input.aimPoint.x - e.transform.x, input.aimPoint.z - e.transform.z);
+      if (d < gap) {
+        this.aim = e.id;
+        gap = d;
+      }
+    }
     const compactFollowers = followerCount > followerBarsAlwaysMax;
     this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.projection);
@@ -343,20 +366,22 @@ export class HealthBars extends Group {
         this.clearance.reserve(camera, width, height);
       const slot = this.barSlot(e, c);
       if (!slot || !this.barVisible(e, c, slot)) continue;
-      if (this.clearance) this.rows.push({ e, slot, depth: this.point.z, from: slot.y });
-      else this.emitBar(e, c, slot);
+      this.rows.push({ e, slot, depth: this.point.z, from: slot.y });
     }
-    if (this.clearance) {
-      this.clearance.arrange(this.rows, this.world.tick, this.heroScreen);
-      for (const { e, slot, depth } of this.rows) {
-        this.point.z = depth;
-        this.emitBar(e, c, slot);
-      }
-      this.rows.length = 0;
+    const visible = this.priority.filter(this.rows, this.world.tick ?? 0);
+    this.clearance?.arrange(visible, this.world.tick, this.heroScreen);
+    for (const { e, slot, depth } of visible) {
+      this.point.z = depth;
+      this.emitBar(e, c, slot);
     }
+    this.rows.length = 0;
     for (const layer of [...this.enemyMeshes, ...this.followerMeshes]) {
       layer.visible = layer.count > 0;
       if (layer.count) {
+        const opacity = layer.geometry.getAttribute('_barOpacity') as InstancedBufferAttribute;
+        opacity.clearUpdateRanges();
+        opacity.addUpdateRange(0, layer.count);
+        opacity.needsUpdate = true;
         layer.instanceMatrix.clearUpdateRanges();
         layer.instanceMatrix.addUpdateRange(0, layer.count * 16);
         layer.instanceMatrix.needsUpdate = true;
@@ -404,6 +429,9 @@ export class HealthBars extends Group {
     { camera, width, height, player, squad, ally, compactFollowers, excluded, nearbyAttackerIds }: BarContext,
   ): BarSlot | undefined {
     const traits = presentationOf(this.world).actor?.traits?.(e);
+    const focus = !!e.infected && this.priority.important(e, this.aim, this.world.tick);
+    const priority = focus || mandatoryBar(e, excluded, traits?.healthBarMandatory, this.world) ||
+      !!traits?.boss || (ally(e) && (endangered(e) || this.unoccludedIds.has(e.id)));
     if (
       !(squad.has(e.id)
         ? ally(e)
@@ -413,14 +441,14 @@ export class HealthBars extends Group {
             this.definitions.get(e.archetype)?.bar === true,
             excluded,
             traits?.healthBarHidden,
-            traits?.healthBarMandatory,
+            focus || traits?.healthBarMandatory,
             this.world,
           ))
     )
       return undefined;
     if (
       e.faction === 'infected' &&
-      !mandatoryBar(e, excluded, traits?.healthBarMandatory, this.world) &&
+      !priority &&
       !e.infected?.hitByPlayer &&
       !nearbyAttackerIds.has(e.id)
     )
@@ -465,7 +493,7 @@ export class HealthBars extends Group {
       y - displaySize.height / 2 <= this.heroScreen.bottom + 2
     ) {
       if (
-        !follower &&
+        !follower && !priority &&
         !mandatoryBar(e, noExclusions, traits?.healthBarMandatory, this.world) &&
         !(e.infected?.special === 'armor' && e.infected.hitByPlayer)
       )
@@ -479,7 +507,7 @@ export class HealthBars extends Group {
       y + displaySize.height / 2 > height
     )
       return undefined;
-    return { follower, unoccluded, displaySize, pip, x, y };
+    return { priority, follower, unoccluded, displaySize, pip, x, y };
   }
   /** A lamp, café table or hydrant can cover the torso while the head is plainly visible: occlude only when the top is hidden. */
   private barVisible(e: EntitySnapshot, { camera, occluded, player }: BarContext, { unoccluded }: BarSlot): boolean {
@@ -510,7 +538,7 @@ export class HealthBars extends Group {
     if (!unoccluded && !closeHitHeavy && occluded?.(this.center)) return false;
     return true;
   }
-  private emitBar(e: EntitySnapshot, { camera, width, height }: BarContext, { follower, displaySize, pip, x, y }: BarSlot): void {
+  private emitBar(e: EntitySnapshot, { camera, width, height }: BarContext, { follower, displaySize, pip, x, y, opacity = 1 }: BarSlot): void {
     this.center.copy(this.point);
     this.center.x = (x / width) * 2 - 1;
     this.center.y = 1 - (y / height) * 2;
@@ -551,6 +579,7 @@ export class HealthBars extends Group {
           (((fraction - 1) * displaySize.width) / 2) * unit,
         );
       this.barMatrix.compose(this.point, camera.quaternion, this.barScale.set(w * unit, h * unit, 1));
+      layers[i].geometry.getAttribute('_barOpacity').setX(index, opacity);
       layers[i].setMatrixAt(index, this.barMatrix);
       layers[i].count++;
     }
@@ -561,6 +590,7 @@ export class HealthBars extends Group {
         .copy(this.center)
         .addScaledVector(this.direction.setFromMatrixColumn(camera.matrixWorld, 0), (chipCenter - displaySize.width / 2) * unit);
       this.barMatrix.compose(this.point, camera.quaternion, this.barScale.set(chipPx * unit, displaySize.height * unit, 1));
+      this.enemyMeshes[3].geometry.getAttribute('_barOpacity').setX(index, opacity);
       this.enemyMeshes[3].setMatrixAt(index, this.barMatrix);
       this.enemyMeshes[3].count++;
     }

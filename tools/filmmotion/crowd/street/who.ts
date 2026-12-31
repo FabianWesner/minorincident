@@ -5,6 +5,7 @@ import palettes from '../../../filmfig/kit/palettes.json' with { type: 'json' };
 import { turned, type Area } from '../../../filmlab/crowd';
 
 import { lookModelOf } from '../../../../src/render/npc/civilian/shared';
+import { hair } from './wardrobe';
 import { ill, people } from './cast';
 import { identityOf } from './appear';
 import { casting, film } from './given';
@@ -35,7 +36,7 @@ export function filmed(e: EntitySnapshot, admitting = false): string | undefined
     const chosen = street()?.chosen;
     if (chosen && !chosen.has(who)) return void missed(look, who);
     if (casting.original?.(e, street()?.live.world)) return;
-    return street()?.order?.choose(e.id, one, !!e.infected, admitting ? entry : undefined) ?? who;
+    return street()?.order?.choose(e.id, one, !!e.infected, admitting ? entry : undefined, e) ?? who;
   }
   if (who && film[who]) return who;
   const other = standIn(e);
@@ -106,24 +107,34 @@ const soiled = (c: string) => '#' + [0x3d, 0x3a, 0x30].map((dirt, i) => Math.rou
  */
 export function worn(who: string, sick: boolean, id: number, was?: Colours, role = '', e = street()?.live.world.entities.get(id)) {
   if (!was || casting?.asked || who === 'brother') return;
+  const tone = street()?.order?.tones.get(id);
+  let hairOnly = false;
   if (casting?.table) {
     const world = street()?.live.world;
     if (world && e && identityOf(world, e)) return;
     // A look that is another one's figure in other colours: the Mega under the ash of the bridge.
     const look = e && casting.table[lookOf(e)]?.palette;
     if (look) return turned((palettes.looks as Record<string, Colours>)[look], was);
-    const first = people.includes(who) || ill.includes(who) || who === 'trial-kid' || who === 'trial-alpha', ordinary = e && !e.infected?.alphaType && !e.civilian?.ally && (!e.infected || e.archetype === 'infected.runner');
-    if (!first && !ordinary) return;
+    const first = people.includes(who) || ill.includes(who) || who === 'trial-kid' || who === 'trial-alpha', ordinary = e && !e.infected?.alphaType && !e.civilian?.ally && (!e.infected || e.archetype === 'infected.runner' || street()?.order?.residents.has(id));
+    if (!first && !ordinary) {
+      if (tone === undefined || !was.hair || e?.infected?.alphaType) return;
+      hairOnly = true;
+    }
   }
   // In the game somebody turns before one's eyes, and then wears what he wore, soiled as the kit's ill are; the skin is that of the ill.
   const kept = sick && casting?.strict;
   const sets: Colours[] = Object.values(sick && !kept ? palettes.infected : palettes.townspeople);
-  // The kinds take turns by number: the next of the same kind wears the next set, those between them others; the hair runs along at another pace.
-  const kinds = (sick && !kept ? ill : people).length, n = Math.floor(id / kinds) + (id % kinds) * 7, set = { ...sets[n % sets.length], ...(palettes.roles as Record<string, Colours>)[role], hair: sets[(n * 7 + 3) % sets.length].hair };
+  const kinds = (sick && !kept ? ill : people).length;
+  const n = tone ?? (Math.floor(id / kinds) + (id % kinds) * 7);
+  const set: Colours = { ...sets[n % sets.length], ...(palettes.roles as Record<string, Colours>)[role] };
+  const accent = sets[tone === undefined ? (n * 7 + 3) % sets.length : hair(n, sets.length)];
+  set.hair = accent.hair;
+  if (tone !== undefined && !role) set.extras = accent.extras;
   // The skin of a healthy one stays within a shade or two of its own, or the painted lips and cheeks would not belong to it.
   if (!sick && was.skin) { const own = light(was.skin), near = palettes.skins.filter(c => light(c) / own < 1.7 && own / light(c) < 1.7); set.skin = near[(n * 3 + (n >> 3)) % near.length]; }
   if (kept) for (const area of Object.keys(set) as Area[]) if (area === 'skin') delete set.skin; else if (area !== 'hair') set[area] = soiled(set[area]!);
   for (const area of (palettes.keeps as Record<string, string[]>)[who] ?? []) delete set[area as Area];
+  if (hairOnly) return turned({ hair: set.hair }, was);
   const key = who + JSON.stringify(set);
   return made.get(key) ?? made.set(key, turned(set, was)).get(key)!;
 }
