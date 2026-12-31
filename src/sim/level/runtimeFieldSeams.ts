@@ -72,8 +72,8 @@ export const runtimeFieldSeams = {
     reason: 'L2 stages infected cast eyes; L10 supplies its cured actor appearance.',
   },
   'src/sim/npc/types.ts:Civilian.adult': {
-    levels: ['L2', 'L10'],
-    reason: 'L2 and L10 supply adult or child cast identity to the common civilian actor record.',
+    levels: ['L10'],
+    reason: 'L10 supplies the adult cast identity of its cured actors to the common civilian actor record.',
   },
   'src/sim/level/worldFlags.ts:PopulationPolicy.strict': {
     levels: ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L10'],

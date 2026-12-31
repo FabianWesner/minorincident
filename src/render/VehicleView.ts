@@ -6,6 +6,7 @@ import { viewConfigOf } from '../presentation/levelPresentation';
 import { assetView } from '../assets/viewTraits';
 import { VehicleChassis } from './vehicles/VehicleChassis';
 import { VehicleBumps } from './vehicles/vehicleBumps';
+import { paintVehicle } from './vehicles/vehiclePaint';
 import type { Car, CarState, Occupancy, VehicleRecord as Record } from './vehicles/types';
 import type { LevelViews } from './levelView';
 import { carDoorWeight, carTransitionTicks } from './characters/carTransition';
@@ -17,7 +18,6 @@ import { SubjectOcclusion } from './SubjectOcclusion';
 import { clearChassis, inChassis, occupiedCab } from './game/chassisClearance';
 import { seeThroughKeepHull } from './SeeThrough';
 import type { Node } from 'three/webgpu';
-import { paletteTokens } from '../data/palette';
 // Adapted from Bruno Simon folio-2025 VisualVehicle.js (MIT, 41046b5): wheel pivots/suspension and lamps.
 import {
   Box3,
@@ -26,7 +26,6 @@ import {
   Group,
   Mesh,
   MeshBasicNodeMaterial,
-  MeshLambertNodeMaterial,
   Quaternion,
   TorusGeometry,
   Vector3,
@@ -34,11 +33,11 @@ import {
 } from 'three/webgpu';
 import { productionObstacleAssets } from './EntityAssets';
 import { AssetRegistry } from './assets/registry';
+import { PaletteMaterial } from './PaletteMaterial';
 import { atLeast } from '../assets/types';
 import { disposeTransportCab, openTransportCab, prepareTransportModel, registerVehicleImpacts } from './transportModel';
 import { vehiclePlaceholder } from './assets/vehiclePlaceholder';
-import { color, Fn, mix, positionGeometry, sin, uniform } from 'three/tsl';
-import { PaletteMaterial } from './PaletteMaterial';
+import { Fn, uniform } from 'three/tsl';
 import type { VehicleFeedbackEvent } from './vfx/VehicleFeedback';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { View } from './View';
@@ -221,58 +220,6 @@ export class VehicleView extends Group {
       for (const [on, value] of saved) on.value = value;
     };
   }
-  private paintModel(model: Object3D, copies: CarState['paintCopies'], mask: Node): Record['paint'] {
-    const paint: Record['paint'] = [];
-    model.traverse(node => {
-      if (!(node instanceof Mesh)) return;
-      const convert = (material: import('three').Material) => {
-        const emissive =
-          material.name.startsWith('emi_') || material.userData.emissiveStrength > 0 || material instanceof MeshBasicNodeMaterial;
-        if (
-          !(material instanceof PaletteMaterial) &&
-          !(material instanceof MeshLambertNodeMaterial) &&
-          !(material instanceof MeshBasicNodeMaterial)
-        )
-          return material;
-        let copy = copies.get(material);
-        if (!copy) {
-          if (emissive)
-            copy =
-              material instanceof PaletteMaterial ? material.frozenCopy() : Object.assign(material.clone(), { bloodCoverage: uniform(0) });
-          else if (material instanceof PaletteMaterial) {
-            const token = material.name.startsWith('pal_') ? material.token : paletteTokens[this.materials.nearest(material.color)];
-            copy = this.materials.uniqueWorld(token, material.vertexColors);
-            copy.transparent = material.transparent;
-            copy.opacity = material.opacity;
-            copy.depthWrite = material.depthWrite;
-            copy.forceSinglePass = material.forceSinglePass;
-            copy.side = material.side;
-            (copy as PaletteMaterial).fade.value = material.fade.value;
-          } else {
-            const owned = Object.assign(material.clone(), { bloodCoverage: uniform(0), char: uniform(0) });
-            const grain = sin(positionGeometry.x.mul(127.1).add(positionGeometry.y.mul(311.7)).add(positionGeometry.z.mul(74.7)))
-              .mul(43758.5453)
-              .fract();
-            // Retain imported color, vertex colors and lighting while adding the surface mask.
-            owned.colorNode = mix(
-              mix(uniform(owned.color), color('#b3121f'), grain.lessThan(owned.bloodCoverage).select(1, 0)),
-              color('#1d1a18'),
-              owned.char,
-            );
-            copy = owned;
-          }
-          // Include unlit lenses/trim and install once before warm-up. A uniform
-          // switches every retained LOD without rebuilding programs in play.
-          (copy as unknown as import('three/webgpu').NodeMaterial).maskNode = mask;
-          copies.set(material, copy);
-        }
-        if (!emissive && !paint.includes(copy)) paint.push(copy);
-        return copy;
-      };
-      node.material = Array.isArray(node.material) ? node.material.map(convert) : convert(node.material);
-    });
-    return paint;
-  }
   private async addCar(id: number, requestedLod?: AssetQuality, activate = true, decayOverride?: string): Promise<void> {
     const car = this.world.systems.vehicles!.cars.get(id)!,
       def = car.physics.def;
@@ -299,7 +246,7 @@ export class VehicleView extends Group {
     prepareTransportModel(model, def);
     const state = this.car(id);
     const reveal = (state.reveal ??= carReveal());
-    const paint = this.paintModel(model, state.paintCopies, reveal.mask);
+    const paint = paintVehicle(model, this.materials, state.paintCopies, reveal.mask);
     if (!decay) openTransportCab(model, def);
     registerVehicleImpacts(model, def, id);
     const parent = new Group();

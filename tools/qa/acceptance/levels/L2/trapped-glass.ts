@@ -13,7 +13,7 @@ const probeOnly = process.argv.includes('--probe');
 const session = new SceneSession();
 const atGlass = l2.rescue.atGlass, glassEastX = GLASS_EAST_X, glassSouthZ = GLASS_SOUTH_Z, handMarginM = HAND_MARGIN_M, roleClips = ROLE_CLIPS;
 mkdirSync(out, { recursive: true });
-const actors: ActorSpec[] = atGlass.map(([, , yaw, role], i) => ({
+const actors: ActorSpec[] = atGlass.map(([, , yaw], i) => ({
   id: `g${i}`,
   kind: 'pedestrian',
   at: [-46 + (i % 2) * 4, -48 + Math.floor(i / 2) * 1.2],

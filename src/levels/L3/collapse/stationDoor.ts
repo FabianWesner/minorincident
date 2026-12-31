@@ -20,9 +20,8 @@ function door(controller: LevelThreeCollapse): HouseEmergence | undefined {
     .sort((a, b) => dist(a, post) - dist(b, post));
   const exit = way && doorExit(world, way, post);
   if (!exit) return;
-  const { door: refuge, house, x, z, nx, nz, floor, width } = way;
   return (s.stationDoor = {
-    ...{ door: refuge, house, x, z, nx, nz, floor, width },
+    ...way,
     ...exit,
     next: 0,
     ids: [],
