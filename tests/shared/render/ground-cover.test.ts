@@ -7,7 +7,7 @@ import type { View } from '../../../src/render/View';
 import { windPhase } from '../../../src/render/Grass';
 import { Foliage } from '../../../src/render/Foliage';
 import { Street } from '../../../src/render/district/StreetPlanting';
-import { BoxGeometry, type BufferGeometry, type InstancedMesh, Matrix4, MeshBasicMaterial, PerspectiveCamera } from 'three';
+import { BoxGeometry, type BufferGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, Object3D, PerspectiveCamera } from 'three';
 
 test('empty placement families never reach the WebGPU first-instance warm-up', () => {
   const surfaces = [
@@ -106,5 +106,51 @@ test('ground cover uploads only when the visible placement changes, including sa
   } finally {
     foliage.dispose();
     material.dispose();
+  }
+});
+
+test('worn crowns exist only for hedge references and stay quiet until worn', () => {
+  const foliage = new Foliage(
+      { look: { values: { foliageDensity: 1, foliageHeight: 1, windStrength: 1 } } } as Materials,
+      windPhase(),
+    ),
+    material = new MeshBasicMaterial(),
+    geometry = new BoxGeometry(),
+    camera = new PerspectiveCamera(45, 1, 0.1, 40);
+  const ref = (id: string) => {
+    const object = new Object3D();
+    object.userData.placementId = id;
+    object.position.set(0, 1, -5);
+    return object;
+  };
+  const hedges = [ref('hedgeA'), ref('hedgeB')];
+  const hedgeBatch = { mesh: new InstancedMesh(geometry, material, 2), references: hedges, material };
+  const treeBatch = { mesh: new InstancedMesh(geometry, material, 1), references: [ref('treeA')], material };
+  (foliage as unknown as { batches: unknown[] }).batches.push(hedgeBatch, treeBatch);
+  camera.updateMatrixWorld();
+  const view = { camera, streetLevel: false } as unknown as View;
+  try {
+    foliage.setWearable(['hedgeA', 'hedgeB']);
+    foliage.prepareWorn();
+    const worn = foliage.children.filter((child): child is InstancedMesh => child.name.startsWith('worn-crown:'));
+    expect(worn).toHaveLength(2);
+    expect(worn.every(mesh => mesh.count === 1 && mesh.visible)).toBe(true);
+    expect(worn.every(mesh => mesh.material === material)).toBe(true);
+    for (const mesh of worn) mesh.onBeforeRender({} as never, {} as never, camera);
+    foliage.update(view);
+    expect(worn.every(mesh => !mesh.visible && mesh.count === 0)).toBe(true);
+    const versions = worn.map(mesh => mesh.instanceMatrix.version);
+    for (let i = 0; i < 3; i++) foliage.update(view);
+    expect(worn.map(mesh => mesh.instanceMatrix.version)).toEqual(versions);
+    foliage.setWorn('hedgeA', 'hedge|bite');
+    foliage.update(view);
+    const bite = worn.find(mesh => mesh.name === 'worn-crown:hedge|bite')!,
+      flat = worn.find(mesh => mesh.name === 'worn-crown:hedge|flat')!;
+    expect([bite.count, bite.visible]).toEqual([1, true]);
+    expect([flat.count, flat.visible]).toEqual([0, false]);
+  } finally {
+    foliage.dispose();
+    material.dispose();
+    geometry.dispose();
   }
 });

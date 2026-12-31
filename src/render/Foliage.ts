@@ -49,6 +49,7 @@ import type { Materials } from './Materials';
 import type { View } from './View';
 import type { windPhase } from './Grass';
 import { seeThrough } from './SeeThrough';
+import { submittedCardScreenArea } from './landscape/crownArea';
 
 /** Original leaf-cluster signed distance field, built from pointed oval leaves. No reference bitmap is shipped. */
 export function leafClusterSdf(size = 128): Uint8Array {
@@ -161,6 +162,7 @@ interface Batch {
   references: Object3D[];
   material: ReturnType<Materials['shaded']>;
   worn?: Map<string, WornCrown>;
+  hedges?: number[];
 }
 export const crownFlat = [1.06, 0.34, 1.06] as const;
 /** A crown pressed down to a mat on the spot where it stood: `crown` carries its place in the world, so only its size may be scaled. */
@@ -449,6 +451,9 @@ export class Foliage extends Group {
   private readonly sdf = new DataTexture(leafClusterSdf(), 128, 128, RGBAFormat);
   private readonly batches: Batch[] = [];
   private readonly worn = new Map<string, string>();
+  private readonly wornCounts = new Map<string, number>();
+  private readonly wearable = new Set<string>();
+  private readonly preparing = new Set<InstancedMesh>();
   private readonly bite = crownBite(this.geometry);
   /** The bitten crown for a lens in the street, like `round`. */
   private roundBite?: ReturnType<typeof crownBite>;
@@ -553,32 +558,53 @@ export class Foliage extends Group {
     this.batches.push({ mesh, references: refs, material });
     this.add(mesh);
   }
+  /** Placement ids whose asset has wear 'hedge'; only their crowns carry worn forms. */
+  setWearable(ids: Iterable<string>): void {
+    this.wearable.clear();
+    for (const id of ids) this.wearable.add(id);
+    for (const batch of this.batches) batch.hedges = undefined;
+  }
+  private countWorn(form: string, delta: number): void {
+    const n = (this.wornCounts.get(form) ?? 0) + delta;
+    if (n > 0) this.wornCounts.set(form, n);
+    else this.wornCounts.delete(form);
+  }
   /** Worn hedges keep their own leaf cards: a bitten crown or a low, slightly wider mat. */
   setWorn(id: string, form: string | null): void {
+    const old = this.worn.get(id);
+    if (old === form) return;
+    if (old) this.countWorn(old, -1);
     if (form) {
       this.worn.set(id, form);
+      this.countWorn(form, 1);
       if (this.batches.some(b => !b.worn?.has(form))) this.prepareWorn([form]);
     } else this.worn.delete(id);
   }
   clearWorn(): void {
     this.worn.clear();
+    this.wornCounts.clear();
   }
-  /** Create every worn crown draw before play so its geometry and pipeline upload on a quiet frame. */
+  /** Create worn crown draws for hedge references only; each is shown once at no size to build its pipeline. */
   prepareWorn(forms: readonly string[] = ['hedge|bite', 'hedge|flat']): void {
     for (const batch of this.batches) {
+      const hedges = (batch.hedges ??= batch.references.flatMap((r, i) => (this.wearable.has(r.userData.placementId as string) ? [i] : [])));
       batch.worn ??= new Map();
+      if (!hedges.length) continue;
       for (const form of forms) {
         if (batch.worn.has(form)) continue;
         const bite = form === 'hedge|bite',
-          geometry = bite ? this.bite.geometry : this.geometry,
-          mesh = new InstancedMesh(geometry, batch.material, batch.references.length + 2);
+          mesh = new InstancedMesh(bite ? this.bite.geometry : this.geometry, batch.material, hedges.length);
         mesh.name = 'worn-crown:' + form;
         mesh.castShadow = !this.low;
         mesh.receiveShadow = true;
         mesh.frustumCulled = false;
         mesh.count = 1;
         mesh.setMatrixAt(0, this.zeroMatrix);
-        mesh.visible = true;
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.onBeforeRender = (_renderer, _scene, camera) => {
+          if ((camera as { isPerspectiveCamera?: boolean }).isPerspectiveCamera) mesh.userData.drawn = true;
+        };
+        this.preparing.add(mesh);
         this.add(mesh);
         batch.worn.set(form, { mesh, bite });
       }
@@ -664,7 +690,7 @@ export class Foliage extends Group {
       }
       return this.frustum.intersectsSphere(this.bounds);
     };
-    for (const { mesh, references, worn } of this.batches) {
+    for (const { mesh, references, worn, hedges } of this.batches) {
       if (mesh.geometry !== crown) mesh.geometry = crown;
       let count = 0;
       const batchLimit = Math.ceil(references.length * this.materials.look.values.foliageDensity);
@@ -681,77 +707,46 @@ export class Foliage extends Group {
         mesh.instanceMatrix.needsUpdate = true;
       }
       for (const [form, entry] of worn ?? []) {
+        const wornMesh = entry.mesh,
+          count = this.wornCounts.get(form) ?? 0;
+        if (this.preparing.has(wornMesh)) {
+          if (!wornMesh.userData.drawn && !count) continue;
+          this.preparing.delete(wornMesh);
+          if (!count && wornMesh.userData.drawn) {
+            wornMesh.visible = false;
+            wornMesh.count = 0;
+            continue;
+          }
+        }
+        if (!count) {
+          if (wornMesh.visible) {
+            wornMesh.visible = false;
+            wornMesh.count = 0;
+          }
+          continue;
+        }
         let n = 0;
-        for (let i = 0; i < batchLimit; i++) {
+        for (const i of hedges ?? []) {
+          if (i >= batchLimit) continue;
           const reference = references[i];
           if (reference.userData.fireCharred || this.worn.get(reference.userData.placementId as string) !== form) continue;
-          if (visible(reference)) entry.mesh.setMatrixAt(n++, this.crownMatrix(form, reference, this.flatScratch));
+          if (visible(reference)) wornMesh.setMatrixAt(n++, this.crownMatrix(form, reference, this.flatScratch));
         }
-        // One zero-scale instance keeps the worn pipeline and geometry uploaded before first use.
-        entry.mesh.setMatrixAt(n++, this.zeroMatrix);
-        entry.mesh.count = n;
-        entry.mesh.visible = true;
-        entry.mesh.instanceMatrix.needsUpdate = true;
-        entry.mesh.geometry = entry.bite ? bitten.geometry : crown;
+        wornMesh.count = n;
+        wornMesh.visible = n > 0;
+        if (!n) continue;
+        wornMesh.instanceMatrix.needsUpdate = true;
+        wornMesh.geometry = entry.bite ? bitten.geometry : crown;
         if (entry.bite) bitten.geometry.setDrawRange(0, (this.low ? bitten.lowKept : bitten.highKept) * 6);
       }
     }
-  }
-  /** Depth-blind projected quad area, in multiples of the viewport. Includes discarded SDF pixels,
-   * so it is a conservative fill-rate measure; divided by the crown pixel mask it bounds card overdraw.
-   * Runs only when the debug snapshot is requested, never in the frame update. */
-  private submittedCardScreenArea(): number {
-    let area = 0;
-    const positions = this.geometry.getAttribute('position'),
-      matrix = new Matrix4(),
-      transform = new Matrix4();
-    const point = new Vector3();
-    for (const { mesh } of this.batches)
-      for (let instance = 0; instance < mesh.count; instance++) {
-        mesh.getMatrixAt(instance, matrix);
-        transform.multiplyMatrices(this.projection, matrix);
-        for (let card = 0; card < (this.low ? 40 : 80); card++) {
-          let polygon = Array.from({ length: 4 }, (_, i) => {
-            point.fromBufferAttribute(positions, card * 4 + i).applyMatrix4(transform);
-            return [point.x * 0.5 + 0.5, point.y * 0.5 + 0.5];
-          });
-          for (const [axis, edge, above] of [
-            [0, 0, true],
-            [0, 1, false],
-            [1, 0, true],
-            [1, 1, false],
-          ] as const) {
-            const clipped: number[][] = [];
-            for (let i = 0; i < polygon.length; i++) {
-              const a = polygon[i],
-                b = polygon[(i + 1) % polygon.length];
-              const inside = above ? a[axis] >= edge : a[axis] <= edge,
-                next = above ? b[axis] >= edge : b[axis] <= edge;
-              if (inside) clipped.push(a);
-              if (inside !== next) {
-                const t = (edge - a[axis]) / (b[axis] - a[axis]);
-                clipped.push(a.map((v, k) => v + (b[k] - v) * t));
-              }
-            }
-            polygon = clipped;
-          }
-          area +=
-            Math.abs(
-              polygon.reduce((sum, a, i) => {
-                const b = polygon[(i + 1) % polygon.length];
-                return sum + a[0] * b[1] - a[1] * b[0];
-              }, 0),
-            ) * 0.5;
-        }
-      }
-    return area;
   }
   getState() {
     return {
       density: this.materials.look.values.foliageDensity,
       height: this.materials.look.values.foliageHeight,
       windStrength: this.materials.look.values.windStrength,
-      submittedCardScreenArea: this.submittedCardScreenArea(),
+      submittedCardScreenArea: submittedCardScreenArea(this.geometry, this.batches, this.low, this.projection),
       crowns: this.batches.reduce((n, b) => n + b.references.length, 0),
       visible: this.batches.reduce((n, b) => n + b.mesh.count, 0),
       cardsPerCrown: this.low ? 40 : 80,
@@ -764,8 +759,13 @@ export class Foliage extends Group {
     for (const { mesh, material, worn } of this.batches) {
       mesh.dispose();
       material.dispose();
-      for (const entry of worn?.values() ?? []) entry.mesh.dispose();
+      for (const entry of worn?.values() ?? []) {
+        this.preparing.delete(entry.mesh);
+        entry.mesh.dispose();
+      }
     }
+    this.preparing.clear();
+    this.wornCounts.clear();
     this.bite.geometry.dispose();
     this.roundBite?.geometry.dispose();
     this.geometry.dispose();

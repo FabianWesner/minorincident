@@ -22,7 +22,7 @@ import type { LodBatch } from '../district/DistrictBuild';
 import { placementBatch } from '../district/damageSource';
 import type { DistrictView } from '../DistrictView';
 import type { InstancedGroup } from '../InstancedGroup';
-import { breakBed, fenceBlast, fenceBlow, fenceCar, flattenHedge, formFor, formSpec, hedgeBlow, newPiece, wearKind, wearLimit, type WearDims, type WearPiece } from './wearRules';
+import { breakBed, fenceBlast, fenceBlow, fenceCar, flattenHedge, formFor, formSpec, hedgeBlow, newPiece, wearKind, wearLimit, type WearDims, type WearKind, type WearPiece } from './wearRules';
 import type { Aabb } from '../../content/districts/types';
 
 interface Target {
@@ -73,6 +73,15 @@ interface Track {
   z: number;
   tick: number;
 }
+interface PendingForm {
+  key: string;
+  form: string;
+  band: 'lod0' | 'lod1' | 'lod2';
+  entry: LodBatch;
+}
+function formsFor(kind: WearKind): string[] {
+  return kind === 'hedge' ? ['hedge|bite', 'hedge|flat'] : kind === 'fence' ? ['fence|gap1', 'fence|gap2'] : ['bed|broken'];
+}
 
 const leafInks = ['#628b39', '#94b84a', '#3f6a33', '#cfe86c'];
 const splinterInks = ['#b37337', '#ffdc92', '#804132', '#d78441'];
@@ -93,6 +102,7 @@ export class WearView extends Group {
   private readonly damaged = new Set<Target>();
   private readonly forms = new Map<string, FormBatch>();
   private readonly tasks: FormTask[] = [];
+  private readonly pending: PendingForm[] = [];
   private readonly queued = new Set<string>();
   private readonly capacity = new Map<string, number>();
   private readonly player: Track = { x: 0, z: 0, tick: -1 };
@@ -159,6 +169,7 @@ export class WearView extends Group {
     this.bindings.clear();
     this.grid.clear();
     this.capacity.clear();
+    const hedges = new Set<string>();
     for (const entry of this.district.lodBatches) {
       const kind = wearKind(entry.id);
       if (!kind) continue;
@@ -167,6 +178,7 @@ export class WearView extends Group {
       for (const [index, ref] of entry.refs.entries()) {
         const id = ref.userData.placementId as string | undefined;
         if (!id) continue;
+        if (kind === 'hedge') hedges.add(id);
         let piece = this.pieces.get(id);
         if (!piece) this.pieces.set(id, (piece = newPiece(id, kind, entry.id)));
         const yaw = 2 * Math.atan2(ref.quaternion.y, ref.quaternion.w);
@@ -201,6 +213,7 @@ export class WearView extends Group {
         list.push(t);
       }
     }
+    this.district.foliage.setWearable?.(hedges);
   }
   private near(x: number, z: number, radius: number, visit: (t: Target) => void) {
     const span = Math.ceil(radius / 4),
@@ -527,20 +540,24 @@ export class WearView extends Group {
   }
   /** Cut at most `budgetMs` of triangles from queued forms. */
   private warm(budgetMs: number, x: number, z: number): void {
-    for (const entry of this.district.lodBatches) {
-      const kind = wearKind(entry.id);
-      if (!kind) continue;
-      const forms = kind === 'hedge' ? ['hedge|bite', 'hedge|flat'] : kind === 'fence' ? ['fence|gap1', 'fence|gap2'] : ['bed|broken'];
-      const near = entry.refs.some(r => Math.abs(r.position.x + entry.origin[0] - x) < 34 && Math.abs(r.position.z + entry.origin[1] - z) < 34);
-      for (const [band, source, ok] of [
-        ['lod0', entry.hero, entry.loaded],
-        ['lod1', entry.near, entry.nearLoaded],
-        ['lod2', entry.far, true],
-      ] as const) {
-        if (!ok || (band !== 'lod2' && !near)) continue;
-        for (const form of forms) this.want(`${entry.id}|${form}|${band}`, entry.id, form, source);
+    if (!this.pending.length) return;
+    let kept = 0,
+      last: LodBatch | undefined,
+      near = false;
+    for (const p of this.pending) {
+      if (this.forms.has(p.key)) continue;
+      const entry = p.entry;
+      if (entry !== last) {
+        last = entry;
+        near = entry.refs.some(r => Math.abs(r.position.x + entry.origin[0] - x) < 34 && Math.abs(r.position.z + entry.origin[1] - z) < 34);
       }
+      if (!this.queued.has(p.key)) {
+        const ok = p.band === 'lod0' ? entry.loaded : entry.nearLoaded;
+        if (ok && near) this.want(p.key, entry.id, p.form, p.band === 'lod0' ? entry.hero : entry.near);
+      }
+      this.pending[kept++] = p;
     }
+    this.pending.length = kept;
     if (!this.tasks.length) return;
     const t0 = performance.now();
     while (this.tasks.length && performance.now() - t0 < budgetMs) this.slice(this.tasks[0], 72);
@@ -639,12 +656,14 @@ export class WearView extends Group {
     for (const entry of this.district.lodBatches) {
       const kind = wearKind(entry.id);
       if (!kind) continue;
-      const forms = kind === 'hedge' ? ['hedge|bite', 'hedge|flat'] : kind === 'fence' ? ['fence|gap1', 'fence|gap2'] : ['bed|broken'];
+      const forms = formsFor(kind);
       for (const form of forms) {
         const key = `${entry.id}|${form}|lod2`;
         this.want(key, entry.id, form, entry.far);
         while (this.tasks.length) this.slice(this.tasks[0], 1e9);
       }
+      for (const form of forms)
+        for (const band of ['lod0', 'lod1'] as const) this.pending.push({ key: `${entry.id}|${form}|${band}`, form, band, entry });
     }
     this.prepare(true);
   }
