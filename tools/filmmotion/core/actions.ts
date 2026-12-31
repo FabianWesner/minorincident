@@ -106,11 +106,12 @@ const own = {
       { at: 2 },
     ],
   },
-  /** Calls people over: one clear beckoning sweep from outside towards the chest, then down to rest. */
+  /** Calls people over: the free left hand reaches up and out, and is drawn to the chest. */
   beckon: {
-    grip: 'palm', tip: 'none', after: 0.75, fore: [0.12, -0.06], wide: 1.1, curl: 0.15, stare: 0.8, keys: [
-      { at: 0.5, hip: [0.02, 0, 0.02], yaw: 0.08, back: [-0.02, -0.03, 0.18], l: { az: 0.78, rad: 0.82, h: 0.12, dir: [0.3, 0.35], pole: [1.9, -0.4] } },
-      { at: 1, hip: [-0.02, -0.02, 0], yaw: -0.04, back: [0.02, 0.02, -0.12], l: { az: 0.34, rad: 0.56, h: -0.14, dir: [2.2, 0.25], pole: [1.85, -0.85] } },
+    grip: 'palm', tip: 'none', after: 0.6, fore: [0.12, -0.06], wide: 1.1, curl: 0.15, stare: 0.8, keys: [
+      { at: 0.55, hip: [0.02, 0, 0.02], yaw: 0.1, back: [-0.02, -0.04, 0.24], l: { az: 0.75, rad: 0.92, h: 0.62, dir: [0.2, 0.4], pole: [1.9, -0.4] } },
+      { at: 1, hip: [-0.02, -0.02, 0], yaw: -0.05, back: [0.03, 0.02, -0.16], l: { az: 0.42, rad: 0.5, h: 0.04, dir: [2.2, 0.5], pole: [1.8, -0.8] } },
+      { at: 1.7, hip: [0.02, 0, 0.02], yaw: 0.08, back: [-0.02, -0.03, 0.18], l: { az: 0.72, rad: 0.85, h: 0.55, dir: [0.3, 0.4], pole: [1.9, -0.4] } },
       { at: 2 },
     ],
   },
