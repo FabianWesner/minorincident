@@ -31,8 +31,12 @@ import { shotOf, skinned, strip, type Shot } from './preview';
 export const handled = { axe: 'weapon.fire-axe', bat: 'weapon.bat', 'nail-bat': 'weapon.nail-bat', crowbar: 'weapon.crowbar', katana: 'weapon.katana', shovel: 'weapon.shovel', machete: 'weapon.machete', knife: 'weapon.knife', baton: 'weapon.police-baton' } satisfies Partial<Record<WeaponName, string>>;
 export type Handled = keyof typeof handled;
 /** Metres: nearest to head and hair, nearest to trunk and backpack (below 0: inside), left palm off the handle, the furthest the weapon's end goes in a tick, seconds within 1 cm of the head. */
-export type Held = { scene: string; ground: number; groundAt: number; head: number; trunk: number; legs: number; left: number; jump: number; headAt: number; trunkAt: number };
-type Scene = { name: string; seconds: number; walks?: number; turns?: boolean; foe?: boolean; blows?: [at: number, combo: number, sweep?: boolean][] };
+export type Held = { scene: string; ground: number; groundAt: number; head: number; trunk: number; legs: number; left: number; jump: number; headAt: number; trunkAt: number;
+  /** Of the swings: every moment at which it is within `clear` of head and hair, in ticks, and how near. */
+  close: [tick: number, metres: number][] };
+/** So far what she strikes with stays from head and hair, metres. */
+export const clear = 0.06;
+type Scene = { name: string; seconds: number; walks?: number; turns?: boolean; /** Somebody to strike at, so many metres before her. */ foe?: number; blows?: [at: number, combo: number, sweep?: boolean][] };
 const dt = 1 / 60;
 const own = join(pixar, 'figures/heroine/heroine.glb');
 /** Her figure lies outside git: without it nothing here can be measured. */
@@ -51,6 +55,10 @@ export function inGame(): Character {
   return name;
 }
 
+/** Ticks between the end of a blow and the next one: held down, clicked, and as late as the chain still goes on. */
+export const pauses = [0, 3, 8, 16, 28, 46];
+/** Metres to the skin of whom she strikes: as near as two bodies come, and at the length of the arms with an axe. */
+export const foes = [0.85, 1.2];
 export function scenesOf(id: string): Scene[] {
   const chain = meleeChains[id] ?? ['blow'];
   return [
@@ -59,30 +67,44 @@ export function scenesOf(id: string): Scene[] {
     { name: 'run', seconds: 2.5, walks: 4.2 },
     { name: 'turn', seconds: 2.5, turns: true },
     ...chain.map((beat, combo): Scene => ({ name: beat, seconds: 1.8, blows: [[0, combo]] })),
-    { name: 'chain', foe: true, seconds: 1.5 + 0.55 * chain.length, blows: chain.map((_, combo) => [combo * 0.55, combo]) },
+    { name: 'chain', foe: 0.85, seconds: 1.5 + 0.55 * chain.length, blows: chain.map((_, combo) => [combo * 0.55, combo]) },
+    ...pauses.flatMap(gap => [undefined, ...foes].map((foe): Scene => {
+      let at = 0;
+      const blows = Array.from({ length: 2 * chain.length }, (_, n): [number, number] => {
+        const combo = n % chain.length, d = comboDefinition(action(id), combo), begins = at;
+        at += (actionTicks(d.windup) + actionTicks(d.active) + actionTicks(d.recovery) + gap) / 60;
+        return [begins, combo];
+      });
+      return { name: `pause ${gap}${foe ? ` foe ${foe}` : ''}`, foe, blows, seconds: at + 1.2 };
+    })),
     { name: 'run and strike', seconds: 2, walks: 4.2, blows: [[0.3, 0]] },
     ...(action(id).roundhouse ? [{ name: 'roundhouse', seconds: 2, blows: [[0, 0, true]] } as Scene] : []),
   ];
 }
 
 /** Points of the figure at rest that stand for a part, and which way out is. */
-function part(who: Character, wanted: number[], some: number) {
+function part(who: Character, wanted: number[], some: number, only = (_joint: string) => true) {
   const { glb, s } = load(who);
   return glb.meshes.map(m => {
     const pick: number[] = [];
     for (let i = 0; i < m.position.length / 3; i += some) {
       let j = 0;
       for (let n = 1; n < 4; n++) if (m.weight[i * 4 + n] > m.weight[i * 4 + j]) j = n;
-      if (wanted.includes(s.carrier[m.joint[i * 4 + j]])) pick.push(i);
+      if (wanted.includes(s.carrier[m.joint[i * 4 + j]]) && only(glb.joints[m.joint[i * 4 + j]])) pick.push(i);
     }
     const all = <A extends ArrayLike<number>>(a: A, n: number) => pick.flatMap(i => Array.from({ length: n }, (_, k) => a[i * n + k]));
     return { ...m, position: Float32Array.from(all(m.position, 3)), joint: all(m.joint, 4), weight: all(m.weight, 4) } as unknown as typeof m;
   }).filter(m => m.position.length);
 }
 
+/** Joints of loose hair. */
+const lock = /^hair\d/;
 function samples(who: Character) {
   return {
     head: part(who, [B.head], 4),
+    // The locks that hang and swing lie before the blade, not before the handle that moves them.
+    skull: part(who, [B.head], 4, j => !lock.test(j)),
+    locks: part(who, [B.head], 4, j => lock.test(j)),
     trunk: part(who, [0, B.belly, B.chest], 4),
     legs: part(who, [B.leg[0], B.shin[0], B.leg[1], B.shin[1]], 8),
   };
@@ -106,11 +128,12 @@ function start(who: Character, ground: Ground, speed: number) {
   return make(who, world);
 }
 
-export async function carries(name: Handled, who: Character, frame?: (f: Figure, scene: string, t: number) => void, only?: string[], ground: Ground = 'flat') {
+/** All scenes but the pauses between swings, or those named in `only`. */
+export async function carries(name: Handled, who: Character, frame?: (f: Figure, scene: string, t: number) => void, only?: string[], ground: Ground = 'flat', ticks = 1) {
   const { armoury } = await import('./armory');
   const id = handled[name], along = (weapons[name] as Weapon).reversed ? -1 : 1, def = action(id), w: Weapon = weapons[name], { glb } = load(who), out: Held[] = [];
   if (!bodies.has(who)) bodies.set(who, samples(who));
-  const { head, trunk, legs } = bodies.get(who)!;
+  const { head, skull, locks, trunk, legs } = bodies.get(who)!;
   // A block of neighbouring skin vertices can only improve the scene minimum
   // if the tool comes within that distance of its bounding box.
   const near = (at: number[][], meshes: typeof head, shot: Shot, best: number) => {
@@ -138,31 +161,31 @@ export async function carries(name: Handled, who: Character, frame?: (f: Figure,
     return Math.sqrt(least);
   };
   for (const scene of scenesOf(id)) {
-    if (only && !only.includes(scene.name)) continue;
+    if (only ? !only.includes(scene.name) : scene.name.startsWith('pause')) continue;
     const quiet = quietScenes.includes(scene.name);
     if (!quiet && ground !== 'flat') continue;
     const f = start(who, ground, scene.walks ?? 0), { s } = f, her = { id: 1, health: { current: 100 }, transform: { x: 0, z: 0, yaw: 0 }, weapons: {}, survivor: {} } as unknown as EntitySnapshot;
     const game = { tick: 0, entities: { get: () => her, iterate: () => [] }, systems: { combat: { runner: { loadout: { state: {}, current: () => ({ id }) }, running: {}, gunReady: { ticks: 0, until: 0 } } } } } as unknown as SimWorld;
     const hands = new Hands({ figure: f, hold: n => f.wield(n === 'none' ? undefined : n) }, game), lead = 120;
-    const held: Held = { scene: scene.name, ground: Infinity, groundAt: 0, head: 9, trunk: 9, legs: 9, left: 0, jump: 0, headAt: 0, trunkAt: 0 };
+    const held: Held = { scene: scene.name, ground: Infinity, groundAt: 0, head: 9, trunk: 9, legs: 9, left: 0, jump: 0, headAt: 0, trunkAt: 0, close: [] };
     // Each combo beat starts a fresh 0.8 s allowance for releasing the handle.
     // On a deep belly (grip.ts: belly[2] > 0.5 * reach) the free hand waits in front
     // so it does not cross the belly, catching smoothly by 1.15 s.
     const grace = s.belly[2] > (s.upper + s.fore) * 0.5 ? 1.15 : 0.8;
     let began = -Infinity;
     let was: number[] | undefined;
-    for (let k = -lead; k <= scene.seconds * 60; k++) {
+    for (let k = -lead; k <= scene.seconds * 60; k += ticks) {
       const now = (game as { tick: number }).tick = k + lead;
-      for (const [at, combo, sweep] of scene.blows ?? []) if (k === Math.round(at * 60)) {
+      for (const [at, combo, sweep] of scene.blows ?? []) if (k >= Math.round(at * 60) && k - ticks < Math.round(at * 60)) {
         began = k;
         const d = sweep ? def.roundhouse! : comboDefinition(def, combo), activeAt = now + actionTicks(d.windup), recoveryAt = activeAt + actionTicks(d.active);
         her.survivor!.attack = { actionId: id, combo, ...(sweep ? { style: 'roundhouse' as const } : {}), started: now, activeAt, recoveryAt, endsAt: recoveryAt + actionTicks(d.recovery) };
       }
       const speed = k > -lead / 2 ? (scene.walks ?? 0) : 0, yaw = ground === 'stairs' ? Math.PI / 2 : ground === 'slope' ? Math.PI : 0;
-      steer(f, dt, ground === 'stairs' ? speed : 0, ground === 'stairs' ? 0 : ground === 'slope' ? -speed : speed,
+      steer(f, ticks * dt, ground === 'stairs' ? speed : 0, ground === 'stairs' ? 0 : ground === 'slope' ? -speed : speed,
         yaw + (scene.turns && k >= 0 && !(Math.floor(k / 45) % 2) ? Math.PI : 0));
-      hands.step(her, now, scene.foe && her.survivor!.attack && now < her.survivor!.attack.endsAt ? [f.intent.x, f.skin.hip[1] + 0.25, f.intent.z + 0.85] : undefined);
-      f.tick(dt);
+      hands.step(her, now, scene.foe && her.survivor!.attack && now < her.survivor!.attack.endsAt ? [f.intent.x, f.skin.hip[1] + 0.25, f.intent.z + scene.foe] : undefined);
+      f.tick(ticks * dt);
       if (k < 0) continue;
       const end = f.onWeapon([w.hit[0] * along, w.hit[1], 0]).map((x, c) => x - f.skin.hip[c]);
       if (was) held.jump = Math.max(held.jump, Math.hypot(...end.map((x, c) => x - was![c])));
@@ -172,17 +195,23 @@ export async function carries(name: Handled, who: Character, frame?: (f: Figure,
         held.left = Math.max(held.left, Math.hypot(...on.map((x, c) => x - palm[c])));
       }
       frame?.(f, scene.name, k * dt);
-      const points = quiet || !(k % 2) ? armoury.points(f) : [];
+      const points = quiet || !(k % 2) || scene.name.startsWith('pause') ? armoury.points(f) : [];
       if (quiet) for (const [x, y, z] of points) {
         const gap = y - f.world.top(x, z);
         if (gap < held.ground) { held.ground = gap; held.groundAt = k * dt; }
       }
-      if (k % 2 || ground !== 'flat') continue;
+      const paused = scene.name.startsWith('pause');
+      if ((k % 2 && !paused) || ground !== 'flat') continue;
       // The model's corners, and points along the handle between them.
       const shot = { turn: f.skin.world, place: f.skin.place, label: '' }, from = w.back ?? (w.second ?? 0) - 0.12, handle = Array.from({ length: 40 }, (_, i) => f.onWeapon([(from + ((w.hit[0] - from) * i) / 39) * along, 0, 0])).filter((_, i) => i > 6);
       points.push(...handle);
       const h = near(points, head, shot, held.head), t = near(points, trunk, shot, held.trunk), l = near(points, legs, shot, held.legs);
       if (h < held.head) { held.head = h; held.headAt = k * dt; }
+      if (paused) {
+        const fist = f.onWeapon([0, 0, 0]), blade = points.filter(p => Math.hypot(...p.map((x, c) => x - fist[c])) > 0.6 * w.hit[0] * w.scale * f.sheet.tool);
+        const least = Math.min(near(points, skull, shot, clear), near(blade, locks, shot, clear));
+        if (least < clear) held.close.push([k, least]);
+      }
       if (t < held.trunk) { held.trunk = t; held.trunkAt = k * dt; }
       held.legs = Math.min(held.legs, l);
     }
