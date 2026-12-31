@@ -79,6 +79,7 @@ export class SceneCameraFrame {
           : player.transform;
       const crew = actors.vehicles?.presentedCrew;
       const ride = crew?.seated ? crew.id : actors.entityAssets?.presentedCourierVehicle;
+      this.hero.vehicles = actors.vehicles ?? undefined;
       this.hero.advance(player, focus, seconds, actors.districts?.occlusion, ride == null ? undefined : this.world.entities.get(ride));
       const cut = this.death.update(this.view, player, shot ? undefined : actors.districts?.occlusion, this.world.solids);
       if (this.snap) {

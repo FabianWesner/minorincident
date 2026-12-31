@@ -13,6 +13,7 @@ import { OccupantStore } from './characters/OccupantStore';
 import { bubbleSpeaker, speakingNpc } from './npc/talkingNpc';
 import { modelLod } from './lodPolicy';
 import { SubjectOcclusion } from './SubjectOcclusion';
+import { clearChassis, occupiedCab } from './game/chassisClearance';
 import { seeThroughKeepHull } from './SeeThrough';
 import type { Node } from 'three/webgpu';
 import { paletteTokens } from '../data/palette';
@@ -740,7 +741,6 @@ export class VehicleView extends Group {
   }
   /** Drawn ground height (GameView: the district's baked roads and paving); null where it draws none. */
   ground: ((x: number, z: number) => number | null) | null = null;
-  private readonly spot = new Vector3();
   private playerVehicle(): number | undefined { const rescue = this.presentedCrew; return this.world.systems.vehicles?.active ?? (rescue?.seated ? rescue.id : undefined); }
   /** The scripted ride carries the hidden sim actor at chassis centre. Frame
    * the delivered crew seat instead, so close zoom keeps the courier in view. */
@@ -813,24 +813,19 @@ export class VehicleView extends Group {
       if (this.silhouette?.id === id) record.parent.visible = this.silhouette.mode !== 'hidden';
     }
   }
+  clearLens(feet: Vector3, lens: Vector3): void {
+    for (const [, record] of this.records) {
+      if (!record.parent.visible || record.parent.position.distanceToSquared(lens) > 144) continue;
+      clearChassis(feet, lens, record.bounds, record.parent.matrixWorld);
+    }
+  }
   /** Complete drawn chassis, including wheels, for the player's bounded reveal. */
   playerBounds(out: Box3): boolean {
     const record = this.records.get(this.playerVehicle() ?? -1);
     if (!record) return false;
     record.parent.updateWorldMatrix(true, false);
-    if (this.presentedCrew?.seated) {
-      // Clear only the occupied cab, retaining the rear equipment body. Seat
-      // copies already have their fitted poses; no geometry bounds scan needed.
-      out.makeEmpty();
-      for (const occupant of this.occupants.values())
-        if (occupant.parent === record.model && occupant.visible) {
-          this.spot.set(occupant.position.x - 0.35, occupant.position.y - 0.6, occupant.position.z - 0.35);
-          out.expandByPoint(this.spot);
-          this.spot.set(occupant.position.x + 0.35, occupant.position.y + 0.8, occupant.position.z + 0.35);
-          out.expandByPoint(this.spot);
-        }
-      out.applyMatrix4(record.model.matrixWorld);
-    } else out.copy(record.bounds).applyMatrix4(record.parent.matrixWorld);
+    if (this.presentedCrew?.seated) occupiedCab(record.model, this.occupants.values(), out);
+    else out.copy(record.bounds).applyMatrix4(record.parent.matrixWorld);
     return !out.isEmpty();
   }
   /** Drawn model of a vehicle (roof equipment parents to it). */ model(id: number): Object3D | undefined { return this.records.get(id)?.model; }

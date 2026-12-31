@@ -18,7 +18,7 @@ import {
   type HeroPose,
   type PerspectiveMode,
 } from './heroPose';
-import { Boom, clearOf, keepInPicture } from './Boom';
+import { Boom, clearOf, frameFeet, keepInPicture } from './Boom';
 import { aboveLength, abovePitch, OverHeads } from './overHeads';
 import { Reticle } from './Reticle';
 
@@ -40,6 +40,7 @@ const pose = (): HeroPose => ({ position: new Vector3(), forward: new Vector3(1,
 /** The two extra cameras of the player: from behind and through her eyes. Only the display lens moves: the follow rig that the
  * simulation reads (`View.simCamera`) keeps its pose, and a level or death lens always goes first. */
 export class HeroCamera {
+  vehicles?: Pick<import('../VehicleView').VehicleView, 'clearLens'>;
   heading = 0;
   pitch = restPitch;
   /** 0..1: the lens looks over a group of people from above. */
@@ -287,10 +288,14 @@ export class HeroCamera {
     this.reach = free < this.reach || this.glide === 0 ? free : this.reach + (free - this.reach) * (1 - Math.exp(-5 * seconds));
     this.eye.copy(this.pivot).addScaledVector(forward, this.boom.ahead());
     position.multiplyScalar(this.reach).add(this.pivot);
-    if (round) keepInPicture(forward.copy(this.eye).sub(position).normalize(), this.side.copy(this.feet).sub(position));
+    if (round && carrier === 'foot') this.vehicles?.clearLens(this.feet, position);
     const ground = this.world.systems.districts?.groundHeight(position.x, position.z) ?? 0;
     position.y = Math.max(position.y, ground + 0.25);
     this.wanted.fov = framing.fov + portraitWiden(this.view.camera.aspect);
+    if (round) {
+      keepInPicture(forward.copy(this.eye).sub(position).normalize(), this.side.copy(this.feet).sub(position));
+      if (carrier === 'foot') frameFeet(forward, this.side, this.pitch, this.wanted.fov);
+    }
   }
   private blend(seconds: number): void {
     const { from, wanted, shown } = this;

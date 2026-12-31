@@ -94,3 +94,19 @@ export class Boom {
     return best;
   }
 }
+
+/** In a group the raised boom looks past her shoes. Bias the neutral
+ * framing down, leaving pitch input free when looking up or over a wall. */
+export function frameFeet(look: Vector3, feet: Vector3, pitch: number, fov: number): void {
+  if (pitch <= 0) return;
+  const horizontal = Math.hypot(look.x, look.z);
+  const ahead = (feet.x * look.x + feet.z * look.z) / horizontal;
+  if (ahead <= 0) return;
+  const down = Math.atan2(-look.y, horizontal);
+  const edge = Math.atan(0.72 * Math.tan(fov * Math.PI / 360));
+  const over = Math.atan2(-feet.y, ahead) - down - edge;
+  if (over <= 0) return;
+  const angle = down + Math.min(0.115, over * 0.65) * Math.min(1, pitch / 0.1);
+  const scale = Math.cos(angle) / horizontal;
+  look.set(look.x * scale, -Math.sin(angle), look.z * scale);
+}
