@@ -4,7 +4,6 @@ import { FIXED_DT } from '../../core/Clock';
 import { actionTraits } from '../../data/actions/catalog';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { LodBatch } from '../district/DistrictBuild';
-import { placementBatch } from '../district/damageSource';
 import { ImpactBits } from '../district/ImpactBits';
 import type { DistrictView } from '../DistrictView';
 import { breakBed, fenceBlast, fenceBlow, fenceCar, flattenHedge, formFor, hedgeBlow, newPiece, wearKind, type WearDims, type WearPiece } from './wearRules';
@@ -372,8 +371,15 @@ export class WearView extends Group {
     }
   }
 
+  /** The detail level this piece can be cut from now. Until a closer model has loaded its batch holds a coarser stand-in,
+   * and a form cut from that would stay coarse for good. */
+  private band({ entry, index }: Target): 'lod0' | 'lod1' | 'lod2' {
+    const band = entry.bands[index] ?? 'lod1';
+    if (band === 'lod0' && entry.loaded) return band;
+    return band !== 'lod2' && entry.nearLoaded ? 'lod1' : 'lod2';
+  }
   private formKey(t: Target): string {
-    return `${t.asset}|${formFor(t.piece)}|${t.entry.bands[t.index] ?? 'lod1'}`;
+    return `${t.asset}|${formFor(t.piece)}|${this.band(t)}`;
   }
   /** Build all far (lod2) forms during loading and prepare worn leaf crowns; remaining LODs warm in quiet steps. */
   prewarmLoad(): void {
@@ -384,7 +390,12 @@ export class WearView extends Group {
   }
   private syncForms() {
     let changed = this.stamp !== this.lastStamp;
-    if (!changed) for (const t of this.damaged) if (this.formKey(t) !== t.form) { changed = true; break; }
+    if (!changed)
+      for (const t of this.damaged)
+        if (this.formKey(t) !== t.form) {
+          changed = true;
+          break;
+        }
     if (!changed) return;
     this.lastStamp = this.stamp;
     const groups = new Map<string, Target[]>();
@@ -403,15 +414,19 @@ export class WearView extends Group {
         asset = key.slice(0, sep),
         rest = key.slice(sep + 1),
         form = rest.slice(0, rest.lastIndexOf('|'));
-      const batch = this.forms.ensure(key, asset, form, placementBatch(first.entry, first.ref));
-      if (!batch) continue;
-      const count = Math.min(list.length, batch.capacity);
+      const batch = this.forms.ensure(key, asset, form, sources[this.band(first)](first.entry));
+      // Whatever finds no place in a worn form shows its whole model again: never a hole in the garden.
+      const count = Math.min(list.length, batch?.capacity ?? 0);
       for (let i = 0; i < list.length; i++) {
-        const t = list[i], hidden = i < count;
-        if (t.ref.userData.destructed !== hidden) { t.ref.userData.destructed = hidden; this.district.dirtyEntries.add(t.entry); }
+        const t = list[i],
+          hidden = i < count;
+        if (!!t.ref.userData.destructed !== hidden) {
+          t.ref.userData.destructed = hidden;
+          this.district.dirtyEntries.add(t.entry);
+        }
         if (wearKind(t.asset) === 'hedge') this.district.foliage.setWorn(t.piece.id, hidden ? form : null);
       }
-      for (const mesh of batch.meshes) {
+      for (const mesh of batch?.meshes ?? []) {
         this.forms.use(mesh);
         mesh.count = count;
         for (let i = 0; i < mesh.count; i++) {
@@ -479,6 +494,12 @@ export class WearView extends Group {
     this.clear();
   }
 }
+
+const sources = {
+  lod0: (entry: Target['entry']) => entry.hero,
+  lod1: (entry: Target['entry']) => entry.near,
+  lod2: (entry: Target['entry']) => entry.far,
+};
 
 function structure(cuts: WearPiece['cuts']): WearPiece['cuts'] {
   return cuts.map(c => ({

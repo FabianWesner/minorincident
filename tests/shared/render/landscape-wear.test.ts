@@ -279,3 +279,43 @@ test('a damaged form follows its target between detail bands', () => {
     dispose();
   }
 });
+
+test('a damaged piece shows its whole model again when its worn form cannot be built', () => {
+  const { wear, refs, entry, world, dispose } = wearScene('prop.privacy-fence', 1, 'lod2');
+  try {
+    entry.near = { sourceModel: new Group() };
+    wear.prewarmLoad();
+    wear.update(world as never);
+    (world.systems.combat.scenery.pending as unknown[]).length = 0;
+    expect(refs[0].userData.destructed).toBe(true);
+    entry.bands[0] = 'lod1';
+    world.tick = 2;
+    wear.update(world as never);
+    expect(refs[0].userData.destructed).toBe(false);
+  } finally {
+    dispose();
+  }
+});
+
+test('a damaged piece takes its closer form once the closer model has loaded', () => {
+  const { wear, entry, world, dispose } = wearScene('prop.privacy-fence', 1, 'lod1');
+  const live = () => wear.children.filter(c => c instanceof InstancedMesh && c.name.startsWith('wear:') && c.count > 0 && scaleOf(c) > 0).map(c => c.name);
+  const scaleOf = (mesh: InstancedMesh) => {
+    const pose = new Matrix4();
+    mesh.getMatrixAt(0, pose);
+    return pose.getMaxScaleOnAxis();
+  };
+  try {
+    entry.nearLoaded = false;
+    wear.prewarmLoad();
+    wear.update(world as never);
+    (world.systems.combat.scenery.pending as unknown[]).length = 0;
+    expect(live().every(name => name.includes('|lod2:')) && live().length).toBe(1);
+    entry.nearLoaded = true;
+    world.tick = 2;
+    wear.update(world as never);
+    expect(live().every(name => name.includes('|lod1:')) && live().length).toBe(1);
+  } finally {
+    dispose();
+  }
+});
