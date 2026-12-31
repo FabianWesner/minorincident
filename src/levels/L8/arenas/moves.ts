@@ -783,7 +783,7 @@ function bodyNav(arenas: L8BossArenas, e: EntitySnapshot) {
   const cached = arenas.runtime.bodyNavs.get(radius);
   if (cached && cached.source === base && (cached.revision === base.revision || (tick - cached.tick < 60 && tick >= cached.tick)))
     return cached.grid;
-  const grid = base.withClearance(radius);
+  const grid = base.bodyGrid(radius);
   arenas.runtime.bodyNavs.set(radius, { source: base, revision: base.revision, tick, grid });
   return grid;
 }

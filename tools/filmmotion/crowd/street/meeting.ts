@@ -10,7 +10,9 @@ export type Cloth = { rest: ArrayLike<number>; index: ArrayLike<number>; bone: A
 export type ContactModel = { cloth: Cloth[]; edge?: number[][] };
 export type Doll = { figure: Figure; model?: { meshes: Mesh[]; root: Object3D }; contactModel?: ContactModel };
 
-const known = new WeakMap<Mesh, Cloth>(), edges = new WeakMap<Object3D, number[][]>();
+// Copies of a stock share geometry, rest coordinates and joint order.
+// A lost limb replaces geometry even on a mesh already used for contact.
+const known = new WeakMap<Mesh['geometry'], { rig: Figure['s']; cloth: Cloth }>(), edges = new WeakMap<Object3D, number[][]>();
 export type Dressing = Pick<Doll, 'model' | 'contactModel'> & { figure: Pick<Figure, 's'> };
 export function clothOf(d: Dressing) {
   if (d.contactModel) return d.contactModel.cloth;
@@ -18,7 +20,8 @@ export function clothOf(d: Dressing) {
   const f = d.figure, cloth: Cloth[] = [];
   for (const m of d.model.meshes as SkinnedMesh[]) {
     if (!m.isSkinnedMesh || isLoad(m.name) || !m.userData.rest) continue;
-    let c = known.get(m);
+    const saved = known.get(m.geometry);
+    let c = saved?.rig === f.s && saved.cloth.rest === m.userData.rest ? saved.cloth : undefined;
     if (!c) {
       const { skinIndex, skinWeight } = m.geometry.attributes, joints = m.skeleton.bones.map(b => f.s.joints.indexOf(b.name));
       const bone = new Uint16Array(4 * skinIndex.count), weight = new Float32Array(bone.length);
@@ -26,7 +29,8 @@ export function clothOf(d: Dressing) {
         bone[k] = joints[skinIndex.getComponent(k >> 2, k % 4)];
         weight[k] = skinWeight.getComponent(k >> 2, k % 4);
       }
-      known.set(m, c = { rest: m.userData.rest, index: m.geometry.index?.array ?? [], bone, weight });
+      c = { rest: m.userData.rest, index: m.geometry.index?.array ?? [], bone, weight };
+      known.set(m.geometry, { rig: f.s, cloth: c });
     }
     cloth.push(c);
   }
