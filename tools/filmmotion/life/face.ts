@@ -380,7 +380,7 @@ export class Face {
     let much = 0;
     if (mood) { const l = this.lidded; l[0] = squint; l[1] = wide; much = felt(mood, p, want, l, lean, this.breath, t); squint = l[0]; wide = l[1]; }
     // Effort: teeth together until the blow, then the breath comes out with it. A sign with the arms is no effort.
-    if (f.act !== '' && f.act !== 'aim' && !mood?.gesture) this.strike(f);
+    if (f.act !== '' && f.act !== 'aim' && f.act !== 'beckon' && !mood?.gesture) this.strike(f);
     else if (f.act === 'aim') { squint += 0.16; want[S.browDown] += 0.45; want[S.closed] += 0.2; }
     // Crawling goes on for long: the lids only squeeze for the first heave, then he looks where he is going.
     if (f.rising) { want[S.browDown] += 0.55; want[S.sneer] += 0.4; squint += p.undead ? 0.04 : 0.25 * (f.crawls ? 1 - ease(1, 2.2, f.since) : 1); }

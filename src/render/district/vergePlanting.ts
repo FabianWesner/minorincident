@@ -114,7 +114,9 @@ export function drift(random: () => number, pink: boolean, compact = false) {
       tilt(random() * 6.28, 0.05),
     );
   }
-  return s.geometry();
+  const geometry = s.geometry();
+  geometry.name = 'street-drift';
+  return geometry;
 }
 
 export function verge(random: () => number, compact = false) {

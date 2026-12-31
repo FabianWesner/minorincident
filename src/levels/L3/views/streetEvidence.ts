@@ -248,7 +248,7 @@ export function evidence(host: LevelViewHost): LevelView {
       papers(stamp.papers, x + 0.27, z - 0.213, 3.22, 2.74, x);
     }
   }
-  const object = new DistrictDecals(marks, paint(width, width, roadAtlas));
+  const object = new DistrictDecals(marks, paint(width, width, roadAtlas), world?.loose);
   const update = () => object.update(host.view.cameraTarget, low);
   update();
   return { object, update, prewarm: update, dispose: () => object.dispose() };
