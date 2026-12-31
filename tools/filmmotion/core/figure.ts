@@ -333,9 +333,11 @@ export class Figure {
       const size = w.scale * this.sheet.tool;
       if (w.bent) this.actor.room!.bent = w.bent.map(p => Array.from(qrot([0, 0, 0], inHand.turn, [p[0] * size, p[1] * size, 0])));
     }
-    if (w.kind === 'one' && w.extent && this.gait.arm && this.mode === 'up' && this.armed() && !this.wounds.length && !this.sheet.carries) {
+    const calling = this.actor.name === 'beckon';
+    if ((w.kind === 'one' || (w.kind === 'two' && (calling || this.hanging?.active))) && w.extent && this.gait.arm && this.mode === 'up' && this.armed() && !this.wounds.length && !this.sheet.carries) {
       const carry = this.hanging ??= new Hanging(s);
-      if (carry.step(this.actor, this.gait.run, dt)) {
+      const mode = w.kind === 'two' ? (calling && this.actor.hitAt >= 0 && this.actor.t < this.actor.hitAt + 0.45 ? 'hang' : 'fade') : calling ? 'hang' : undefined;
+      if (carry.step(this.actor, this.gait.run, dt, mode)) {
         this.unlifted = this.shown.slice(28, 40);
         carry.pose(this.shown, solved, this.gait.heading, this.gait.rightSwing, inHand.turn, w.blade);
         if (!this.actor.name && (!this.world.flat || this.world.boxes.length))
@@ -1519,6 +1521,10 @@ export class Figure {
       this.flat[i] += (want - this.flat[i]) * follow(30, dt);
       // What is in the hand stays there: the fingers never open around a tool.
       this.fingers[i] = clamp(Math.max(p[P.curl + i] * (1 - this.flat[i]), i && this.actor.tool !== tools.none ? 0.85 : 0) + this.droop[i], 0, 0.85);
+    }
+    if (this.actor.name === 'beckon' && this.weapon) {
+      this.fingers[0] = Math.min(this.fingers[0], 0.28);
+      this.fingers[1] = 0.85;
     }
     this.grasp(dt);
     let collar = this.solved.collar;

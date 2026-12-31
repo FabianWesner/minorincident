@@ -19,7 +19,8 @@ import { qrot } from './core/math';
 import { B } from './core/skeleton';
 import { weapons, type Weapon, type WeaponName } from './core/weapons';
 import { World } from './core/world';
-import { Hands } from './crowd/street/guns';
+import { Signs } from './crowd/street/signs';
+import { Hands, Striker } from './crowd/street/guns';
 import { resize } from './crowd/street/size';
 import { load, make } from './load';
 import { find } from './recipes';
@@ -135,4 +136,31 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     for (const h of all) console.log(`${who} ${name.padEnd(8)} ${h.scene.padEnd(15)} head and hair ${(h.head * 100).toFixed(1)} cm (${h.headAt.toFixed(2)} s), trunk and pack ${(h.trunk * 100).toFixed(1)} cm (${h.trunkAt.toFixed(2)} s), legs ${(h.legs * 100).toFixed(1)} cm, left palm off ${(h.left * 100).toFixed(1)} cm, end moves ${(h.jump * 100).toFixed(0)} cm a tick`);
     for (const [side, azimuth] of folder ? [['right', -0.9], ['left', 0.9]] as const : []) strip(`${folder}/hold-${name}-${who}-${side}.jpg`, [{ glb: load(who).glb, shots }], new World(), { azimuth, elevation: 0.6, tall: 2.1, w: 200, h: 240, columns: 9 });
   }
+}
+
+/** In a doorway one hand calls people in while the other holds the tool.
+ * Vertical separation of the drawn silhouettes bounds their distance from
+ * below for every frontal azimuth, including the whole -30 to +30 arc. */
+export async function guardClearance(who: Character, name: Handled) {
+  const { armoury } = await import('./armory');
+  const f = make(who), { glb } = load(who);
+  const head = part(who, [B.head], 4);
+  const e = { civilian: { state: 'calm', story: { clip: 'npc-wave-in' }, ally: { role: 'civilian' } } } as unknown as EntitySnapshot;
+  const holder = { figure: f, hold: (n: WeaponName | 'none') => f.wield(n === 'none' ? undefined : n) };
+  const signs = new Signs(), stick = new Striker(holder, name);
+  let gap = Infinity;
+  for (let k = 0; k < 150; k++) {
+    signs.step(holder, e, k, name, 9);
+    stick.step(e, k);
+    f.tick(dt);
+    if (k < 30) continue;
+    let chin = Infinity, top = -Infinity;
+    for (const mesh of head) {
+      const p = skinned(glb, mesh, { turn: f.skin.world, place: f.skin.place, label: '' });
+      for (let i = 1; i < p.length; i += 3) chin = Math.min(chin, p[i]);
+    }
+    for (const p of armoury.points(f)) top = Math.max(top, p[1]);
+    gap = Math.min(gap, chin - top);
+  }
+  return gap;
 }

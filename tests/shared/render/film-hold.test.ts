@@ -1,6 +1,17 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { carries, handled, inGame, known, type Handled } from '../../../tools/filmmotion/checkHold';
+import { carries, guardClearance, handled, inGame, known, type Handled } from '../../../tools/filmmotion/checkHold';
 import { weapons } from '../../../tools/filmmotion/core/weapons';
+import { find } from '../../../tools/filmmotion/recipes';
+
+function available(body: string) {
+  if (body === 'heroine') return known;
+  try { return existsSync(find(body).file); }
+  catch (e) {
+    if (e instanceof Error && e.message.startsWith('no figure "')) return false;
+    throw e;
+  }
+}
 
 /** Metres on the drawn skin. Her figure lies outside git (MI_PIXAR), so a machine without it cannot measure. */
 const calm = new Set(['rest', 'walk', 'run', 'turn']);
@@ -15,4 +26,13 @@ describe.skipIf(!known)('what she carries by a handle', () => {
       if (weapons[name].kind === 'two') expect(held.left, `${held.scene}: left palm off the handle`).toBeLessThan(quiet ? 0.04 : 0.1);
     }
   }, 180_000);
+});
+
+describe('one hand free, tool clear of face through ±30°', () => {
+  for (const body of ['firefighter', 'policeman', 'marcus', 'okafor', 'mrs-alvarez', 'resident-a']) {
+    it.skipIf(!available(body))(`${body} signals with the free hand`, async () => {
+      for (const tool of ['crowbar', 'bat', 'baton', 'knife', 'machete'] as const)
+        expect.soft(await guardClearance(body, tool), tool).toBeGreaterThan(0);
+    }, 30_000);
+  }
 });
