@@ -49,7 +49,7 @@ function utilityCover() {
   return s.geometry();
 }
 
-type Instances = { tall: boolean; geometry: BufferGeometry; placements: Matrix4[] };
+type Instances = { tall: boolean; kind: string; geometry: BufferGeometry; placements: Matrix4[] };
 type Stamp = (x: number, y: number, z: number, yaw?: number, scale?: number) => void;
 export type BedLayout = (
   plant: (x: number, z: number, scale: number, flower?: boolean) => void,
@@ -79,7 +79,7 @@ export class Street implements LevelView {
     const layout = district.world.districts[0].layout;
     if (season === 'ash') {
       // The burned district keeps its kerbs, utility covers and leaf litter.
-      const leaves = this.batch(drift(this.random, false, compact));
+      const leaves = this.batch(drift(this.random, false, compact), false, 'leaf');
       this.roads(
         leaves,
         leaves,
@@ -91,18 +91,20 @@ export class Street implements LevelView {
       return;
     }
     const bowl = basket(compact);
-    const flowers = this.batch(bowl, true);
-    const planting = this.batch(shrub(compact), true);
-    const planter = this.batch(trough(compact), true);
+    const flowers = this.batch(bowl, true, 'basket');
+    const planting = this.batch(shrub(compact), true, 'shrub');
+    const planter = this.batch(trough(compact), true, 'planter');
     for (const [x, , z] of troughs(layout.decorations ?? [])) planter(x, 0, z, 0);
-    const pine = this.batch(cypress(compact), true);
-    const spray = this.batch(porchSpray(compact), true);
+    const pine = this.batch(cypress(compact), true, 'tree');
+    const spray = this.batch(porchSpray(compact), true, 'flower');
     const edging = this.batch(porchEdging(compact));
-    const vine = this.batch(rambler(compact), true);
-    const litter = this.batch(drift(this.random, false, compact));
-    const petals = this.batch(drift(this.random, true, compact));
-    const grass = this.batch(verge(this.random, compact));
-    const blooms = ['#ff6656', '#ffe886', '#fffbe2', '#fd7fa3', ''].map(c => this.batch(rosette(this.random, c, compact ? 10 : 15)));
+    const vine = this.batch(rambler(compact), true, 'vine');
+    const litter = this.batch(drift(this.random, false, compact), false, 'leaf');
+    const petals = this.batch(drift(this.random, true, compact), false, 'petal');
+    const grass = this.batch(verge(this.random, compact), false, 'grass');
+    const blooms = ['#ff6656', '#ffe886', '#fffbe2', '#fd7fa3', ''].map(c =>
+      this.batch(rosette(this.random, c, compact ? 10 : 15), false, 'flower'),
+    );
     const plant = (x: number, z: number, scale: number, flower = true) => {
       const h = district.groundAt(x, z) ?? 0;
       if (h > 0.02 || this.pavedBed?.(x, z)) return;
@@ -176,7 +178,7 @@ export class Street implements LevelView {
       if (b.geometry === bowl) material.maskNode = lanternReveal(materials.look).mask;
       if (b.tall) material.seeThrough();
       const district = this.host.districts()!;
-      district.foliage.addGroundCover(b.geometry, material, b.placements, b.tall, district.loose);
+      district.foliage.addGroundCover(b.geometry, material, b.placements, b.tall, district.loose, b.kind);
     }
   }
   private cloverBeds(compact: boolean) {
@@ -186,7 +188,7 @@ export class Street implements LevelView {
     patches(
       beds,
       (x, z) => !this.pavedBed?.(x, z) && (district.groundAt(x, z) ?? Infinity) <= 0.012 && district.world.groundHeight(x, z) < 0.1,
-      this.batch(clover(compact)),
+      this.batch(clover(compact), false, 'clover'),
     );
   }
   private porch(p: Placement, spray: ReturnType<Street['batch']>, edging: ReturnType<Street['batch']>) {
@@ -209,9 +211,9 @@ export class Street implements LevelView {
     // Two separate runs leave the front steps open.
     for (const v of [-3.11, -2.453, 0.076, 0.81, 1.65, 2.385, 3.136]) bed(3.987, v, Math.PI / 2);
   }
-  private batch(geometry: BufferGeometry, tall = false) {
+  private batch(geometry: BufferGeometry, tall = false, kind = 'ornament') {
     geometry.computeBoundingSphere();
-    const b: Instances = { tall, geometry, placements: [] };
+    const b: Instances = { tall, kind, geometry, placements: [] };
     this.batches.push(b);
     return (x: number, y: number, z: number, yaw = 0, scale = 1) => {
       b.placements.push(
@@ -228,8 +230,8 @@ export class Street implements LevelView {
     grass: ReturnType<Street['batch']>,
     plant: (x: number, z: number, scale: number) => void,
   ) {
-    const kerbs = ['#d9b7a3', '#e4bfaa', '#f2ac3d'].map(c => this.batch(curb(c, this.host.quality() === 'low')));
-    const cover = this.batch(utilityCover());
+    const kerbs = ['#d9b7a3', '#e4bfaa', '#f2ac3d'].map(c => this.batch(curb(c, this.host.quality() === 'low'), false, 'kerb'));
+    const cover = this.batch(utilityCover(), false, 'kerb');
     const district = this.host.districts()!;
     const roads = district.world.districts[0].layout.surfaces.filter(s => s.surface === 'asphalt');
     for (const { polygon } of roads) {

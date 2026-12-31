@@ -816,7 +816,7 @@ export class GameView implements Lifecycle {
     this.revealState.updateOcclusion(current, this.inCellar() ? this.cellarBounds : undefined);
     this.revealState.updateCourierForeground(current);
     this.updateOverlays();
-    this.districtScene.districts?.loose.update(this.world, this.quality === 'low', this.impactSound);
+    this.districtScene.districts?.loose.update(this.world, this.quality === 'low', this.impactSound); this.districtScene.districts?.wear.update(this.world, this.view.cameraTarget, this.quality === 'low');
     this.districtScene.districts?.scenery.update(this.scene, this.world, this.view.cameraTarget, this.vfx, this.impactSound);
     this.renderFrame.draw(profileStart, this.levelScene.list);
   }

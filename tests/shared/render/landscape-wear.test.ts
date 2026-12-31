@@ -1,0 +1,163 @@
+import { expect, test } from 'vitest';
+import { Box3, BoxGeometry, Matrix4 } from 'three/webgpu';
+import { crownBite, crownFlat, crownGeometry, flattenCrown } from '../../../src/render/Foliage';
+import { worldAssets } from '../../../src/content/assets/worldDefinitions';
+import { split } from '../../../src/render/DestructionView';
+import {
+  breakBed,
+  fenceBlast,
+  fenceBlow,
+  fenceCar,
+  fencePostKeep,
+  fenceRailTop,
+  flattenHedge,
+  formFor,
+  formSpec,
+  hedgeBlow,
+  newPiece,
+  wearKind,
+  wearLimit,
+  type WearDims,
+} from '../../../src/render/landscape/wearRules';
+
+const dims = (asset: string): WearDims => worldAssets[asset].dimensions;
+
+test('landscape wear families come from asset traits', () => {
+  expect(wearKind('prop.hedge')).toBe('hedge');
+  expect(wearKind('prop.garden-bush')).toBe('hedge');
+  expect(wearKind('prop.garden-bush-small')).toBe('hedge');
+  expect(wearKind('prop.picket-fence')).toBe('fence');
+  expect(wearKind('prop.privacy-fence')).toBe('fence');
+  expect(wearKind('prop.flower-bed.large')).toBe('bed');
+  expect(wearKind('prop.flower-box')).toBe('bed');
+  expect(wearKind('prop.bench')).toBeUndefined();
+  expect(wearKind('bld.house-a')).toBeUndefined();
+  expect(wearKind('weapon.fire-axe')).toBeUndefined();
+});
+
+test('a hedge takes bites, flattens after repeated cuts and switches worn form', () => {
+  const d = dims('prop.hedge');
+  const piece = newPiece('h', 'hedge', 'prop.hedge');
+  expect(formFor(piece)).toBe('hedge|bite');
+  expect(hedgeBlow(piece, [0, 0.8, 0], true, d)).toBe(true);
+  expect(piece.flattened).toBe(false);
+  expect(hedgeBlow(piece, [0.4, 0.7, 0], true, d)).toBe(true);
+  expect(piece.flattened).toBe(true);
+  expect(formFor(piece)).toBe('hedge|flat');
+  const cuts = piece.cuts.length;
+  expect(hedgeBlow(piece, [-0.4, 0.7, 0], true, d)).toBe(false);
+  const same = newPiece('r', 'hedge', 'prop.hedge');
+  expect(hedgeBlow(same, [0, 0.8, 0], true, d)).toBe(true);
+  expect(hedgeBlow(same, [0, 0.8, 0], true, d)).toBe(true);
+  expect(same.flattened).toBe(true);
+  expect(hedgeBlow(same, [0, 0.8, 0], true, d)).toBe(false);
+  expect(piece.cuts).toHaveLength(cuts);
+  expect(flattenHedge(piece, d)).toBe(false);
+  const small = newPiece('s', 'hedge', 'prop.garden-bush-small');
+  expect(flattenHedge(small, dims('prop.garden-bush-small'), 0.3)).toBe(true);
+  expect(small.cuts.length).toBeLessThanOrEqual(wearLimit.cuts);
+  expect(formFor(small)).toBe('hedge|flat');
+});
+
+test('fence hits keep posts and the lower rail, and choose gap forms by cut count', () => {
+  const d = dims('prop.picket-fence'),
+    a = newPiece('p', 'fence', 'prop.picket-fence');
+  expect(formFor(a)).toBe('fence|gap1');
+  expect(fenceBlow(a, [0, 0.8, 0.9], d)).toBe(true);
+  expect(formFor(a)).toBe('fence|gap1');
+  const cut = a.cuts[0];
+  expect(cut.min[1]).toBeGreaterThanOrEqual(fenceRailTop(d) - 0.001);
+  expect(Math.abs(cut.min[2])).toBeLessThanOrEqual(d.z / 2 - fencePostKeep(d) + 0.001);
+  expect(fenceBlast(a, [0, 0.8, -0.6], d, false)).toBe(true);
+  expect(a.cuts.length).toBeGreaterThanOrEqual(2);
+  expect(formFor(a)).toBe('fence|gap2');
+  const b = newPiece('q', 'fence', 'prop.privacy-fence');
+  expect(fenceCar(b, [0, 0.8, 0], dims('prop.privacy-fence'))).toBe(true);
+  for (let i = 0; i < 30; i++) fenceBlow(b, [0, 0.8, i * 0.1 - 1.5], dims('prop.privacy-fence'));
+  expect(b.cuts.length).toBeLessThanOrEqual(wearLimit.cuts);
+});
+
+test('a flower bed breaks once and switches to its broken form', () => {
+  const d = dims('prop.flower-bed.large');
+  const bed = newPiece('bed', 'bed', 'prop.flower-bed.large');
+  expect(breakBed(bed, [0.2, 0.5, 0.3], d)).toBe(true);
+  expect(formFor(bed)).toBe('bed|broken');
+  expect(breakBed(bed, undefined, d)).toBe(false);
+  expect(bed.cuts).toHaveLength(2);
+});
+
+test('every ready form comes from the intact envelope; only flattened hedges widen, by at most 15 %', () => {
+  const assets = [
+    'prop.hedge',
+    'prop.garden-bush',
+    'prop.garden-bush-small',
+    'prop.picket-fence',
+    'prop.privacy-fence',
+    'prop.flower-bed.large',
+  ];
+  for (const asset of assets) {
+    const d = dims(asset),
+      kind = wearKind(asset)!;
+    const forms =
+      kind === 'hedge'
+        ? ['hedge|bite', 'hedge|flat']
+        : kind === 'fence'
+          ? ['fence|gap1', 'fence|gap2']
+          : ['bed|broken'];
+    for (const form of forms) {
+      const spec = formSpec(form, d);
+      // A synthetic intact mesh with the asset's footprint, cut exactly like the real form.
+      const whole = new BoxGeometry(d.x, d.y, d.z).translate(0, d.y / 2, 0);
+      const { geometry } = split(whole, spec.cuts.map(bounds => ({ bounds })), true);
+      geometry.scale(spec.scale[0], spec.scale[1], spec.scale[2]);
+      geometry.computeBoundingBox();
+      const b = geometry.boundingBox!,
+        flat = form === 'hedge|flat',
+        slack = flat ? 1.15 : 1.0001;
+      expect(b.min.x, `${asset} ${form} minX`).toBeGreaterThanOrEqual((-d.x / 2) * slack - 1e-4);
+      expect(b.max.x, `${asset} ${form} maxX`).toBeLessThanOrEqual((d.x / 2) * slack + 1e-4);
+      expect(b.min.z, `${asset} ${form} minZ`).toBeGreaterThanOrEqual((-d.z / 2) * slack - 1e-4);
+      expect(b.max.z, `${asset} ${form} maxZ`).toBeLessThanOrEqual((d.z / 2) * slack + 1e-4);
+      expect(b.min.y, `${asset} ${form} minY`).toBeGreaterThanOrEqual(-1e-4);
+      expect(b.max.y, `${asset} ${form} maxY`).toBeLessThanOrEqual(d.y + 1e-4);
+      if (kind === 'hedge') {
+        expect(spec.scale[0]).toBeLessThanOrEqual(1.15);
+        expect(form === 'hedge|flat' ? b.max.y < d.y * 0.6 : b.max.y <= d.y + 1e-4).toBe(true);
+      }
+      whole.dispose();
+      geometry.dispose();
+    }
+  }
+});
+
+test('worn leaf crowns stay subsets of the whole crown; the flat mat widens at most 15 %', () => {
+  const whole = crownGeometry();
+  whole.computeBoundingBox();
+  const
+    bite = crownBite(whole),
+    wb = whole.boundingBox!,
+    bb = bite.geometry.boundingBox!;
+  expect(bite.highKept).toBeGreaterThan(30);
+  expect(bite.highKept).toBeLessThan(80);
+  expect(bite.lowKept).toBeGreaterThan(10);
+  expect(bb.min.x).toBeGreaterThanOrEqual(wb.min.x - 1e-4);
+  expect(bb.max.x).toBeLessThanOrEqual(wb.max.x + 1e-4);
+  expect(bb.min.y).toBeGreaterThanOrEqual(wb.min.y - 1e-4);
+  expect(bb.max.y).toBeLessThanOrEqual(wb.max.y + 1e-4);
+  expect(bb.min.z).toBeGreaterThanOrEqual(wb.min.z - 1e-4);
+  expect(bb.max.z).toBeLessThanOrEqual(wb.max.z + 1e-4);
+  expect(crownFlat[0]).toBeLessThanOrEqual(1.15);
+  expect(crownFlat[1]).toBeLessThan(1);
+  const flat = new Box3().copy(wb).applyMatrix4(new Matrix4().makeScale(crownFlat[0], crownFlat[1], crownFlat[2]));
+  expect(flat.max.x).toBeLessThanOrEqual(wb.max.x * 1.15 + 1e-4);
+  expect(flat.max.y).toBeLessThan(wb.max.y);
+});
+
+test('a flattened crown lies where the hedge stood, however far from the middle of the map', () => {
+  const crown = new Matrix4().makeScale(0.8, 1.1, 0.8).setPosition(-48, 1.1, -25),
+    flat = flattenCrown(crown, new Matrix4()).elements;
+  expect([flat[12], flat[14]]).toEqual([-48, -25]);
+  expect(flat[13]).toBeCloseTo(1.1 * crownFlat[1]);
+  expect(flat[0]).toBeCloseTo(0.8 * crownFlat[0]);
+  expect(flat[5]).toBeCloseTo(1.1 * crownFlat[1]);
+});

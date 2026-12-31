@@ -152,10 +152,59 @@ export function crownGeometry(round = false): BufferGeometry {
 /** Small coherent Perlin gust; r2 can use the same node and phase for grass. */
 export const foliageWind = (phase: ReturnType<typeof windPhase>) => mx_noise_float(vec3(positionWorld.xz.mul(0.23), phase.mul(0.28)));
 
+interface WornCrown {
+  mesh: InstancedMesh;
+  bite: boolean;
+}
 interface Batch {
   mesh: InstancedMesh;
   references: Object3D[];
   material: ReturnType<Materials['shaded']>;
+  worn?: Map<string, WornCrown>;
+}
+export const crownFlat = [1.06, 0.34, 1.06] as const;
+/** A crown pressed down to a mat on the spot where it stood: `crown` carries its place in the world, so only its size may be scaled. */
+export function flattenCrown(crown: Matrix4, out: Matrix4): Matrix4 {
+  out.makeScale(crownFlat[0], crownFlat[1], crownFlat[2]).multiply(crown);
+  out.elements[12] = crown.elements[12];
+  out.elements[14] = crown.elements[14];
+  return out;
+}
+
+/** Own leaf cards of a crown with one upper-front bite removed (a subset of the whole cluster). */
+export function crownBite(base: BufferGeometry): { geometry: BufferGeometry; lowKept: number; highKept: number } {
+  const index = base.index!, pos = base.getAttribute('position'),
+    attrs = Object.entries(base.attributes), axis = [0.7, 0.55, 0.3], al = Math.hypot(...axis),
+    ax = axis.map(v => v / al), kept: number[] = [];
+  for (let card = 0; card < 80; card++) {
+    let cx = 0, cy = 0, cz = 0;
+    for (let v = 0; v < 4; v++) {
+      cx += pos.getX(card * 4 + v); cy += pos.getY(card * 4 + v); cz += pos.getZ(card * 4 + v);
+    }
+    const l = Math.hypot(cx, cy, cz) || 1;
+    if ((cx * ax[0] + cy * ax[1] + cz * ax[2]) / l < 0.3) kept.push(card);
+  }
+  const geometry = new BufferGeometry(),
+    remap = new Map<number, number>(),
+    lowKept = kept.filter(c => c < 40).length;
+  let n = 0;
+  for (const card of kept) for (let v = 0; v < 4; v++) remap.set(card * 4 + v, n++);
+  for (const [name, attr] of attrs) {
+    const src = attr as unknown as { itemSize: number; count: number; getComponent(i: number, c: number): number };
+    const out = new Float32Array(n * src.itemSize);
+    let k = 0;
+    for (const card of kept) for (let v = 0; v < 4; v++) {
+      const vi = card * 4 + v;
+      for (let c = 0; c < src.itemSize; c++) out[k++] = src.getComponent(vi, c);
+    }
+    geometry.setAttribute(name, new Float32BufferAttribute(out, src.itemSize));
+  }
+  const idx: number[] = [];
+  for (const card of kept) for (let t = 0; t < 6; t++) idx.push(remap.get(index.getX(card * 6 + t))!);
+  geometry.setIndex(idx);
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  return { geometry, lowKept, highKept: kept.length };
 }
 interface GroundCoverBatch {
   geometry: BufferGeometry;
@@ -163,6 +212,12 @@ interface GroundCoverBatch {
   placements: Matrix4[];
   bounds: Sphere[];
   visibleIndices: Int32Array;
+  slots: Int32Array;
+  kind: string;
+  worn: Uint8Array;
+  original?: Float32Array;
+  cells?: Map<number, number[]>;
+  wornCount?: number;
   tall: boolean;
 }
 export class Foliage extends Group {
@@ -170,7 +225,14 @@ export class Foliage extends Group {
   private coverCell = '';
   /** Solid stems and petals need the same frustum as the cutout crowns.
    * Their materials are borrowed from the district palette. */
-  addGroundCover(geometry: BufferGeometry, material: import('three').Material, placements: Matrix4[], tall: boolean, loose?: import('./loose/LooseView').LooseView) {
+  addGroundCover(
+    geometry: BufferGeometry,
+    material: import('three').Material,
+    placements: Matrix4[],
+    tall: boolean,
+    loose?: import('./loose/LooseView').LooseView,
+    kind = 'ornament',
+  ) {
     const mesh = new InstancedMesh(geometry, material, placements.length);
     mesh.frustumCulled = false;
     mesh.castShadow = mesh.receiveShadow = true;
@@ -190,9 +252,147 @@ export class Foliage extends Group {
         mesh.instanceMatrix.needsUpdate = true;
       });
     });
-    this.cover.push({ geometry, mesh, placements, bounds, visibleIndices, tall });
+    this.cover.push({
+      geometry,
+      mesh,
+      placements,
+      bounds,
+      visibleIndices,
+      slots: new Int32Array(placements.length).fill(-1),
+      kind,
+      worn: new Uint8Array(placements.length),
+      tall,
+    });
     this.coverCell = '';
     this.add(mesh);
+  }
+  private static readonly trample: Record<string, [number, number]> = {
+    grass: [0.22, 0.05],
+    flower: [0.2, 0.04],
+    clover: [0.18, 0.04],
+    shrub: [1, 0.28],
+    planter: [1, 0.26],
+  };
+  private groundCells(b: GroundCoverBatch) {
+    if (b.cells) return b.cells;
+    const cells = new Map<number, number[]>();
+    for (let i = 0; i < b.placements.length; i++) {
+      const e = b.placements[i].elements,
+        key = Math.floor(e[12] / 1.5) * 65536 + Math.floor(e[14] / 1.5);
+      let list = cells.get(key);
+      if (!list) cells.set(key, (list = []));
+      list.push(i);
+    }
+    return (b.cells = cells);
+  }
+  private writeWorn(b: GroundCoverBatch, i: number) {
+    const slot = b.slots[i];
+    if (slot < 0 || slot >= b.mesh.count || b.visibleIndices[slot] !== i) return;
+    b.mesh.setMatrixAt(slot, b.placements[i]);
+    b.mesh.instanceMatrix.needsUpdate = true;
+  }
+  private wearOne(b: GroundCoverBatch, i: number, factor: number) {
+    const base = (b.original ??= new Float32Array(b.placements.length * 16));
+    const e = b.placements[i].elements;
+    if (!b.worn[i]) for (let n = 0; n < 16; n++) base[i * 16 + n] = e[n];
+    b.worn[i] = Math.max(1, Math.round(factor * 100));
+    const o = i * 16,
+      widen = 1 + (1 - factor) * 0.18;
+    e[0] = base[o] * widen;
+    e[1] = base[o + 1];
+    e[2] = base[o + 2] * widen;
+    e[4] = base[o + 4];
+    e[5] = base[o + 5] * factor;
+    e[6] = base[o + 6];
+    e[8] = base[o + 8] * widen;
+    e[9] = base[o + 9];
+    e[10] = base[o + 10] * widen;
+    b.bounds[i].copy(b.geometry.boundingSphere!).applyMatrix4(b.placements[i]);
+    this.writeWorn(b, i);
+    b.wornCount = (b.wornCount ?? 0) + 1;
+  }
+  /** Flatten ground cover under feet (light) or a car, blast or heavy debris (heavy). */
+  wear(x: number, z: number, radius: number, heavy: boolean, out?: number[]): number {
+    let changed = 0;
+    const span = Math.ceil(radius / 1.5),
+      cx = Math.floor(x / 1.5),
+      cz = Math.floor(z / 1.5),
+      r2 = radius * radius;
+    for (const b of this.cover) {
+      const levels = Foliage.trample[b.kind];
+      if (!levels || (levels[1] >= 1 && !heavy)) continue;
+      const cells = this.groundCells(b);
+      for (let gx = cx - span; gx <= cx + span; gx++)
+        for (let gz = cz - span; gz <= cz + span; gz++) {
+          const list = cells.get(gx * 65536 + gz);
+          if (!list) continue;
+          for (const i of list) {
+            const e = b.placements[i].elements,
+              dx = e[12] - x,
+              dz = e[14] - z;
+            if (dx * dx + dz * dz > r2) continue;
+            const factor = heavy ? levels[1] : levels[0],
+              before = b.worn[i] ? b.worn[i] / 100 : 1;
+            if (before <= factor + 0.01) continue;
+            if (out && b.kind === 'planter' && factor < 0.5 && before > 0.5) out.push(e[12], e[14]);
+            this.wearOne(b, i, factor);
+            changed++;
+          }
+        }
+    }
+    return changed;
+  }
+  /** First potted planter along a melee sweep, so a heavy blow can break it. */
+  planterHit(ox: number, oz: number, dx: number, dz: number, range: number): { x: number; z: number } | undefined {
+    const len = Math.hypot(dx, dz);
+    if (!len) return;
+    const nx = dx / len,
+      nz = dz / len;
+    let best: { x: number; z: number } | undefined,
+      bestT = range;
+    for (const b of this.cover) {
+      if (b.kind !== 'planter') continue;
+      const cells = this.groundCells(b);
+      const minX = Math.floor((Math.min(ox, ox + dx) - 0.7) / 1.5),
+        maxX = Math.floor((Math.max(ox, ox + dx) + 0.7) / 1.5),
+        minZ = Math.floor((Math.min(oz, oz + dz) - 0.7) / 1.5),
+        maxZ = Math.floor((Math.max(oz, oz + dz) + 0.7) / 1.5);
+      for (let gx = minX; gx <= maxX; gx++)
+        for (let gz = minZ; gz <= maxZ; gz++) {
+          const list = cells.get(gx * 65536 + gz);
+          if (!list) continue;
+          for (const i of list) {
+            const e = b.placements[i].elements,
+              px = e[12] - ox,
+              pz = e[14] - oz,
+              t = Math.max(0, Math.min(range, px * nx + pz * nz)),
+              u = px - nx * t,
+              v = pz - nz * t;
+            if (u * u + v * v > 0.55 * 0.55 || t >= bestT) continue;
+            bestT = t;
+            best = { x: e[12], z: e[14] };
+          }
+        }
+    }
+    return best;
+  }
+  /** A checkpoint or level reset puts every flattened plant back. */
+  resetWear(): void {
+    let changed = false;
+    for (const b of this.cover) {
+      if (!b.original || !b.wornCount) continue;
+      for (let i = 0; i < b.placements.length; i++) {
+        if (!b.worn[i]) continue;
+        const e = b.placements[i].elements, o = i * 16;
+        for (let n = 0; n < 16; n++) e[n] = b.original[o + n];
+        b.bounds[i].copy(b.geometry.boundingSphere!).applyMatrix4(b.placements[i]);
+        b.worn[i] = 0;
+        this.writeWorn(b, i);
+      }
+      b.wornCount = 0;
+      changed = true;
+    }
+    if (changed) this.coverCell = '';
   }
   private updateCover(camera: View['camera'], street: boolean) {
     if (!this.cover.length) return;
@@ -231,6 +431,7 @@ export class Foliage extends Group {
           mesh.setMatrixAt(count, b.placements[i]);
           changed = true;
         }
+        b.slots[i] = count;
         count++;
       }
       mesh.count = count;
@@ -247,6 +448,12 @@ export class Foliage extends Group {
   private round?: BufferGeometry;
   private readonly sdf = new DataTexture(leafClusterSdf(), 128, 128, RGBAFormat);
   private readonly batches: Batch[] = [];
+  private readonly worn = new Map<string, string>();
+  private readonly bite = crownBite(this.geometry);
+  /** The bitten crown for a lens in the street, like `round`. */
+  private roundBite?: ReturnType<typeof crownBite>;
+  private readonly flatScratch = new Matrix4();
+  private readonly zeroMatrix = new Matrix4().makeScale(0, 0, 0);
   private readonly player = seeThrough.center;
   private readonly target = uniform(new Vector2(-10, -10));
   /** Arena canopy thinning: world x, z and radius of a disc whose crowns keep only a sparse share of their leaf cards, so the
@@ -346,6 +553,40 @@ export class Foliage extends Group {
     this.batches.push({ mesh, references: refs, material });
     this.add(mesh);
   }
+  /** Worn hedges keep their own leaf cards: a bitten crown or a low, slightly wider mat. */
+  setWorn(id: string, form: string | null): void {
+    if (form) {
+      this.worn.set(id, form);
+      if (this.batches.some(b => !b.worn?.has(form))) this.prepareWorn([form]);
+    } else this.worn.delete(id);
+  }
+  clearWorn(): void {
+    this.worn.clear();
+  }
+  /** Create every worn crown draw before play so its geometry and pipeline upload on a quiet frame. */
+  prepareWorn(forms: readonly string[] = ['hedge|bite', 'hedge|flat']): void {
+    for (const batch of this.batches) {
+      batch.worn ??= new Map();
+      for (const form of forms) {
+        if (batch.worn.has(form)) continue;
+        const bite = form === 'hedge|bite',
+          geometry = bite ? this.bite.geometry : this.geometry,
+          mesh = new InstancedMesh(geometry, batch.material, batch.references.length + 2);
+        mesh.name = 'worn-crown:' + form;
+        mesh.castShadow = !this.low;
+        mesh.receiveShadow = true;
+        mesh.frustumCulled = false;
+        mesh.count = 1;
+        mesh.setMatrixAt(0, this.zeroMatrix);
+        mesh.visible = true;
+        this.add(mesh);
+        batch.worn.set(form, { mesh, bite });
+      }
+    }
+  }
+  private crownMatrix(form: string, reference: Object3D, out: Matrix4): Matrix4 {
+    return form === 'hedge|flat' ? flattenCrown(reference.matrix, out) : out.copy(reference.matrix);
+  }
   syncFire(states: ReadonlyMap<string, string>): void {
     for (const { references } of this.batches)
       for (const reference of references)
@@ -369,7 +610,10 @@ export class Foliage extends Group {
   setQuality(low: boolean): void {
     this.low = low;
     for (const geometry of [this.geometry, this.round]) geometry?.setDrawRange(0, (low ? 40 : 80) * 6);
-    for (const { mesh } of this.batches) mesh.castShadow = !low;
+    for (const batch of this.batches) {
+      batch.mesh.castShadow = !low;
+      for (const worn of batch.worn?.values() ?? []) worn.mesh.castShadow = !low;
+    }
   }
   /** Reveal only foliage between the camera and the live combat subjects. Screen UV has a top-left origin. */
   update(view: View, player?: { x: number; y: number; z: number }, target?: { x: number; y: number; z: number }): void {
@@ -409,21 +653,25 @@ export class Foliage extends Group {
     this.updateCover(view.camera, view.streetLevel);
     if (view.streetLevel && !this.round) (this.round = crownGeometry(true)).setDrawRange(0, this.geometry.drawRange.count);
     const crown = view.streetLevel ? this.round! : this.geometry;
-    for (const { mesh, references } of this.batches) {
+    const bitten = view.streetLevel ? (this.roundBite ??= crownBite(this.round!)) : this.bite;
+    const visible = (reference: Object3D) => {
+      this.bounds.center.copy(reference.position);
+      this.bounds.radius = Math.max(reference.scale.x, reference.scale.y, reference.scale.z) * 1.45;
+      if (view.streetLevel) {
+        const distanceSq = view.camera.position.distanceToSquared(this.bounds.center);
+        // Match the street horizon used for the trees themselves.
+        if (distanceSq < (this.bounds.radius + 0.2) ** 2 || distanceSq > (73 + this.bounds.radius) ** 2) return false;
+      }
+      return this.frustum.intersectsSphere(this.bounds);
+    };
+    for (const { mesh, references, worn } of this.batches) {
       if (mesh.geometry !== crown) mesh.geometry = crown;
       let count = 0;
-      const limit = Math.ceil(references.length * this.materials.look.values.foliageDensity);
-      for (let i = 0; i < limit; i++) {
+      const batchLimit = Math.ceil(references.length * this.materials.look.values.foliageDensity);
+      for (let i = 0; i < batchLimit; i++) {
         const reference = references[i];
-        if (reference.userData.fireCharred) continue;
-        this.bounds.center.copy(reference.position);
-        this.bounds.radius = Math.max(reference.scale.x, reference.scale.y, reference.scale.z) * 1.45;
-        if (view.streetLevel) {
-          const distanceSq = view.camera.position.distanceToSquared(this.bounds.center);
-          // Match the street horizon used for the trees themselves.
-          if (distanceSq < (this.bounds.radius + 0.2) ** 2 || distanceSq > (73 + this.bounds.radius) ** 2) continue;
-        }
-        if (this.frustum.intersectsSphere(this.bounds)) mesh.setMatrixAt(count++, reference.matrix);
+        if (reference.userData.fireCharred || this.worn.has(reference.userData.placementId as string)) continue;
+        if (visible(reference)) mesh.setMatrixAt(count++, reference.matrix);
       }
       mesh.count = count;
       mesh.visible = count > 0;
@@ -431,6 +679,21 @@ export class Foliage extends Group {
         mesh.instanceMatrix.clearUpdateRanges();
         mesh.instanceMatrix.addUpdateRange(0, count * 16);
         mesh.instanceMatrix.needsUpdate = true;
+      }
+      for (const [form, entry] of worn ?? []) {
+        let n = 0;
+        for (let i = 0; i < batchLimit; i++) {
+          const reference = references[i];
+          if (reference.userData.fireCharred || this.worn.get(reference.userData.placementId as string) !== form) continue;
+          if (visible(reference)) entry.mesh.setMatrixAt(n++, this.crownMatrix(form, reference, this.flatScratch));
+        }
+        // One zero-scale instance keeps the worn pipeline and geometry uploaded before first use.
+        entry.mesh.setMatrixAt(n++, this.zeroMatrix);
+        entry.mesh.count = n;
+        entry.mesh.visible = true;
+        entry.mesh.instanceMatrix.needsUpdate = true;
+        entry.mesh.geometry = entry.bite ? bitten.geometry : crown;
+        if (entry.bite) bitten.geometry.setDrawRange(0, (this.low ? bitten.lowKept : bitten.highKept) * 6);
       }
     }
   }
@@ -498,10 +761,13 @@ export class Foliage extends Group {
     };
   }
   dispose(): void {
-    for (const { mesh, material } of this.batches) {
+    for (const { mesh, material, worn } of this.batches) {
       mesh.dispose();
       material.dispose();
+      for (const entry of worn?.values() ?? []) entry.mesh.dispose();
     }
+    this.bite.geometry.dispose();
+    this.roundBite?.geometry.dispose();
     this.geometry.dispose();
     this.round?.dispose();
     for (const { mesh, geometry } of this.cover) {
