@@ -50,7 +50,7 @@ export const levelViewSeams = {
   'src/render/characters/motion/briefingPose.ts:Greeting.seconds': { dispatch: 'level', levels: ['L1'], reason: 'The greeting uses display time while the briefing holds the simulation.' },
   'src/render/characters/motion/startle.ts:Noise.tick': { dispatch: 'level', levels: ['L1'], reason: 'Elapsed ticks align the companion reaction with the blast.' },
   'src/render/characters/emotion/field.ts:EmotionField.speakingToCourier': { dispatch: 'level', levels: ['L1'], reason: 'In the two parcel scenes the clerk and the technician look at the courier while they speak.' },
-  'src/render/npc/RoutineProps.ts:StagedPose.waveAt': { dispatch: 'level', levels: ['L1'], reason: 'The depot clerk waves from the tick at which his farewell in the parcel scene starts.' },
+  'src/render/npc/RoutineProps.ts:StagedPose.waveAt': { dispatch: 'level', levels: ['L1', 'L4'], reason: 'The depot clerk waves from the tick at which his farewell in the parcel scene starts, the neighbours of Fairhaven at the convoy.' },
   'src/render/npc/NpcView.ts:NpcView.noise': { dispatch: 'level', levels: ['L1'], reason: 'The companion turns to face the sound of the blast.' },
   'src/render/npc/NpcView.ts:NpcView.greeting': { dispatch: 'level', levels: ['L1'], reason: 'The bench actors share the briefing gesture clock.' },
   'src/render/npc/NpcView.ts:NpcView.parcel': { dispatch: 'level', levels: ['L1'], reason: 'The companion tracks the handover while the courier steps back.' },
@@ -622,16 +622,16 @@ export const levelViewSeams = {
     reason: 'L9 supplies its authored StagedCourier.downed through this shared contract.',
   },
   'src/render/levelView.ts:StagedCourier.seat': {
-    dispatch: 'level', levels: ['L10'],
-    reason: 'L10 supplies its authored StagedCourier.seat through this shared contract.',
+    dispatch: 'level', levels: ['L4', 'L10'],
+    reason: 'L4 and L10 supply their authored StagedCourier.seat through this shared contract.',
   },
   'src/render/levelView.ts:StagedCourier.stowed': {
     dispatch: 'level', levels: ['L9'],
     reason: 'L9 supplies its authored StagedCourier.stowed through this shared contract.',
   },
   'src/render/levelView.ts:StagedHero.headTarget': {
-    dispatch: 'level', levels: ['L10'],
-    reason: 'L10 supplies its authored StagedHero.headTarget through this shared contract.',
+    dispatch: 'level', levels: ['L4', 'L10'],
+    reason: 'L4 and L10 supply their authored StagedHero.headTarget through this shared contract.',
   },
   'src/render/npc/RoutineProps.ts:StagedActorMotion.clearance': {
     dispatch: 'level', levels: ['L10'],
