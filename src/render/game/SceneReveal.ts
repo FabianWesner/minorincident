@@ -1,6 +1,6 @@
 import { presentationOf } from '../../presentation/levelPresentation';
 /** Courier subject reveal, hull cuts, corpse proximity, locator pin and foreground depth state. */
-import { type Box3 } from 'three';
+import type { Box3, Vector4 } from 'three';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { Transform } from '../../sim/world/types';
 import { solidLargeCorpse } from '../../sim/world/SolidRegistry';
@@ -12,7 +12,7 @@ import type { RenderProbes } from '../RenderProbes';
 import type { LevelView } from '../levelView';
 import type { carTransitionPose } from '../characters/carTransition';
 import { RevealSubject } from './RevealSubject';
-import { projectHullReveal, projectReveal, seeThrough } from '../SeeThrough';
+import { revealFront, projectHullReveal, projectReveal, seeThrough } from '../SeeThrough';
 import { courierPinWanted, bodiesOccludeCourier, crowdSurroundsCourier } from '../courierForeground';
 import { applySolidReveal, levelOcclusion, revealRadius } from './levelFrame';
 const crowdPinRadiusM = 5;
@@ -79,8 +79,9 @@ export class SceneReveal {
     this.actors.courierMark.scale.setScalar(Math.max(0.2, distance * 0.019));
   }
   /** See-through cut, hull reveal and foliage thinning around the courier. */
-  updateOcclusion(current: Transform | undefined): void {
+  updateOcclusion(current: Transform | undefined, room?: Vector4): void {
     let subject: Box3 | undefined, revealCompanion: { x: number; y: number; z: number } | undefined;
+    revealFront(this.view.camera, this.view.heroLevel ? undefined : current, room);
     applySolidReveal(this.world, current);
     if (current) {
       const objective = levelOcclusion(this.world, this.districts, current);

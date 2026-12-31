@@ -1,4 +1,4 @@
-import { Vector2, Vector3, type Box3, type Camera, type Mesh, type Node } from 'three/webgpu';
+import { Vector2, Vector3, type Vector4, type Box3, type Camera, type Mesh, type Node } from 'three/webgpu';
 import {
   dot,
   fract,
@@ -18,6 +18,10 @@ import {
 /** One player see-through hole shared by every occluder (leaf crowns, buildings, roofs, poles, props).
  * Foliage writes the projected centre/depth/radius each frame; DistrictView projects the complete subject before every render. Screen UV has a top-left origin. */
 export const seeThrough = {
+  /** Ground-plane depth from the courier towards the Game lens. */
+  front: uniform(new Vector3(0, 0, 1)).setGroup(renderGroup),
+  /** Ground position for walls batched across both sides of a street. */
+  player: uniform(new Vector2()).setGroup(renderGroup),
   /** Only non-solid street dressing can pass through the eye on foot. */
   trimDistance: uniform(0).setGroup(renderGroup),
   center: uniform(new Vector2(-10, -10)).setGroup(renderGroup),
@@ -76,6 +80,10 @@ export const seeThroughHole = (scale = 1, radius: Node<'float'> = seeThrough.rad
   );
 
 export const screenNoise = () => fract(fract(dot(screenCoordinate.xy.floor(), vec2(0.06711056, 0.00583715))).mul(52.9829189));
+
+function behindPlayer() {
+  return positionWorld.xz.dot(seeThrough.front.xy).add(seeThrough.front.z).lessThanEqual(0);
+}
 
 const localEye = new Vector3();
 const trimSpan = new Vector3();
@@ -141,10 +149,20 @@ export const seeThroughKeep = (eligible?: Node<'float'>, deck = false) => {
   const ordinary = lens ? keep.and(lens.not()) : keep;
   // Leave the subject clear as soon as the wall crosses the sight line. The
   // rest of its pixels and shadow return gradually as she rounds a corner.
-  if (!eligible) return silhouette;
+  // The projected box includes companions and the floor. A high fragment
+  // on a back wall can be closer in view space than the courier's feet.
+  const behind = behindPlayer();
+  if (!eligible) {
+    // In one street mesh the end of the opposite wall can project
+    // ahead of her along the alley. Only open the camera side of
+    // each axis on foot. A vehicle needs its full silhouette.
+    const side = positionWorld.xz.sub(seeThrough.player).mul(seeThrough.front.xy);
+    const across = side.x.min(side.y).lessThan(0).and(seeThrough.retain.equal(0));
+    return behind.or(silhouette).or(across);
+  }
   const fade = eligible.negate().add(4);
   const whole = noise.greaterThan(seeThrough.strength.mul(0.9).mul(fade.max(hole.oneMinus().mul(fade.mul(12).min(1)))));
-  return eligible.lessThan(0.5).or(eligible.greaterThan(2.5).select(whole, ordinary));
+  return behind.or(eligible.lessThan(0.5)).or(eligible.greaterThan(2.5).select(whole, ordinary));
 };
 
 /** The same instance blend in the shadow map, with a stable texel pattern. */
@@ -178,6 +196,7 @@ export const seeThroughKeepHull = () => {
     .or(seeThrough.strength.lessThan(0.5));
   return positionWorld.y
     .lessThanEqual(seeThrough.floor.add(0.08))
+    .or(behindPlayer())
     .or(seeThrough.hullClean.greaterThan(0.5).select(clean, retained.greaterThan(noise)));
 };
 
@@ -188,6 +207,28 @@ export const seeThroughKeepBoss = () => {
   const noise = screenNoise();
   return hole.greaterThan(noise);
 };
+
+/** The screen radius can cover a group, but the depth belongs to the player. */
+export function revealFront(camera: Camera, player?: { x: number; z: number }, room?: Vector4): void {
+  const plane = seeThrough.front.value;
+  if (!player) {
+    plane.set(0, 0, 1);
+    return;
+  }
+  const x = camera.position.x - player.x;
+  const z = camera.position.z - player.z;
+  const length = Math.hypot(x, z);
+  if (length < 0.001) {
+    plane.set(0, 0, 1);
+    return;
+  }
+  // An open room has a single mesh for foreground walls and rear furniture.
+  // Never reach past its middle into that furniture when she walks among it.
+  let depth = player.x * x + player.z * z;
+  if (room && room.z > 0 && room.w > 0) depth = Math.max(depth, room.x * x + room.y * z);
+  plane.set(x / length, z / length, -depth / length);
+  seeThrough.player.value.set(player.x, player.z);
+}
 
 const revealCorner = new Vector3();
 /** Project the subject (courier or whole player vehicle) into the shared hole uniforms: the fully clear inner disc encloses every corner, depth is its nearest point.
