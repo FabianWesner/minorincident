@@ -4,6 +4,7 @@ import type { Sheet } from './characters';
 import { fit } from './nature';
 import { Aside } from './aside';
 import { Hem } from './hem';
+import { lift } from './lift';
 import { limbs } from './limbs';
 import { Actor, sized, toolOf, tools, type ActionName, type Tool } from './actions';
 import { Body, flesh } from './body';
@@ -331,7 +332,13 @@ export class Figure {
       const size = w.scale * this.sheet.tool;
       if (w.bent) this.actor.room!.bent = w.bent.map(p => Array.from(qrot([0, 0, 0], inHand.turn, [p[0] * size, p[1] * size, 0])));
     }
+    if (this.mode === 'up' && (!this.actor.name || this.actor.home > 0) && w.kind === 'two' && w.extent && this.armed() && !this.wounds.length && !this.sheet.carries) {
+      this.unlifted = this.shown.slice(28, 40);
+      lift(this.clearance ??= new Solved(s), solved, this.shown, this.hip, this.world, w.extent, w.scale * this.sheet.tool, this.actor.name ? this.actor.home : 1);
+    }
   }
+  private clearance?: Solved;
+  private unlifted?: Float64Array;
   private readonly tip = [0, 0, 0, 1];
   private ready = 0;
   private blade = 0;
@@ -608,6 +615,11 @@ export class Figure {
       this.fingers[0] = this.freeCurl;
       this.skin.write(this.shown, this.hip, this.solved.collar, this.toe, this.fingers);
       this.freeArms = undefined;
+    }
+    if (this.unlifted) {
+      this.shown.set(this.unlifted, 28);
+      this.skin.write(this.shown, this.hip, this.solved.collar, this.toe, this.fingers);
+      this.unlifted = undefined;
     }
     this.time += dt;
     this.since += dt;
