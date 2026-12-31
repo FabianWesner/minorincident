@@ -4,7 +4,7 @@ import type { Sheet } from './characters';
 import { fit } from './nature';
 import { Aside } from './aside';
 import { Hem } from './hem';
-import { lift } from './lift';
+import { Hanging, lift } from './lift';
 import { limbs } from './limbs';
 import { Actor, sized, toolOf, tools, type ActionName, type Tool } from './actions';
 import { Body, flesh } from './body';
@@ -238,6 +238,7 @@ export class Figure {
     // What is thrown leaves the hand in the middle of the throw.
     if (this.actor.name && this.weapon?.kind !== 'thrown') this.actor.stop();
     this.weapon = w;
+    this.hanging = undefined;
     this.actor.single = this.sheet.single || w?.kind === 'one';
     this.hold = w?.kind === 'long' ? new Hold(this.s, w, w.scale * this.sheet.tool) : undefined;
     // What stands up from the fist goes round the head.
@@ -332,11 +333,21 @@ export class Figure {
       const size = w.scale * this.sheet.tool;
       if (w.bent) this.actor.room!.bent = w.bent.map(p => Array.from(qrot([0, 0, 0], inHand.turn, [p[0] * size, p[1] * size, 0])));
     }
+    if (w.kind === 'one' && w.extent && this.gait.arm && this.mode === 'up' && this.armed() && !this.wounds.length && !this.sheet.carries) {
+      const carry = this.hanging ??= new Hanging(s);
+      if (carry.step(this.actor, this.gait.run, dt)) {
+        this.unlifted = this.shown.slice(28, 40);
+        carry.pose(this.shown, solved, this.gait.heading, this.gait.rightSwing, inHand.turn, w.blade);
+        if (!this.actor.name && (!this.world.flat || this.world.boxes.length))
+          lift(this.clearance ??= new Solved(s), solved, this.shown, this.hip, this.world, w.extent, w.scale * this.sheet.tool, 0);
+      }
+    }
     if (this.mode === 'up' && (!this.actor.name || this.actor.home > 0) && w.kind === 'two' && w.extent && this.armed() && !this.wounds.length && !this.sheet.carries) {
       this.unlifted = this.shown.slice(28, 40);
       lift(this.clearance ??= new Solved(s), solved, this.shown, this.hip, this.world, w.extent, w.scale * this.sheet.tool, this.actor.name ? this.actor.home : 1);
     }
   }
+  private hanging?: Hanging;
   private clearance?: Solved;
   private unlifted?: Float64Array;
   private readonly tip = [0, 0, 0, 1];
@@ -1526,8 +1537,20 @@ export class Figure {
         b.set(6, shown, hand[0], hand[1], hand[2]);
         this.fingers[0] *= 1 - release;
       }
+      // A runner brings the open hand forward before the handle returns.
+      // Keep the elbow outside the ribs and the forearm in front of the belly.
+      if (action.inBoth && action.name && this.gait.run && home < 1) {
+        const ready = this.gait.run * ease(0.06, 0.28, action.t - action.hitAt);
+        const upper = b.bend(4, shown).slice(), fore = b.bend(5, shown).slice(), hand = b.bend(6, shown).slice();
+        const spread = clamp((s.belly[0] - s.offset[4][0]) / s.upper, 0.12, 0.48);
+        b.set(4, shown, mix(upper[0], -0.86, ready), mix(upper[1], spread, ready), mix(upper[2], -0.55, ready));
+        b.set(5, shown, mix(fore[0], -0.87, ready), fore[1] * (1 - ready), fore[2] * (1 - ready));
+        b.set(6, shown, hand[0] * (1 - ready), hand[1] * (1 - ready), hand[2] * (1 - ready));
+      }
       if (home && action.inBoth) {
-        const weight = home * ease(0, 1, this.grip.on);
+        // Start reaching as the tool comes home. Waiting for the grip and
+        // the action to fade in together leaves too little time for the arm.
+        const weight = action.name ? ease(0, 0.55, home) : ease(0, 1, this.grip.on);
         const hand = this.grip.join(shown, this.solved, action.tool.second, weight, !action.name);
         collar = hand.collar;
         this.fingers[0] = mix(this.fingers[0], 0.85 * (1 - ease(0.02, 0.06, hand.gap)), ease(0.45, 1, weight));
@@ -1535,7 +1558,7 @@ export class Figure {
     }
     this.skin.write(shown, hip, collar, this.toe, this.fingers);
     if (this.weapon?.kind === 'two' && this.mode === 'up' && !this.loose) {
-      this.grip.follow(shown, this.skin.place, dt, !!this.freeArms, action.inBoth, home > 0, !!action.name && home < 1, this.gait.run > 0, action.tool.second, this.fingers);
+      this.grip.follow(shown, this.skin.place, dt, !!this.freeArms, action.inBoth, home > 0, !!action.name && home < 1, !!action.name && action.twoHanded && action.t > action.hitAt + 0.12, this.gait.run > 0, action.tool.second, this.fingers);
       if (this.freeArms) this.skin.write(shown, hip, collar, this.toe, this.fingers);
     }
     this.closeFists();
