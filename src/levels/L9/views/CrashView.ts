@@ -11,7 +11,7 @@ import { l9Of } from '../access';
 const wheel: Shot = { size: 'close', frame: [0, 0.02, 54, 1.15, 0.2, 34, -0.1, 0.75], aboard: true };
 const leap: Shot = { size: 'wide', frame: [-1, 2.1, 22, 11, -0.5, 44, 0.8, 0.4] };
 const fall: Shot = { size: 'wide', frame: [2, 0.8, 62, 15, 1.2, 46, 2, 0.4] };
-const stone: Shot = { size: 'close', frame: [0.1, 0.3, 112, 1.6, 0.45, 32, -0.2, 0.6] };
+const stone: Shot = { size: 'close', frame: [0.1, 0.3, 112, 1.6, 0.75, 32, -0.2, 0.6] };
 const behindHer: Shot = { size: 'shoulder', frame: [-0.6, 0.85, 24, 3.4, -0.15, 36, -0.4, 0.5] };
 const beast: Shot = { size: 'close', frame: [0.5, 2.3, 14, 3.4, -0.5, 36, -0.7, 0.55] };
 const still: Shot = { size: 'close', frame: [0, 1.28, 26, 1.3, 0, 30, -0.2, 0.66] };
@@ -45,7 +45,8 @@ export class CrashView implements LevelView {
     }
     const name = `crash:${this.began}`,
       approach = (s.approachTicks ?? 180) / 60,
-      seat = Math.max(0, approach - leapS);
+      // A glimpse of her is no shot.
+      seat = approach - leapS > 1.2 ? approach - leapS : 0;
     if (!this.scene.due(name)) return;
     const { x, z, yaw } = car.transform,
       ahead = { x: x + Math.cos(yaw), z: z - Math.sin(yaw) },
