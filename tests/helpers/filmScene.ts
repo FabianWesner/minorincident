@@ -2,6 +2,7 @@ import { MeshBasicMaterial } from 'three';
 import { vi } from 'vitest';
 import type { LevelViewHost } from '../../src/render/levelView';
 import { View } from '../../src/render/View';
+import { unloadedCast } from './unloadedCast';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 
 /** What a film scene needs of the renderer, round a real world: the camera, and a browser window that keys can be pressed in. */
@@ -18,6 +19,7 @@ export function filmHost(world: SimWorld) {
   });
   const view = new View();
   view.reset(world.entities.get(1)!.transform);
+  const cast = unloadedCast(world, view);
   const material = new MeshBasicMaterial(),
     none = () => undefined;
   const host = {
@@ -39,6 +41,8 @@ export function filmHost(world: SimWorld) {
   return {
     host,
     view,
+    /** Who was not loaded and has been drawn all the same. */
+    drawnByCrowd: cast.drawnByCrowd,
     /** Any key. */
     press: () => listeners.get('keydown')?.forEach(go => go({} as Event)),
     waiting: () => [...listeners.values()].reduce((n, all) => n + all.size, 0),

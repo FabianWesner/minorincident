@@ -1,4 +1,5 @@
 /** Level 3 presentation: the army barrier boom and the corridor view switches. */
+import { storyCast } from '../../presentation/storyCast';
 import type { LevelPresentation } from '../../presentation/levelPresentation';
 import { l3EvacuationText } from './LevelThreeCollapse';
 import { pedestrianBodies } from '../../data/npcs';
@@ -24,6 +25,8 @@ const kerbSmoke = l3SmokePlumes.filter(({ x, z }) =>
 ).map(plume => ({ ...plume, size: plume.size * vergeScale }));
 
 export const levelThreePresentation: LevelPresentation = {
+  // The soldiers who hold the gate at the end of the corridor.
+  cast: storyCast([], world => (/^segment-3/.test(world.systems.missions?.state.checkpoint ?? '') ? ['npc.national-guard'] : [])),
   config: {
     loading: {
       fullShaderWarmUp: true,

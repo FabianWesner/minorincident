@@ -229,6 +229,18 @@ export class Moves<D extends Body = Body> {
     d.reset(this.ground, t.x, t.z, t.yaw + up, id);
     d.figure.hops = true;
   }
+  /** The film has cut: whoever stands and was still turning to where the game has it facing has done so meanwhile. */
+  faceAnew() {
+    for (const o of this.all.values()) {
+      // Of her the worker knows no more than where her joints are.
+      if (!this.mine(o) || o.hands || o.rest || o.blow) continue;
+      const { d, e } = o, f = d.figure;
+      if (f.mode !== 'up' || f.actor.name || this.lying(o)) continue;
+      if (Math.abs(wrap(facing(e) + up - f.gait.heading)) < 0.35) continue;
+      this.stand(d, e);
+      o.off = [0, 0]; o.moved = true;
+    }
+  }
   /** One more in the list, as it stands in the game. */
   static one<D extends Body>(e: EntitySnapshot, who: string, d: D): One<D> {
     const { x, z, yaw } = e.transform;
@@ -441,7 +453,10 @@ export class Moves<D extends Body = Body> {
       if (!s && now < o.lands && f.mode === 'up') f.actor.cancel();
       const blow = s && s.stage === 'telegraph' && f.mode === 'up' ? heavyMoves[s.move] : undefined;
       if (blow) f.act(blow, Math.max(0.1, (s!.activeTick - now) / 60), [i.x + Math.sin(i.yaw) * 0.42 * f.s.height, f.skin.hip[1] + 0.25, i.z + Math.cos(i.yaw) * 0.42 * f.s.height]);
-      if (blow || !s) { o.special = s?.startTick; o.lands = s?.activeTick ?? 0; }
+      // A roar without a wind-up, as a story gives it.
+      const roars = s?.stage === 'active' && s.move === 'alpha.roar' && f.mode === 'up';
+      if (roars) f.act('roar', 0.5);
+      if (blow || roars || !s) { o.special = s?.startTick; o.lands = s?.activeTick ?? 0; }
     }
     if (state === 'stagger' && now - (o.hitAt ?? -100) > 3 && o.state !== 'stagger' && f.mode === 'up') {
       const X = f.body.X, m = f.s.total, c = B.chest * 3;

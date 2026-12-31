@@ -22,7 +22,8 @@ export const levelNinePresentation: LevelPresentation = {
         },
       },
     ],
-    undefined,
+    // The crash is its scene: from the bridge on nobody is needed sooner.
+    world => (/^(bridge|outskirts-approach)$/.test(world.systems.missions?.state.checkpoint ?? '') ? ['inf.mega-alpha'] : []),
     ['inf.common-worker', 'inf.screamer', 'inf.brute'],
   ),
   vehicle: {
