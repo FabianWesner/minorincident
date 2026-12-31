@@ -1,9 +1,11 @@
 import { DamageCutaway, damageMaterial, damageModes } from './DamageCutaway';
 import { BufferGeometry, DoubleSide, Group, Matrix4, Mesh, MeshLambertNodeMaterial, Vector3 } from 'three/webgpu';
+import { attribute } from 'three/tsl';
 import { worldAssets } from '../../content/assets/worldDefinitions';
 import type { FacadeDamage, FacadeState, Fracture } from '../../sim/destruction/FacadeDamage';
 import { split } from '../DestructionView';
 import { InstancedGroup } from '../InstancedGroup';
+import type { Materials } from '../Materials';
 import { particleShape } from '../vfx/FxPool';
 import type { VfxState } from '../vfx/effects/VfxState';
 import type { LodBatch } from './DistrictBuild';
@@ -58,10 +60,19 @@ interface Ruin extends DamageBinding {
 /** Only nearby broken placements leave the shared LOD batches. At most one new
  * replacement is built per frame, even when a blast takes out an entire row. */
 export class FacadeView extends Group {
-  private readonly material = damageMaterial(new MeshLambertNodeMaterial({ emissive: 0x20110c, vertexColors: true, side: DoubleSide }));
+  private readonly material: MeshLambertNodeMaterial;
   private readonly shown = new WeakMap<FacadeState, number>();
-  constructor(private readonly world: DistrictWorld) {
+  constructor(
+    private readonly world: DistrictWorld,
+    materials?: Materials,
+  ) {
     super();
+    // PaletteMaterial applies placement cutaway inside outputNode; setting maskNode on a lit
+    // MeshLambertNodeMaterial evaluates normalWorld before setupLighting and renders pure black.
+    this.material = materials
+      ? materials.shaded(attribute('color', 'vec3')).seeThrough('placement')
+      : damageMaterial(new MeshLambertNodeMaterial({ emissive: 0x20110c, vertexColors: true }));
+    this.material.side = DoubleSide;
   }
   collapseCount = 0;
   prewarm(focus: Vector3): () => void {

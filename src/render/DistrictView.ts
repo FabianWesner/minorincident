@@ -125,7 +125,7 @@ export class DistrictView extends Group {
     private readonly overviewFactory?: LevelViews['overview'],
   ) {
     super();
-    this.facades = new FacadeView(world);
+    this.facades = new FacadeView(world, materials);
     this.mechanisms = new DistrictMechanisms(this.parts, materials, () => this.frameSeconds);
     this.occlusion = new DistrictOcclusion(
       this.parts,
