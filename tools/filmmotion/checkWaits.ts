@@ -1,4 +1,6 @@
 // People who wait, in the game's own terms: that each is an individual, and that nothing they do goes through anybody. `check.ts waits firefighter,elder`
+import { Seated } from './core/seated';
+import { stir } from './crowd/street/stirs';
 import { waits, type Wait, waiting } from './core/waiting';
 import { B } from './core/skeleton';
 import { deep } from './core/surface';
@@ -109,6 +111,37 @@ function checkSeats(name: string, next: string, child: boolean, one: boolean, sa
   say(!varied(same), `counter-test, both sit and do the same at once: ${tell(same)}, must not pass`);
   say(!varied(off), `counter-test, nobody who sits does anything: ${tell(off)}, must not pass`);
 }
+/** On a coach: a minute each of six passengers, tick by tick. */
+function checkRides(name: string, say: Say) {
+  const { figure } = new Scene(name).body, { s } = figure, seat = new Seated(s), hip = [0, 0.45, 0], frame = [0, 0, 0, 1];
+  let into = -9, where = '', worst = 0, slid = 0, alike = 0, stiff = 0, dead = 0;
+  const pose = (id: number, k: number, share = 1) => {
+    const skin = seat.sit(hip, frame, 0.45, stir(id, k / 60, share));
+    const turn = Float64Array.from(seat.turns), drawn = preyOf({ ...figure, s, skin, drawn: turn, body: { alive: undefined } } as unknown as Double['figure']), { at } = drawn, hand = B.hand.map(b => [0, -0.045, -0.085].map(y => qrot([0, 0, 0], turn.subarray(b * 4, b * 4 + 4), [0, y * s.height, 0]).map((x, n) => x + at[b * 3 + n])));
+    return { drawn, hand, feet: B.foot.flatMap(b => [0, 1, 2].map(n => at[b * 3 + n])), face: qrot([0, 0, 0], turn.subarray(B.head * 4, B.head * 4 + 4), [0, 0, 1]) };
+  };
+  type Shot = ReturnType<typeof pose>;
+  const like = (a: Shot, b: Shot) => Math.acos(Math.min(1, a.face[0] * b.face[0] + a.face[1] * b.face[1] + a.face[2] * b.face[2])) < 0.2 && a.hand.every((h, i) => Math.hypot(...h[0].map((x, n) => x - b.hand[i][0][n])) < 0.09 * s.height);
+  const rest = pose(41, 0, 0), deepest = (o: Shot) => Math.max(...o.hand.flat().flatMap(p => [B.hip, B.belly, B.chest, B.head].map(b => deep(o.drawn, b, p))));
+  for (let id = 41; id < 47; id++) {
+    let was: Shot | undefined;
+    for (let k = 0; k < 3600; k++) {
+      const o = pose(id, k), n = deepest(o);
+      if (n > into) { into = n; where = `number ${id} at ${(k / 60).toFixed(1)} s`; }
+      if (was) worst = Math.max(worst, ...o.hand.map((h, i) => Math.hypot(...h[0].map((x, m) => x - was!.hand[i][0][m]))));
+      slid = Math.max(slid, ...o.feet.map((x, m) => Math.abs(x - rest.feet[m])));
+      if (like(o, pose(id + 1, k))) alike++;
+      if (like(o, rest)) stiff++;
+      if (like(pose(id, k, 0), rest)) dead++;
+      was = o;
+    }
+  }
+  alike /= 21600; stiff /= 21600; dead /= 21600;
+  const own = Math.max(0, deepest(rest));
+  say(into - own < 0.03 && worst < 0.04 && slid < 0.001, `${name} on a coach: a hand ${cm(into - own)} cm deeper in the own body than at rest (${where}), ${cm(worst)} cm in one tick, the feet ${cm(slid)} cm`);
+  say(alike < 0.35 && stiff < 0.6, `${name} on a coach: as the next one ${(alike * 100).toFixed(0)}%, as at rest ${(stiff * 100).toFixed(0)}% of the time`);
+  say(dead > 0.6, `counter-test, passengers who do nothing: as at rest ${(dead * 100).toFixed(0)}% of the time, must be over 60%`);
+}
 export function checkWaits(names: string[], say: Say) {
   for (const name of names) register(name);
   for (const name of names) {
@@ -146,6 +179,7 @@ export function checkWaits(names: string[], say: Say) {
     say(worst < 1, `${name} waits: most ${worst.toFixed(2)} of what is smooth (${what})`);
     say(in_ < 0.03, `${name} waits: a hand ${cm(in_)} cm in the own body (${into})`);
     say(slid < 0.004 && away < 0.2, `${name} waits: a standing foot goes ${cm(slid)} cm in a tick, the hips are ${cm(away)} cm from the place`);
+    checkRides(name, say);
     checkSeats(name, names[(names.indexOf(name) + 1) % names.length], child, one, say);
     // Beside another one, as near as people stand: nobody's hand in him.
     for (const far of [0.75, 1.2]) {

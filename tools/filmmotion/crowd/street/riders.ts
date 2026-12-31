@@ -10,6 +10,8 @@ import { coachSeat } from '../../../../src/data/vehicles';
 import { shaded } from '../../../filmlab/crowd';
 import type { Doll } from '../../page/doll';
 import { rides, RidePose, type Cab } from './rides';
+import { clamp } from '../../core/math';
+import { stir } from './stirs';
 import { brother } from './brother';
 import { filmed, filmedLook } from './who';
 
@@ -28,7 +30,8 @@ const drawn = (o: Object3D | null) => { let top = o; for (; o; o = o.parent) { i
 const roof = 0.55;
 /** Nobody of the simulation sits there: just enough of a person to be dressed. */
 const sitter = (id: number) => ({ id, health: { current: 1, max: 1 } }) as EntitySnapshot;
-type Rider = { d: Doll; who: string; pose: RidePose };
+/** `calm`: how far it does something of its own, 0 to 1. */
+type Rider = { d: Doll; who: string; pose: RidePose; calm: number };
 export class Riders {
   readonly all = new Map<number, Rider>();
   private last = 0;
@@ -59,11 +62,13 @@ export class Riders {
       sits.add(e!.id);
       let r = this.all.get(e!.id);
       const fresh = r?.who !== who;
-      if (fresh) { r?.d.dispose(); const d = this.make(e!, who!); if (d.model.areas) d.colours = shaded(d.colours, d.model.areas, roof); this.all.set(e!.id, (r = { d, who: who!, pose: new RidePose(d.skeleton) })); }
+      if (fresh) { r?.d.dispose(); const d = this.make(e!, who!); if (d.model.areas) d.colours = shaded(d.colours, d.model.areas, roof); this.all.set(e!.id, (r = { d, who: who!, pose: new RidePose(d.skeleton), calm: 1 })); }
       // Between two draws of the same moment nothing moves.
       if (!fresh && dt <= 0) continue;
       const kind = copy.scenery ? 'coach' : this.kind(e!), { d, pose } = r!, { skin, body } = d.figure;
-      const fit = copy.scenery ? own : kind === 'coach' ? coachSeat.fit : rides[kind].fit, at = pose.cab({ seat, driver, kind, weight: 1 }, fit);
+      // On a coach they have time for something of their own, unless they are afraid just now; in a car on the run nobody has.
+      r!.calm = clamp(r!.calm + ((e!.feelings?.fear ?? 0) > 0.4 ? -5 : 1) * dt, 0, 1);
+      const fit = copy.scenery ? own : kind === 'coach' ? coachSeat.fit : rides[kind].fit, at = pose.cab({ seat, driver, kind, weight: 1 }, fit, kind === 'coach' ? stir(e!.id, now, r!.calm) : undefined);
       skin.local.set(at.local);
       // Hair, clothes and glances go by where the joints are.
       at.world.forEach((q, j) => { for (let k = 0; k < 4; k++) skin.world[j][k] = q[k]; });
