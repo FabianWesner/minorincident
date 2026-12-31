@@ -47,6 +47,33 @@ test('the people of the convoy get off through the doors of their coaches one af
   }
 }, 120_000);
 
+test('she is set down beside the front door of her bus, first of all, and nobody comes down on her', async () => {
+  const { world, mission } = await loadMission('L4', 1);
+  try {
+    const war = l4Of(mission)!,
+      player = world.entities.get(1)!,
+      group = war.s.evacueeIds.map(id => world.entities.get(id)!);
+    for (let i = 0; i < 30; i++) world.update();
+    finishRide(war);
+    while (player.hidden) world.update();
+    const bus = world.entities.get(group.find(e => e.doorLane)!.passengerOf!)!,
+      mine = [...new Set(group.map(e => e.passengerOf!))].map(id => world.entities.get(id)!).sort((a, b) => far(a) - far(b))[0] ?? bus;
+    function far(e: { transform: { x: number; z: number } }) { return Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z); }
+    const t = mine.transform,
+      door = { x: t.x + Math.cos(t.yaw) * 3.61 - Math.sin(t.yaw) * 1.65, z: t.z - Math.sin(t.yaw) * 3.61 - Math.cos(t.yaw) * 1.65 };
+    expect(Math.hypot(player.transform.x - door.x, player.transform.z - door.z)).toBeLessThan(3.5);
+    let near = Infinity;
+    for (let i = 0; i < 60 * 8; i++) {
+      world.update();
+      if (i < 60) expect(group.filter(e => e.passengerOf === mine.id && e.transform.y < 1.5 && !e.hidden)).toEqual([]);
+      for (const e of group) if (!e.hidden) near = Math.min(near, far(e));
+    }
+    expect(near).toBeGreaterThan(0.3);
+  } finally {
+    world.dispose();
+  }
+}, 120_000);
+
 test('whoever gets off where somebody stands walks round him instead of being thrown aside', async () => {
   const { world, mission } = await loadMission('L4', 1);
   try {

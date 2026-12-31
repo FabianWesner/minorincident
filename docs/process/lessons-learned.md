@@ -711,3 +711,8 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** street lamps have a mask of their own, and the general disc cut them a second time: the head hung as a round plate over a stump. One thing, one mask.
 - **Found:** a fade was not the only way to vanish. At eye level props ended at a range by size: tents and trees came out of nothing 70 to 90 pixels high.
 - **Apply:** `scene calls` do not show a shader cut. Take each picture twice, with and without the cutaway, and compare.
+### 2026-12-31 — how she gets out of a vehicle (lane/get-out)
+- **Found:** the way out was a blend from the seat pose to the walking pose over two metres of height and up to six metres of ground. Halfway between two good poses is no pose: she folded double in the air. **Apply:** a way out is a plan of footholds (`core/alight.ts`): where each foot stands, one after the other, and the body follows the feet.
+- **Found:** the game may set her down where a camera saw her best, not at the door. The figure then starts at the drawn door and catches up (`getOut.ts`); that works for a few metres. The plaza bus set her down at its rear corner, behind solid metal, and needed a new place in the simulation.
+- **Found:** bodies that lay flat or were missing for a moment came from one long gap without a picture: the legs still belonged to the old place and were dragged over. Loads, film scenes and a hidden tab do the same. **Apply:** after a gap put every body, also the resting ones, and never walk it there. Test the jump itself (`film-skip.test.ts`).
+- **Apply:** a new model that a view creates during its update must be hidden or handed over after the update, or it shows for one picture (the second gun).

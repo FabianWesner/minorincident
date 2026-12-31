@@ -37,8 +37,9 @@ export class ActionView extends Live {
     }
   }
   override update(...a: Parameters<Live['update']>) {
-    this.lend();
     super.update(...a);
+    // After it: a weapon that came into her hand in this very picture would else show once beside the drawn one.
+    this.lend();
   }
   /** A shot: asked for before the picture, in the tick it leaves. */
   override aimGun(direction: { x: number; z: number }) {
