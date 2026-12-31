@@ -11,7 +11,10 @@ import { RoutineProps } from '../../src/render/npc/RoutineProps';
 import { Held } from './crowd/street/things';
 import { poseOf, Portrait } from './life/portrait';
 import { find } from './recipes';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mouthBlocked } from './crowd/street/rest';
+import { load } from './load';
+import { pixar } from '../filmlab/root';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -33,6 +36,18 @@ const cloud = (g: BufferGeometry) => {
   return out;
 };
 const clouds: Record<string, number[]> = {};
+/** These faces must still be free to drink, even when only a blocked figure was requested. */
+function checkDrinkers(say: Say) {
+  for (const [name, feature] of [['resident-a', 'beard'], ['soldier', 'chin strap'], ['okafor', 'glasses']]) {
+    const file = join(pixar, 'figures', name, name);
+    if (!existsSync(file + '.glb') || !existsSync(file + '.json')) {
+      console.warn('n/a ', name + ' missing, cannot check ' + feature);
+      continue;
+    }
+    register(name);
+    say(!mouthBlocked(load(name).s), `${name} can drink with ${feature}`);
+  }
+}
 export function checkCalm(names: string[], say: Say) {
   for (const name of names) {
     register(name);
@@ -119,6 +134,8 @@ export function checkCalm(names: string[], say: Say) {
   const props = new RoutineProps(), held = new Held(), m = new Matrix4(), v = new Vector3();
   for (const name of names) for (const thing of things) {
     const o = new Scene(name), c = o.me.civilian!, f = o.body.figure, { s } = f;
+    const blocked = thing === 'coffee' && mouthBlocked(s);
+    let lifted = false, tilt = 0, clear = Infinity;
     let off = 0, in_ = -9, low = -9, mouth = 9;
     for (let k = 0; k < 700; k++) {
       c.scheduleStep = 0; c.activityUntil = 9999; c.activityStarted = 100;
@@ -126,27 +143,42 @@ export function checkCalm(names: string[], say: Say) {
       c.schedule = [{ activity: walks ? 'walk' : thing === 'watering-can' ? 'water' : 'look', anchor: '', target: { x: 0, z: 0 }, ticks: 1, facing: { x: 0, z: 0.8 }, prop: thing }];
       if (walks) o.me.transform.z += 1.2 / 60;
       o.tick({});
-      if (k < 90 || k % 5) continue;
+      const sample = k >= 90 && k % 5 === 0;
+      if (!sample && !blocked) continue;
       const pose = poseOf(f, o.body.shown.life), rest = o.moves.all.get(40)!.rest!;
       props.begin();
       held.lay({ skeleton: s, figure: f, visible: true, joint(j: number, p: { fromArray(a: ArrayLike<number>, n: number): unknown }, q: typeof p) { p.fromArray(pose.place[j], 0); q.fromArray(pose.turn[j], 0); } } as never, rest, 40, props);
       const mesh = props.children.find(x => x instanceof InstancedMesh && x.count) as InstancedMesh;
       if (!mesh) { off = 9; break; }
       mesh.getMatrixAt(0, m);
+      if (blocked) {
+        lifted ||= (rest.lift ?? 0) !== 0;
+        // Held.lay builds an unsipped cup with world up as its local Y axis.
+        const e = m.elements;
+        tilt = Math.max(tilt, Math.atan2(Math.hypot(e[4], e[6]), e[5]));
+      }
       const at = (clouds[thing] ??= cloud(mesh.geometry)), drawn = preyOf(f), hands = (thing === 'parcel' ? [0, 1] : [thing === 'coffee' ? 0 : 1]).map(i => { const j = s.joints.indexOf(i ? 'handR' : 'handL'), p = pose.place[j], g = qrot([0, 0, 0], f.drawn.subarray(B.hand[i] * 4, B.hand[i] * 4 + 4), s.grip[i]); return [p[0] + g[0], p[1] + g[1], p[2] + g[2]]; }), near = hands.map(() => 9);
       for (let n = 0; n < at.length; n += 3) {
         v.fromArray(at, n).applyMatrix4(m);
+        if (blocked) for (const b of [B.head, B.chest]) clear = Math.min(clear, -deep(drawn, b, [v.x, v.y, v.z]));
+        if (!sample) continue;
         for (const [i, g] of hands.entries()) near[i] = Math.min(near[i], Math.hypot(v.x - g[0], v.y - g[1], v.z - g[2]));
         for (const b of [B.belly, B.chest, B.head]) in_ = Math.max(in_, deep(drawn, b, [v.x, v.y, v.z]));
         for (const b of [B.hip, ...B.leg]) low = Math.max(low, deep(drawn, b, [v.x, v.y, v.z]));
         if (rest.lift! > 0.97 && thing === 'coffee') { const h = pose.place[s.joints.indexOf('head')]; mouth = Math.min(mouth, Math.hypot(v.x - h[0], v.z - h[2]) - s.radius[B.head]); }
       }
-      off = Math.max(off, ...near);
+      if (sample) off = Math.max(off, ...near);
     }
     say(off < (thing === 'parcel' ? 0.09 : 0.055), `${name} holds ${thing}: at most ${cm(off)} cm from the grip`);
     say(in_ < 0.035, `${name} holds ${thing}: ${cm(in_)} cm in the body`);
     say(low < 0.065, `${name} holds ${thing}: ${cm(low)} cm in hip and thighs`);
-    if (thing === 'coffee') say(mouth < 0.05, `${name} drinks: the cup ${cm(mouth)} cm before the face`);
+    if (blocked) {
+      if (lifted) say(false, `${name} lifts the cup with something before the mouth`);
+      else console.warn('n/a ', name + ' does not drink, something before the mouth');
+      say(Number.isFinite(clear) && clear >= 0.03, `${name} cup clears face, gear and chest by ${cm(clear)} cm`);
+      say(tilt === 0, `${name} keeps the cup upright, tilt ${(tilt * 180 / Math.PI).toFixed(2)} degrees`);
+      checkDrinkers(say);
+    } else if (thing === 'coffee') say(mouth < 0.05, `${name} drinks: the cup ${cm(mouth)} cm before the face`);
   }
   if (names.length < 2) return;
   const o = new Scene(names[0]), other = o.add(47, 'civilian', 0, 1.1, { civilian: { state: 'calm' } }), d = new Double(names[1]), said = new Set<number>(), data = new Float64Array(size);
