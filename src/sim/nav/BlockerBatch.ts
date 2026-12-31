@@ -62,10 +62,13 @@ export class BlockerBatch {
     private readonly buckets: Buckets<Map<number, Wall>>,
     private readonly routes: Buckets<Wall[]>,
     private readonly live: Map<number, Wall>,
+    staticCodes?: Int8Array,
   ) {
-    this.code = new Int8Array(grid.width * grid.depth).fill(-1);
+    this.code = staticCodes ?? new Int8Array(grid.width * grid.depth).fill(-1);
     this.hits = new Int16Array(grid.width * grid.depth);
     this.pending = new Uint8Array(grid.width * grid.depth);
+    // Already classified cells still need their first live answer in this grid.
+    if (staticCodes) this.pending.fill(1);
     this.columns = new Uint8Array(Math.ceil(4 / grid.cellSize) + 2);
     this.open = this.isOpen();
   }

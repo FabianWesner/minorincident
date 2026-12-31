@@ -62,7 +62,7 @@ export class FollowerNavs {
       this.corpseRoutes.revision !== source.revision ||
       this.corpseRoutes.bodies !== key
     ) {
-      const nav = source.withClearance(source.clearance);
+      const nav = source.bodyGrid(source.clearance);
       for (const body of bodies) {
         const radius = actorRadius(body);
         nav.setBlocker(
@@ -88,7 +88,7 @@ export class FollowerNavs {
       tick = this.world.tick;
     if (cached && cached.source === source && (cached.revision === source.revision || (tick - cached.tick < 60 && tick >= cached.tick)))
       return cached.grid;
-    const grid = source.withClearance(0.4),
+    const grid = source.bodyGrid(0.4),
       props = this.world.systems.props;
     for (const item of props?.items ?? []) {
       const wall = props!.navWalls.get(item.entityId);

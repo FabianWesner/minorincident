@@ -1,7 +1,8 @@
+import { bakeGrid } from './bakeGrid';
 import { blockerKey, bucketNearSegment, neighbor, reachableFrom } from './gridQueries';
 import { PathSearch, SearchRevisions, beginFrontier, clearPathSearch, parkFrontier, rehydrateFrontier, touchCell, type Frontier } from './SearchState';
 import { heapPush, heapPop } from './searchHeap';
-import { routeHits, segmentIntersectsWall, wallHits, wallIntersects } from './wallSegments';
+import { routeHits, segmentIntersectsWall, wallHits } from './wallSegments';
 import { ReachFlood } from './ReachFlood';
 import { BlockerBatch, blockerCellRange } from './BlockerBatch';
 import type { ScenarioDefinition } from '../district/loader';
@@ -38,8 +39,8 @@ export class NavGrid {
   // Interleaved cell/score pairs avoid an object allocation for every A* push
   // when the alarm sends the crowd along fresh paths in the same tick.
   private readonly heap: number[] = [];
-  private readonly buckets = new Map<number, Map<number, Wall[]>>();
-  private readonly routeBuckets = new Map<number, Map<number, Wall[]>>();
+  private buckets = new Map<number, Map<number, Wall[]>>();
+  private routeBuckets = new Map<number, Map<number, Wall[]>>();
   private readonly searchCells: number[] = [];
   /** The unfinished search whose frontier still lives in the workspace (parked into it only when another use evicts it). */
   private resident: PathSearch | null = null;
@@ -123,6 +124,7 @@ export class NavGrid {
     readonly center = { x: 0, z: 0 },
     mask: NavGrid['mask'] = null,
     readonly cellSize = 0.5,
+    staticMap?: { source: NavGrid; cells?: Uint8Array },
   ) {
     this.mask = mask;
     this.width = Math.ceil(ground.width / this.cellSize);
@@ -138,54 +140,14 @@ export class NavGrid {
     this.searchIndex = new Int32Array(count);
     this.frontier = { heap: this.heap, cells: this.searchCells, parent: this.parent, cost: this.cost, open: this.open, seen: this.pathSeen, index: this.searchIndex, dirty: this.residentDirty, prefix: null, slots: null };
     this.distance.fill(-1);
-    this.indexWalls();
-    this.bake();
-  }
-  /** Rectangle windows can rasterize wall footprints directly. This is exactly clear(..., clearance)
-   * at cell centres, without a broad-phase lookup for every empty terrain cell on each stream seam. */
-  private bake(): void {
-    this.blocked.fill(0);
-    const r = this.clearance,
-      step = this.cellSize;
-    for (let z = 0; z < this.depth; z++) {
-      const offset = z * this.width;
-      if (Math.abs(this.z(offset) - this.center.z) + r >= this.ground.depth / 2) {
-        this.blocked.fill(1, offset, offset + this.width);
-        continue;
-      }
-      for (let x = 0; x < this.width && Math.abs(this.x(x) - this.center.x) + r >= this.ground.width / 2; x++) this.blocked[offset + x] = 1;
-      for (let x = this.width - 1; x >= 0 && Math.abs(this.x(x) - this.center.x) + r >= this.ground.width / 2; x--)
-        this.blocked[offset + x] = 1;
-    }
-    const walls = this.walls.filter(w => w.navBlocker || (w.y - w.halfY < 1.8 && w.y + w.halfY > 0.05));
-    for (const wall of [...walls, ...this.blockers.values()]) {
-      const f = wall.navFootprint,
-        c = dCos(f?.yaw ?? 0),
-        s = dSin(f?.yaw ?? 0),
-        hx = f?.halfX ?? wall.halfX,
-        hz = f?.halfZ ?? wall.halfZ,
-        ox = f?.x ?? wall.x,
-        oz = f?.z ?? wall.z;
-      const extentX = Math.abs(c) * hx + Math.abs(s) * hz + r,
-        extentZ = Math.abs(s) * hx + Math.abs(c) * hz + r;
-      const cx = (ox - this.center.x + this.ground.width / 2) / step - 0.5,
-        cz = (oz - this.center.z + this.ground.depth / 2) / step - 0.5;
-      const x0 = Math.max(0, Math.floor(cx - extentX / step)),
-        x1 = Math.min(this.width - 1, Math.ceil(cx + extentX / step));
-      const z0 = Math.max(0, Math.floor(cz - extentZ / step)),
-        z1 = Math.min(this.depth - 1, Math.ceil(cz + extentZ / step));
-      for (let z = z0; z <= z1; z++)
-        for (let x = x0; x <= x1; x++) {
-          const dx = this.x(x) - ox,
-            dz = this.z(z * this.width) - oz;
-          if (f ? wallIntersects(wall, this.x(x), this.z(z * this.width), r) : Math.abs(dx) < hx + r && Math.abs(dz) < hz + r)
-            this.blocked[z * this.width + x] = 1;
-        }
-    }
-    if (this.mask)
-      for (let cell = 0; cell < this.blocked.length; cell++) {
-        if (!this.blocked[cell] && !this.mask(this.x(cell), this.z(cell))) this.blocked[cell] = 1;
-      }
+    if (staticMap) {
+      this.revision++; // Same initial index revision as indexWalls().
+      this.buckets = staticMap.source.buckets;
+      this.routeBuckets = staticMap.source.routeBuckets;
+      this.wallIds = staticMap.source.wallIds;
+    } else this.indexWalls();
+    if (staticMap?.cells) this.blocked.set(staticMap.cells);
+    else bakeGrid(this, this.blockers);
   }
   cell(x: number, z: number): number {
     const cx = Math.floor((x - this.center.x + this.ground.width / 2) / this.cellSize),
@@ -312,7 +274,7 @@ export class NavGrid {
           }
       }
   }
-  private readonly wallIds = new WeakMap<Wall, string>();
+  private wallIds = new WeakMap<Wall, string>();
   private indexWalls(): void {
     this.revision++;
     this.walls.forEach((wall, i) => this.wallIds.set(wall, `static:${i}`));
@@ -343,8 +305,37 @@ export class NavGrid {
     grid.batchBlockers(() => this.blockers.forEach((wall, id) => grid.setBlocker(id, wall, true)));
     return grid;
   }
+  private readonly bodyMaps = new Map<number, { mask: NavGrid['mask']; cells: Uint8Array; codes?: Int8Array }>();
+
+  /** Repeated snapshots of a fixed district. Only the wall index, empty-map raster and
+   * static bucket classifications survive between snapshots. Replaying every live
+   * blocker in insertion order preserves revision history even for overlapping edits. */
+  bodyGrid(radius: number): NavGrid {
+    let saved = this.bodyMaps.get(radius);
+    if (saved && saved.mask !== this.mask) saved = undefined;
+    const grid = new NavGrid(this.ground, this.walls, radius, this.center, this.mask, this.cellSize, {
+      source: this,
+      cells: saved?.cells,
+    });
+    if (!saved) {
+      saved = { mask: this.mask, cells: grid.blocked.slice() };
+      this.bodyMaps.set(radius, saved);
+    }
+    grid.movementCost = this.movementCost;
+    if (NavGrid.exactBatch && this.blockers.size) {
+      saved.codes ??= new Int8Array(grid.blocked.length).fill(-1);
+      grid.batch = new BlockerBatch(grid, grid.blockerBuckets, grid.routeBuckets, grid.blockers, saved.codes);
+    }
+    grid.batchBlockers(() => this.blockers.forEach((wall, id) => grid.setBlocker(id, wall, true)));
+    return grid;
+  }
   rebake(): void {
-    this.batch?.reset();
+    this.bodyMaps.clear();
+    // Existing snapshots must retain their own view of the old index.
+    this.buckets = new Map();
+    this.routeBuckets = new Map();
+    this.wallIds = new WeakMap();
+    this.batch = null;
     this.playerRoutes = null;
     this.reachFlood.invalidate();
     this.indexWalls();
@@ -355,7 +346,7 @@ export class NavGrid {
       this.nearestBlockers.set(id, { x: wall.x, z: wall.z, halfX: wall.halfX, halfZ: wall.halfZ });
       this.blockerGeometry.set(id, NavGrid.geometryKey(wall));
     }
-    this.bake();
+    bakeGrid(this, this.blockers);
     this.target = -1;
     this.head = this.tail = 0;
     this.nearestMemo.length = 0;
