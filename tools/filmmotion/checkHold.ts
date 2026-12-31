@@ -83,7 +83,7 @@ export function scenesOf(id: string): Scene[] {
 }
 
 /** Points of the figure at rest that stand for a part, and which way out is. */
-function part(who: Character, wanted: number[], some: number, only = (_joint: string) => true) {
+function part(who: Character, wanted: number[], some: number, only: (joint: string) => boolean = () => true) {
   const { glb, s } = load(who);
   return glb.meshes.map(m => {
     const pick: number[] = [];
