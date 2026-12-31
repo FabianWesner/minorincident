@@ -1,5 +1,7 @@
 // Who sits in a car, a coach or a carrier: the same film figure that walked up to it, solved on the seat of this picture.
 // The game keeps its own seated copy and decides who sits where; only its body is not drawn while ours is.
+import { eyeRange, inPicture } from './eyeRange';
+import type { View } from '../../../../src/render/View';
 import type { Object3D } from 'three';
 import { VehicleOccupant } from '../../../../src/render/characters/VehicleOccupant';
 import type { SimWorld } from '../../../../src/sim/root/SimWorld';
@@ -39,14 +41,19 @@ export class Riders {
     return 'coach';
   }
   /** Those near enough, as the next picture shows them. */
-  step(alpha: number, mid: { x: number; z: number }, reach: number, ready: (who: string) => boolean) {
+  step(alpha: number, view: View, ready: (who: string) => boolean) {
+    const range = eyeRange(view), mid = range.mid;
     const now = (this.world.tick + alpha) / 60, dt = Math.min(0.05, now - this.last), sits = new Set<number>();
     this.last = now;
     for (const [copy, { seat, driver, fit: own }] of seats) {
       const e = copy.scenery ? sitter(copy.actorId) : this.world.entities.get(copy.actorId);
       const child = e?.escort?.child && brother(this.world);
       const who = e && e.health.current > 0 && drawn(copy) ? (copy.scenery ? filmedLook(copy.asset, e.id) : child ? 'brother' : filmed(e)) : undefined;
-      const { elements: m } = seat.matrixWorld, near = !!who && ready(who) && Math.hypot(m[12] - mid.x, m[14] - mid.z) < reach;
+      const { elements: m } = seat.matrixWorld;
+      const present = this.all.has(copy.actorId);
+      const reach = present && (view.streetLevel || view.playLens) ? range.gone : range.near;
+      const near = !!who && ready(who) && (Math.hypot(m[12] - mid.x, m[14] - mid.z) < reach ||
+        inPicture(view, m[12], m[13], m[14], !!e?.civilian?.survivor, present));
       copy.model.visible = !near;
       if (!near) continue;
       sits.add(e!.id);
