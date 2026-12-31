@@ -18,20 +18,21 @@ const between = (a: Vec, b: Vec, k: number): Vec => [a[0] + (b[0] - a[0]) * k, a
 
 /** When each shot begins, and the end. */
 export const farewellAt = { push: 1, down: 2.5, keys: 4.5, face: 6.5, hers: 9, end: 11 } as const;
-const shake = 2.7,
-  takes = 3.6,
+const takes = 3.6,
   gives = 5,
   closes = 5.5,
-  gone = 8.2;
+  gone = 8.2,
+  /** He has sunk to the ground. */
+  down = 3.3;
 /** Her hand and his meet here, above his chest. */
 const meeting: Vec = [-0.3, 0.44, 0.34];
 
-const wide: Shot = { size: 'wide', frame: [0.3, 1, 158, 7.2, -0.4, 31, -1.1, 0.4] };
+const wide: Shot = { size: 'wide', frame: [0.3, 1, 158, 7.2, 0.15, 31, -1.1, 0.4] };
 const push: Shot = { size: 'two', frame: [0.35, 1.05, 48, 2.7, 0.12, 33, -0.25, 0.5] };
-const down: Shot = { size: 'two', frame: [0.42, 0.62, -70, 3.15, 0.12, 31, -0.2, 0.55] };
-const hands: Shot = { size: 'detail', frame: [0.36, 0.43, -62, 0.95, 0.2, 25, -0.08, 0.6] };
+const sinking: Shot = { size: 'two', frame: [0.42, 0.62, -70, 3.15, 0.12, 31, -0.2, 0.55] };
+const hands: Shot = { size: 'detail', frame: [0.34, 0.42, -48, 0.95, 0.5, 25, -0.08, 0.6] };
 const his: Shot = { size: 'close', frame: [0.02, 0.17, -24, 1.25, 0.62, 25, -0.24, 0.6] };
-const hers: Shot = { size: 'close', frame: [0, 0.87, -84, 1.35, -0.38, 26, -0.1, 0.62] };
+const hers: Shot = { size: 'close', frame: [0, 0.87, -84, 1.35, -0.22, 26, -0.1, 0.62] };
 
 export class Farewell {
   private readonly cos: number;
@@ -60,7 +61,7 @@ export class Farewell {
     this.cuts = [
       cut(wide, t.push, him, p(0, 1)),
       cut(push, t.down - t.push, him, stands),
-      cut(down, t.keys - t.down, head, feet),
+      cut(sinking, t.keys - t.down, head, feet),
       cut(hands, t.face - t.keys, head, feet),
       cut(his, t.hers - t.face, head, feet),
       cut(hers, t.end - t.hers, face, p(1, 0.52)),
@@ -128,17 +129,23 @@ export class Farewell {
     const search = Math.sin((t - 3) * 7),
       reach = smooth(takes, takes + 0.45, t),
       tremble = 0.006 * Math.sin(t * 31);
-    const right = between([-0.12 + 0.05 * search, 0.44 + 0.05 * Math.sin(t * 9), 0.36], [meeting[0] + 0.03, meeting[1] - 0.03 + tremble, meeting[2] + 0.1], reach);
-    const left = between([-0.5 - 0.05 * search, 0.46 - 0.04 * Math.sin(t * 8), 0.38], [meeting[0] - 0.1, meeting[1] - 0.06, meeting[2] + 0.09], smooth(takes + 0.5, takes + 1.1, t));
+    // Until he lies she holds him.
+    const sinks = smooth(farewellAt.down, down, t),
+      holds = (from: Vec, to: Vec) => between(from, to, sinks);
+    let right = between([-0.12 + 0.05 * search, 0.44 + 0.05 * Math.sin(t * 9), 0.36], [meeting[0] + 0.03, meeting[1] - 0.03 + tremble, meeting[2] + 0.1], reach);
+    let left = between([-0.5 - 0.05 * search, 0.46 - 0.04 * Math.sin(t * 8), 0.38], [meeting[0] - 0.1, meeting[1] - 0.06, meeting[2] + 0.09], smooth(takes + 0.5, takes + 1.1, t));
+    const lets = smooth(down, takes, t);
+    right = between(holds([-0.1, 0.62, 0.2], [-0.26, 0.34, 0.24]), right, lets);
+    left = between(holds([-0.32, 0.72, 0.08], [-0.56, 0.36, 0.2]), left, lets);
     const turns = t > 10.1;
     return {
       take: 1,
       at: this.spot(-0.35, 0.78, Math.PI / 2),
-      does: t < shake ? 'stand' : 'kneel',
-      since: zero + Math.round(shake * 60),
+      does: 'kneel',
+      since: zero + Math.round((farewellAt.down - 1.2) * 60),
       // He is gone: she sees nothing for a moment, then the elephant.
       watch: turns ? [this.threat.x, this.floor + 2, this.threat.z] : t < 8.9 ? hale : this.point([-0.45, 0.55, -1.1]),
-      grips: t < shake + 0.2 ? undefined : [...this.point(left), ...this.point(right)],
+      grips: [...this.point(left), ...this.point(right)],
       mood: { grief: 0.55 + 0.4 * smooth(6.6, 8.8, t) - 0.5 * smooth(9.9, 10.5, t), fear: 0.35 * (1 - smooth(4, 6, t)), resolve: 0.75 * smooth(9.9, 10.5, t), guard: 1 },
     };
   }

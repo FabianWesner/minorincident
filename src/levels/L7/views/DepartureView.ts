@@ -9,7 +9,7 @@ import { l7DepartureOf } from '../services';
  * then one bus on one road. Everything moves with the bus; the line of action points back at the city.
  */
 const aboard: Shot = { size: 'wide', frame: [1.3, 2.1, 180, 3.9, 0.3, 52, -0.2, 0.5], inside: true };
-const together: Shot = { size: 'close', frame: [0, 2.1, -160, 1.15, 0.55, 46, -0.12, 0.6], inside: true };
+const together: Shot = { size: 'close', frame: [0.12, 2.1, 125, 1.12, 0.12, 46, -0.1, 0.6], inside: true };
 const road: Shot = { size: 'wide', frame: [5, 1.9, 152, 21, 3.1, 40, 9, 0.35] };
 const insideS = 3.4,
   facesS = 2.2;
