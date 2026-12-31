@@ -117,7 +117,9 @@ export function updateAim(game: Game, dt: number): void {
   const phase = game.world.systems.missions?.state.phase;
   if (!eye || game.clock.paused || (phase !== undefined && phase !== 'playing')) {
     input.pointer.onDelta = input.touch.onDelta = undefined;
-    input.centreAim = input.led = undefined;
+    input.centreAim = undefined;
+    // A clock that stands still can go on by single ticks: back must not mean another way then.
+    input.led = phase === undefined || phase === 'playing' ? game.view.view.behind : undefined;
     return;
   }
   const active = () => !game.clock.paused && !game.driver && !game.inspect?.enabled;
