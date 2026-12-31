@@ -10,16 +10,18 @@ import { l9Of } from '../access';
  */
 const wheel: Shot = { size: 'close', frame: [0, 0.02, 54, 1.15, 0.2, 34, -0.1, 0.75], inside: true };
 const leap: Shot = { size: 'wide', frame: [-1, 2.1, 22, 11, -0.5, 44, 0.8, 0.4] };
-const fall: Shot = { size: 'wide', frame: [2, 0.8, 62, 15, 1.2, 46, 2, 0.4] };
-const stone: Shot = { size: 'close', frame: [0.1, 0.3, 112, 1.6, 0.75, 32, -0.2, 0.6] };
-const behindHer: Shot = { size: 'shoulder', frame: [-0.6, 0.85, 24, 3.4, -0.15, 36, -0.4, 0.5] };
-const beast: Shot = { size: 'close', frame: [0.5, 2.3, 14, 3.4, -0.5, 36, -0.7, 0.55] };
+const fall: Shot = { size: 'wide', frame: [2, 2, 62, 16.5, 0.7, 46, 2, 0.4] };
+/** From above her shoulder, never from her feet: face and arm in the picture, the body across it. */
+const stone: Shot = { size: 'close', frame: [0.45, 0.4, -66, 1.7, 1.1, 34, -0.2, 0.6] };
+const behindHer: Shot = { size: 'shoulder', frame: [-0.6, 0.62, 24, 3.5, 0.85, 36, -0.4, 0.5] };
+const beast: Shot = { size: 'close', frame: [0.35, 1.75, 14, 3.4, -0.1, 36, -0.7, 0.55] };
 const still: Shot = { size: 'close', frame: [0, 1.28, 26, 1.3, 0, 30, -0.2, 0.66] };
 const runs: Shot = { size: 'shoulder', frame: [1.2, 1.35, 166, 3.2, 0.25, 40, -0.2, 0.45] };
 /** From the driver's hips to her face. */
 const faceAt = new Vector3(0.12, 0.56, 0);
-/** From the end of the approach: the fall, on the ground, it stands up behind her, its face, hers, it runs, hers. */
-const after = [1.5, 2, 2, 1.8, 1.2, 1.3, 1.2] as const;
+/** From the end of the approach: the fall, on the ground, it stands up behind her, it turns round to her, her face, it runs, her face.
+ * Nobody films her back while she bends down to get up. */
+const after = [1.5, 2, 1.45, 2.35, 1.2, 1.3, 1.2] as const;
 /** How long before the fall it comes into the picture. */
 const leapS = 1.7;
 
@@ -37,7 +39,12 @@ export class CrashView implements LevelView {
       car = s && world.entities.get(s.carId),
       mega = crash && world.entities.get(crash.driving.state.megaId),
       her = world.entities.get(1);
-    if (!s || !car || !mega || !her || s.phase === 'driving' || s.phase === 'done') return this.stop();
+    if (!s || !car || !mega || !her || s.phase === 'driving') return this.stop();
+    // Her face stands until the result is there; the view from above would flash up in between.
+    if (s.phase === 'done') {
+      if (world.systems.missions!.state.phase === 'result') this.stop();
+      return;
+    }
     // It may begin again from the checkpoint while it runs.
     if (s.phase === 'approach') this.began = s.startedAt;
     // A save from the middle of it keeps the mission's own view.
@@ -57,6 +64,8 @@ export class CrashView implements LevelView {
       floor = me.y - 0.7,
       apart = Math.hypot(me.x - it.x, me.z - it.z) || 1,
       away = { x: me.x + (me.x - it.x) / apart, z: me.z + (me.z - it.z) / apart },
+      // She is thrown on her back.
+      head = { x: me.x - Math.cos(me.yaw), z: me.z + Math.sin(me.yaw) },
       // Its feet stay on the road; the leap is not over before it is gone.
       face: Cut = { shot: still, seconds: after[6], a: me, b: mega.hidden ? { x: me.x + 1, z: me.z } : it, floor },
       watched: Cut = mega.hidden ? { ...face, seconds: after[5] } : { shot: runs, seconds: after[5], a: me, b: it, floor };
@@ -65,7 +74,7 @@ export class CrashView implements LevelView {
       { shot: wheel, seconds: seat, a: this.head, b: { x: this.head.x + ahead.x - x, z: this.head.z + ahead.z - z }, floor: this.head.y },
       { shot: leap, seconds: approach - seat, a: car.transform, b: ahead, floor: car.transform.y - 1 },
       { shot: fall, seconds: after[0], a: car.transform, b: ahead, floor: car.transform.y - 1 },
-      { shot: stone, seconds: after[1], a: me, b: away, floor },
+      { shot: stone, seconds: after[1], a: me, b: head, floor },
       { shot: behindHer, seconds: after[2], a: me, b: away, floor },
       { shot: beast, seconds: after[3], a: it, b: me, floor: it.y - 0.7 },
       { ...face, seconds: after[4] },
