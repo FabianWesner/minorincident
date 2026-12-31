@@ -10,6 +10,8 @@ import { sitHipHeight } from '../../../../src/sim/district/seats';
 import { type Doing, type Rest, things } from '../../core/repose';
 import { type One, spared } from './moves';
 import { B } from '../../core/skeleton';
+import { startled } from './startled';
+import { column } from './column';
 import { club } from './neighbours';
 import { type Turn, Waits } from './waits';
 
@@ -135,12 +137,21 @@ export class Rests {
       if (away) { const s = mixed(e.id, Math.floor(r.said / 3.4)) < 0.5 ? 1 : -1; spot[0] += s * 1.1 * Math.sin(e.transform.yaw); spot[2] += s * 1.1 * Math.cos(e.transform.yaw); spot[1] -= 0.25; }
       o.mood.watch = spot;
     }
+    if (props?.alarm && !pose && !speaks && !a && !boards(e)) startled(o, r, props.alarm);
+    r.pace = undefined;
+    if (!pose && !moves && !r.grips && !boards(e)) {
+      const mate = column(this.world, this.drawn, o, r);
+      if (mate) {
+        const { x, z, yaw } = e.transform, t = mate.transform;
+        r.grips = this.shoulder(e, mate.id, [x, z, yaw], [t.x, t.z, t.yaw]);
+      }
+    }
     return r;
   }
   private readonly pats = new Map<number, number[]>();
   /** The outside of the nearer shoulder, half way up, of whoever sits beside it, for the hand on that side. */
-  private shoulder(e: EntitySnapshot, id: number, own?: number[]) {
-    const f = this.drawn.get(id)?.d.figure, at = this.own.get(id)?.place;
+  private shoulder(e: EntitySnapshot, id: number, own?: number[], walking?: number[]) {
+    const f = this.drawn.get(id)?.d.figure, at = walking ?? this.own.get(id)?.place;
     if (!f || !at || !own) return;
     const { s, body: { X } } = f, [ax, ay, az] = s.offset[B.arm[0]], com = s.com[B.chest], a = at[2] + Math.PI / 2, sn = Math.sin(a), cs = Math.cos(a), b = own[2] + Math.PI / 2;
     // Whose left the other one is at.

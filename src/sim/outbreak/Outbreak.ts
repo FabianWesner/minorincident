@@ -268,7 +268,7 @@ export class Outbreak {
       if (c.state === 'calm') this.shelterCower(e);
       if (this.steps.observe('civilian.ready', e.id)) continue;
       if (c.vehicleYield && c.vehicleYield.until > tick && ['calm', 'hide', 'alarmed', 'flee'].includes(c.state)) {
-        this.world.followers.move(e, c.vehicleYield.target, c.panic.walkSpeed * 1.5, c, 0.15);
+        this.world.followers.move(e, c.vehicleYield.target, c.vehicleYield.speed ?? c.panic.walkSpeed * 1.5, c, 0.15);
         continue;
       }
       if (c.vehicleYield && c.vehicleYield.until <= tick) delete c.vehicleYield;

@@ -42,7 +42,7 @@ export class HangarView implements LevelView {
         { ruiz: { ...(ruiz ?? voss).transform }, sam: { ...(sam ?? voss).transform } },
         her.transform.y - feetOffset,
       );
-      this.scene.shots.cast = new Set(this.cast);
+      this.scene.shots.players = new Set(this.cast);
     }
     const t = hangarSeconds(state.counters['hangar-line'], state.counters['hangar-line-ticks']);
     this.scene.shots.reaction = t >= smilesAt ? t - smilesAt + 0.4 : undefined;

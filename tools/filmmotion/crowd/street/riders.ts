@@ -75,6 +75,7 @@ export class Riders {
       at.place.forEach((p, j) => { for (let k = 0; k < 3; k++) skin.place[j][k] = p[k]; });
       for (let k = 0; k < 3; k++) skin.hip[k] = body.X[k] = at.hip[k];
       d.contactScale = fit;
+      d.acting = view.filmShot?.cast.get(e!.id);
       if (fresh) d.empty();
       // Hair and skirts rest where the seat carries them: the wind of the drive stays outside.
       d.shown.life.parts.reset();

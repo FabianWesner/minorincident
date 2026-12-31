@@ -16,6 +16,7 @@ import type { Figure } from '../../core/figure';
 import { B } from '../../core/skeleton';
 import type { World } from '../../core/world';
 import type { Life } from '../../life/life';
+import { falter } from './column';
 import type { Mood } from '../../life/moods';
 import type { Rest } from '../../core/repose';
 import { away, need, steps, stride } from '../../need';
@@ -420,6 +421,8 @@ export class Moves<D extends Body = Body> {
     i.bearing = o.mood?.bearing;
     if (e.civilian && e.id !== 1) f.gait.hiding = !!o.mood?.hides && Math.hypot(i.vx, i.vz) < 0.15 && !f.actor.name && !f.hold;
     i.slow = o.mood?.slow;
+    i.cadence = o.rest?.pace;
+    i.stagger = i.cadence && Math.hypot(i.vx, i.vz) > 1 && !f.actor.name ? falter(e.id, now) : 0;
     i.tension = o.mood?.anger === undefined ? 0 : e.infected ? o.mood.anger : Math.max(o.mood.anger, o.mood.resolve);
     if (o.mood) { i.look = o.mood.watch; i.scared = o.mood.cower; d.shown.life.mood = o.mood; }
     const s = e.infected?.specialAttack;

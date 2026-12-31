@@ -1,6 +1,7 @@
 // What an independent tester found once must not come back: every blow connects, stairs are climbed, the dead lie flat.
 //   node --import tsx tools/filmmotion/check.ts [fights,places,rolls,wrists,stairs,feet,wounds,weapons,corpses,rest,arms,heads,ball,face,idle,cloth,stops,melee,answers,blowrolls] [figure,figure]
 // Every figure twice: `zombie` with every point of its mesh, as in the game, `zombie/3` with every third: a motion must not hang on a few points.
+import { falter, pace } from './crowd/street/column';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { survivor } from '../../src/data/survivor';
@@ -153,6 +154,19 @@ if (what.includes('feet')) {
   type Scene = { n: string; long: number; at: [number, (p: Puppet) => void][]; x?: number; stairs?: boolean; rival?: number; bat?: boolean; spin?: boolean; tamper?: (p: Puppet, k: number) => void };
   const go = (x: number, z: number, hurry = true) => (p: Puppet) => { p.stick = [x, z]; p.hurry = hurry; }, to = (x: number, z: number, run = false) => (p: Puppet) => void (p.goal = { x, z, run }), look = (yaw: number) => (p: Puppet) => void (p.f.intent.yaw = yaw);
   const scenes: Scene[] = [
+    ...[0, 1].map((wits): Scene => ({
+      n: 'walks with a group ' + wits, long: 4, at: [[0, go(0, 1, false)], [3, go(0, 0)]],
+      tamper(p, k) {
+        p.f.intent.cadence = pace(wits ? 42 : 34, wits);
+        p.f.intent.stagger = falter(33, k + 287);
+        if (wits && k > 96 && k < 174) {
+          const { x, z, cadence } = p.f.intent;
+          p.f.calm({ does: 'stand', pace: cadence, turn: 1, said: 0,
+            nature: { courage: 0.6, temper: 0.4, company: 0.7, wits, expression: 0.5 },
+            grips: [x + 0.5, 0.7 * p.f.s.height, z + 0.1, NaN, NaN, NaN] });
+        } else if (k === 174) p.f.calm();
+      },
+    })),
     { n: 'walks and turns back', long: 10, at: [[0, to(0, 2.5)], [3.2, to(0, 0)], [6.4, to(2, 1)]] },
     { n: 'runs and turns', long: 6, at: [[0, go(0, 1)], [1.2, go(1, 0)], [2.2, go(-1, 0)], [3.4, go(0, -1)], [4.2, go(0, 0)]] },
     { n: 'stops hard', long: 7, at: [[0, go(0, 1)], [1, go(0, 0)], [2.2, go(0, 1)], [3.07, go(0, 0)], [4.5, go(0, 1, false)], [5.6, go(0, 0)]] },

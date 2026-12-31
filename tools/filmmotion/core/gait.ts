@@ -20,6 +20,7 @@ export type Intent = {
   bearing?: Bearing;
   /** Slower beat and a dragging foot on a walk. */
   slow?: number;
+  cadence?: number;
   /** Tension interrupts idle habits. For the infected it also brings the hands up. */
   tension?: number;
   /** 0 to 1 each. */
@@ -466,7 +467,7 @@ export class Gait {
     this.run += (ease(0.66, 1.05, n) - this.run) * follow(12, dt);
     // Running costs some people more than others: it shows while they run and for a while after.
     if (c.wind) this.winded = clamp(this.winded + (this.run > 0.4 ? dt / c.wind : -dt / 9), 0, 0.9);
-    const run = this.run, rate = ((0.17 + 0.32 * Math.sqrt(n)) * root * c.cadence * (1 + 0.25 * i.stagger + 0.12 * i.scared - 0.08 * tired)) / leg;
+    const run = this.run, rate = ((0.17 + 0.32 * Math.sqrt(n)) * root * c.cadence * (i.cadence ?? 1) * (1 + 0.25 * i.stagger + 0.12 * i.scared - 0.08 * tired)) / leg;
     this.stand += (clamp(mix(mix(0.7, 0.58, ease(0.1, 0.55, n)), 0.31, ease(0.6, 1.6, n)) + 0.05 * c.drag, 0.28, 0.75) - this.stand) * (this.moving ? follow(9, dt) : 1);
     // Ease back into the stance after a strike. Its contact pose owns the arms and spine.
     const b = !performing && !this.carry && this.gone === undefined && !this.hiding && i.bearing ? this.bearing : undefined;

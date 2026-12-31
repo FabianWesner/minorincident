@@ -87,7 +87,7 @@ export class FilmScene {
     this.host.view.endShot(glide);
     this.host.postEffect(effect => effect.setDof(true));
     this.shots.reset();
-    this.shots.cast = this.shots.reaction = undefined;
+    this.shots.players = this.shots.reaction = undefined;
     this.done = this.name;
     this.name = '';
   }

@@ -1,3 +1,4 @@
+import { outlastsHits } from '../../data/pushableProps';
 import { vulnerable } from '../targeting/vulnerable';
 import type { DamagePolicyEvent, DamagePolicyReply } from './damagePolicy';
 import { ClaimPoint } from '../core/ClaimPoint';
@@ -359,7 +360,7 @@ export class Damage {
     source: EntitySnapshot,
     act: ReturnType<typeof actionTraits>,
   ): DamageEvent | null {
-    if (target.environmentObject) return null; // placement parts own this prop's durability
+    if (outlastsHits(target)) return null;
     if (this.world.hooks.actorCombat?.(this.world, target)?.protectHit)
       hit = { ...hit, permanent: true, knockback: 0, stagger: 0, knockdown: false, knockdownTicks: 0, part: undefined };
     else if (act?.infectedKnockdownTicks !== undefined && target.faction === 'infected')

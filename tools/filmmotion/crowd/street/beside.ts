@@ -43,7 +43,7 @@ export class Beside {
   /** It broke: the page moves everybody itself. */
   broken?: string;
   constructor(private readonly world: SimWorld, land: ReturnType<typeof remembered>) {
-    this.tiles = new Tiles(land.at);
+    this.tiles = new Tiles(land);
     this.worker.onmessage = ({ data: m }: MessageEvent<Reply>) => { if ('ready' in m) this.waits.get(m.ready)?.(); else this.got.push(m); };
     this.worker.onerror = e => { this.broken = e.message || 'it did not start'; for (const go of this.waits.values()) go(); };
   }

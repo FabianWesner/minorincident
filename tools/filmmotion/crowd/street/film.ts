@@ -38,6 +38,7 @@ import { cue } from './cue';
 import { type Prey, preyOf, touchOf } from './attacks';
 import { Beside } from './beside';
 import { remembered } from './ground';
+import { stationSteps } from './treads';
 import { guns, Hands } from './guns';
 import { Moods } from './moods';
 import { boards, Rests } from './rest';
@@ -345,7 +346,7 @@ export class Film {
     this.shared = { light: new StreetLight(lighting), ao: { value: float(1) }, detail: undefined, crowd: this.crowd } as Shared;
     this.shared.light.set(rigs.night());
     this.ground.flat = false;
-    this.ground.land = this.land = remembered((x, z) => live.street?.(x, z) ?? world.systems.districts?.groundHeight(x, z) ?? 0);
+    this.ground.land = this.land = remembered(stationSteps(world.systems.districts, (x, z) => live.street?.(x, z) ?? world.systems.districts?.groundHeight(x, z) ?? 0));
     this.moves = new Moves<Doll>(this.stage.world, this.ground, (at, height) => (!this.crowd.sees(at, height) ? 0 : this.crowd.inside ? 2 : 1));
     this.moods = new Moods(this.stage.world, this.moves.all, world);
     this.severed = new Severed(world);
@@ -750,6 +751,7 @@ export class Film {
         const dx = o.d.at(0, t) - eye.x, dz = o.d.at(2, t) - eye.z;
         if (dx * dx + dz * dz < 0.62 ** 2 && Math.abs(eye.y - o.d.at(1, t) - 0.48) < 0.82) continue;
       }
+      o.d.acting = view.filmShot?.cast.get(id);
       if (id === 1) {
         // The subway has a first-person view of its own, without the street lenses.
         o.d.firstPerson = view.eye ? camera : undefined;
@@ -836,7 +838,21 @@ export class Film {
     const realDepth = this.lighting.courierWading || eyes.courier?.passenger || eyes.courier?.operating;
     l.ahead.value = realDepth ? 0 : view.streetLevel ? overGroup * (view.behind?.above ?? 0) : 0.3 + 0.5 * afar;
     l.own.value = view.filmShot?.fill ?? (0.8 + 0.6 * afar) * l.left.own;
-    l.edge.value = (0.25 + 0.25 * afar) * l.left.edge;
+    // Separate her outline from uniforms as a group closes in. One escort
+    // alone adds no light. Only the edge changes, never the depth test.
+    let press = 0;
+    const player = this.all.get(1)?.e;
+    if (player && !view.eye && !view.filmShot && !player.riding) {
+      const t = player.transform;
+      for (const { e, out } of this.all.values()) {
+        if (out || !e.civilian || e.infected || e.hidden || e.health.current <= 0 || e === player) continue;
+        const b = e.transform;
+        const square = (t.x - b.x) ** 2 + (t.z - b.z) ** 2 + (t.y - b.y) ** 2;
+        if (square < 4) press += Math.min(1, (4 - square) / 2.5);
+        if (press >= 4) break;
+      }
+    }
+    l.edge.value = (0.25 + 0.25 * afar) * l.left.edge + 0.22 * Math.max(0, Math.min(3, press - 1));
     const at = view.cameraTarget, zoom = view.radius / 19, was = r.getRenderTarget();
     // From afar nobody misses the shadow in the rim light.
     light.rim.on.value = Math.min(1, Math.max(0, (1 - zoom) / 0.2));

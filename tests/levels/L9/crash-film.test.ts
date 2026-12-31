@@ -45,7 +45,7 @@ test('watching, skipping or never having the crash as a film leaves the same end
   const watched = await crash(true),
     skipped = await crash(true, 200),
     plain = await crash(false);
-  expect(watched.seen.filter(s => s !== 'game')).toEqual(['close', 'wide', 'close', 'shoulder', 'close', 'shoulder', 'close']);
+  expect(watched.seen.filter(s => s !== 'game')).toEqual(['wide', 'close', 'shoulder', 'close', 'shoulder', 'close']);
   expect(skipped.seen.at(-1)).toBe('game');
   expect(skipped.hash).toEqual(watched.hash);
   expect(plain.hash).toEqual(watched.hash);

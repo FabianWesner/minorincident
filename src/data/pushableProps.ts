@@ -61,3 +61,14 @@ export const pushableProps: Readonly<Record<string, PhysicsAsset>> = Object.from
     )
     .map(([id, p]) => [id, heavyObjects.has(id) ? { ...p, class: 'heavy', pushable: false } : p]),
 );
+
+/** Vehicles and heavy objects without an authored breaking point. Nothing would be left of them at 0 HP: a car beaten or shot
+ * often enough vanished whole, without a wreck. Hits leave their marks on them, and they stay where they stand. */
+const lastingProps: ReadonlySet<string> = new Set(
+  Object.entries(pushableProps)
+    .filter(([id, p]) => (id.startsWith('veh.') || p.class === 'heavy') && !p.breakable && p.barricadeHP === undefined)
+    .map(([id]) => id),
+);
+/** True for what no hit wears down as a whole: placements whose parts take the damage (`environmentObject`) and lasting props. */
+export const outlastsHits = (e: { kind: string; archetype: string; environmentObject?: string }): boolean =>
+  !!e.environmentObject || (e.kind === 'physics-prop' && lastingProps.has(e.archetype));

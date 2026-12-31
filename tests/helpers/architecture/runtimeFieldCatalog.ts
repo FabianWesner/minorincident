@@ -239,6 +239,12 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
     'Numeric LevelWorldCue.opacity value consumed by the common calculation for this record.',
   'src/render/levelView.ts:LevelWorldCue.priority':
     'Numeric LevelWorldCue.priority value consumed by the common calculation for this record.',
+  'src/render/levelView.ts:StagedCourier.facingYaw': 'The way she faces while a film scene stages her.',
+  'src/render/levelView.ts:StagedCourier.pose.shieldPhase': 'How far the hand before her eyes has come, in the light outside the cellar.',
+  'src/render/levelView.ts:StagedCourier.seat.x': 'Place of the staged seat.',
+  'src/render/levelView.ts:StagedCourier.seat.y': 'Height of the staged seat while she slides down.',
+  'src/render/levelView.ts:StagedCourier.seat.yaw': 'The way the staged seat faces.',
+  'src/render/levelView.ts:StagedCourier.seat.z': 'Place of the staged seat.',
   'src/render/levelView.ts:StagedHero.distance': 'Numeric StagedHero.distance value consumed by the common calculation for this record.',
   'src/render/levelView.ts:StagedHero.headTarget.pitch':
     'Numeric StagedHero.headTarget.pitch value consumed by the common calculation for this record.',
@@ -346,6 +352,7 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/sim/npc/types.ts:AllyState.follow.breakFree.beyondM': 'Leader distance from which the common follow order grants the catch-up.',
   'src/sim/npc/types.ts:AllyState.follow.breakFree.graceS': 'Duration of the catch-up in the common follow order.',
   'src/sim/npc/types.ts:AllyState.follow.breakoutUntil': 'Deadline maintained by the common allied follow escape clock.',
+  'src/sim/npc/types.ts:Civilian.vehicleYield.speed': 'Pace of the common run out of the way of a vehicle.',
   'src/sim/npc/types.ts:CivilianActivity.prop': 'Prop identity carried by the common civilian activity schedule.',
   'src/sim/outbreak/Outbreak.ts:PedestrianOptions.faces':
     'Authored appearance identities supplied to the common pedestrian appearance factory.',

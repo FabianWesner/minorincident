@@ -8,7 +8,7 @@ import { l9Of } from '../access';
  * "It followed her even here, and now it runs for the city." The leap onto the roof, the fall, the wet stone, and the thing that looks at her.
  * The mission keeps its own camera to decide when the Mega may go; once it is gone no shot looks that way.
  */
-const wheel: Shot = { size: 'close', frame: [0, 0.02, 54, 1.15, 0.2, 34, -0.1, 0.75], aboard: true };
+const wheel: Shot = { size: 'close', frame: [0, 0.02, 54, 1.15, 0.2, 34, -0.1, 0.75], inside: true };
 const leap: Shot = { size: 'wide', frame: [-1, 2.1, 22, 11, -0.5, 44, 0.8, 0.4] };
 const fall: Shot = { size: 'wide', frame: [2, 0.8, 62, 15, 1.2, 46, 2, 0.4] };
 const stone: Shot = { size: 'close', frame: [0.1, 0.3, 112, 1.6, 0.75, 32, -0.2, 0.6] };
@@ -61,7 +61,7 @@ export class CrashView implements LevelView {
       // Its feet stay on the road; the leap is not over before it is gone.
       face: Cut = { shot: still, seconds: after[6], a: me, b: mega.hidden ? { x: me.x + 1, z: me.z } : it, floor },
       watched: Cut = mega.hidden ? { ...face, seconds: after[5] } : { shot: runs, seconds: after[5], a: me, b: it, floor };
-    this.scene.shots.cast = new Set([1, mega.id]);
+    this.scene.shots.players = new Set([1, mega.id]);
     this.scene.play(name, (world.tick - this.began) / 60, [
       { shot: wheel, seconds: seat, a: this.head, b: { x: this.head.x + ahead.x - x, z: this.head.z + ahead.z - z }, floor: this.head.y },
       { shot: leap, seconds: approach - seat, a: car.transform, b: ahead, floor: car.transform.y - 1 },

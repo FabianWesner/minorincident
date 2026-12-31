@@ -10,8 +10,8 @@ import { Keys } from './keys';
  * Everything moves with the vehicle. The line of action points back at the zoo.
  */
 const leaves: Shot = { size: 'wide', frame: [3.4, 1.7, 162, 10.5, -0.2, 42, 1.5, 0.4] };
-const lock: Shot = { size: 'detail', frame: [0.02, -0.03, 50, 0.52, 0.1, 27, -0.05, 0.6], aboard: true };
-const face: Shot = { size: 'close', frame: [0, 0.02, 126, 1.15, 0.2, 34, -0.2, 0.75], aboard: true };
+const lock: Shot = { size: 'detail', frame: [0.02, -0.03, 50, 0.52, 0.1, 27, -0.05, 0.6], inside: true };
+const face: Shot = { size: 'close', frame: [0, 0.02, 126, 1.15, 0.2, 34, -0.2, 0.75], inside: true };
 const seconds = [2.6, 2, 3.4] as const;
 /** From the driver's hips: the lock beside the steering column, and her face. */
 const lockAt = new Vector3(0.42, 0.16, 0.02),
@@ -62,7 +62,7 @@ export class DriveOffView implements LevelView {
     const key = spot(lockAt),
       head = spot(faceAt),
       t = (world.tick - zoo.chaseAt) / 60;
-    this.scene.shots.cast = new Set([1]);
+    this.scene.shots.players = new Set([1]);
     this.scene.play('drive-off', t, [cut(leaves, 0, { x, z }, ground), cut(lock, 1, key.at, key.y - 0.05), cut(face, 2, head.at, head.y)]);
     this.keys.visible = this.scene.running;
     // The road shakes them, less and less.

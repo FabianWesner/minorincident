@@ -676,6 +676,13 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Apply:** before tuning, print in one short browser run what each person in the target scene does and why not; and give the check the props the page gives.
 - **Found:** in the browser a hand stood out behind the back for seconds, in no native check. Figures small in the picture take two ticks in one step, and a spring solved step by step blows up there once it is fast. **Apply:** solve springs exactly (`Repose`), and run motion checks at a small scale as well (`checkFar`).
 
+### 2026-12-31 — film scenes in levels 2 to 5 (lane/scenes-early)
+- **Worked:** a scene is a table of shots over the running game and never touches the simulation. Skipping a scene that holds the player runs the rest of it unseen and fast, so one hash test per scene proves that watching and skipping are the same.
+- **Found:** a figure whose heading changes every tick (staged to look at a passing bus) never gestures. Keep the staged heading fixed and turn only head and eyes.
+- **Found:** the entity's `y` is not her height: she is about 1.3 m tall, the sergeant 1.4 m. Aim close shots at 1.1 to 1.3 m above the floor; the first guesses showed hats and hair.
+- **Apply:** L5 stays black in a paused test page after the jump from the cellar to the street, with both renderers. Let the page run for a quarter of a second after `emergedAt`; live play is fine.
+- **Apply:** a staged person still looks at whoever speaks, on top of the acting. `steady` in the shot's cast leaves that out.
+
 ### 2026-12-31 — cut-off heads that vanished (orchestrator)
 - **Found:** about two seconds after a permanent death the game replaces the living entity by a corpse with the same number. The street saw "another entity", took the figure away and built a new one, without its cut-off parts. Each check had looked at the moment of the cut, none at the minute after it.
 - **Apply:** follow a thing through its whole life in real time (cut, fall, corpse, leaving the picture, coming back), and write down every figure that leaves or enters with a reason. A second gap of the same kind: the old parts could be kicked and stopped at walls; when a system is replaced, list what the old one could do and tick it off.
@@ -689,3 +696,7 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** a line that waited in the bubble queue during a film was said again after it. `FilmLine` now remembers what the film said.
 - **Mistake:** the first look at four scenes was spoiled by the fixture, not by the scene: people put at y 0.7 under a raised street, a model that was not loaded yet, a passenger without a seat. Place people on `groundHeight`, and let the level run some seconds before the scene starts.
 - **Apply:** a face takes the picture when nothing brighter is near it: hands close to the lens burn out at the fill that suits a face. And two kneeling people need 0.85 m between them, or their heads merge from every side.
+### 2026-12-31 — the car that vanished (lane/ghost-car)
+- **Found:** two causes behind "there is a car in front of me but not shown". Vehicles without damage parts had a plain 80 HP and were taken away whole after two axe swings (explosions already had the rule, blows and shots did not). And the cutaway in the view from behind had no plane at her place, so it also cut the car she faced.
+- **Apply:** a rule for one kind of damage belongs to all (`outlastsHits`), and a new view that uses the cutaway needs `revealFront`.
+- **Apply:** a triangle count does not see a shader cut. `tools/qa/ghost-cars.mts` names the opened cars; look at those pictures.

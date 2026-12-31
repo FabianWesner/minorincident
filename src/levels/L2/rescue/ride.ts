@@ -137,6 +137,28 @@ export function offRoute(controller: LevelTwoRescue, p: Point): Point {
   return findClear(p, { from: 1, to: 14, step: 1 }, q => !nearRoute(controller, q) && nav.clear(q.x, q.z, 0.4)) ?? p;
 }
 
+/** The film opens on the engine at speed: the way out of the station lies behind it, and people already run from where it goes. */
+export function depart(controller: LevelTwoRescue): void {
+  const { world, s } = controller,
+    { filmedFromM, runners } = l2.ride;
+  const driver = (controller.driver ??= new L2TruckDrive(world, s));
+  let from: number = filmedFromM;
+  while (from > 0 && !driver.freeAt(from)) from -= 2;
+  if (from > 0) driver.underWay(from);
+  const strollers = [...world.entities.iterate()].filter(
+    e => e.civilian?.state === 'calm' && !e.hidden && e.civilian.waypoints.length === 2 && !e.civilian.ally && !e.civilian.pet && e.civilian.adult !== false && !e.appearance?.handProp,
+  );
+  for (const [i, [x, z]] of runners.from.entries()) {
+    const e = strollers[i],
+      at = snapToClear(world.systems.infected!.nav, { x, z }, 0.4);
+    if (!e) break;
+    Object.assign(e.transform, { x: at.x, z: at.z, yaw: -Math.PI / 2 });
+    world.spatial.set(e.id, at.x, at.z);
+    e.civilian!.path.length = 0;
+    e.civilian!.vehicleYield = { target: { x: at.x, z: runners.toZ }, until: world.tick + 600, speed: runners.ms };
+  }
+}
+
 /** Continuous, right-lane curved motion shared with the isolated Scene Lab QA. */
 export function ride(controller: LevelTwoRescue): void {
   const car = controller.world.systems.vehicles!.cars.get(controller.s.truckId);

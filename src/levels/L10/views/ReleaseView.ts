@@ -36,9 +36,9 @@ export class ReleaseView implements LevelView {
     }
     const { play } = this;
     if (!play) return;
-    this.scene.shots.cast = new Set(mega ? [1, mega.id] : [1]);
+    this.scene.shots.players = new Set(mega ? [1, mega.id] : [1]);
     if (mega && state.states['twist-bravo'] && !mega.infected)
-      play.wake({ seconds: t - state.counters['twist-stage'] / 60, at: clearing(world, mega.transform, 1.3, this.scene.shots.cast) });
+      play.wake({ seconds: t - state.counters['twist-stage'] / 60, at: clearing(world, mega.transform, 1.3, this.scene.shots.players) });
     if (this.scene.play(name, t, play.cuts) === undefined) return this.stop();
     const zero = front.releasedAt;
     this.scene.stage.play(1, play.her(t, zero, mega?.id ?? 0));

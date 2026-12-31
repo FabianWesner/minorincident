@@ -417,6 +417,24 @@ export class L2TruckDrive {
       }
   }
   /** Keep the driverless kinematic truck out of the player vehicle controls. */
+  /** The way so far is behind it: it drives here now, as fast as the road allows. */
+  underWay(distance: number): void {
+    const { state, world } = this,
+      car = world.systems.vehicles!.cars.get(state.truckId)!,
+      p = truckPoseAt(distance),
+      body = car.physics.body;
+    state.rideS = distance;
+    state.rideV = p.limit;
+    body.setTranslation({ x: p.x, y: body.translation().y, z: p.z }, true);
+    body.setRotation({ x: 0, y: dSin(p.yaw / 2), z: 0, w: dCos(p.yaw / 2) }, true);
+    Object.assign(car.entity.transform, { x: p.x, z: p.z, yaw: p.yaw });
+  }
+  /** Nothing stands where it would be. */
+  freeAt(distance: number): boolean {
+    const { def } = this.world.systems.vehicles!.cars.get(this.state.truckId)!.physics,
+      p = truckPoseAt(distance);
+    return !this.nearbyBodies(p, def.length).some(e => truckBodyOverlap(p, def.length, def.width, e, this.world, 0.6));
+  }
   prepare(): void {
     const car = this.world.systems.vehicles!.cars.get(this.state.truckId)!;
     car.physics.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);

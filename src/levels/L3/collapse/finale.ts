@@ -214,6 +214,9 @@ export function evacuation(controller: LevelThreeCollapse, tick: number): void {
         return isHealthySurvivor(e) && !!e.civilian && !e.hidden && e.transform.x > l3.map.zoneX - 2;
       })
       .sort((a, b) => a - b);
+    // The sergeant sees his people off first.
+    const last = s.evacIds.indexOf(s.squadIds.find(id => s.evacIds!.includes(id)) ?? 0);
+    if (last >= 0) s.evacIds.push(...s.evacIds.splice(last, 1));
   }
   for (const [rank, id] of s.evacIds.entries()) {
     const e = w.entities.get(id),

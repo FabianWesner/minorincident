@@ -23,8 +23,8 @@ export class FarewellView implements LevelView {
       her = world.entities.get(1);
     const t = this.film.step(({ shots }) => {
       if (!zoo || !hale || !her) return undefined;
-      shots.cast = new Set([1, hale.id]);
-      const at = clearing(world, hale.transform, 1.9, shots.cast),
+      shots.players = new Set([1, hale.id]);
+      const at = clearing(world, hale.transform, 1.9, shots.players),
         elephant = world.entities.get(zoo.animals[2]);
       this.play = new Farewell(at, Math.max(0, hale.transform.y - feetOffset), elephant?.transform ?? her.transform);
       return this.play.cuts;
