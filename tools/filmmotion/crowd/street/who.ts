@@ -37,7 +37,15 @@ export function filmed(e: EntitySnapshot, admitting = false): string | undefined
     const chosen = street()?.chosen;
     if (chosen && !chosen.has(who)) return void missed(look, who);
     if (casting.original?.(e, street()?.live.world)) return;
-    return street()?.order?.choose(e.id, one, sick, admitting ? entry : undefined, e) ?? who;
+    // A group of evacuees can have just two alternating looks. Keep the
+    // forecast unchanged and let admission pick among ready adult pairs.
+    let options = admitting ? entry : undefined;
+    if (options && !sick && !named && e.civilian?.adult && !e.civilian.ally) {
+      const other = look === 'npc.civilian-man-b.aftermath' ? table['npc.civilian-man-a.aftermath']
+        : look === 'npc.civilian-woman-b.aftermath' ? table['npc.civilian-woman-a'] : undefined;
+      if (other?.turned && film[other.file] && film[other.turned]) options = { ...options, also: [other] };
+    }
+    return street()?.order?.choose(e.id, one, sick, options, e) ?? who;
   }
   if (who && film[who]) return who;
   const other = standIn(e);
