@@ -92,7 +92,8 @@ export class PlatformView implements LevelView {
     // PO 12-16 "On this screen, the weapon is flickering": with a briefing or result card up the clock stands still, and
     // the first-person arm, posed between the last two tick heights, jumped between them every frame. The card owns the
     // screen, so the arm and weapon step out of view until play resumes (runs after the courier's own presentation).
-    const card = underway && !!mission && mission.state.phase !== 'playing';
+    // A film or the view from above shows all of her.
+    const card = (active || !!this.host.view.eye) && !!mission && mission.state.phase !== 'playing';
     const character = this.host.character();
     if (card && character) character.visible = false;
     const marker = mission?.state.marker;
