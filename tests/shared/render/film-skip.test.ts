@@ -21,7 +21,7 @@ it.skipIf(!known).each(['on her way', 'at rest'])('whoever was moved far while n
   const game = { tick: 0, entities: { get: () => e } };
   const moves = new Moves(game, ground, () => 2);
   moves.enter(e, who, body);
-  if (rests) moves.all.get(id)!.rest = {};
+  if (rests) moves.all.get(id)!.rest = { does: 'stand', turn: 0, said: 0, nature: { courage: 0.5, temper: 0.5, company: 0.5, wits: 0.5, expression: 0.5 } };
   const hip = () => figure.body.X;
   const go = (n: number) => { for (let i = 0; i < n; i++) { game.tick++; moves.step(1, [e.transform.x, 4, 5], 1250, 1); } };
   go(30);

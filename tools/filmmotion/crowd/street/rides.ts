@@ -171,9 +171,10 @@ export class RidePose {
       const leaves = world.systems.vehicles?.transition?.kind === 'exit';
       const u = cab && leaves ? 1 : cab?.weight ?? ease(0, 14, time - (this.gunAt ??= time));
       if (cab) this.seatFit = this.fit = mix(1, rides[cab.kind].fit, u);
-      // The emplacement releases the player in one tick. Keep the last drawn
-      // pose as the start of the step to the pavement.
-      this.release = cab ? 0 : 14;
+      // A convoy without a door near her (getOut.ts) and the emplacement
+      // release the player in one tick. Keep the last drawn pose as the
+      // start of the step to the pavement.
+      this.release = cab?.kind === 'coach' ? 42 : cab ? 0 : 14;
       this.lastTick = time;
       const from = !cab && this.walking ? this.approach : walk;
       const result = this.between(from, from === walk ? hip : from.hip, pose, u);
