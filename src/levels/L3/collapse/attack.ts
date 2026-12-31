@@ -23,11 +23,19 @@ export function planWaves({ s, world }: LevelThreeCollapse): void {
       // The street and side gates front-load: a visible group first, the others string out behind it. The station door sends one after
       // another. A few come round the truck in the yard at once and the runners follow one by one: the fight is at her too, not only at
       // the gate.
+      // Each group has its own clock, so the street crowd is in the picture at once as well.
       const cover = i >= police && i < police + a.yardCover[w],
         run = i - police - a.yardCover[w],
-        runner = run >= 0 && run < a.runners[w];
+        runner = run >= 0 && run < a.runners[w],
+        crowd = police + a.yardCover[w] + a.runners[w];
       const stream =
-        i < police ? i / police : runner ? (run + 1) / (a.runners[w] + 1) : dPow((i - police) / (n - police), a.streamFront);
+        i < police
+          ? i / police
+          : cover
+            ? dPow((i - police) / n, a.streamFront)
+            : runner
+              ? (run + 1) / (a.runners[w] + 1)
+              : dPow((i - crowd) / (n - crowd), a.streamFront);
       s.waves.push({
         id: 0,
         dir: i < police ? 'station' : runner ? sides[i % 2] : direction(i - police, n - police, w),
