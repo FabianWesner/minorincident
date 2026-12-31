@@ -100,6 +100,7 @@ export class InteractionView extends Group {
   private readonly objects = new EntityCache<Object3D>(
     () => this.world.entities.restoreEpoch,
     object => object.removeFromParent(),
+    (_, id, owner) => this.owns(id, owner),
   );
   private readonly prototypes = new Map<string, Promise<Group>>();
   // As in DistrictAssets, equivalent asset/LOD features share the warmed graph.
@@ -109,7 +110,16 @@ export class InteractionView extends Group {
   /** Material copies shared by every model of an object (gate/door cuts, level gate leaves), disposed with the view. */
   private readonly sharedCopies = new SharedMaterialCopies();
   private readonly copies = this.sharedCopies.get;
-  private readonly pending = new EntityCache<Promise<void>>(() => this.world.entities.restoreEpoch);
+  private readonly pending = new EntityCache<Promise<void>>(
+    () => this.world.entities.restoreEpoch,
+    undefined,
+    (_, id, owner) => this.owns(id, owner),
+  );
+  private owns(id: number, owner: unknown): boolean {
+    const entity = this.world.entities.get(id);
+    // Without the look a level gives it: that is not known yet when the first picture begins.
+    return !!entity && String(owner).startsWith(interactionOwner(entity) + '|');
+  }
   private readonly box = new BoxGeometry(1, 1, 1);
   private readonly led = new SphereGeometry(0.06, 8, 6);
   private readonly brush = new CylinderGeometry(0.18, 0.18, 2.2, 8);
@@ -250,7 +260,8 @@ export class InteractionView extends Group {
     const lod = !(levelObject?.assetId ?? this.assetId(e)) ? 'lod0' : modelLod(distance, heldLod, this.low);
     if (held && heldLod === lod) return;
     const load: Promise<void> = this.create(e, lod, levelObject).then(object => {
-      if (!this.disposed && this.world.entities.get(e.id) === e && this.objectOwner(e) === owner) {
+      const now = this.world.entities.get(e.id);
+      if (!this.disposed && now && this.objectOwner(now) === owner) {
         if (levelObject) levelObject.prepare?.(object, this.copies);
         // Moving interaction objects are loaded outside DistrictAssets' static occluder batches.
         // Give ordinary interactive objects the same bounded cut without changing shared pickup/ground materials.
@@ -289,7 +300,7 @@ export class InteractionView extends Group {
       }
       if (this.pending.get(e.id) === load) this.pending.delete(e.id);
     });
-    this.pending.set(e.id, load);
+    this.pending.set(e.id, load, owner);
   }
   private assetId(e: EntitySnapshot): string | undefined {
     const pickup = e.pickup && 'kind' in e.pickup ? e.pickup : undefined;

@@ -117,7 +117,17 @@ export class EntityAssets extends Group {
   private readonly registry: AssetRegistry;
   private readonly epoch = (): number => this.world.entities.restoreEpoch;
   /** Active record per entity id; `vehicleVariants` is kept in step by `drop`. */
-  private readonly records = new EntityCache<ActorRecord>(this.epoch, (record, id) => this.drop(id, record));
+  private readonly records = new EntityCache<ActorRecord>(
+    this.epoch,
+    (record, id) => this.drop(id, record),
+    // Whoever stands there again keeps the model, but not the way he had come.
+    (record, id) => {
+      const entity = this.world.entities.get(id),
+        stays = !!entity && this.assetFor(entity) === record.model.userData.assetId;
+      if (stays) for (const known of [record, ...(this.vehicleVariants.get(id)?.values() ?? [])]) known.pose = undefined;
+      return stays;
+    },
+  );
   private readonly doors = new Map<number, LeafState>();
   private readonly vehicleVariants = new Map<number, Map<AssetQuality, ActorRecord>>();
   private readonly futureVehicles: ActorRecord[] = [];
@@ -128,11 +138,15 @@ export class EntityAssets extends Group {
   private readonly materialGraphs = new Map<string, Material>();
   private readonly geometries = new Set<BufferGeometry>();
   private readonly materials = new Set<Material>();
-  private readonly pending = new EntityCache<Promise<void>>(this.epoch);
+  /** Owner key: the asset. */
+  private readonly pending = new EntityCache<Promise<void>>(this.epoch, undefined, (_, id, asset) => {
+    const entity = this.world.entities.get(id);
+    return !!entity && this.assetFor(entity) === asset;
+  });
   /** Coach passengers; the asset is the owner key, so a reused id with another look rebuilds its copy. */
-  // A restore re-creates the seated copies (new skinned objects build their own graphs): compile each one hidden before
-  // it joins the coach, rather than in its first drawn frame (L7 evacuation coach after a checkpoint retry).
-  private readonly passengers = new OccupantStore(this.epoch, async (actorId, asset) => {
+  // The copies survive a restore. A new one builds its own graphs: compile it hidden before it joins the coach, rather than
+  // in its first drawn frame.
+  private readonly passengers = new OccupantStore(() => 0, async (actorId, asset) => {
     const copy = await VehicleOccupant.load(this.registry, actorId, asset, this.shading!, this.low, this.world.entities.get(actorId));
     await this.warmBatch?.(copy);
     return copy;
@@ -352,7 +366,7 @@ export class EntityAssets extends Group {
         this.records.set(entity.id, cached);
         continue;
       }
-      const load = this.actorModel(id, lod)
+      const load: Promise<void> = this.actorModel(id, lod)
         .then(model => {
           if (assetView(entity.archetype)?.wideCrossing) {
             for (const geometry of widenRailCrossing(model, entity.transform.z < -100 ? 12 : 9)) this.geometries.add(geometry);
@@ -424,8 +438,10 @@ export class EntityAssets extends Group {
             this.add(model);
           }
         })
-        .finally(() => this.pending.delete(entity.id));
-      this.pending.set(entity.id, load);
+        .finally(() => {
+          if (this.pending.get(entity.id) === load) this.pending.delete(entity.id);
+        });
+      this.pending.set(entity.id, load, id);
     }
     await Promise.all(this.pending.values());
     await this.readyPassengers();
