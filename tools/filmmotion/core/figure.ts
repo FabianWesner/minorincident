@@ -1056,6 +1056,15 @@ export class Figure {
     const up = qrot([0, 0, 0], q, [0, 1, 0]), n = Math.sin(this.fate * 12.9898 + (30 + a) * 78.233) * 43758.5453, along = 40 * (n - Math.floor(n) - 0.5) * most;
     // A hand still pitched up over a stalled elbow needs room to slide off the body.
     let slide = 35;
+    // A folded arm perched high above a rounded trunk can catch while
+    // the shoulder rolls underneath it. Help only while the whole forearm
+    // is still high and the hand is not already dropping freely.
+    if (this.s.rocks && this.lies > 0.25 && b.alive[B.hand[a]] && over(h) > 0.3) {
+      const palm = b.over(B.hand[a]), fore = b.over(B.fore[a]);
+      slide += 85 * ease(0.25, 0.4, this.lies) * ease(0.26, 0.29, palm / tall)
+        * ease(0.19, 0.21, fore / tall) * ease(-0.5, -0.3, b.V[h + 1] / tall)
+        * ease(0.04, 0.07, (palm - fore) / tall) * ease(1.4, 1.8, -b.bend(B.fore[a])[0]);
+    }
     if (this.lies > 0.6 && b.alive[B.hand[a]]) {
       const palm = b.over(B.hand[a]);
       slide += 18 * ease(-0.3, -0.1, b.V[f + 1]) * ease(0.13, 0.16, palm / tall) * ease(0.035, 0.065, (palm - b.over(B.fore[a])) / tall) * ease(0.6, 1, this.lies);
