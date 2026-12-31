@@ -103,7 +103,7 @@ export const levelFourPresentation: LevelPresentation = {
     },
   },
   story: {
-    lines: lineRules,
+    line: (_world, id) => lineRules[id],
     speaking: (world, id) =>
       world.scenario === 'L4' && world.systems.missions?.state.subtitle?.id === 'L4.gun' && world.systems.missions.state.l4?.qmId === id,
   },

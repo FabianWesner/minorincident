@@ -5,7 +5,7 @@ import type { SimWorld } from '../sim/root/SimWorld';
 
 /** What the level declares about this line, for this world. */
 export function lineRule(world: SimWorld, id: string): LineRule | undefined {
-  const rule = presentationOf(world).story?.lines?.[id];
+  const rule = presentationOf(world).story?.line?.(world, id);
   return rule && { urgent: rule.urgent, waits: rule.waitsS === undefined ? undefined : ticks(rule.waitsS), holds: () => rule.holds?.(world) ?? true };
 }
 

@@ -231,8 +231,7 @@ export class ActionView extends Group {
   }
   /** Another of this weapon, lying or in somebody's hands; null while it is still loading. */
   copyOf(id: string): Object3D | null {
-    const model = this.model(action(id));
-    return model && model.clone(true);
+    return this.model(action(id))?.clone(true) ?? null;
   }
   private register(def: (typeof catalog)[string], model: Object3D): void {
     if (this.assets.has(def.viewAssetId)) return;

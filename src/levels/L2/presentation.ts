@@ -114,7 +114,7 @@ export const levelTwoPresentation: LevelPresentation = {
     },
   },
   story: {
-    lines: lineRules,
+    line: (_world, id) => lineRules[id],
     /** In-person and radio speakers the authored lines omit. */
     caption: (_world, id, text) =>
       id === 'L2.captain' ? `Captain: ${text}` : ['L2.call', 'L2.dispatch', 'L2.radio'].includes(id) ? `Radio: ${text}` : undefined,

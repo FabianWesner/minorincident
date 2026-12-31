@@ -119,8 +119,8 @@ export interface StoryPresentation {
   caption?(world: SimWorld, id: string, text: string): string | undefined;
   /** The actor speaks the current in-person subtitle line (called only while a subtitle runs). */
   speaking?(world: SimWorld, id: number): boolean;
-  /** When each line may be said, by line id: what is urgent, and what makes a line come too late. */
-  readonly lines?: Readonly<Record<string, StoryLineRule>>;
+  /** When this line may be said: whether it is urgent, and what makes it come too late. */
+  line?(world: SimWorld, id: string): StoryLineRule | undefined;
   /** The level's ending after its final release (a playable stretch, title, credits, thanks); undefined = none running. */
   ending?(world: SimWorld): LevelEnding | undefined;
 }

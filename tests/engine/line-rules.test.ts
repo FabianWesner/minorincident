@@ -5,7 +5,9 @@ import { ReadableLines, type LineRule } from '../../src/ui/readableLines';
 import { FilmLine } from '../../src/render/filmLine';
 import { presentationOf } from '../../src/presentation/levelPresentation';
 import { levelPackage } from '../../src/sim/level/levelRegistry';
-import { levelIds } from '../../src/sim/level/level';
+import { lineRules as L2 } from '../../src/levels/L2/lineRules';
+import { lineRules as L3 } from '../../src/levels/L3/lineRules';
+import { lineRules as L4 } from '../../src/levels/L4/lineRules';
 import { readingTicks } from '../../src/sim/missions/kit/speechBubble';
 
 const long = 'A very long line about how the city was before all this began, which nobody has to hear while something bites them.';
@@ -63,9 +65,12 @@ describe('lines of a level', () => {
     expect(film.shown(200, () => false)).toBeUndefined();
   });
   it('every declared line exists', () => {
-    for (const id of levelIds) {
-      const level = levelPackage(id)!;
-      for (const line of Object.keys(presentationOf({ level }).story?.lines ?? {})) expect(level.dialogue, `${id} ${line}`).toHaveProperty([line]);
+    for (const [id, rules] of Object.entries({ L2, L3, L4 })) {
+      const level = levelPackage(id as 'L2' | 'L3' | 'L4')!;
+      for (const line of Object.keys(rules)) {
+        expect(level.dialogue, `${id} ${line}`).toHaveProperty([line]);
+        expect(presentationOf({ level }).story!.line!(null as never, line), line).toBe(rules[line]);
+      }
     }
   });
 });

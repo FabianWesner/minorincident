@@ -106,7 +106,7 @@ export const levelThreePresentation: LevelPresentation = {
     }),
   },
   story: {
-    lines: lineRules,
+    line: (_world, id) => lineRules[id],
     /** In-person and radio speakers the authored lines omit. */
     caption: (_world, id, text) =>
       id === 'L3.sergeant' || id === 'L3.handgun'

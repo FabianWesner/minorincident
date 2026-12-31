@@ -239,6 +239,9 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
     'Numeric LevelWorldCue.opacity value consumed by the common calculation for this record.',
   'src/render/levelView.ts:LevelWorldCue.priority':
     'Numeric LevelWorldCue.priority value consumed by the common calculation for this record.',
+  'src/render/characters/motion/handoff.ts:deliveryStep.weight': 'How far she has taken the drawn step, 0 to 1.',
+  'src/render/characters/motion/handoff.ts:deliveryStep.x': 'East part of the drawn step, in metres.',
+  'src/render/characters/motion/handoff.ts:deliveryStep.z': 'South part of the drawn step, in metres.',
   'src/render/levelView.ts:StagedCourier.facingYaw': 'The way she faces while a film scene stages her.',
   'src/render/levelView.ts:StagedCourier.pose.shieldPhase': 'How far the hand before her eyes has come, in the light outside the cellar.',
   'src/render/levelView.ts:StagedCourier.seat.x': 'Place of the staged seat.',
