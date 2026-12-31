@@ -115,20 +115,22 @@ export const l4 = {
      */
     offDuty: {
       chat: [
-        ['n1', 'n2', [-24.5, -12.2]],
+        // Between their posts: from the square n2 and n3 ran round to them on the same narrow way.
+        ['n1', 'n2', [-24.5, -15.6]],
         ['s1', 's2', [-24.5, 15.6]],
         ['e1', 'e3', [-14.7, -8.5]],
         ['w2', 'w3', [-30.6, 7]],
       ] as readonly (readonly [string, string, P])[],
       coffee: [
-        ['n3', [-17.2, -12.4], [-20, -4]],
+        ['n3', [-17, -15.2], [-20, -4]],
         ['t1', [-14, 12.8], [-20, 8]],
         ['hmg-1', [-31.2, -12.6], [-24, -6]],
       ] as readonly (readonly [string, P, P])[],
       patrol: [
         ['w1', [-31.4, -11.8], [-31.4, -5.5]],
         ['s3', [-19.5, 16.2], [-13.8, 16.2]],
-        ['t2', [-14, -16.4], [-24, -16.6]],
+        // On the outer side of the parked column, where his post is: from the square he and e1 ran round it shoulder to shoulder.
+        ['t2', [-7.4, -16], [-7.4, -6.5]],
         ['e2', [-13.8, 9.5], [-13.8, 2.5]],
       ] as readonly (readonly [string, P, P])[],
       /** Seconds a patrol stops at each end, looking out. */
@@ -137,11 +139,11 @@ export const l4 = {
     /** Radio line (loudspeaker) once the convoy has stopped, and the quartermaster's interact time. */
     welcomeAtS: 1.5,
     issueS: 0.6,
-  },
-  /** E06 section 5.3 campaign gun the army issues (its stats: 'weapon.army-mg' in src/data/actions/catalog.ts). */
     /** Then he takes the gun from the counter and hands it to her: how long, and where she stands for it. */
     handOverS: 3.2,
     counter: [-24.4, 0.6] as P,
+  },
+  /** E06 section 5.3 campaign gun the army issues (its stats: 'weapon.army-mg' in src/data/actions/catalog.ts). */
   machineGun: { id: 'weapon.army-mg' },
   /** Beat 4: the outbreak follows the convoy. From turn + `fromS` infected come from the street edges, escalating. */
   war: {
