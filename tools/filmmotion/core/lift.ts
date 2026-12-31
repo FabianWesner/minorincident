@@ -29,7 +29,11 @@ export function lift(t: Solved, pose: Solved, shown: Float64Array, hip: number[]
   // Do not chase each bob of the hand. Allow for the bottom of the stride
   // from the height of the shoulder less the reach, then check the actual pose.
   const hanging = s.at[a][1] - s.upper - s.fore - Math.hypot(...s.grip[1]);
-  const pitch = (height: number) => Math.sin(Math.atan2(radius, length) - Math.asin(clamp((height - 0.05) / Math.hypot(length, radius), -0.5, 1)));
+  const pitch = (height: number) => {
+    const u = (height - 0.05) / Math.hypot(length, radius);
+    const s = 0.5 * (u + 1 - Math.hypot(u - 1, 0.4));
+    return Math.sin(Math.atan2(radius, length) - Math.asin(clamp(s, -0.5, 1)));
+  };
   const from = palm(), axis = along(), low = floor(from, axis);
   const target = Math.max(pitch(from[1] - low), axis[1] + Math.max(0, pitch(hanging + 0.015) - axis[1]) * home);
   if (target <= axis[1]) return;
