@@ -116,7 +116,7 @@ test('he is heard from his side but never too far off to be understood, and his 
   for (let i = 0; i < 120; i++) {
     voices.speak(say);
     expect(voices.mouth?.speaker).toBe(7);
-    expect(voices.mouth!.open).toBe(context.currentTime < 1.3 - 0.02 ? 0.5 : voices.mouth!.open);
+    expect(voices.mouth!.open).toBe(context.currentTime < audioCues['voice.L10.voss-cure'].duration - 0.02 ? 0.5 : voices.mouth!.open);
     frame();
   }
   expect(voices.mouth!.open, 'shut while his text stays').toBe(0);

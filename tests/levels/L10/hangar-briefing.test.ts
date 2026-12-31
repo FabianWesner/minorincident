@@ -29,7 +29,7 @@ test('hangar briefing: the objective line says she is being briefed, with a coun
   const terminal = cureHangar.terminal;
   expect(hangarBriefingText(mission(terminal, 'active'))).toBe(`Hear Dr. Voss out · ${clock(total)}`);
   expect(clock(total)).toBe('0:45');
-  expect(hangarBriefingText(mission(terminal, 'active', { 'hangar-line': 9, 'hangar-line-ticks': 120 }))).toBe('Hear Dr. Voss out · 0:01');
+  expect(hangarBriefingText(mission(terminal, 'active', { 'hangar-line': 9, 'hangar-line-ticks': 30 }))).toBe('Hear Dr. Voss out · 0:01');
   // Outside the hangar the step still says "Enter the hangar"; after the conversation or on another step there is no briefing.
   expect(hangarBriefingText(mission(cureHangar.outside, 'active'))).toBeNull();
   expect(hangarBriefingText(mission(terminal, 'active', {}, true))).toBeNull();
