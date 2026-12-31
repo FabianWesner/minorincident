@@ -75,7 +75,9 @@ export class PostFx {
     this.wetReflections = tier === 'high' ? new WetReflections(scene0, this.scenePass.getTextureNode('depth'), camera) : null;
     const baseSource = this.haze ? scene0.sample(uv().add(this.hazeOffset())) : scene0;
     const source = this.wetReflections ? vec4(baseSource.rgb.add(this.wetReflections.contribution), baseSource.a) : baseSource;
-    this.bloomPass = bloom(scene0, look.values.bloomStrength, look.values.bloomRadius, look.values.bloomThreshold);
+    // One broken pixel (NaN) of any material would be blurred into large black blocks.
+    const glowing = vec4(scene0.rgb.max(0).min(1000), 1);
+    this.bloomPass = bloom(glowing, look.values.bloomStrength, look.values.bloomRadius, look.values.bloomThreshold);
     // Bind level defaults directly so mission lighting changes update the existing pass.
     this.bloomPass.strength = look.nodes.bloomStrength;
     this.bloomPass.radius = look.nodes.bloomRadius;
