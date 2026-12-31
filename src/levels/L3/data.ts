@@ -78,10 +78,10 @@ export const l3 = {
     },
     stationMinimum: [3, 5, 4] as readonly number[],
     /** How many of each wave come round the truck in the yard. */
-    yardCover: [5, 3, 0] as readonly number[],
+    yardCover: [5, 3, 5] as readonly number[],
     /** How many of each wave run in from the open south side past the officers. They and those round the truck prefer the courier by
      * `courierBiasM`: backing away does not get her out of the fight. */
-    runners: [5, 2, 4] as readonly number[],
+    runners: [5, 2, 6] as readonly number[],
     /** The first of each wave's street crowd come straight up the street in front of the gate: they are in the picture within 2 s. */
     gateFirst: [4, 0, 0] as readonly number[],
     runnerFrom: [
@@ -119,8 +119,9 @@ export const l3 = {
       moveMs: 6.2,
       slowerMs: 0,
       breakoutS: 12,
-      /** The crowd closes behind the running courier: an officer who breaks free gets time to catch up (L3-06). */
-      breakFree: { graceS: 3, beyondM: 8 },
+      /** The crowd closes behind the running courier: an officer who breaks free gets time to catch up (L3-06). One who is `pressOnM`
+       * behind her no longer stops for baton blows: at the on-ramp each stop let the crowd close in front of him, and he never caught up. */
+      breakFree: { graceS: 3, beyondM: 8, pressOnM: 9 },
     },
     moveMs: 3.6,
   },
