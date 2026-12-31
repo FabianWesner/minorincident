@@ -272,8 +272,8 @@ body[data-ui-screen=pause] .menu-pause button{min-height:44px;padding:0 14px}
 body[data-ui-screen=pause] .restart-confirm{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px}
 .restart-confirm[hidden]{display:none!important}
 body[data-ui-screen=pause] .restart-confirm span{font-size:calc(15px * var(--text-scale));color:#fff}
-body.ui-hidden .menus,body.ui-hidden .hud>:not(.apc-controls),body.ui-hidden .hud-story,body.ui-hidden .mission-ui,body.ui-hidden [data-touch-controls],body.ui-hidden .hud-stick-zone,body.ui-hidden [data-testid=pause-button]{display:none!important}
-body.full-ui.cinematic-ui :is(.hud,.onboarding,.mission-minimap,.mission-marker,.mission-toast,[data-touch-controls],[data-touch-stick],[data-input-hint],[data-testid=walk-hint],[data-testid=pause-button]){display:none!important}
+body.ui-hidden .menus,body.ui-hidden .hud>:not(.apc-controls),body.ui-hidden .hud-story,body.ui-hidden .mission-ui,body.ui-hidden [data-touch-controls],body.ui-hidden .hud-stick-zone,body.ui-hidden [data-testid=pause-button],body.ui-hidden [data-testid=camera-button]{display:none!important}
+body.full-ui.cinematic-ui :is(.hud,.onboarding,.mission-minimap,.mission-marker,.mission-toast,[data-touch-controls],[data-touch-stick],[data-input-hint],[data-testid=walk-hint],[data-testid=pause-button],[data-testid=camera-button]){display:none!important}
 /* The pause bar sits centred between the vitals (left, ~320 px) and the minimap (right, ~190 px); narrow screens and phones drop it below the top HUD row. */
 body[data-ui-screen=pause] .menu-pause{max-width:min(640px,calc(100vw - 760px))}
 @media(max-width:1100px),(pointer:coarse){
@@ -367,7 +367,7 @@ body.debug-tools{--debug-row:44px}
 body.debug-tools:has([data-input-controls][open], [data-audio-controls][open]){--debug-row:320px}
 body.debug-tools :is(.hud-vitals,.hud-map,.hud-tracker,.hud-companion,.hud-durability-panel,.hud-survivor-vitals,.mission-minimap,.mission-toast,.onboarding,[data-testid=home-button]){margin-top:var(--debug-row)}
 body.debug-tools:has([data-input-controls][open], [data-audio-controls][open]) .story-bubble{top:calc(var(--debug-row) + 12px)!important;transform:translate(-50%,0)!important}
-body.debug-tools.touch-ui [data-testid=pause-button]{margin-top:var(--debug-row)}
+body.debug-tools.touch-ui :is([data-testid=pause-button],[data-testid=camera-button]){margin-top:var(--debug-row)}
 body.debug-tools [data-input-hint]{display:none}
 body.debug-tools [data-input-controls],body.debug-tools [data-audio-controls]{top:4px!important;z-index:39;max-height:calc(var(--debug-row) - 8px);overflow:auto;border-radius:6px;box-sizing:border-box}
 body.debug-tools [data-input-controls]{left:12px!important;max-width:calc(50vw - 18px)!important}
@@ -498,3 +498,14 @@ body:not(.touch-ui) .hud:has(> .hud-heat-panel:not([hidden])) > .hud-vehicle-hin
   clip-path:polygon(0 60%,40% 20%,40% 49%,80% 49%,80% 0,100% 0,100% 70%,40% 70%,40% 100%);
 }
 .interaction-prompt[data-hint="locked"] { border-color:var(--honey); }
+/* The view switch sits beside Pause: quiet on a desktop, a full touch target on a phone. */
+.camera-icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
+[data-testid=pause-camera] .camera-icon{margin-right:7px}
+.full-ui [data-testid=camera-button]{position:fixed;z-index:25;right:calc(max(10px,env(safe-area-inset-right)) + 38px);bottom:max(10px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:5px;height:30px;min-width:30px;min-height:30px;padding:0 10px;font-size:13px;border-radius:15px;opacity:.6;background:#182333cc}
+.full-ui [data-testid=camera-button][hidden]{display:none}
+.full-ui [data-testid=camera-button]:is(:hover,:focus-visible){opacity:1}
+.full-ui.touch-ui [data-testid=camera-button]{top:calc(var(--hud-top) + 64px);right:calc(var(--hud-right) + var(--hud-map-size) + 12px);bottom:auto;justify-content:center;width:56px;height:56px;padding:0;border-radius:50%;opacity:1}
+.touch-ui .camera-key{display:none}
+.touch-ui [data-testid=camera-button] .camera-icon{width:24px;height:24px}
+body[data-ui-screen]:not([data-ui-screen=game]) [data-testid=view-hint]{display:none}
+@media(max-width:600px) and (orientation:portrait){.touch-ui [data-testid=view-hint]{top:224px!important;width:max-content;max-width:calc(100vw - 32px)}}

@@ -62,6 +62,7 @@ import weaveSource from '../../../filmlab/weave.ts?raw';
 import { loadWeave } from '../../../filmpack/loadWeave';
 import { nearby } from '../../../filmlab/thin';
 import { Near } from '../../../filmpack/near';
+import { Severed } from './severed';
 
 /** From config.ts. */
 const code = import.meta.glob<string>(['../../core/{aside,down,math,pose,skeleton,skinning,surface}.ts', '../../page/joints.ts'], { query: '?raw', import: 'default', eager: true });
@@ -347,6 +348,7 @@ export class Film {
     this.ground.land = this.land = remembered((x, z) => live.street?.(x, z) ?? world.systems.districts?.groundHeight(x, z) ?? 0);
     this.moves = new Moves<Doll>(this.stage.world, this.ground, (at, height) => (!this.crowd.sees(at, height) ? 0 : this.crowd.inside ? 2 : 1));
     this.moods = new Moods(this.stage.world, this.moves.all, world);
+    this.severed = new Severed(world);
     this.riders = new Riders(world, (e, who) => this.dressed(e, who));
     this.rests = new Rests(this.stage.world, this.moves.all, this.land, () => casting?.props?.(world));
     // There a hit also shows for a moment.
@@ -546,6 +548,7 @@ export class Film {
   readonly riders: Riders;
   private enter(e: EntitySnapshot, who: string) {
     const d = this.dressed(e, who, !!this.beside && e.id !== 1);
+    d.found = limb => this.severed.find(e.id, limb);
     this.root.add(d.gore.root);
     this.beside?.come(e.id, who);
     if (!this.beside || e.id === 1) return void this.moves.enter(e, who, d, e.id === 1 ? new Hands(d, this.world) : undefined);
@@ -646,8 +649,10 @@ export class Film {
       this.root.add(d.gore.root);
     }
   }
+  private readonly severed: Severed;
   private leave(id: number) {
     const o = this.all.get(id)!;
+    this.severed.leave(id, o.d.gore);
     o.d.dispose();
     this.all.delete(id);
     this.beside?.leave(id);
@@ -673,6 +678,8 @@ export class Film {
     const staged = eyes.courier?.mark || eyes.courier?.passenger;
     for (const [id, o] of this.all) {
       const e = world.entities.get(id);
+      // The game puts a corpse of its own in the place of whoever will not rise again: the same body goes on lying there.
+      if (e?.corpse && !o.e.corpse && this.moves.dead(o.e)) o.e = e;
       if (e !== o.e || !this.seen(e) || filmed(e) !== o.who || ((id !== 1 || !staged) && Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z) > gone && !this.visibleAtEye(view, e, true) && !this.awaited(view, e))) this.leave(id);
     }
     // Arrival places the player directly on the pavement. Restart the
@@ -719,6 +726,7 @@ export class Film {
       f.guard = player.e.weapons && !eyes.courier?.occupied && !eyes.courier?.sight && !eyes.stage?.exchange ? this.fists.step(world) : 0;
     }
     this.moves.step(n, [eye.x, eye.y, eye.z], scale, this.pictures);
+    if (n) this.severed.step(this.all.values());
     // What has been cut off a dead one may still roll when he lies still.
     if (n) for (const { d, still } of this.all.values()) if (still >= 60 && !d.gore.rests) for (let k = 0; k < n; k++) d.gore.tick(step, this.ground);
     const lived = this.moves.cost.life - life, drawn = this.beside ? this.tell(n, [eye.x, eye.y, eye.z], scale, every, alpha) : alpha;
@@ -848,7 +856,7 @@ export class Film {
   dispose() {
     this.cancelled = true;
     this.bearing.clear();
-    this.stopShots(); this.stopHers(); this.stopHits(); this.touches.dispose();
+    this.severed.dispose(); this.stopShots(); this.stopHers(); this.stopHits(); this.touches.dispose();
     for (const id of [...this.all.keys()]) this.leave(id);
     for (const d of this.extras.splice(0)) d.dispose();
     this.children?.dispose();

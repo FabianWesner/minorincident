@@ -17,13 +17,14 @@ export function playerInput(game: Game): InputSystem {
       game.telemetry?.zoom(delta);
       view.zoom(delta);
     },
-    () => view.look ? -Math.PI / 2 - view.look.heading : view.azimuth,
-    () => {
-      if (view.perspective && !view.cycleCamera) viewHint('This scene has its own camera');
-      view.cycleCamera?.();
-      // The key press is the gesture a browser wants before it hands over the mouse.
-      if (view.perspective && view.perspective.mode !== 'game' && view.cycleCamera) input.pointer.lock();
-    },
+    () => (view.look ? -Math.PI / 2 - (view.behind?.course ?? view.look.heading) : view.azimuth),
+    view.perspective &&
+      (() => {
+        if (!view.cycleCamera) viewHint('This scene has its own camera');
+        view.cycleCamera?.();
+        // The key press is the gesture a browser wants before it hands over the mouse.
+        if (view.perspective!.mode === 'eyes' && view.cycleCamera && !game.clock.paused && input.scheme !== 'touch') input.pointer.lock();
+      }),
     () => view.pointerCamera,
   );
   input.paused = () => game.clock.paused;
@@ -54,11 +55,16 @@ function browserStorage(): Storage | undefined {
   }
 }
 
-const viewNames: Record<PerspectiveMode, string> = {
-  game: 'View from above · V next view',
-  behind: 'From behind · mouse turns the view · Esc frees the pointer · V next view',
-  eyes: 'Through your eyes · mouse turns the view · Esc frees the pointer · V next view',
-};
+const viewNames: Record<PerspectiveMode, string> = { game: 'View from above', behind: 'From behind', eyes: 'Through your eyes' };
+
+/** The name of a view and how to turn and leave it. */
+export function viewText(mode: PerspectiveMode, touch: boolean, key: string): string {
+  const parts = [viewNames[mode]];
+  if (mode === 'eyes') parts.push(...(touch ? ['drag to look around'] : ['mouse turns the view', 'Esc frees the pointer']));
+  else if (mode === 'behind') parts.push('the camera follows her');
+  if (!touch && key) parts.push(`${key} next view`);
+  return parts.join(' · ');
+}
 const hintMs = 5000;
 let hint: HTMLOutputElement | undefined;
 let hintTimer = 0;
@@ -79,21 +85,26 @@ function viewHint(text: string): void {
   hintTimer = window.setTimeout(() => (hint!.hidden = true), hintMs);
 }
 
-/** Bind device deltas only while the eye-level display owns aim. */
+/** Through her eyes the mouse turns the view. Behind her the keys turn her, the lens follows and the cursor aims. */
 export function updateAim(game: Game, dt: number): void {
   const { input } = game;
   const eye = game.view.view.look;
   const mode = game.view.view.perspective?.mode;
-  if (mode && mode !== hintedMode) viewHint(viewNames[(hintedMode = mode)]);
+  if (mode && mode !== hintedMode) {
+    hintedMode = mode;
+    viewHint(viewText(mode, input.scheme === 'touch', input.bindings.keyLabel('cycleCamera')));
+  }
   // Mouse-look only while playing: briefing/retry/result cards and the pause menu need the cursor back.
   const phase = game.world.systems.missions?.state.phase;
   if (!eye || game.clock.paused || (phase !== undefined && phase !== 'playing')) {
     input.pointer.onDelta = input.touch.onDelta = undefined;
-    input.centreAim = undefined;
+    input.centreAim = input.led = undefined;
     return;
   }
   const active = () => !game.clock.paused && !game.driver && !game.inspect?.enabled;
-  if (input.steersByCursor) input.pointer.onDelta = undefined;
+  const { behind } = game.view.view;
+  input.led = behind;
+  if (input.steersByCursor || behind) input.pointer.onDelta = undefined;
   else
     input.pointer.onDelta ??= (dx, dy) => {
       if (active()) game.view.view.look?.turn(dx * radiansPerPixel, dy * radiansPerPixel);
@@ -102,7 +113,8 @@ export function updateAim(game: Game, dt: number): void {
     const gain = halfScreenTurn / (innerWidth * 0.5);
     if (active()) game.view.view.look?.turn(dx * gain, dy * gain);
   };
-  input.centreAim = eye.aimPoint?.();
+  input.centreAim = behind ? undefined : eye.aimPoint?.();
+  if (behind) return;
   const rate = arrowTurnRadPerSecond * dt;
   const { pointer } = input;
   const free = pointer.onDelta && pointer.valid && input.scheme.startsWith('mouse') && !document.pointerLockElement && document.hasFocus();

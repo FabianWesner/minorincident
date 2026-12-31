@@ -27,6 +27,8 @@ function zooExitView(host: LevelViewHost): LevelView {
       const arena =
         world.scenario === 'L8' && at ? l8BossArenas.find(a => dHypot(at.x - a.centre.x, at.z - a.centre.z) < a.radius + 2) : undefined;
       districts?.setCanopyThinning(arena?.centre.x ?? 0, arena?.centre.z ?? 0, arena?.radius ?? 0);
+      // The scripted drive ends nose to a wall. Keep the passengers and the pursuit in the shot.
+      if (host.view.streetPreview) host.view.streetCutaway = !!departure?.departureFrom;
       const escapeOpen = departure?.departureFrom ? Math.min(1, (world.tick - departure.chaseAt) / 90) : 0;
       let open: number | undefined = departure ? escapeOpen : undefined;
       if (world.scenario === 'L8') {
@@ -37,7 +39,10 @@ function zooExitView(host: LevelViewHost): LevelView {
       }
       if (open !== undefined && districts) poseZooExitGate(districts.artParts(zooGateLeavesKey), open);
     },
-    dispose: () => host.districts()?.setCanopyThinning(0, 0, 0),
+    dispose() {
+      host.view.streetCutaway = false;
+      host.districts()?.setCanopyThinning(0, 0, 0);
+    },
   };
 }
 

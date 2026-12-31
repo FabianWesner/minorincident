@@ -1,3 +1,5 @@
+import { levelSevenPresentation } from '../../../src/levels/L7/presentation';
+import { schedule } from '../../../tools/filmmotion/crowd/street/schedule';
 import { expect, it, vi } from 'vitest';
 import { levelFivePresentation } from '../../../src/levels/L5/presentation';
 import { levelEightPresentation } from '../../../src/levels/L8/presentation';
@@ -149,4 +151,41 @@ it('streams the distant patrol first without postponing a nearby infected', () =
   expect(due.get('screamer')).toBe(0);
   expect(due.get('brute')).toBe(1201);
   expect(due.get('clerk-infected')).toBe(1201);
+});
+
+it('varies the evacuation column, preserving each pair on a turn and leaving children alone', () => {
+  const { world } = scene(levelSevenPresentation);
+  const { film, casting } = given;
+  const due = new Map<string, number>();
+  reserveOpening(world, due, figureTable);
+  for (const name of ['neighbour-man', 'neighbour-woman']) {
+    expect(due.get(name)).toBe(0);
+    expect(due.get(name + '-infected')).toBe(0);
+  }
+  const files = [...due.keys(), 'resident-a', 'resident-a-infected', 'office-woman', 'office-woman-infected', 'trial-kid'];
+  const order = schedule('test', files, figureTable, new Set(), {}, new Map(files.map(file => [file, 0])));
+  vi.stubGlobal('film', { live: { world }, chosen: new Set(files), order });
+  try {
+    given.give(stockOf(files), { strict: true, table: figureTable });
+    const crowd = Array.from({ length: 12 }, (_, slot) => {
+      const model = slot % 2 ? 'npc.civilian-man-b.aftermath' : 'npc.civilian-woman-b.aftermath';
+      const e = actor(33 + slot);
+      Object.assign(e.civilian!, { model });
+      Object.assign(e, { transform: { x: slot % 2, z: Math.floor(slot / 2) } });
+      return { e, before: filmed(e, true) };
+    });
+    expect(new Set(crowd.map(o => o.before))).toEqual(new Set(['resident-a', 'office-woman', 'neighbour-man', 'neighbour-woman']));
+    for (const { e, before } of crowd) {
+      expect(filmed(e)).toBe(before);
+      Object.assign(e, { infected: {} });
+      expect(filmed(e)).toBe(before + '-infected');
+    }
+    const child = actor(60);
+    Object.assign(child.civilian!, { adult: false, model: 'npc.civilian-kid' });
+    Object.assign(child, { transform: { x: 1, z: 1 } });
+    expect(filmed(child, true)).toBe('trial-kid');
+  } finally {
+    given.give(film, casting);
+    vi.unstubAllGlobals();
+  }
 });
