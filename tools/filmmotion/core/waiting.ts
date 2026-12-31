@@ -95,7 +95,12 @@ export function wait(h: Hands, does: Wait, t: number, side: number, seed: number
       // Along the forehead as round as it is.
       const n = Math.min(3, Math.floor(k * 4)), way = (m: number) => lie('brow' + m, [0.72 - 0.3 * m, 0.55, 1]), a = way(n), b = way(n + 1), u = k * 4 - n;
       head(first, a.map((v, m) => mix(v, b[m], u)), [-0.9, 0.3, 0.4], [0.1, 0.35, 1]); w[1] += left * 0.2 * (0.5 - k); w[0] += 0.12; }
-    else { h.put(first, 0.24, -0.62, 0.28 + 0.06 * Math.sin(t * 16) * (1 - ease(2.1, 2.5, t)), [0.2, -0.9, 0.5], [-0.4, 0.2, -1], 0.12); goals[first].quick = t > 1.95 && t < 2.45; w[0] -= 0.1; goals[first].shrug = -0.05; }
+    else {
+      const shake = 0.06 * Math.sin(t * 16) * (1 - ease(2.1, 2.5, t));
+      if (h.sat) h.put(first, 0.16, -0.26, Math.max(0.28, front + 0.24) + shake, [0.15, -0.35, 0.9], [-0.35, -0.85, -0.35], 0.12);
+      else h.put(first, 0.24, -0.62, 0.28 + shake, [0.2, -0.9, 0.5], [-0.4, 0.2, -1], 0.12);
+      goals[first].quick = t > 1.95 && t < 2.45; w[0] -= 0.1; goals[first].shrug = -0.05;
+    }
   } else if (does === 'glove') {
     // One hand held out, the other pulls at its cuff, twice each.
     const second = t > 1.8, a = second ? 1 - first : first, tug = Math.max(0, Math.sin((t - (second ? 2.2 : 0.55)) * 7.5)) * on(second ? 2.1 : 0.45, second ? 3.6 : 1.75);
