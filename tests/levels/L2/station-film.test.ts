@@ -24,7 +24,7 @@ async function listen({ skip = false, walks = false } = {}) {
     const says = mission.state.steps.axe.started + 60 * 8;
     const result = watch(host, scene, () => world.tick > says + 60 * 7, skip ? says + 60 : undefined);
     film.dispose();
-    return { ...result, stages, captains: film['film'].stage.roles.size };
+    return { ...result, silenced: host.view.filmLine.silent, stages, captains: film['film'].stage.roles.size };
   } finally {
     world.dispose();
   }
@@ -40,6 +40,8 @@ test('whoever stands and listens to the captain sees him, then her; whoever walk
   expect(watched.stages.at(-1)).toBeUndefined();
   expect(watched.captains).toBe(0);
   expect(skipped.filmed).toBeLessThan(65);
+  // Only the picture ends with the key: the game was never held, so the captain finishes his sentence.
+  expect(skipped.silenced).toBeUndefined();
   expect(skipped.hash).toBe(watched.hash);
   expect(walked.filmed).toBe(0);
 }, 180_000);

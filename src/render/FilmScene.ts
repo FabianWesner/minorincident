@@ -98,10 +98,7 @@ export class FilmScene {
       i = 0;
     while (i < cuts.length && seconds >= from + cuts[i].seconds) from += cuts[i++].seconds;
     if (this.skipped || seconds < 0 || i === cuts.length) {
-      if (this.skipped && this.hurries) {
-        this.host.view.filmLine.skip();
-        this.hurry();
-      }
+      if (this.skipped && this.hurries) this.hurry();
       this.stop(glide && !this.skipped);
       return undefined;
     }
@@ -136,7 +133,10 @@ export class FilmScene {
   private hurry(): void {
     const { world, view } = this.host,
       held = storyShot(world)?.id;
-    if (held !== undefined) view.hurry = () => storyShot(world)?.id === held;
+    // Over the running game nothing is skipped but the picture: whoever speaks is heard to the end.
+    if (held === undefined) return;
+    view.filmLine.skip();
+    view.hurry = () => storyShot(world)?.id === held;
   }
   stop(glide = false): void {
     if (!this.name) return;

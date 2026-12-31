@@ -374,7 +374,10 @@ export class MissionUI {
     const shown = said ?? line;
     let heard: VoicedLine | undefined;
     if (shown && (playing || said)) {
-      const speaker = this.speakers.get(shown.text) ?? lineSpeaker(this.world, shown.text);
+      // Somebody may only come up while the line stands, so a line without a speaker is asked about now and then.
+      const known = this.speakers.get(shown.text),
+        ask = known === undefined && (!this.speakers.has(shown.text) || this.world.tick % 15 === 0);
+      const speaker = ask ? lineSpeaker(this.world, shown.text) : known;
       this.speakers.set(shown.text, speaker);
       heard = said ? { id: voice.lineOf(said.text) ?? '', ...said, speaker, film: true } : { ...line!, speaker };
     }
