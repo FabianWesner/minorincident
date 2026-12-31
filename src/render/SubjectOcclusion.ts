@@ -1,4 +1,5 @@
 import { Box3, Matrix4, Ray, Vector3 } from 'three/webgpu';
+import { beyondHer } from './SeeThrough';
 
 /** Camera segments against a vehicle's authored bounds, retaining its height and chassis rotation.
  * A shared screen disc alone also overlaps neighbouring cars that never hide the subject. */
@@ -10,7 +11,11 @@ export class SubjectOcclusion {
   private readonly target = new Vector3();
   private readonly hit = new Vector3();
 
-  setSubject(camera: Vector3, subject: Box3): void {
+  private fromBehind = false;
+
+  /** `fromBehind`: the lens stands behind her, where a vehicle she faces or drives towards never counts. */
+  setSubject(camera: Vector3, subject: Box3, fromBehind = false): void {
+    this.fromBehind = fromBehind;
     this.origin.copy(camera);
     subject.getCenter(this.points[0]);
     let i = 1;
@@ -51,7 +56,10 @@ export class SubjectOcclusion {
       this.ray.direction.copy(this.target).sub(this.ray.origin);
       const distance = this.ray.direction.length();
       this.ray.direction.normalize();
-      if (this.ray.intersectBox(bounds, this.hit) && this.hit.distanceTo(this.ray.origin) < distance * 0.98) return true;
+      if (!this.ray.intersectBox(bounds, this.hit)) continue;
+      const reach = this.hit.distanceTo(this.ray.origin) / distance;
+      if (reach < 0.98 && !(this.fromBehind && beyondHer(this.target.copy(point).sub(this.origin).multiplyScalar(reach).add(this.origin))))
+        return true;
     }
     return false;
   }

@@ -5,7 +5,8 @@ import { staticCollision } from '../../content/assets/staticCollision';
 import manifest from '../../assets/manifest.json' with { type: 'json' };
 import type { AssetDef } from '../../assets/types';
 import type { View } from '../View';
-import { occluderMinHeight, projectReveal, seeThrough } from '../SeeThrough';
+import { beyondHer, occluderMinHeight, projectReveal, seeThrough } from '../SeeThrough';
+import { boxPoints, hidesSubject, sightEntry, type SightBox } from './sightBox';
 import type { DistrictParts, DressingEntry, LodBatch } from './DistrictBuild';
 import { viewConfigOf } from '../../presentation/levelPresentation';
 import { assetView } from '../../assets/viewTraits';
@@ -79,6 +80,7 @@ export class DistrictOcclusion {
     vehicleSilhouette = false,
     companion?: { x: number; y: number; z: number },
     seconds?: number,
+    members?: readonly Box3[],
   ): void {
     // Smooth only continuous camera moves. Spawn, teleport and scripted poses
     // must present the final reveal immediately, even while the clock is paused.
@@ -120,7 +122,7 @@ export class DistrictOcclusion {
       return;
     }
     // Only the placements that actually sit between the lens and some part of the subject (courier or whole player vehicle) are eligible for the cut.
-    this.occludedSubject(view, box, player, companion);
+    this.occludedSubject(view, box, player, companion, members);
     if (this.keepWhole)
       for (const entry of this.parts.lodBatches)
         if (entry.id === this.keepWhole)
@@ -473,13 +475,11 @@ export class DistrictOcclusion {
     subject: Box3,
     courier?: { x: number; y?: number; z: number },
     companion?: { x: number; y: number; z: number },
+    members: readonly Box3[] = [],
   ): boolean {
     const points = this.subjectPoints,
       centre = subject.getCenter(this.holeTarget);
-    let n = 0;
-    points[n++].copy(centre);
-    for (const x of [subject.min.x, subject.max.x])
-      for (const y of [subject.min.y, subject.max.y]) for (const z of [subject.min.z, subject.max.z]) points[n++].set(x, y, z);
+    let n = boxPoints(subject, points, 0);
     // A picket can cover a wheel between the eight box corners. Check
     // the centre of each tyre-height edge as well as the ground under the seat.
     if (view.driving) {
@@ -492,7 +492,7 @@ export class DistrictOcclusion {
     // subject corner is not enough to cut the whole house: the camera-to-
     // subject centre or feet segment must cross its enclosure. Other occluders still
     // use the full projected body so narrow props cannot cover just the head.
-    return this.cutBlockers(view, centre, points, n, courier, companion);
+    return this.cutBlockers(view, centre, points, n, courier, companion, members);
   }
   /** The projected group can extend metres beyond either walker. Only their
    * own centre lines should open a whole building or a terraced storefront. */
@@ -505,6 +505,29 @@ export class DistrictOcclusion {
     if (index === 2 && companion) return this.holeCorner.set(companion.x, companion.y, companion.z);
     return this.holeCorner.set(courier.x, y + (index === 0 ? 0.2 : -0.55), courier.z);
   }
+  private readonly sight: SightBox = {
+    lens: { x: 0, y: 0, z: 0 },
+    cos: 1,
+    sin: 0,
+    scaleX: 1,
+    scaleZ: 1,
+    halfX: 0,
+    halfZ: 0,
+    bottom: 0,
+    top: 0,
+  };
+  private hidesWalker(
+    hides: (point: Vector3) => boolean,
+    courier: { x: number; z: number },
+    y: number,
+    companion?: { x: number; y: number; z: number },
+  ): boolean {
+    return (
+      hides(this.walkerPoint(0, courier, y)) ||
+      hides(this.walkerPoint(1, courier, y)) ||
+      (!!companion && hides(this.walkerPoint(2, courier, y, companion)))
+    );
+  }
   /** The corgi's generous box corner inside a prop's conservative box is contact, not cover; the
    * cut carved the uncovered console beside them into dark slivers. A subject point inside a non-building box only counts while
    * the courier herself stands within its footprint (tent, shelter); otherwise the segment must pass through the box in front of it. */
@@ -515,6 +538,7 @@ export class DistrictOcclusion {
     count: number,
     courier?: { x: number; y?: number; z: number },
     companion?: { x: number; y: number; z: number },
+    members: readonly Box3[] = [],
   ): boolean {
     const o = view.camera.position;
     const models = viewConfigOf(this.world).district.modelAssets;
@@ -531,7 +555,7 @@ export class DistrictOcclusion {
       // The terrace extends beyond the windows. Test the shop facade against
       // walkers directly, retaining the full vehicle envelope on the road.
       const hx = traits?.shellHalfExtents?.x ?? entry.foot.hx;
-      const building =
+      const walkers =
         (this.wholeBuildings && entry.id.startsWith('bld.')) ||
         (traits?.shellHalfExtents !== undefined && !view.driving && !this.vehicleSilhouette);
       for (const ref of entry.refs) {
@@ -571,53 +595,47 @@ export class DistrictOcclusion {
           // placement (inside its footprint, feet above its base) kept her a gold foreground ghost for the whole climb.
           if (tucked && !contact && courier.y !== undefined && courier.y - 0.7 > ref.position.y + standOnLift) tucked = false;
         }
-        for (let i = 0; i < (building && courier?.y !== undefined ? 2 + (companion ? 1 : 0) : count); i++) {
-          const point = building && courier?.y !== undefined ? this.walkerPoint(i, courier, courier.y, companion) : points[i];
+        const { sight } = this;
+        sight.lens.x = lox;
+        sight.lens.y = o.y;
+        sight.lens.z = loz;
+        sight.cos = c;
+        sight.sin = sn;
+        sight.scaleX = sx;
+        sight.scaleZ = sz;
+        sight.halfX = hx;
+        sight.halfZ = entry.foot.hz;
+        sight.bottom = ref.position.y;
+        sight.top = ref.position.y + entry.height * ref.scale.y;
+        const hides = (point: Vector3): boolean => {
           const dx = point.x - o.x,
-            dy = point.y - o.y,
-            dz = point.z - o.z,
-            ldx = (dx * c - dz * sn) / sx,
-            ldz = (dx * sn + dz * c) / sz;
-          let enter = 0,
-            exit = 1;
-          for (let axis = 0; axis < 3; axis++) {
-            const origin = axis === 0 ? lox : axis === 1 ? o.y : loz;
-            const delta = axis === 0 ? ldx : axis === 1 ? dy : ldz;
-            const min = axis === 0 ? -hx : axis === 1 ? ref.position.y : -entry.foot.hz;
-            const max = axis === 0 ? hx : axis === 1 ? ref.position.y + entry.height * ref.scale.y : entry.foot.hz;
-            if (Math.abs(delta) < 1e-6) {
-              if (origin < min || origin > max) {
-                exit = -1;
-                break;
-              }
-              continue;
-            }
-            const a = (min - origin) / delta,
-              b = (max - origin) / delta;
-            enter = Math.max(enter, Math.min(a, b));
-            exit = Math.min(exit, Math.max(a, b));
-            if (enter > exit) break;
-          }
+            dz = point.z - o.z;
           const end = pickets ? 1 - Math.min(0.02, 0.12 / Math.max(Math.abs(dx), Math.abs(dz))) : 0.98;
-          if (enter <= exit && enter < end && (!contact || exit < 1)) {
-            if (this.vehicleSilhouette && entry.id.startsWith('veh.')) this.courierOccluded = true;
-            // Static wrecks need the same cut eligibility as other foreground
-            // solids. Keep the courier behind the hull while opening its surface.
-            this.cutPlacements.add(ref);
-            if (traits?.deckSurface) ref.userData.deckSurface = true;
-            if (tucked) this.courierTucked = true;
-            if (
-              'hero' in entry &&
-              (tucked ||
-                ((entry.id.startsWith('bld.') || entry.id.startsWith('veh.') || traits?.occluderLensFraction !== undefined) &&
-                  this.coversLens(view, entry, ref, traits?.occluderLensFraction ?? 2 / 3)))
-            )
-              this.lensPlacements.add(ref);
-            this.occluderId = `${entry.id}@${x.toFixed(1)},${z.toFixed(1)}`;
-            blocked = true;
-            break;
-          }
-        }
+          const enter = sightEntry(sight, dx, point.y - o.y, dz, end, contact);
+          // From behind her, what begins level with her or ahead of her stands in her way or in plain view. It never opens.
+          return enter >= 0 && !(view.heroLevel && beyondHer({ x: o.x + dx * enter, z: o.z + dz * enter }));
+        };
+        if (
+          !(walkers && courier?.y !== undefined
+            ? this.hidesWalker(hides, courier, courier.y, companion)
+            : hidesSubject(hides, points, count, members))
+        )
+          continue;
+        if (this.vehicleSilhouette && entry.id.startsWith('veh.')) this.courierOccluded = true;
+        // Static wrecks need the same cut eligibility as other foreground
+        // solids. Keep the courier behind the hull while opening its surface.
+        this.cutPlacements.add(ref);
+        if (traits?.deckSurface) ref.userData.deckSurface = true;
+        if (tucked) this.courierTucked = true;
+        if (
+          'hero' in entry &&
+          (tucked ||
+            ((entry.id.startsWith('bld.') || entry.id.startsWith('veh.') || traits?.occluderLensFraction !== undefined) &&
+              this.coversLens(view, entry, ref, traits?.occluderLensFraction ?? 2 / 3)))
+        )
+          this.lensPlacements.add(ref);
+        this.occluderId = `${entry.id}@${x.toFixed(1)},${z.toFixed(1)}`;
+        blocked = true;
       }
     }
     return blocked;

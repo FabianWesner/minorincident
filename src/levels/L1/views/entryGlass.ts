@@ -97,3 +97,34 @@ export function reception(side: number) {
     reflection(c);
   };
 }
+
+/** The lit hall behind the open leaves: the wall the doors look at, with the desk before it. */
+export function hall(c: Brush) {
+  const wall = c.createLinearGradient(0, 0, 0, 480);
+  for (const [stop, ink] of [
+    [0, '#63bbd0'],
+    [0.3, '#dffaf8'],
+    [0.75, '#a2e8e4'],
+    [1, '#3f8fa8'],
+  ] as const)
+    wall.addColorStop(stop, ink);
+  c.fillStyle = wall;
+  c.fillRect(0, 0, 1024, 480);
+  for (const x of [90, 330, 590, 830]) {
+    box(c, x, 26, 104, 15, '#ffffff', 6);
+    box(c, x + 6, 43, 92, 4, '#529dc6');
+  }
+  // Two ward doors with round windows, cabinets, and the desk with the cross.
+  for (const x of [150, 760]) {
+    box(c, x, 150, 116, 300, '#2589aa');
+    box(c, x + 8, 158, 100, 292, '#63bbd0');
+    disc(c, x + 58, 232, 24, '#ecffff');
+  }
+  for (let i = 0; i < 4; i++) box(c, 322 + i * 98, 118, 88, 92, i % 2 ? '#8cd7df' : '#7ac6d6', 5);
+  box(c, 346, 322, 332, 128, '#298094', 9);
+  box(c, 336, 310, 352, 16, '#ecfff4', 5);
+  disc(c, 512, 388, 33, '#dcfff6');
+  box(c, 505, 367, 14, 42, '#298094');
+  box(c, 491, 381, 42, 14, '#298094');
+  box(c, 0, 450, 1024, 30, '#1a6c87');
+}
