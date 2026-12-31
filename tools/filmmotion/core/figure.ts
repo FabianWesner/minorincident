@@ -1986,7 +1986,7 @@ export class Figure {
       // A hand or a foot that points down: the whole limb bends to lift it.
       const left = (this.deep(b) - out) * free;
       if (left > 0.002) this.raise(b - 2, left);
-      if (b >= 10 && this.dead && this.mode === 'fall') this.settles(b);
+      if (b >= 10 && this.dead && this.mode === 'fall') { this.straightens(b); this.settles(b); }
     }
     if (this.dead && this.mode === 'fall') for (const b of B.arm) if (this.body.alive[b]) this.sink(b);
   }
@@ -2324,8 +2324,25 @@ export class Figure {
       const l = Math.hypot(drop[0], drop[1]), k = l > step ? 1 - step / l : 0;
       drop[0] *= k; drop[1] *= k;
     }
-    at(drop[0], drop[1]);
+    this.air[b === B.foot[0] ? 0 : 1] = at(drop[0], drop[1]);
   }
+  /** And where the ankle is at its end the knee gives: the shin presses its trouser leg flat instead of standing up on it. It opens, or closes a little, but no leg folds up for its shoe. */
+  private straightens(b: number) {
+    const { shown, body } = this, a = b === B.foot[0] ? 0 : 1, shin = b - 1, own = body.bend(shin, shown).slice(), foot = body.bend(b, shown).slice(), was = this.knee[a];
+    const at = (by: number) => { body.set(shin, shown, own[0] + by, own[1], own[2]); body.set(b, shown, foot[0], foot[1], foot[2]); this.place(shin); this.place(b); return this.gap(b); };
+    const now = at(was);
+    if (this.air[a] < 0 && was) this.knee[a] = Math.abs(was) < 0.012 ? 0 : was - 0.012 * Math.sign(was);
+    else if (this.air[a] > 0.012 * this.s.height && !body.asleep) for (const d of [-0.012, 0.012]) {
+      const to = was + d, x = own[0] + to;
+      if (x < limits[shin][0] || x > limits[shin][1] || (d > 0 && x > 1.7) || at(to) > now - 1e-4 || this.gap(shin) < -0.012 * this.s.height) continue;
+      this.knee[a] = to;
+      return;
+    }
+    at(this.knee[a]);
+  }
+  private readonly knee = [0, 0];
+  /** How high each dead shoe was over the ground when its ankle was done. */
+  private readonly air = [0, 0];
   /** How far each dead foot has sunk in its ankle: bent and turned over, rad. */
   private readonly drops = [[0, 0], [0, 0]];
   /** Lifts the end of limb b by bending it at its middle joint, which stays on its side. */
