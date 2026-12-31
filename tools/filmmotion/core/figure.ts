@@ -598,7 +598,17 @@ export class Figure {
   private ghost = false;
   /** Seconds since the legs let go after tipping over a belly; from 10 on: since they landed. */
   private tipped = 0;
+  private freeArms?: Float64Array;
+  private freeCurl = 0;
   tick(dt: number) {
+    // The final contact adjustment belongs to the drawing. The springs and the next
+    // strike start from the underlying motion, without feeding that adjustment back.
+    if (this.freeArms) {
+      this.shown.set(this.freeArms, 16);
+      this.fingers[0] = this.freeCurl;
+      this.skin.write(this.shown, this.hip, this.solved.collar, this.toe, this.fingers);
+      this.freeArms = undefined;
+    }
     this.time += dt;
     this.since += dt;
     // Asleep: nothing moves, nothing costs. A hit, a pull or `rise` wakes it.
@@ -1488,7 +1498,34 @@ export class Figure {
       this.fingers[i] = clamp(Math.max(p[P.curl + i] * (1 - this.flat[i]), i && this.actor.tool !== tools.none ? 0.85 : 0) + this.droop[i], 0, 0.85);
     }
     this.grasp(dt);
-    this.skin.write(shown, hip, this.solved.collar, this.toe, this.fingers);
+    let collar = this.solved.collar;
+    const action = this.actor, home = action.name ? action.home : 1;
+    const release = action.name && action.twoHanded ? ease(0, 0.1, action.t - action.hitAt) * (1 - home) : 0;
+    if (this.mode === 'up' && this.weapon?.kind === 'two' && (action.name ? action.t > action.hitAt + 1e-8 : action.inBoth) && !this.loose && this.armed() && !this.wounds.length && !this.sheet.carries) {
+      this.freeArms = shown.slice(16, 40);
+      this.freeCurl = this.fingers[0];
+      // After impact the long swing can outrun the other hand. Open it and let the
+      // elbow fall away, then close only as the handle comes back to the palm.
+      if (release) {
+        const [bend, spread, twist] = b.bend(4, shown).slice();
+        const fore = b.bend(5, shown).slice(), hand = b.bend(6, shown).slice();
+        b.set(4, shown, bend, Math.min(limits[4][3], spread + 0.32 * release), twist);
+        b.set(5, shown, fore[0], fore[1], fore[2]);
+        b.set(6, shown, hand[0], hand[1], hand[2]);
+        this.fingers[0] *= 1 - release;
+      }
+      if (home && action.inBoth) {
+        const weight = home * ease(0, 1, this.grip.on);
+        const hand = this.grip.join(shown, this.solved, action.tool.second, weight, !action.name);
+        collar = hand.collar;
+        this.fingers[0] = mix(this.fingers[0], 0.85 * (1 - ease(0.02, 0.06, hand.gap)), ease(0.45, 1, weight));
+      }
+    }
+    this.skin.write(shown, hip, collar, this.toe, this.fingers);
+    if (this.weapon?.kind === 'two' && this.mode === 'up' && !this.loose) {
+      this.grip.follow(shown, this.skin.place, dt, !!this.freeArms, action.inBoth, home > 0, !!action.name && home < 1, this.gait.run > 0, action.tool.second, this.fingers);
+      if (this.freeArms) this.skin.write(shown, hip, collar, this.toe, this.fingers);
+    }
     this.closeFists();
     this.drop(dt);
     this.carried.tick(dt);
