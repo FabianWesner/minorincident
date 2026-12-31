@@ -262,7 +262,7 @@ export class Sanctuary extends DistrictDressing implements LevelView {
     const { x, z } = this.view.view.focus,
       zoo = l8Of(this.view.world.systems.missions)?.state,
       // As they drive away the lamps go out one by one, the farthest first.
-      dark = zoo?.departureFrom ? zoo.departureFrom.z - 75 + ((this.view.world.tick - zoo.chaseAt) / 60) * 32 : -Infinity;
+      dark = zoo?.departureFrom ? zoo.departureFrom.z - 60 + ((this.view.world.tick - zoo.chaseAt) / 60) * 26 : -Infinity;
     for (const light of this.lamps) if (light.z > dark && Math.abs(light.x - x) < fieldExtentM && Math.abs(light.z - z) < fieldExtentM) field.push(light);
   }
 

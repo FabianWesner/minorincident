@@ -63,7 +63,7 @@ test('watching, skipping or never having the drive out of the zoo leaves the sam
   const watched = await driveOff(true),
     skipped = await driveOff(true, 90),
     plain = await driveOff(false);
-  expect(watched.seen).toEqual(['wide', 'detail', 'close', 'wide']);
+  expect(watched.seen).toEqual(['wide', 'detail', 'close']);
   expect(skipped.seen).toEqual(['wide', 'game']);
   expect(skipped.hash).toEqual(watched.hash);
   expect(plain.hash).toEqual(watched.hash);
