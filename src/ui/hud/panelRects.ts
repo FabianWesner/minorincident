@@ -1,12 +1,19 @@
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { PromptRect } from '../promptPosition';
 
+/** The fixed panels of the HUD, its messages apart. */
+export const hudPanels = '.hud-panel:not(.story-bubble),.hud-map,.hud-weather,.onboarding,.mission-toast,.checkpoint-toast,[data-input-hint],[data-testid=pause-button]';
+
 /** What already stands on the screen, for whatever still looks for a place on it. */
 export const panelRects = (panels: Iterable<HTMLElement | null>): PromptRect[] =>
   [...panels].flatMap(panel => {
     const box = panel?.getBoundingClientRect();
     return !panel || panel.hidden || !box!.width || !box!.height ? [] : [{ left: box!.left, top: box!.top, right: box!.right, bottom: box!.bottom }];
   });
+
+/** Somebody's head is under the box: the upper half of what `figureRects` keeps free. */
+export const coversFace = (at: { x: number; y: number }, size: { width: number; height: number }, people: readonly PromptRect[]): boolean =>
+  people.some(r => at.x < r.right && at.x + size.width > r.left && at.y < (r.top + r.bottom) / 2 && at.y + size.height > r.top);
 
 const feetM = 0.7,
   headM = 0.95;

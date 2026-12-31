@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { figureRects } from '../../src/ui/hud/panelRects';
+import { coversFace, figureRects } from '../../src/ui/hud/panelRects';
 import { interactionPromptPosition } from '../../src/ui/promptPosition';
 
 const width = 960,
@@ -20,4 +20,12 @@ test('a caption stands beside the people in the picture, not over them', () => {
 
 test('who is hidden, dead or outside the picture takes no place', () => {
   expect(seen(someone(0, { hidden: true }), someone(0, { corpse: {} }), someone(9), { id: 3, transform: { x: 0, y: 0, z: 0 } })).toEqual([]);
+});
+
+test('the caption moves on only when a face gets under it', () => {
+  const [r] = seen(someone(0)),
+    size = { width: 300, height: 90 };
+  expect(coversFace({ x: r.left - 100, y: r.top - 80 }, size, [r])).toBe(true);
+  expect(coversFace({ x: r.left - 100, y: r.top - 100 }, size, [r])).toBe(false);
+  expect(coversFace({ x: r.left - 100, y: r.bottom - 5 }, size, [r])).toBe(false);
 });

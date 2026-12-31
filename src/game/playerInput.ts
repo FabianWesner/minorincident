@@ -3,7 +3,7 @@ import type { PerspectiveMode } from '../render/game/heroPose';
 import { InputSystem } from '../input/InputSystem';
 import { perspectiveChoice } from './perspectives';
 import { interactionPromptPosition } from '../ui/promptPosition';
-import { panelRects } from '../ui/hud/panelRects';
+import { hudPanels, panelRects } from '../ui/hud/panelRects';
 
 /** Bind the active display controls without feeding a display transform into a replay. */
 export function playerInput(game: Game): InputSystem {
@@ -73,7 +73,7 @@ let hintTimer = 0;
 let hintedMode: PerspectiveMode = 'game';
 
 /** Top of the picture, in the middle, or the nearest place where nothing else is written. It stays there until something comes that way. */
-const panels = '.hud-panel,.hud-map,.hud-weather,.onboarding,.mission-subtitle,.mission-toast,.checkpoint-toast,[data-input-hint],[data-testid=pause-button]';
+const panels = `${hudPanels},.story-bubble,.mission-subtitle`;
 const hintTopPx = 14;
 let hintAt: { x: number; y: number } | undefined;
 function placeHint(hint: HTMLElement): void {
