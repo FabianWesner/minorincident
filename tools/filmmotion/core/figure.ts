@@ -516,11 +516,11 @@ export class Figure {
     this.fall(Math.sin(yaw) * 0.1, Math.cos(yaw) * 0.1);
     this.pitch(4);
   }
-  /** Turns the trunk over about the hip, the way it falls: by so many radians a second more, but no faster than a trunk tips. */
+  /** Turns the trunk over about the hip, the way it falls: by so many radians a second more, but no faster than a trunk tips; forwards slower, so that the hands come first. */
   private pitch(more: number) {
     const { body: { X, V }, fallTo: [fore, right] } = this, { yaw } = this.intent, sn = Math.sin(yaw), cs = Math.cos(yaw), l = Math.hypot(fore, right) || 1, size = Math.sqrt(0.66 / this.s.at[0][1]);
     const x = (sn * fore - cs * right) / l, z = (cs * fore + sn * right) / l, c = B.chest * 3, h = [0, 1, 2].map(k => X[c + k] - X[k]), v = [0, 1, 2].map(k => V[c + k] - V[k]), on = h[0] * x + h[2] * z;
-    const goes = ((v[0] * x + v[2] * z) * h[1] - v[1] * on) / (h[1] ** 2 + on ** 2), k = clamp(4.5 * size - goes, 0, more * size);
+    const goes = ((v[0] * x + v[2] * z) * h[1] - v[1] * on) / (h[1] ** 2 + on ** 2), k = clamp((fore > 0.5 ? 2.5 : 4.5) * size - goes, 0, more * size);
     for (let b = 0; b < 30; b += 3) {
       const up = X[b + 1] - X[1], out = (X[b] - X[0]) * x + (X[b + 2] - X[2]) * z;
       V[b] += x * k * up; V[b + 2] += z * k * up; V[b + 1] -= k * out;
