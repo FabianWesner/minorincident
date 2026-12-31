@@ -1,3 +1,4 @@
+import { heldWeapon, weaponPoints } from './weaponPoints';
 // Final contact uses the drawn clothes and the model in the hand. Body X is
 // the inertia centre, often behind the face and several ticks behind a step.
 import type { Mesh, Object3D, SkinnedMesh } from 'three';
@@ -12,7 +13,7 @@ export type Doll = { figure: Figure; model?: { meshes: Mesh[]; root: Object3D };
 
 // Copies of a stock share geometry, rest coordinates and joint order.
 // A lost limb replaces geometry even on a mesh already used for contact.
-const known = new WeakMap<Mesh['geometry'], { rig: Figure['s']; cloth: Cloth }>(), edges = new WeakMap<Object3D, number[][]>();
+const known = new WeakMap<Mesh['geometry'], { rig: Figure['s']; cloth: Cloth }>();
 export type Dressing = Pick<Doll, 'model' | 'contactModel'> & { figure: Pick<Figure, 's'> };
 export function clothOf(d: Dressing) {
   if (d.contactModel) return d.contactModel.cloth;
@@ -40,23 +41,9 @@ export function model(d: Doll): ContactModel | undefined {
   if (d.contactModel) return d.contactModel;
   const f = d.figure, cloth = clothOf(d);
   if (!cloth || !d.model) return;
-  const holder = f.weapon && d.model.root.getObjectByName('weaponSocketR')?.children.find(o => o.visible && o.name.startsWith('held_'));
+  const holder = heldWeapon(d);
   if (!holder) return { cloth };
-  let local = edges.get(holder);
-  if (!local) {
-    const points: number[][] = [], v = holder.position.clone();
-    holder.traverse(o => {
-      const m = o as Mesh;
-      if (!m.isMesh) return;
-      const p = m.geometry.attributes.position;
-      for (let k = 0; k < p.count; k++) {
-        v.fromBufferAttribute(p, k);
-        for (let n: Object3D = o; n !== holder; n = n.parent!) v.multiply(n.scale).applyQuaternion(n.quaternion).add(n.position);
-        points.push([v.z, v.y, -v.x]);
-      }
-    });
-    edges.set(holder, local = points);
-  }
+  const local = weaponPoints(holder)!;
   // Same transform as Figure.onWeapon, shared by every vertex of this strike.
   const hand = f.skin.place[f.s.joints.indexOf('handR')], q = f.drawn.subarray(36, 40);
   const turn = qmul([0, 0, 0, 1], q, f.inHand.turn);
