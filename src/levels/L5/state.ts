@@ -22,6 +22,8 @@ export interface L5State {
     cueAt: number;
     lostAt: number;
     hold: number;
+    /** Found, and has not said the first words yet: on the way out. */
+    speaks?: boolean;
   }[];
   found: number;
   lookoutId: number;

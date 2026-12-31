@@ -4,6 +4,7 @@
  * facts live here and neither package reads the other. World metres on D-FAIR (origin at the map centre, X east, Z south).
  */
 import { l4ConvoyStations, l4Route, l4RoutePose } from './camp';
+import { dCos, dSin } from '../../../core/deterministicMath';
 import { survivorRoster, type RosterSurvivor } from '../../../data/survivorRoster';
 
 type P = readonly [number, number];
@@ -45,6 +46,30 @@ export const l5Metro = {
 
 /** How a hiding place hides its survivor. */
 export type L5Cover = 'inside' | 'behind';
+/** The door in the side of a wreck, in metres of the wreck's own frame (+x ahead, +z its right). */
+export interface WreckDoor {
+  /** Where the wreck stands. */
+  wreck: { x: number; z: number; yaw: number };
+  /** The middle of the opening in its right side, and half its width. */
+  along: number;
+  across: number;
+  half: number;
+  /** Height of the floor behind it, and where the way down begins and ends, outwards from the opening. */
+  floor: number;
+  steps: readonly [from: number, to: number];
+  /** How far inside he sits. */
+  inside: number;
+  /** Straight out so far before he turns: past what lies beside the wreck. */
+  clear: number;
+  /** The leaf: its lower and upper edge over the ground, its colour in the palette, and one or two wings. */
+  leaf: { from: number; to: number; colour: 'schoolBusYellow' | 'olive'; wings: 1 | 2 };
+}
+/** The middle of the door and the way out of it, in the world. */
+export function wreckDoorway({ wreck: w, along, across }: WreckDoor): { x: number; z: number; nx: number; nz: number } {
+  const nx = dSin(w.yaw),
+    nz = dCos(w.yaw);
+  return { x: w.x + along * nz + across * nx, z: w.z - along * nx + across * nz, nx, nz };
+}
 /** A roster survivor and the hiding place this level puts them in (spec 5.3). */
 export interface L5Survivor extends RosterSurvivor {
   /** Hiding place. */
@@ -55,6 +80,8 @@ export interface L5Survivor extends RosterSurvivor {
   ringAt: P;
   /** The front door does not open: out at the back, and this way round the corner. */
   round?: readonly P[];
+  /** Out through this door of the wreck. */
+  door?: WreckDoor;
   /** Reachable discovery anchor: the sound, interaction and reveal all use ringAt. */
   prompt: string;
   outAt: P;
@@ -71,6 +98,8 @@ const hiding: Record<RosterSurvivor['key'], Omit<L5Survivor, keyof RosterSurvivo
     cover: 'behind',
     hideAt: [truck.x, truck.z],
     ringAt: [truck.x, truck.z - 3.1],
+    // The burned-out column stands a little out of line (aftermathLayout.ts).
+    door: { wreck: { x: truck.x, z: truck.z, yaw: truck.yaw + 0.06 }, along: 0.67, across: 1.29, half: 0.55, floor: 1.16, steps: [-0.15, 0.75], inside: 0.95, clear: 0.9, leaf: { from: 1.02, to: 2.76, colour: 'olive', wings: 1 } },
     prompt: 'Hold still or press E: open the truck cab',
     cue: { id: 'L5.cue.dale', text: 'Someone is banging on metal inside the army truck on the plaza.' },
     found: "You… you're real. Take me with you.",
@@ -112,6 +141,7 @@ const hiding: Record<RosterSurvivor['key'], Omit<L5Survivor, keyof RosterSurvivo
     cover: 'behind',
     hideAt: [-45, 46.3],
     ringAt: [-45, 50],
+    door: { wreck: { x: -45, z: 46.3, yaw: 0.04 }, along: 1.53, across: 1.56, half: 0.52, floor: 0.98, steps: [-0.7, 0.45], inside: 1.2, clear: 1.75, leaf: { from: 0.45, to: 2.95, colour: 'schoolBusYellow', wings: 2 } },
     prompt: 'Hold still 1s or press E: pry open the bus door',
     cue: { id: 'L5.cue.sam', text: 'A flashlight blinks inside the wrecked bus on Lakeshore Avenue.' },
     found: 'Thank God. I lost my rifle in the fighting. Take me with you.',

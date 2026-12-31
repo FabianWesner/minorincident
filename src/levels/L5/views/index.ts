@@ -4,6 +4,7 @@ import { cellarWalls } from '../../../render/district/cellarWalls';
 import { smallRoom } from '../../../render/View';
 import { streetDebris } from './streetDebris';
 import { ShopFloor } from '../../../render/district/ShopFloor';
+import { wreckDoors } from './wreckDoors';
 import { dustLight, lastSun } from './dustLight';
 import { Street } from '../../../render/district/StreetPlanting';
 import { Aftermath } from './Aftermath';
@@ -145,7 +146,7 @@ export const levelFiveViews = (square: (c: CanvasRenderingContext2D) => void): L
           cellarBar(host, 'int.basement-cellar', () => barOut(host.world)),
         );
       if (host.materials && host.districts())
-        views.push(new Street(host, undefined, 'ash'), new ShopFloor(host), new Aftermath(host, square), streetDebris(host));
+        views.push(new Street(host, undefined, 'ash'), new ShopFloor(host), new Aftermath(host, square), streetDebris(host), wreckDoors(host));
     }
     return views;
   },

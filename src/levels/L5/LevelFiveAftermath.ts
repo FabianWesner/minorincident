@@ -431,7 +431,7 @@ export class LevelFiveAftermath {
     const out = snapToClear(this.world.systems.infected!.nav, this.anchor(`l5-ring-${r.key}`), 0.4),
       c = e.civilian,
       sv = c.survivor!;
-    comeOut(world, e, this.anchor(`l5-hide-${r.key}`), out, l5Survivors.find(p => p.key === r.key)?.round);
+    comeOut(world, e, this.anchor(`l5-hide-${r.key}`), out, l5Survivors.find(p => p.key === r.key)!);
     c.pauseUntil = 0;
     c.path.length = 0;
     c.goal = -1;
@@ -447,9 +447,17 @@ export class LevelFiveAftermath {
     r.hold = 0;
     s.found++;
     world.events.emit({ type: 'l5.found', tick, key: r.key, id: r.id, count: s.found });
-    this.mission.radio(`L5.found.${r.key}`);
+    r.speaks = true;
     this.mission.requestCheckpoint(`survivor-${s.found}`);
     this.checkAccounted();
+  }
+  /** They speak once they stand outside. */
+  private greetings(): void {
+    for (const r of this.s.survivors) {
+      if (!r.speaks || this.entity(r.id)?.civilian?.walkOut) continue;
+      delete r.speaks;
+      if (r.status === 'following') this.mission.radio(`L5.found.${r.key}`);
+    }
   }
   /** Found, dead or turned: all five accounted for, the Metro station is the destination. */
   private checkAccounted(): void {
@@ -707,6 +715,7 @@ export class LevelFiveAftermath {
     if (state.marker === 'l5-plaza') this.mission.setMarker(null);
     if (s.phase !== 'cellar') {
       this.losses();
+      this.greetings();
       this.chain();
       this.cues();
       this.checkAccounted();

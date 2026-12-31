@@ -62,8 +62,11 @@ export const vehicleDoors: Readonly<Record<string, VehicleDoor>> = {
     hull: [3.5, 1.45],
   },
 };
-/** On foot at the door of a vehicle, in or out: he is the vehicle's already, but everybody still sees him walk. */
-export const onVehicleStep = (e: { passengerOf?: number; hidden?: boolean; civilian?: { walkOut?: unknown; floorY?: number } }): boolean =>
-  e.passengerOf !== undefined && !e.hidden && (!!e.civilian?.walkOut || e.civilian?.floorY !== undefined);
+/** On foot at the door of a vehicle, in or out: he is the vehicle's already, but everybody still sees him walk. A wreck has no passengers: only its steps count. */
+export const onVehicleStep = (e: { passengerOf?: number; hidden?: boolean; civilian?: { walkOut?: { steps?: number } | null; floorY?: number } }): boolean =>
+  !e.hidden &&
+  (e.passengerOf === undefined
+    ? !!e.civilian?.walkOut?.steps && e.civilian.floorY !== undefined
+    : !!e.civilian?.walkOut || e.civilian?.floorY !== undefined);
 /** The door held open for those who get off (SimWorld.doors). */
 export const vehicleDoorId = (id: number): string => `vehicle-${id}`;
