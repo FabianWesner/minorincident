@@ -124,7 +124,7 @@ export class SceneRenderFrame {
       } else this.host.renderer.render(this.host.scene, this.host.camera);
     }
     // Health bars keep their CSS size and contrast through DOF, bloom and vignette.
-    if (this.host.actors.healthBars?.count && !this.host.view.filmShot && !this.host.probes?.suppressBars) {
+    if (this.host.actors.healthBars?.count && !this.host.view.showingFilm && !this.host.probes?.suppressBars) {
       this.renderBars();
     }
     if (profileStart) this.host.stats.renderCpuMs = performance.now() - renderStart;
