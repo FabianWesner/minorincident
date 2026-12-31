@@ -2103,11 +2103,16 @@ export class Figure {
       for (const b of B.leg) if (this.body.alive[b + 2]) {
         this.place(b); this.place(b + 1); this.place(b + 2);
         const h = b * 3, k = h + 3, f = h + 6, up = (joint[k + 1] - this.world.top(joint[k], joint[k + 2], joint[k + 1]) - s.radius[b + 1]) / s.shin;
-        const w = ease(0.5, 0.58, up) * ease(1.4, 2.1, this.lies) * (1 - ease(0.1, 0.3, Math.abs(joint[k + 1] - joint[h + 1]) / s.thigh));
+        // Even a bent leg can balance on its heel with the knee above the hip.
+        const tilt = (joint[k + 1] - joint[h + 1]) / s.thigh, bend = this.body.bend(b + 1, shown)[0];
+        const level = (1 - ease(0.1, 0.3, Math.abs(tilt))) * (1 - ease(0.7, 0.9, bend));
+        // Let the heel finish sliding first, while it can still open the knee.
+        const raised = ease(2.5, 2.95, this.lies) * ease(0.08, 0.16, tilt) * ease(0.42, 0.55, (joint[k + 1] - joint[f + 1]) / s.shin) * (1 - ease(1, 1.3, bend));
+        const w = ease(0.5, 0.58, up) * ease(1.4, 2.1, this.lies) * Math.max(level, raised);
         if (!w) continue;
         const x = joint[f] - joint[h], y = joint[f + 1] - joint[h + 1], z = joint[f + 2] - joint[h + 2], l = Math.hypot(x, y, z) || 1;
         const sign = clamp((x * (joint[k + 2] - joint[h + 2]) - z * (joint[k] - joint[h])) / (l * s.shin * 0.08), -1, 1);
-        const by = sign * 0.39 * w * (1 - ease(0.7, 0.9, this.body.bend(b + 1, shown)[0]));
+        const by = sign * 0.39 * w;
         if (!by) continue;
         qaxis(q, x / l, y / l, z / l, by);
         for (const j of [b, b + 1]) { const o = shown.subarray(j * 4, j * 4 + 4); qmul(o, q, o); }
