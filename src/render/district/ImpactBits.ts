@@ -79,6 +79,7 @@ export class ImpactBits {
   dispose(): void {
     this.mesh.geometry.dispose();
     (this.mesh.material as MeshLambertNodeMaterial).dispose();
+    this.mesh.dispose();
     this.reset();
   }
 }

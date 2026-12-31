@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { Matrix4, BoxGeometry, Group, Mesh, MeshBasicNodeMaterial, Vector3 } from 'three/webgpu';
 import { bitLimit, ImpactBits } from '../../../src/render/district/ImpactBits';
 import { SceneryView } from '../../../src/render/district/SceneryView';
@@ -27,7 +27,9 @@ test('loose impact bits stay a bounded ring buffer, seat on the ground and reset
   expect(pool.mesh.count).toBe(1);
   pool.mesh.getMatrixAt(0, left);
   expect(left.getMaxScaleOnAxis()).toBe(0);
+  const dispose = vi.spyOn(pool.mesh, 'dispose');
   pool.dispose();
+  expect(dispose).toHaveBeenCalledOnce();
 });
 
 test('bullets, heavy blows and blasts drop loose chips that a checkpoint clears; no added wall discs', () => {

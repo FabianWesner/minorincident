@@ -1,17 +1,13 @@
 import {
-  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
-  Color,
   Float32BufferAttribute,
   DynamicDrawUsage,
   Group,
   InstancedMesh,
   Matrix4,
   Mesh,
-  MeshLambertNodeMaterial,
   Object3D,
-  Quaternion,
   Vector3,
 } from 'three/webgpu';
 import { worldAssets } from '../../content/assets/worldDefinitions';
@@ -20,9 +16,10 @@ import { actionTraits } from '../../data/actions/catalog';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { LodBatch } from '../district/DistrictBuild';
 import { placementBatch } from '../district/damageSource';
+import { ImpactBits } from '../district/ImpactBits';
 import type { DistrictView } from '../DistrictView';
 import type { InstancedGroup } from '../InstancedGroup';
-import { breakBed, fenceBlast, fenceBlow, fenceCar, flattenHedge, formFor, formSpec, hedgeBlow, newPiece, wearKind, wearLimit, type WearDims, type WearKind, type WearPiece } from './wearRules';
+import { breakBed, fenceBlast, fenceBlow, fenceCar, flattenHedge, formFor, formSpec, hedgeBlow, newPiece, wearKind, type WearDims, type WearKind, type WearPiece } from './wearRules';
 import type { Aabb } from '../../content/districts/types';
 
 interface Target {
@@ -109,31 +106,17 @@ export class WearView extends Group {
   private readonly vehicleTracks = new Map<number, Track>();
   private readonly nearby = { x: 0, z: 0, r: 20 };
   private readonly ids: number[] = [];
-  private readonly point = new Vector3();
   private readonly local = new Matrix4();
   private readonly scratch = new Matrix4();
-  private readonly rot = new Quaternion();
-  private readonly vec = new Vector3();
-  private readonly size = new Vector3();
-  private readonly color = new Color();
-  private readonly bits: InstancedMesh;
-  private bitCount = 0;
-  private bitCursor = 0;
-  private serial = 0;
+  private readonly bits = new ImpactBits();
   private readonly undrawn: InstancedMesh[] = [];
   private readonly preparing = new Set<InstancedMesh>();
 
   constructor(private readonly district: DistrictView) {
     super();
     this.name = 'landscape-wear';
-    this.bits = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshLambertNodeMaterial({ color: '#ffffff' }), wearLimit.bits);
-    this.bits.name = 'wear-bits';
-    this.bits.frustumCulled = false;
-    this.bits.castShadow = this.bits.receiveShadow = true;
-    this.emptyBits();
-    this.bits.instanceMatrix.setUsage(DynamicDrawUsage);
-    this.bits.setColorAt(0, this.color.set('#ffffff'));
-    this.add(this.bits);
+    this.bits.mesh.castShadow = true;
+    this.add(this.bits.mesh);
   }
   get piecesCount() {
     return this.pieces.size;
@@ -237,41 +220,7 @@ export class WearView extends Group {
     this.damaged.add(t);
     this.stamp++;
   }
-  private ground(x: number, z: number) {
-    return Math.max(this.district.groundAt(x, z) ?? 0, this.district.world.groundHeight(x, z));
-  }
-  /** One bit of no size stays in the pool: an empty pool is never drawn, and its shader would be built at the first blow. */
-  private emptyBits(): void {
-    this.bits.setMatrixAt(0, new Matrix4().makeScale(0, 0, 0));
-    this.bits.instanceMatrix.needsUpdate = true;
-    this.bits.count = 1;
-  }
-  private dropBits(x: number, z: number, count: number, inks: readonly string[], spread: number, baseY = -1) {
-    const y = baseY >= 0 ? baseY : this.ground(x, z);
-    for (let n = 0; n < count; n++) {
-      const seed = ++this.serial;
-      const a = seed * 2.39996,
-        r = Math.sqrt((seed % 7) / 7) * spread;
-      const w = 0.045 + ((seed * 13) % 7) * 0.012,
-        h = 0.018 + ((seed * 5) % 4) * 0.008,
-        d = 0.035 + ((seed * 11) % 6) * 0.011;
-      const slot = this.bitCursor++ % wearLimit.bits;
-      this.point.set(x + Math.cos(a) * r, y + h * 0.5 + 0.012, z + Math.sin(a) * r);
-      this.rot.setFromAxisAngle(this.vec.set(0, 1, 0), a * 1.7);
-      this.scratch.compose(this.point, this.rot, this.size.set(w, h, d));
-      this.bits.setMatrixAt(slot, this.scratch);
-      this.bits.setColorAt(slot, this.color.set(inks[seed % inks.length]));
-      if (slot >= this.bitCount) this.bitCount = slot + 1;
-    }
-    this.bits.count = this.bitCount;
-    this.bits.instanceMatrix.needsUpdate = true;
-    if (this.bits.instanceColor) this.bits.instanceColor.needsUpdate = true;
-  }
-  private resetBits() {
-    this.bitCount = 0;
-    this.bitCursor = 0;
-    this.emptyBits();
-  }
+  private ground = (x: number, z: number) => Math.max(this.district.groundAt(x, z) ?? 0, this.district.world.groundHeight(x, z));
 
   private ray(ray: { action: string; origin: { x: number; y: number; z: number }; direction: { x: number; y: number; z: number }; range: number }) {
     const dx = ray.direction.x,
@@ -343,30 +292,30 @@ export class WearView extends Group {
     if (t.piece.kind === 'hedge') {
       if (hedgeBlow(t.piece, at, heavy, t.dims)) {
         this.mark(t);
-        this.dropBits(t.x, t.z, 3, leafInks, t.reach + 0.25);
+        this.bits.add(t.x, t.z, 3, t.reach + 0.25, leafInks, this.ground);
       }
     } else if (t.piece.kind === 'fence') {
       if (fenceBlow(t.piece, at, t.dims)) {
         this.mark(t);
         const [x, z] = this.at(t, at[2]);
-        this.dropBits(x, z, 3, splinterInks, 0.4);
+        this.bits.add(x, z, 3, 0.4, splinterInks, this.ground);
       }
     } else if (breakBed(t.piece, at, t.dims)) {
       this.mark(t);
       const [x, z] = this.at(t, at[2]);
-      this.dropBits(x, z, 10, bedInks, t.reach + 0.15);
+      this.bits.add(x, z, 10, t.reach + 0.15, bedInks, this.ground);
     }
   }
   private flatten(t: Target) {
     if (t.piece.kind === 'hedge') {
       if (flattenHedge(t.piece, t.dims)) {
         this.mark(t);
-        this.dropBits(t.x, t.z, 9, leafInks, t.reach + 0.5);
+        this.bits.add(t.x, t.z, 9, t.reach + 0.5, leafInks, this.ground);
       }
     }
   }
   private breakPlanters(out: number[]) {
-    for (let i = 0; i + 1 < out.length; i += 2) this.dropBits(out[i], out[i + 1], 6, bedInks, 0.55);
+    for (let i = 0; i + 1 < out.length; i += 2) this.bits.add(out[i], out[i + 1], 6, 0.55, bedInks, this.ground);
   }
   private blast(ray: { origin: { x: number; y: number; z: number }; blast: number }) {
     const radius = Math.min(ray.blast, 2.6),
@@ -392,13 +341,13 @@ export class WearView extends Group {
         if (fenceBlast(t.piece, local, t.dims, close)) {
           this.mark(t);
           const [bx, bz] = this.at(t, local[2]);
-          this.dropBits(bx, bz, close ? 6 : 3, splinterInks, 0.6);
+          this.bits.add(bx, bz, close ? 6 : 3, 0.6, splinterInks, this.ground);
         }
       } else if (d < radius * 0.85) {
         this.localPoint(t, x, 0.4, z, local);
         if (breakBed(t.piece, [local[0], 0.4, local[2]], t.dims)) {
           this.mark(t);
-          this.dropBits(t.x, t.z, 12, bedInks, t.reach + 0.3);
+          this.bits.add(t.x, t.z, 12, t.reach + 0.3, bedInks, this.ground);
         }
       }
     });
@@ -477,11 +426,11 @@ export class WearView extends Group {
                 if (fenceCar(t.piece, [0, 0, lz], t.dims)) {
                   this.mark(t);
                   const [bx, bz] = this.at(t, lz);
-                  this.dropBits(bx, bz, 5, splinterInks, 0.55);
+                  this.bits.add(bx, bz, 5, 0.55, splinterInks, this.ground);
                 }
               } else if (breakBed(t.piece, [lx, 0.4, lz], t.dims)) {
                 this.mark(t);
-                this.dropBits(t.x, t.z, 12, bedInks, t.reach + 0.3);
+                this.bits.add(t.x, t.z, 12, t.reach + 0.3, bedInks, this.ground);
               }
             });
           }
@@ -765,7 +714,7 @@ export class WearView extends Group {
     this.player.tick = -1;
     this.district.foliage.resetWear();
     this.district.foliage.clearWorn();
-    this.resetBits();
+    this.bits.reset();
     this.stamp++;
     this.lastStamp = -1;
   }
@@ -805,8 +754,7 @@ export class WearView extends Group {
     this.forms.clear();
     this.undrawn.length = 0;
     this.preparing.clear();
-    this.bits.geometry.dispose();
-    (this.bits.material as MeshLambertNodeMaterial).dispose();
+    this.bits.dispose();
     this.clear();
   }
 }
