@@ -8,7 +8,6 @@ import {
   Matrix4,
   Mesh,
   Object3D,
-  Vector3,
 } from 'three/webgpu';
 import { worldAssets } from '../../content/assets/worldDefinitions';
 import { FIXED_DT } from '../../core/Clock';
@@ -94,7 +93,6 @@ export class WearView extends Group {
   private stamp = -1;
   private readonly pieces = new Map<string, WearPiece>();
   private readonly targets: Target[] = [];
-  private readonly bindings = new Map<string, Target>();
   private readonly grid = new Map<number, Target[]>();
   private readonly damaged = new Set<Target>();
   private readonly forms = new Map<string, FormBatch>();
@@ -118,9 +116,6 @@ export class WearView extends Group {
     this.bits.mesh.castShadow = true;
     this.add(this.bits.mesh);
   }
-  get piecesCount() {
-    return this.pieces.size;
-  }
   /** Test/telemetry view of the persistent damage states. */
   states(): ReadonlyMap<string, WearPiece> {
     return this.pieces;
@@ -132,24 +127,9 @@ export class WearView extends Group {
       .map(p => ({ id: p.id, form: formFor(p), cuts: structure(p.cuts) }))
       .sort((a, b) => (a.id < b.id ? -1 : 1));
   }
-  instanceCount(): number {
-    let n = 0;
-    for (const batch of this.forms.values()) for (const mesh of batch.meshes) n = Math.max(n, mesh.count);
-    return n;
-  }
-  formCount() {
-    return this.forms.size;
-  }
-  drawnInstances(): number {
-    let n = 0;
-    for (const batch of this.forms.values()) if (batch.meshes[0]?.count) n += batch.meshes[0].count;
-    return n;
-  }
-
   private bind() {
     this.built = true;
     this.targets.length = 0;
-    this.bindings.clear();
     this.grid.clear();
     this.capacity.clear();
     const hedges = new Set<string>();
@@ -189,7 +169,6 @@ export class WearView extends Group {
           reach: Math.hypot(dims.x * sx, dims.z * sz) * 0.5,
         };
         this.targets.push(t);
-        this.bindings.set(id, t);
         const key = Math.floor(x / 4) * 65536 + Math.floor(z / 4);
         let list = this.grid.get(key);
         if (!list) this.grid.set(key, (list = []));
@@ -705,7 +684,6 @@ export class WearView extends Group {
       }
     }
     this.pieces.clear();
-    this.bindings.clear();
     this.targets.length = 0;
     this.grid.clear();
     this.damaged.clear();
@@ -718,9 +696,7 @@ export class WearView extends Group {
     this.stamp++;
     this.lastStamp = -1;
   }
-  update(world: SimWorld, viewer: Vector3, low = false): void {
-    void viewer;
-    void low;
+  update(world: SimWorld): void {
     const player = world.entities.get(1);
     if (!player) return;
     if (this.epoch !== world.entities.restoreEpoch || this.sim !== world || this.tick > world.tick) {

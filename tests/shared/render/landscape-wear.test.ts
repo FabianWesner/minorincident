@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { Box3, BoxGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, Object3D, Vector3 } from 'three/webgpu';
+import { Box3, BoxGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, Object3D } from 'three/webgpu';
 import { crownBite, crownFlat, crownGeometry, flattenCrown } from '../../../src/render/Foliage';
 import { WearView } from '../../../src/render/landscape/WearView';
 import { worldAssets } from '../../../src/content/assets/worldDefinitions';
@@ -234,7 +234,7 @@ test('damaged pieces keep their place in a form when prewarmed before binding', 
   const { wear, refs, world, dispose } = wearScene('prop.privacy-fence', 40);
   try {
     wear.prewarmLoad();
-    wear.update(world as never, new Vector3(), true);
+    wear.update(world as never);
     let drawn = 0;
     const pose = new Matrix4();
     for (const child of wear.children) {
@@ -253,7 +253,7 @@ test('a damaged form follows its target between detail bands', () => {
   const { wear, entry, world, dispose } = wearScene('prop.privacy-fence', 1, 'lod1');
   try {
     wear.prewarmLoad();
-    wear.update(world as never, new Vector3(), true);
+    wear.update(world as never);
     (world.systems.combat.scenery.pending as unknown[]).length = 0;
     const live = () => {
       const pose = new Matrix4(),
@@ -268,12 +268,12 @@ test('a damaged form follows its target between detail bands', () => {
     expect(live().some(name => name.includes('|lod1:'))).toBe(true);
     entry.bands[0] = 'lod2';
     world.tick = 2;
-    wear.update(world as never, new Vector3(), true);
+    wear.update(world as never);
     expect(live().some(name => name.includes('|lod2:'))).toBe(true);
     expect(live().some(name => name.includes('|lod1:'))).toBe(false);
     entry.bands[0] = 'lod1';
     world.tick = 3;
-    wear.update(world as never, new Vector3(), true);
+    wear.update(world as never);
     expect(live().some(name => name.includes('|lod1:'))).toBe(true);
   } finally {
     dispose();

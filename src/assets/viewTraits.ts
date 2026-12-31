@@ -22,8 +22,6 @@ export interface AssetViewTraits extends FigureViewTraits {
   readonly spill?: 'rack' | 'case' | 'garden' | 'waste';
   /** Cosmetic landscape damage family. */
   readonly wear?: 'hedge' | 'fence' | 'bed';
-  /** Proxy colour used for the cheap stand-in of a damaged placement. */
-  readonly wearInk?: string;
   /** Perennial planting around the base of a fixture or tree, or along a frontage. */
   readonly planting?: 'porch' | 'side' | 'pots' | 'base';
   /** Contact shadows and glazed panels share one set of asset-local measurements. */
@@ -152,13 +150,13 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'skin.paramedic': { medicalLabel: [0.748, 0.35] },
   'skin.rosa.aftermath': { medicalLabel: [0.732, 0.728] },
   'pick.medkit': { firstAidCase: true, medicalPaint: 'case' },
-  'prop.hedge': { border: { side: 0.49 }, wear: 'hedge', wearInk: '#84a743' },
-  'prop.flower-bed': { wear: 'bed', wearInk: '#8a5438' },
-  'prop.flower-bed.large': { wear: 'bed', wearInk: '#8a5438' },
-  'prop.flower-bed.small': { wear: 'bed', wearInk: '#8a5438' },
-  'prop.flower-box': { wear: 'bed', wearInk: '#8a5438' },
-  'prop.privacy-fence': { lod: 'privacy-fence', border: { side: 0.2, rail: 1.663 }, wear: 'fence', wearInk: '#8f7761' },
-  'prop.picket-fence': { border: { side: 0.2, rail: 1.135, paving: 0.17 }, wear: 'fence', wearInk: '#e6dfd0' },
+  'prop.hedge': { border: { side: 0.49 }, wear: 'hedge' },
+  'prop.flower-bed': { wear: 'bed' },
+  'prop.flower-bed.large': { wear: 'bed' },
+  'prop.flower-bed.small': { wear: 'bed' },
+  'prop.flower-box': { wear: 'bed' },
+  'prop.privacy-fence': { lod: 'privacy-fence', border: { side: 0.2, rail: 1.663 }, wear: 'fence' },
+  'prop.picket-fence': { border: { side: 0.2, rail: 1.135, paving: 0.17 }, wear: 'fence' },
   'prop.bench': { planting: 'pots' },
   'prop.tree': { planting: 'base', bankIslet: true },
   'prop.street-tree': { planting: 'base' },
@@ -167,8 +165,8 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'decay.dropped-belongings': { spill: 'case' },
   'prop.trash-bin': { spill: 'waste' },
   'prop.recycling-bin': { spill: 'waste' },
-  'prop.garden-bush': { planting: 'base', spill: 'garden', wear: 'hedge', wearInk: '#79a03e' },
-  'prop.garden-bush-small': { planting: 'base', wear: 'hedge', wearInk: '#79a03e' },
+  'prop.garden-bush': { planting: 'base', spill: 'garden', wear: 'hedge' },
+  'prop.garden-bush-small': { planting: 'base', wear: 'hedge' },
   'bld.mainstreet-brick': { planting: 'base' },
   'prop.tree.dead': { foliageHeight: true, planting: 'base' },
   'prop.flower': { grassThrough: true },
