@@ -1,0 +1,68 @@
+/**
+ * The station's street gate: shut until the crowd outside leans on it hard enough. A sim barrier, not a navigation blocker:
+ * the infected keep their way through the gate, so they gather on it instead of walking round. Shots pass the bars.
+ * Once it is down the officers in the front line fall back to the patrol cars. Functions of the LevelThreeCollapse controller.
+ */
+import { l3 } from '../data';
+import { dist, ticks } from '../../../core/maths';
+import type { SolidBox } from '../../../sim/world/SolidGeometry';
+import type { LevelThreeCollapse } from '../LevelThreeCollapse';
+
+const id = 'l3-street-gate';
+export const streetGate: SolidBox = { x: l3.map.yard.x1, y: 0.95, z: 0, halfX: 0.08, halfY: 0.95, halfZ: 5 };
+
+const heldFire = { x0: l3.map.yard.x1, x1: l3.map.yard.x1 + 8, z0: -9, z1: 9 };
+
+/** Shut from the start of the level; the retreat always finds it open. */
+export const gateShut = (s: { gateBurstAt?: number; fallbackAt: number }): boolean => !s.gateBurstAt && !s.fallbackAt;
+
+/** The barrier follows the state (start of the level and every checkpoint restore). */
+export function placeGate(controller: LevelThreeCollapse): void {
+  const { world, s } = controller,
+    shut = gateShut(s);
+  world.solids.setBarrier(id, shut ? streetGate : null);
+  // The gate is plated to the chest: the officers save their rounds for whoever comes through the side gates and the station.
+  const held = world.systems.npcs!.civilians.fireExclusions;
+  for (const officer of s.officerIds) {
+    if (shut) held.set(officer, [heldFire]);
+    else held.delete(officer);
+  }
+}
+
+/** Living infected leaning on the street side of the gate. */
+export function leaning(controller: LevelThreeCollapse): number {
+  const { x, halfZ } = streetGate;
+  return controller.world.systems.infected!.active.filter(
+    ({ health, transform: at, hidden }) =>
+      health.current > 0 && !hidden && at.x > x && at.x < x + l3.attack.gate.leanM && Math.abs(at.z) < halfZ,
+  ).length;
+}
+
+/** The gate goes down under the crowd, at the latest `latestS` after the alarm. */
+export function gateUpdate(controller: LevelThreeCollapse): void {
+  const { world, s } = controller,
+    g = l3.attack.gate,
+    since = world.tick - s.attackAt;
+  if (!gateShut(s) || since < ticks(g.earliestS)) return;
+  if (since >= ticks(g.latestS) || leaning(controller) >= g.crowd) burstGate(controller);
+}
+
+export function burstGate(controller: LevelThreeCollapse): void {
+  const { world, s } = controller;
+  if (s.gateBurstAt) return;
+  s.gateBurstAt = world.tick;
+  placeGate(controller);
+  world.events.emit({ type: 'gate.changed', tick: world.tick, id, open: true });
+  // The front line gives up the sandbags: each officer runs to the nearest free place by the patrol cars, still shooting on arrival.
+  const places = l3.attack.gate.secondLine.map(([x, z]) => ({ x, z }));
+  for (const officer of s.officerIds) {
+    const e = world.entities.get(officer),
+      ally = e?.civilian?.ally;
+    if (!e || !ally?.hold || e.health.current <= 0 || e.infection || e.transform.x < l3.attack.gate.frontX) continue;
+    places.sort((a, b) => dist(a, e.transform) - dist(b, e.transform));
+    const place = places.shift();
+    if (!place) break;
+    ally.run = place;
+    ally.post = { ...place };
+  }
+}

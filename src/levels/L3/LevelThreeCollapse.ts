@@ -16,7 +16,7 @@ import { spawnMedkits } from '../../sim/missions/kit/props';
 import { RespawnRelief, takeCalmCheckpoints } from '../../sim/missions/kit/relief';
 import { doorUsable, recordEmergence } from '../../sim/missions/kit/emergence';
 import { blockerIds } from './ids';
-import { dPow, dHypot } from '../../core/deterministicMath';
+import { dHypot } from '../../core/deterministicMath';
 import { spawnOfficers, spawnSoldiers, spawnWaitingSurvivors, spawnCorpses, spawnFires, takeHandgun } from './collapse/spawn';
 import { bitten, turned, squadUpdate, gunshot, livingSquadSpeaker } from './collapse/squad';
 import {
@@ -31,10 +31,11 @@ import {
   retire,
 } from './collapse/horde';
 import { barrier, finale, zone } from './collapse/finale';
+import { planWaves } from './collapse/attack';
+import { burstGate, gateUpdate, placeGate } from './collapse/gate';
 import { mercyFraction, delayRetryPursuit, mercy } from './collapse/mercy';
 
 export type Dir = 'river' | 'blvd' | 'oak' | 'commerce' | 'station';
-const DIRS: readonly Dir[] = ['commerce', 'river', 'blvd', 'oak'];
 /** Where each attack direction runs at: outside the river-path gate, the north-east and the south-east gate, the east gate, and
  * (police zombies out of the station door) the line's back. */
 const RUSH: Record<Dir, Point> = {
@@ -215,6 +216,7 @@ export class LevelThreeCollapse {
       world.systems.combat?.setLoadout(['weapon.fire-axe', 'weapon.bat'], ['weapon.kick']);
     world.systems.combat?.withholdPickups(l3WeaponPickup);
     spawnOfficers(this);
+    placeGate(this);
     spawnSoldiers(this);
     spawnWaitingSurvivors(this);
     spawnCorpses(this);
@@ -270,26 +272,7 @@ export class LevelThreeCollapse {
         a.engaged = true;
       }
     }
-    // Spread streams (PO 10-12): every wave trickles in over streamS from all five directions; a rear station cohort complements the four street approaches.
-    const a = l3.attack;
-    for (const [w, wave] of a.waves.entries()) {
-      const n = l3PopulationCount(wave.count),
-        police = Math.max(l3PopulationCount(a.stationMinimum[w]), Math.round(n * a.stationShare));
-      for (let i = 0; i < n; i++) {
-        // Keep the opening alarm burst, then sustain the first wave across its
-        // authored stream. Later waves retain their existing cubic schedule.
-        const progress = i / n,
-          opening = dPow(0.25, a.streamFront);
-        const stream = w > 0 || progress <= 0.25 ? dPow(progress, a.streamFront) : opening + ((1 - opening) * (progress - 0.25)) / 0.75;
-        s.waves.push({
-          id: 0,
-          dir: i < police ? 'station' : DIRS[(i - police) % DIRS.length],
-          ...(i >= police && i < Math.ceil(n * 0.4) ? { source: 'yard-cover' as const } : {}),
-          at: tick + ticks(wave.atS + stream * a.streamS + (i % 3) * 0.15),
-          wave: w,
-        });
-      }
-    }
+    planWaves(this);
     this.reserveWaves();
     // The S1 wanderers are already out there (out of view, east of the yard).
     populate(this, 0);
@@ -439,6 +422,7 @@ export class LevelThreeCollapse {
       tick = world.tick,
       player = world.entities.get(1)!;
     s.phase = 'fallback';
+    burstGate(this);
     s.fallbackAt = tick;
     s.fallbackCause = cause;
     // The station alarm ends here. Keep legitimate sight/hearing chases, but
@@ -476,6 +460,7 @@ export class LevelThreeCollapse {
       const a = world.entities.get(id)!.civilian!.ally!;
       a.hold = false;
       a.post = null;
+      a.run = null;
       a.engaged = true;
       a.targetId = 0;
       a.runSpeed = f.moveMs;
@@ -642,6 +627,7 @@ export class LevelThreeCollapse {
     world.systems.infected!.setPlayerHearingBias(s.phase === 'attack' ? l3.density.playerBiasM : 0);
     if (s.phase === 'attack') {
       this.emergeWaves();
+      gateUpdate(this);
       this.checkFallback();
     }
     if (s.phase !== 'yard') this.emergePending();
@@ -736,6 +722,7 @@ export class LevelThreeCollapse {
     if (this.world.trapRescue) this.world.trapRescue.carriedActorIds = s?.squadIds ?? [];
     this.world.systems.infected?.setFarBrainCadence(s?.finaleAt ? 1 : 6);
     if (!s) return;
+    placeGate(this);
     this.reserveWaves();
     this.relief.count(this.mission.state.checkpoint ?? 'start');
     // Brief l3-polish (real-input death loop on the Boulevard): a side street that already spilled stays spent after a respawn

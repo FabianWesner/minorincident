@@ -11,6 +11,8 @@ export interface L3State {
   doneAt: number;
   /** Tick the officers left in the yard pulled its gates shut behind the squad (0 = open). */
   gatesClosedAt: number;
+  /** Tick the crowd pushed the street gate down (absent or 0 = it stood). */
+  gateBurstAt?: number;
   /** Finale chase packs and boom closure are checkpoint state, never renderer state. */
   waitingIds?: number[];
   finaleAt?: number;
@@ -98,6 +100,7 @@ export const l3Ticks = tickFields<L3State>({
   lastShot: { values: 'tick' },
   spills: { values: { obj: { at: 'tick' } } },
   gatesClosedAt: 'tick',
+  gateBurstAt: 'tick',
   barrierClosedAt: 'tick',
   lost: { each: { obj: { tick: 'tick' } } },
   alphaAt: 'tick',

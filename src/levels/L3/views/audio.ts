@@ -56,6 +56,12 @@ export const levelThreeAudio: LevelAudio = {
       if (!event.open) host.play('prop.metal', { position, gain: 0.6, rate: 0.82 });
       return true;
     }
+    if (event.type === 'gate.changed' && event.id === 'l3-street-gate') {
+      const position = { x: l3.map.yard.x1, z: 0 };
+      host.play('door.gate', { position, gain: 1.6, rate: 0.7 });
+      host.play('prop.metal', { position, gain: 1.5, rate: 0.6 });
+      return true;
+    }
     if (event.type === 'l3.attack') {
       // A single warning sweep leaves the rest of the defence clear for nearby threats.
       host.play(eventCues[event.type], { loop: false, gain: 0.52 });

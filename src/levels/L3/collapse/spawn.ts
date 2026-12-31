@@ -37,14 +37,14 @@ export function spawnOfficer(controller: LevelThreeCollapse, at: Point, facing: 
 
 export function spawnOfficers(controller: LevelThreeCollapse): void {
   const s = controller.s;
-  // Six at the posts behind sandbags at the gates; the squad (with the sergeant) by the armory, briefing.
+  // Six at their posts, four of them behind the sandbags at the street gate; the squad (with the sergeant) by the armory, briefing.
   const posts: [string, Point][] = [
-    ['l3-post-1', { x: -128.6, z: -30 }],
-    ['l3-post-2', { x: -118, z: -3 }],
-    ['l3-post-3', { x: -118, z: 3 }],
-    ['l3-post-4', { x: -128.6, z: 30 }],
-    ['l3-post-5', { x: -157.6, z: -30 }],
-    ['l3-post-6', { x: -144, z: 30 }],
+    ['l3-post-1', { x: -132, z: -22 }],
+    ['l3-post-2', { x: -118, z: -2 }],
+    ['l3-post-3', { x: -118, z: 2 }],
+    ['l3-post-4', { x: -118, z: 6 }],
+    ['l3-post-5', { x: -157, z: -10 }],
+    ['l3-post-6', { x: -118, z: -6 }],
   ];
   for (const [name, facing] of posts) s.officerIds.push(spawnOfficer(controller, controller.anchor(name), facing, true));
   const yard = controller.anchor('l3-yard');
