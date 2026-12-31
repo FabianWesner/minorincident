@@ -23,6 +23,7 @@ import {
 import { Boom, clearOf, frameFeet, keepInPicture } from './Boom';
 import { aboveLength, abovePitch, OverHeads } from './overHeads';
 import { Reticle } from './Reticle';
+import { FallShot } from './fallShot';
 
 const nextMode: Record<PerspectiveMode, PerspectiveMode> = { game: 'behind', behind: 'eyes', eyes: 'game' };
 const glideSeconds = 0.4;
@@ -95,6 +96,7 @@ export class HeroCamera {
   private readonly shake = new WallShake();
   private readonly heads = new HeadRoom();
   private readonly over = new OverHeads();
+  private readonly fall = new FallShot();
   private readonly reticle = typeof document === 'undefined' ? undefined : new Reticle();
   private readonly lens = { position: this.shown.position, target: this.target, frame: () => this.shown.fov };
   /** This step went to another place at once: no picture may lie between the two. */
@@ -160,6 +162,7 @@ export class HeroCamera {
       this.release();
       return;
     }
+    if (this.falls(player, focus, seconds, scenery, !!passenger)) return;
     const scripted = !!storyShot(world)?.camera || player.survivor?.diedAt != null;
     // A checkpoint can respawn inside a different building. A fly-through
     // from the previous roof to the new room would cross its ceiling.
@@ -215,6 +218,35 @@ export class HeroCamera {
       }
     }
     this.present(carrier);
+  }
+  /** She dies on foot: the camera stays the one that was chosen until she is up again, and then stands at her new place at once. */
+  private falls(player: EntitySnapshot, focus: { x: number; y: number; z: number }, seconds: number, scenery?: DistrictOcclusion, aboard = false): boolean {
+    const { view, world, fall, shown } = this,
+      phase = world.systems.missions?.state.phase;
+    const lies = player.survivor?.diedAt != null && view.streetPreview && !view.streetCutaway && phase !== 'result' && !storyShot(world)?.camera;
+    if (!lies || (!fall.active && (this.mode === 'game' || aboard || player.hidden))) {
+      if (fall.active) {
+        this.suspended = true;
+        this.mode = 'game';
+        this.release();
+      }
+      return (fall.active = false);
+    }
+    if (!fall.active) {
+      this.feet.set(focus.x, focus.y - feetOffset, focus.z);
+      fall.begin(world, scenery, shown, this.feet, this.heading, view.streetRoom > 0, view.streetTrim);
+      this.mode = 'behind';
+      this.glide = 1;
+    }
+    fall.step(world, scenery, shown, behindFraming.foot.fov + portraitWiden(view.camera.aspect), seconds, view.streetTrim);
+    this.present('foot');
+    // So close to her she has no body, as before her own eyes. Hidden altogether a fallen figure would not come back.
+    if (view.hideBody) {
+      view.eye = this;
+      view.behind = undefined;
+      view.hideBody = false;
+    }
+    return true;
   }
   private landed = false;
   /** After the film of a ride, until she stands on the ground. */
