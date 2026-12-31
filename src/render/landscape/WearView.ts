@@ -41,7 +41,7 @@ interface Target {
   sx: number;
   sy: number;
   sz: number;
-  reach: number;
+  reach: number; form?: string;
 }
 interface FormBatch {
   capacity: number;
@@ -482,9 +482,7 @@ export class WearView extends Group {
   }
 
   private formKey(t: Target): string {
-    const source = placementBatch(t.entry, t.ref),
-      band = t.entry.bands[t.index] ?? (source === t.entry.hero ? 'lod0' : source === t.entry.near ? 'lod1' : 'lod2');
-    return `${t.asset}|${formFor(t.piece)}|${band}`;
+    return `${t.asset}|${formFor(t.piece)}|${t.entry.bands[t.index] ?? 'lod1'}`;
   }
   /** Queue one worn form for a loaded prototype source; no geometry is cut until a warm slice runs. */
   private want(key: string, asset: string, form: string, source: InstancedGroup): void {
@@ -680,11 +678,13 @@ export class WearView extends Group {
     mesh.visible = waits;
   }
   private syncForms() {
-    if (this.stamp === this.lastStamp) return;
+    let changed = this.stamp !== this.lastStamp;
+    if (!changed) for (const t of this.damaged) if (this.formKey(t) !== t.form) { changed = true; break; }
+    if (!changed) return;
     this.lastStamp = this.stamp;
     const groups = new Map<string, Target[]>();
     for (const t of this.damaged) {
-      const key = this.formKey(t);
+      const key = (t.form = this.formKey(t));
       let list = groups.get(key);
       if (!list) groups.set(key, (list = []));
       list.push(t);

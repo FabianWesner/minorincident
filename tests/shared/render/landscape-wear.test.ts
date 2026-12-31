@@ -248,3 +248,34 @@ test('damaged pieces keep their place in a form when prewarmed before binding', 
     dispose();
   }
 });
+
+test('a damaged form follows its target between detail bands', () => {
+  const { wear, entry, world, dispose } = wearScene('prop.privacy-fence', 1, 'lod1');
+  try {
+    wear.prewarmLoad();
+    wear.update(world as never, new Vector3(), true);
+    (world.systems.combat.scenery.pending as unknown[]).length = 0;
+    const live = () => {
+      const pose = new Matrix4(),
+        names: string[] = [];
+      for (const child of wear.children) {
+        if (!(child instanceof InstancedMesh) || !child.name.startsWith('wear:') || !child.count) continue;
+        child.getMatrixAt(0, pose);
+        if (pose.getMaxScaleOnAxis() > 0) names.push(child.name);
+      }
+      return names;
+    };
+    expect(live().some(name => name.includes('|lod1:'))).toBe(true);
+    entry.bands[0] = 'lod2';
+    world.tick = 2;
+    wear.update(world as never, new Vector3(), true);
+    expect(live().some(name => name.includes('|lod2:'))).toBe(true);
+    expect(live().some(name => name.includes('|lod1:'))).toBe(false);
+    entry.bands[0] = 'lod1';
+    world.tick = 3;
+    wear.update(world as never, new Vector3(), true);
+    expect(live().some(name => name.includes('|lod1:'))).toBe(true);
+  } finally {
+    dispose();
+  }
+});
