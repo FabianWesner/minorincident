@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
-import { Box3, BoxGeometry, Matrix4 } from 'three/webgpu';
+import { Box3, BoxGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, Object3D, Vector3 } from 'three/webgpu';
 import { crownBite, crownFlat, crownGeometry, flattenCrown } from '../../../src/render/Foliage';
+import { WearView } from '../../../src/render/landscape/WearView';
 import { worldAssets } from '../../../src/content/assets/worldDefinitions';
 import { split } from '../../../src/render/DestructionView';
 import {
@@ -160,4 +161,90 @@ test('a flattened crown lies where the hedge stood, however far from the middle 
   expect(flat[13]).toBeCloseTo(1.1 * crownFlat[1]);
   expect(flat[0]).toBeCloseTo(0.8 * crownFlat[0]);
   expect(flat[5]).toBeCloseTo(1.1 * crownFlat[1]);
+});
+
+function wearScene(asset: string, count: number, band: 'lod0' | 'lod1' | 'lod2' = 'lod2') {
+  const d = dims(asset),
+    model = new Group(),
+    geometry = new BoxGeometry(d.x, d.y, d.z).translate(0, d.y / 2, 0),
+    material = new MeshBasicNodeMaterial();
+  model.add(new Mesh(geometry, material));
+  const refs = Array.from({ length: count }, (_, i) => {
+    const ref = new Object3D();
+    ref.position.set((i % 8) * 3, 0, Math.floor(i / 8) * 4);
+    ref.userData.placementId = `p${i}`;
+    return ref;
+  });
+  const source = { sourceModel: model };
+  const entry = {
+    id: asset,
+    refs,
+    origin: [0, 0],
+    bands: refs.map(() => band),
+    hero: source,
+    near: source,
+    far: source,
+    loaded: true,
+    nearLoaded: true,
+  };
+  const worn: [string, string | null][] = [];
+  const district = {
+    lodBatches: [entry],
+    dirtyEntries: new Set(),
+    foliage: {
+      prepareWorn() {},
+      setWorn(id: string, form: string | null) {
+        worn.push([id, form]);
+      },
+      resetWear() {},
+      clearWorn() {},
+      planterHit() {
+        return undefined;
+      },
+      wear() {
+        return 0;
+      },
+    },
+    groundAt: () => 0,
+    world: { groundHeight: () => 0 },
+  };
+  const wear = new WearView(district as never);
+  const rays = refs.map(ref => ({
+    action: 'weapon.fire-axe',
+    origin: { x: ref.position.x, y: 1, z: ref.position.z },
+    direction: { x: 0, y: -1, z: 0 },
+    range: 1,
+    blast: 0,
+  }));
+  const world = {
+    tick: 1,
+    entities: { restoreEpoch: 0, get: (id: number) => (id === 1 ? { transform: { x: 10.5, y: 0, z: 6 } } : undefined) },
+    spatial: { query() {} },
+    systems: { combat: { scenery: { pending: rays } } },
+  };
+  const dispose = () => {
+    wear.dispose();
+    geometry.dispose();
+    material.dispose();
+  };
+  return { wear, refs, entry, worn, world, dispose };
+}
+
+test('damaged pieces keep their place in a form when prewarmed before binding', () => {
+  const { wear, refs, world, dispose } = wearScene('prop.privacy-fence', 40);
+  try {
+    wear.prewarmLoad();
+    wear.update(world as never, new Vector3(), true);
+    let drawn = 0;
+    const pose = new Matrix4();
+    for (const child of wear.children) {
+      if (!(child instanceof InstancedMesh) || !child.name.startsWith('wear:') || !child.count) continue;
+      child.getMatrixAt(0, pose);
+      if (pose.getMaxScaleOnAxis() > 0) drawn += child.count;
+    }
+    expect(drawn).toBe(40);
+    expect(refs.every(ref => ref.userData.destructed === true)).toBe(true);
+  } finally {
+    dispose();
+  }
 });

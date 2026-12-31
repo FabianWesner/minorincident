@@ -222,13 +222,7 @@ export class WearView extends Group {
   }
   private mark(t: Target) {
     this.damaged.add(t);
-    // Only hedges and bushes have a crown of leaf cards.
-    if (wearKind(t.asset) === 'hedge') this.district.foliage.setWorn(t.piece.id, formFor(t.piece));
     this.stamp++;
-    if (!t.ref.userData.destructed) {
-      t.ref.userData.destructed = true;
-      this.district.dirtyEntries.add(t.entry);
-    }
   }
   private ground(x: number, z: number) {
     return Math.max(this.district.groundAt(x, z) ?? 0, this.district.world.groundHeight(x, z));
@@ -642,6 +636,7 @@ export class WearView extends Group {
   }
   /** Build all far (lod2) forms during loading and prepare worn leaf crowns; remaining LODs warm in quiet steps. */
   prewarmLoad(): void {
+    this.bind();
     this.district.foliage.prepareWorn();
     for (const entry of this.district.lodBatches) {
       const kind = wearKind(entry.id);
@@ -710,9 +705,15 @@ export class WearView extends Group {
         batch = this.forms.get(key);
       }
       if (!batch) continue;
+      const count = Math.min(list.length, batch.capacity);
+      for (let i = 0; i < list.length; i++) {
+        const t = list[i], hidden = i < count;
+        if (t.ref.userData.destructed !== hidden) { t.ref.userData.destructed = hidden; this.district.dirtyEntries.add(t.entry); }
+        if (wearKind(t.asset) === 'hedge') this.district.foliage.setWorn(t.piece.id, hidden ? form : null);
+      }
       for (const mesh of batch.meshes) {
         this.preparing.delete(mesh);
-        mesh.count = Math.min(list.length, batch.capacity);
+        mesh.count = count;
         for (let i = 0; i < mesh.count; i++) {
           const t = list[i];
           this.local.compose(t.ref.position, t.ref.quaternion, t.ref.scale);
