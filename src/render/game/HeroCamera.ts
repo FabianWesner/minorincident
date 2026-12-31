@@ -32,8 +32,17 @@ const eyeSwitch = 0.35;
 const flankRoom = 1.1;
 /** A ride turns the picture with it once the mouse has rested this long. */
 const rideIdleSeconds = 1.2;
+/** Behind her the lens swings after a sideways step at up to this rate, as soon as a finger on the glass has rested. */
+const followRadPerSecond = 1.7;
+const followIdleSeconds = 0.6;
+/** A turn on the spot brings the lens round behind her: eased, and never slower than this. */
+const roundPerSecond = 5;
+const roundRadPerSecond = 1.2;
+/** How far she can turn her head from the way a vehicle goes that somebody else drives. */
+const seatTurn = 2.4;
 /** How far ahead a shot along the middle of the picture converges when that ray does not meet the ground. */
 const aimReach = [2.5, 14] as const;
+const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 const up = new Vector3(0, 1, 0);
 const pose = (): HeroPose => ({ position: new Vector3(), forward: new Vector3(1, 0, 0), fov: eyesFov });
 
@@ -48,6 +57,10 @@ export class HeroCamera {
   private mode: PerspectiveMode = 'game';
   private manual = false;
   private suspended = false;
+  /** What is left of a turn on the spot. */
+  private round = 0;
+  /** The way of the vehicle she sits in, last time. */
+  private seat: number | undefined;
   private idle = 0;
   /** 0..1 of the glide from `from` (offset from her feet) to the pose of the current mode. */
   private glide = 1;
@@ -86,6 +99,16 @@ export class HeroCamera {
     this.heading += right;
     const [low, high] = pitchLimits[this.mode === 'eyes' ? 'eyes' : 'behind'];
     this.pitch = Math.min(high, Math.max(low, this.pitch + down));
+  }
+  get course(): number {
+    return this.heading + this.round;
+  }
+  /** In a seat: how far she has turned her head from where the seat faces. */
+  get glance() {
+    return this.mode === 'eyes' && this.seat !== undefined ? { turn: wrap(this.heading - this.seat), down: this.pitch - restPitch } : undefined;
+  }
+  turnBack(): void {
+    this.round = wrap(this.round + Math.PI);
   }
   /** Where the middle of the picture meets the ground, so shots and throws from her body land under the cross. */
   aimPoint(): { x: number; z: number } {
@@ -126,7 +149,8 @@ export class HeroCamera {
     const chosen = view.ownEyes && view.perspective.mode === 'game' ? 'eyes' : view.perspective.mode;
     // The overhead lens is outside a low room. Interpolating from it can
     // show the unlit back of the ceiling before the room has a cutoff.
-    const entering = this.mode === 'game' && chosen !== 'game' && view.streetPreview && view.streetRoom > 0;
+    // The way back up would pass through the roof as well.
+    const entering = (this.mode === 'game') !== (chosen === 'game') && view.streetPreview && view.streetRoom > 0;
     this.select(scripted ? 'game' : chosen, player, focus);
     if (this.suspended || entering) {
       this.suspended = false;
@@ -139,8 +163,8 @@ export class HeroCamera {
     }
     const ride = view.streetPreview ? passenger : undefined;
     const carrier = this.follow(player, focus, seconds, ride);
+    this.seated(ride);
     if (ride) {
-      this.heading = -ride.transform.yaw;
       // Do not fly through the roof to switch between cab and chase.
       this.glide = 1;
     }
@@ -162,6 +186,16 @@ export class HeroCamera {
     }
     this.present(carrier);
   }
+  /** The lens turns with a vehicle that somebody else drives. Through her eyes she looks around from there. */
+  private seated(ride?: EntitySnapshot): void {
+    const course = ride && -ride.transform.yaw;
+    if (course !== undefined) {
+      if (this.seat === undefined) this.pitch = restPitch;
+      const turned = this.mode === 'eyes' && this.seat !== undefined ? wrap(this.heading - this.seat) : 0;
+      this.heading = course + Math.min(seatTurn, Math.max(-seatTurn, turned));
+    }
+    this.seat = course;
+  }
   private select(mode: PerspectiveMode, player: EntitySnapshot, focus: { x: number; y: number; z: number }): void {
     if (mode === this.mode) return;
     const camera = this.view.camera;
@@ -171,6 +205,8 @@ export class HeroCamera {
     this.glide = 0;
     this.reach = 0;
     this.boom.reset();
+    this.round = 0;
+    if (mode === 'behind') this.pitch = restPitch;
     if (this.mode === 'game') {
       this.heading = -player.transform.yaw;
       this.pitch = restPitch;
@@ -178,7 +214,7 @@ export class HeroCamera {
       // back into the next frame's walking direction.
       this.manual = this.view.streetPreview;
     }
-    if (this.view.streetPreview && mode === 'eyes' && this.pitch === restPitch) this.pitch = 0.26;
+    if (this.view.streetPreview && mode === 'eyes' && this.pitch === restPitch && this.seat === undefined) this.pitch = 0.26;
     this.mode = mode;
     this.turn(0, 0);
   }
@@ -195,12 +231,28 @@ export class HeroCamera {
     else this.feet.set(focus.x, height, focus.z);
     const course = -(car ?? player).transform.yaw;
     this.idle += seconds;
-    if (!this.manual) this.heading = course;
+    if (this.mode === 'behind' && carrier !== 'car') this.swing(carrier === 'bicycle' ? course : undefined, seconds);
+    else if (!this.manual) this.heading = course;
     else if (carrier !== 'foot' && playerSteers(this.world.systems.vehicles) && this.idle > rideIdleSeconds) {
       const off = Math.atan2(Math.sin(course - this.heading), Math.cos(course - this.heading));
       this.heading += off * (1 - Math.exp(-3 * seconds));
     }
     return carrier;
+  }
+  /** Behind her: round with a turn on the spot, and after her way when it leads to one side. */
+  private swing(course: number | undefined, seconds: number): void {
+    if (this.round) {
+      const step = Math.min(Math.abs(this.round), Math.max(Math.abs(this.round) * roundPerSecond, roundRadPerSecond) * seconds);
+      this.heading += Math.sign(this.round) * step;
+      this.round -= Math.sign(this.round) * step;
+      return;
+    }
+    if (this.idle < followIdleSeconds) return;
+    this.pitch += (restPitch - this.pitch) * (1 - Math.exp(-2 * seconds));
+    const move = this.world.inputFrame?.move;
+    if (!move || Math.hypot(move.x, move.z) < 0.1) return;
+    // Running towards the lens (a thumb pulled down) leaves it where it is, a step to the side turns it most.
+    this.heading += Math.sin((course ?? Math.atan2(move.z, move.x)) - this.heading) * followRadPerSecond * seconds;
   }
   private gamePose(): void {
     const { simCamera } = this.view;
@@ -319,9 +371,10 @@ export class HeroCamera {
     view.playLens = this.lens;
     view.eye = eyes ? this : undefined;
     view.behind = eyes || this.mode === 'game' ? undefined : this;
+    view.freeCursor = this.mode === 'behind' && carrier !== 'car';
     view.heroLevel = true;
     view.hideBody = eyes ? phase !== undefined && phase !== 'playing' : fromEye < (view.streetPreview && carrier === 'foot' ? 1.19 : bodyClearance);
-    this.reticle?.show(this.mode !== 'game');
+    this.reticle?.show(this.mode === 'eyes');
   }
   private release(): void {
     const { view } = this;
@@ -329,6 +382,7 @@ export class HeroCamera {
     if (view.playLens === this.lens) view.playLens = undefined;
     if (view.eye === this) view.eye = undefined;
     view.behind = undefined;
+    view.freeCursor = false;
     view.heroLevel = view.hideBody = false;
     this.reticle?.show(false);
   }
