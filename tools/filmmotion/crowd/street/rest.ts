@@ -16,7 +16,7 @@ import { type Turn, Waits } from './waits';
 /** The parts of the game's scenes, by the crowd's clip. */
 const parts: Record<string, Doing | undefined> = {
   'npc-gesture': 'talk', 'npc-glance': 'glance', 'npc-look-around': 'glance', 'npc-plead': 'plead', 'npc-bang': 'bang', 'npc-press': 'press', 'npc-hug': 'hug', 'npc-give': 'give', 'npc-sign': 'sign', 'npc-wave': 'wave',
-  'npc-sit': 'stand', 'npc-sit-down': 'stand', 'npc-stand-up': 'stand', idle: 'stand', 'npc-carry': 'stand', 'npc-walk': 'stand', 'death-side': 'lie',
+  'npc-sit': 'stand', 'npc-sit-down': 'stand', 'npc-stand-up': 'stand', idle: 'stand', 'npc-carry': 'stand', 'npc-walk': 'stand', shamble: 'stand', 'death-side': 'lie',
 };
 /** Whether the film figure has a move for this part. */
 export const played = (e: EntitySnapshot) => { const clip = e.civilian?.story?.clip; return clip === undefined || parts[clip] !== undefined; };

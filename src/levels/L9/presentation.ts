@@ -9,6 +9,8 @@ import { dogCoats } from '../../data/dogAppearance';
 import { survivorName } from '../../sim/missions/survivorName';
 
 export const levelNinePresentation: LevelPresentation = {
+  // The cab sees the first road patrol well before the pedestrian
+  // forecast reaches it, including the common worker in the distance.
   cast: storyCast([
     {
       look: 'person.reyes',
@@ -19,7 +21,7 @@ export const levelNinePresentation: LevelPresentation = {
         return driving?.samId === e.id && driving.soldiers[0] === e.id;
       },
     },
-  ]),
+  ], () => ['inf.common-worker', 'inf.screamer', 'inf.brute']),
   vehicle: {
     smokeColumn: (entity, low) => {
       if (!entity.vehicle?.floor || (entity.vehicle.stage ?? 0) < 3) return undefined;

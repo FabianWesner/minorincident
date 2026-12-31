@@ -4,6 +4,7 @@ import { streetMetal } from '../district/streetMetal';
 import { lanternReveal } from '../district/lampOcclusion';
 import { parcelPanel } from '../district/mailboxes';
 import { entryGlass, roofTiles, shopFinish } from '../district/surfacePaint';
+import { wardEnds } from '../district/wardEnds';
 import { maizeCards } from '../district/maize';
 import { cornMaterial } from '../Corn';
 import { groundDepth } from '../GroundLayers';
@@ -451,6 +452,9 @@ export class DistrictAssets {
       // cut can clear a whole plot when a crowd crosses its edge.
       this.share(root);
     }
+    if (placement?.wardEnds) root.traverse(node => {
+      if (node instanceof Mesh) wardEnds(node.geometry);
+    });
     if (placement?.highwaySurface || model?.highwaySurface) this.finishRoad(root);
     if (placement?.neonSign) {
       // The artwork is identical at every LOD. New maps/materials per streamed

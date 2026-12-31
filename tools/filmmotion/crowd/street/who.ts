@@ -7,7 +7,7 @@ import { turned, type Area } from '../../../filmlab/crowd';
 import { lookModelOf } from '../../../../src/render/npc/civilian/shared';
 import { hair } from './wardrobe';
 import { ill, people } from './cast';
-import { identityOf } from './appear';
+import { identityOf, looksInfected } from './appear';
 import { casting, film } from './given';
 
 /** What is asked of the game's own crowd and of the street's film. */
@@ -29,14 +29,15 @@ export function filmed(e: EntitySnapshot, admitting = false): string | undefined
   const all = entry ? [entry, ...(entry.also ?? [])] : [];
   const selected = all[e.id % all.length];
   const one = selected && film[selected.file] && (!selected.turned || film[selected.turned]) ? selected : entry;
-  const who = one && (e.infected && one.turned ? one.turned : one.file);
+  const sick = looksInfected(e);
+  const who = one && (sick && one.turned ? one.turned : one.file);
   // In the game a person is ours only with the twin he may turn into: nobody changes hands on the way.
   if (casting.strict) {
     if (!who || !film[who] || !film[one.file] || (one.turned && !film[one.turned])) return;
     const chosen = street()?.chosen;
     if (chosen && !chosen.has(who)) return void missed(look, who);
     if (casting.original?.(e, street()?.live.world)) return;
-    return street()?.order?.choose(e.id, one, !!e.infected, admitting ? entry : undefined, e) ?? who;
+    return street()?.order?.choose(e.id, one, sick, admitting ? entry : undefined, e) ?? who;
   }
   if (who && film[who]) return who;
   const other = standIn(e);
@@ -125,7 +126,9 @@ export function worn(who: string, sick: boolean, id: number, was?: Colours, role
   const kept = sick && casting?.strict;
   const sets: Colours[] = Object.values(sick && !kept ? palettes.infected : palettes.townspeople);
   const kinds = (sick && !kept ? ill : people).length;
-  const n = tone ?? (Math.floor(id / kinds) + (id % kinds) * 7);
+  // Scenery seats count down from -1, just as in filmedLook.
+  const number = Math.abs(id);
+  const n = tone ?? (Math.floor(number / kinds) + (number % kinds) * 7);
   const set: Colours = { ...sets[n % sets.length], ...(palettes.roles as Record<string, Colours>)[role] };
   const accent = sets[tone === undefined ? (n * 7 + 3) % sets.length : hair(n, sets.length)];
   set.hair = accent.hair;

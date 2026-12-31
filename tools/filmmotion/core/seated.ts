@@ -44,12 +44,16 @@ export class Seated {
       Q[B.foot[i]] = Array.from(frame);
       t.put(B.shin[i]);
       t.put(arm);
-      const knee = at[B.shin[i]], wrist = point(knee, local(0, s.radius[B.shin[i]] + 0.017, s.grip[i][1])), fold = stir?.fold ?? 0;
+      // A coat or skirt covers part of the lap. Rest on top of it, closer
+      // to the kneecap, with room for the elbows beside the trunk.
+      const room = Math.min(s.girth, -s.grip[i][1]);
+      const knee = at[B.shin[i]], fold = stir?.fold ?? 0;
+      const wrist = point(knee, local(side * room * 0.4, s.radius[B.shin[i]] + 0.017 + room, s.grip[i][1] + room));
       if (stir && fold) {
         const long = s.upper + s.fore, to = qrot([], Q[B.chest], [side * 0.05 * long, (-0.52 + 0.36 * stir.lift) * long, s.belly[2] + (0.4 - 0.1 * stir.lift + 0.035 * side * stir.rub) * long]);
         for (let k = 0; k < 3; k++) wrist[k] = mix(wrist[k], at[B.chest][k] + to[k], fold);
       }
-      t.reach(arm, wrist, s.upper, s.fore, local(side * 0.4, -0.5, -1), true, 1);
+      t.reach(arm, wrist, s.upper, s.fore, local(side * (0.4 + room / s.upper), -0.5, -1), true, 1);
       // Fingers forward over the knees, palm pads facing down.
       const palm = Q[B.hand[i]];
       qmul(palm, frame, qaxis(palm, 0, 0, 1, side * Math.PI / 2 * (1 - fold)));
