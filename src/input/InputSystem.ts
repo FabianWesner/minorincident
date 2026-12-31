@@ -69,6 +69,9 @@ export class InputSystem implements Lifecycle {
   get steersByCursor(): boolean {
     return this.drivingContext && !this.vehicleGunContext;
   }
+  /** The view from behind: forward is her own way, and back turns her round instead of walking into the lens. */
+  led?: { turnBack?(): void };
+  private back = false;
   private gunDriving(): boolean {
     return this.drivingContext && this.vehicleGunContext;
   }
@@ -227,7 +230,8 @@ export class InputSystem implements Lifecycle {
     this.touch.element.style.display = scheme === 'touch' ? 'grid' : 'none';
     this.scheme = scheme;
     this.hint.dataset.scheme = scheme;
-    this.hint.textContent =
+    const viewKey = scheme !== 'touch' && this.cycleCamera ? this.bindings.keyLabel('cycleCamera') : '';
+    const controls =
       this.gunDriving() && scheme !== 'touch'
         ? 'W gas · S brake / reverse · A / D steer · mouse aims · LMB fires the gatling · Space / K handbrake (throws boarders) · J horn · E / F exit'
         : this.drivingContext && scheme !== 'touch'
@@ -244,10 +248,15 @@ export class InputSystem implements Lifecycle {
             touch:
               'Stick to move (driving: up gas, down brake / reverse, left / right steer) · LEFT / RIGHT · swipe up to switch · pinch zoom · ACTION',
           }[scheme];
+    this.hint.textContent = viewKey ? `${controls} · ${viewKey} change view` : controls;
   }
   private readonly mouseActivity = (): void => {
     this.setScheme(this.moving() || !this.drivingContext || this.vehicleGunContext ? 'mouse-keyboard' : 'mouse-only');
   };
+  /** The view key and the view buttons. */
+  nextView(): void {
+    this.cycleCamera?.();
+  }
   /** Explicit HUD/device action, shared by pointer buttons and the keyboard/touch frame. */
   interactOnce(): void {
     this.interact = true;
@@ -299,7 +308,7 @@ export class InputSystem implements Lifecycle {
       return;
     }
     if (action === 'cycleCamera') {
-      if (held) this.cycleCamera?.();
+      if (held) this.nextView();
       return;
     }
     if (held && action) {
@@ -400,7 +409,7 @@ export class InputSystem implements Lifecycle {
     frame.cancelMove = this.cancelMove;
     this.cancelMove = false;
     const x = this.axis('moveRight', 'moveLeft'),
-      y = this.axis('moveDown', 'moveUp');
+      y = this.turnRound(this.axis('moveDown', 'moveUp'));
     this.sampleDriving(frame, x, y);
     const keyboardFireOwnsAim = mouseAim && this.keyboardAttackHeld() && !this.pointer.isHeld(0);
     if (keyboardFireOwnsAim) {
@@ -425,7 +434,7 @@ export class InputSystem implements Lifecycle {
     }
     const candidates = this.clicks.length ? Array.from(targets) : null;
     for (const click of this.clicks) {
-      const point = this.cursor.project(click.x, click.y);
+      const point = this.ground(click.x, click.y);
       if (!point) continue;
       frame.cancelMove = true;
       frame.mouseAttack = true;
@@ -468,6 +477,16 @@ export class InputSystem implements Lifecycle {
     this.recorder.capture(frame, this.scheme);
     this.tap?.(frame, this.scheme);
     return frame;
+  }
+  private turnRound(y: number): number {
+    const back = !!this.led && !this.drivingContext && y > 0;
+    if (back && !this.back) this.led!.turnBack?.();
+    this.back = back;
+    return back ? -y : y;
+  }
+  /** A cursor on the sky or a far roof still points left or right of her. */
+  private ground(x: number, y: number): Vec2 | null {
+    return this.cursor.project(x, y) ?? (this.steersByCursor || this.led ? this.cursor.project(x, innerHeight * 0.75) : null);
   }
   /** Clears the reused frame's per-tick fields before sampling. */
   private resetFrame(frame: InputFrame, mouseAim: boolean): void {
@@ -524,9 +543,7 @@ export class InputSystem implements Lifecycle {
   /** Pointer aim from the projected cursor, or keyboard arrow aim turning at one turn per second. */
   private sampleAim(frame: InputFrame, player: Vec2, dt: number, keyboardFireOwnsAim: boolean): void {
     if ((this.scheme === 'mouse-only' || this.scheme === 'mouse-keyboard') && this.pointer.valid && !keyboardFireOwnsAim) {
-      let point = this.cursor.project(this.pointer.x, this.pointer.y);
-      // Low cameras see the sky: a cursor above the horizon still steers the ride left or right.
-      if (!point && this.steersByCursor) point = this.cursor.project(this.pointer.x, innerHeight * 0.75);
+      const point = this.ground(this.pointer.x, this.pointer.y);
       if (point) {
         frame.aimPoint = this.cursorPoint;
         this.cursorPoint.x = point.x;

@@ -1,7 +1,7 @@
 import { Matrix4, Vector3 } from 'three';
 import { FIXED_DT } from '../../../core/Clock';
 import type { SimWorld } from '../../../sim/root/SimWorld';
-import { boxContact, type SolidBox } from '../../../sim/world/SolidGeometry';
+import { boxContact } from '../../../sim/world/SolidGeometry';
 import type { EntitySnapshot, GameEvent } from '../../../sim/world/types';
 import type { LoosePart } from '../../../sim/combat/BodyDamage';
 import type { PartSurface } from './PartSurface';
@@ -107,6 +107,26 @@ export class PartMotion {
       this.launch(part, direction.x, direction.z, 1.65, 0.48, tick);
     }
   }
+  /** Whether a foot, a blow or a blast has just driven this part on; `flight` has its new speed. */
+  push(part: MovablePart) {
+    point.setFromMatrixPosition(part.matrix);
+    const before = part.flight?.lastNudge;
+    this.impulses(part);
+    return part.flight?.lastNudge !== before;
+  }
+  /** Keeps a flying or rolling part out of walls, cars and furniture. */
+  block(at: Vector3, velocity: Vector3, radius: number, player: EntitySnapshot) {
+    this.world.solids.visitSolids(at, radius, player, box => {
+      if (box.y + box.halfY <= at.y - radius || box.y - box.halfY >= at.y + radius) return;
+      const { depth, nx, nz } = boxContact(box, at.x, at.z, radius, this.contact);
+      if (depth <= 0) return;
+      at.x += depth * nx;
+      at.z += depth * nz;
+      const inward = Math.min(0, nx * velocity.x + nz * velocity.z);
+      velocity.x -= nx * inward * 1.42;
+      velocity.z -= nz * inward * 1.42;
+    });
+  }
   /** One short fixed step per tick. The largest displacement is less than a head radius. */
   update(part: MovablePart, surface: PartSurface, player: EntitySnapshot) {
     point.setFromMatrixPosition(part.matrix);
@@ -117,22 +137,12 @@ export class PartMotion {
     const velocity = flight.velocity;
     const radius = part.source.part === 'head' ? 0.19 : 0.105;
     const matrix = part.matrix;
-    const obstacle = (box: Readonly<SolidBox>) => {
-      if (box.y + box.halfY <= point.y - radius || box.y - box.halfY >= point.y + radius) return;
-      const { depth, nx, nz } = boxContact(box, point.x, point.z, radius, this.contact);
-      if (depth <= 0) return;
-      point.x += depth * nx;
-      point.z += depth * nz;
-      const inward = Math.min(0, nx * velocity.x + nz * velocity.z);
-      velocity.x -= nx * inward * 1.42;
-      velocity.z -= nz * inward * 1.42;
-    };
     flight.tick = Math.max(flight.tick, this.world.tick - 180);
     while (flight.tick < this.world.tick) {
       flight.tick++;
       velocity.y -= 9.81 * FIXED_DT;
       point.addScaledVector(velocity, FIXED_DT);
-      this.world.solids.visitSolids(point, radius, player, obstacle);
+      this.block(point, velocity, radius, player);
       const speed = Math.hypot(velocity.x, velocity.z);
       matrix.setPosition(0, 0, 0);
       if (speed > 0) {

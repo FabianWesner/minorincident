@@ -12,11 +12,14 @@ export type Stir = {
   fold: number; lift: number; rub: number;
 };
 export class Seated {
+  private readonly hem: number;
   private readonly solve: Solved;
   private readonly skin: Skinning;
   readonly turns = new Float64Array(64);
 
   constructor(readonly s: Skeleton) {
+    // Keep the outside of each sock inside the hanging hem.
+    this.hem = s.joints.some(name => name.startsWith('skirt')) ? 0.014 : 0;
     this.solve = new Solved(s);
     this.skin = new Skinning(s);
   }
@@ -39,7 +42,7 @@ export class Seated {
     for (const i of [0, 1]) {
       const side = i ? -1 : 1, leg = B.leg[i], arm = B.arm[i];
       t.put(leg);
-      const ankle = point(seat, local(side * (s.hipSide + s.inner), s.ankle - height, s.thigh + s.rear));
+      const ankle = point(seat, local(side * (s.hipSide + s.inner - this.hem), s.ankle - height, s.thigh + s.rear - this.hem));
       t.reach(leg, ankle, s.thigh, s.shin, local(side * 0.24, 1, 1), false, 1);
       Q[B.foot[i]] = Array.from(frame);
       t.put(B.shin[i]);

@@ -67,6 +67,8 @@ class MetroFinaleCamera implements LevelView {
     const metro = world.systems.missions?.state.l5;
     view.setStreet(metro?.phase === 'cellar' || metro?.metroAt ? smallRoom : 0);
     this.film.update();
+    // Once the shutter moves, frame the queue across the stairs instead of from inside it.
+    if (view.streetPreview) view.streetCutaway = !!metro?.shutterAt;
     const door = metro?.metroAt ? world.systems.missions?.def.anchors['l5-metro-shutter'] : undefined;
     if (!door || !metro) {
       if (this.focus) {
@@ -120,6 +122,7 @@ class MetroFinaleCamera implements LevelView {
   }
   dispose(): void {
     this.film.dispose();
+    this.host.view.streetCutaway = false;
   }
 }
 
