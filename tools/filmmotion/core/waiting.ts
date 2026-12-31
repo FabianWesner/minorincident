@@ -86,7 +86,7 @@ export function wait(h: Hands, does: Wait, t: number, side: number, seed: number
     // Hands in the small of the back, the belly out, and a turn each way.
     const k = on(0.5, 3.2);
     const turn = ease(0.45, 0.95, t), round = (0.45 + 4 * s.girth) * (1 - ease(0.15, 0.6, t));
-    for (const a of both) h.put(a, round - 0.02, -0.6, -0.3 * ease(0.15, 0.55, t), [mix(0.25, -1, turn), mix(-1, -0.25, turn), -0.1 - 0.1 * turn], [-0.2, 0, 1], 0.3, 0.7, 1, [1, 0, -0.8]);
+    for (const a of both) h.put(a, round + 0.05, -0.56, -0.34 * ease(0.15, 0.55, t), [mix(0.25, -1, turn), mix(-1, -0.25, turn), -0.1 - 0.1 * turn], [-0.2, 0, 1], 0.3, 0.7, 1, [1, 0, -0.8]);
     w[3] -= 0.32 * k; w[0] -= 0.12 * k; w[5] += 0.2 * Math.sin((t - 0.6) * 2.4) * k;
   } else if (does === 'brow') {
     // The back of the hand once across, then it is shaken out.
@@ -95,7 +95,12 @@ export function wait(h: Hands, does: Wait, t: number, side: number, seed: number
       // Along the forehead as round as it is.
       const n = Math.min(3, Math.floor(k * 4)), way = (m: number) => lie('brow' + m, [0.72 - 0.3 * m, 0.55, 1]), a = way(n), b = way(n + 1), u = k * 4 - n;
       head(first, a.map((v, m) => mix(v, b[m], u)), [-0.9, 0.3, 0.4], [0.1, 0.35, 1]); w[1] += left * 0.2 * (0.5 - k); w[0] += 0.12; }
-    else { h.put(first, 0.24, -0.62, 0.28 + 0.06 * Math.sin(t * 16) * (1 - ease(2.1, 2.5, t)), [0.2, -0.9, 0.5], [-0.4, 0.2, -1], 0.12); goals[first].quick = t > 1.95 && t < 2.45; w[0] -= 0.1; goals[first].shrug = -0.05; }
+    else {
+      const shake = 0.06 * Math.sin(t * 16) * (1 - ease(2.1, 2.5, t));
+      if (h.sat) h.put(first, 0.16, -0.26, Math.max(0.28, front + 0.24) + shake, [0.15, -0.35, 0.9], [-0.35, -0.85, -0.35], 0.12);
+      else h.put(first, 0.24, -0.62, 0.28 + shake, [0.2, -0.9, 0.5], [-0.4, 0.2, -1], 0.12);
+      goals[first].quick = t > 1.95 && t < 2.45; w[0] -= 0.1; goals[first].shrug = -0.05;
+    }
   } else if (does === 'glove') {
     // One hand held out, the other pulls at its cuff, twice each.
     const second = t > 1.8, a = second ? 1 - first : first, tug = Math.max(0, Math.sin((t - (second ? 2.2 : 0.55)) * 7.5)) * on(second ? 2.1 : 0.45, second ? 3.6 : 1.75);
@@ -156,14 +161,16 @@ export function wait(h: Hands, does: Wait, t: number, side: number, seed: number
   } else if (does === 'comfort') {
     // The nearer hand on the neighbour's shoulder, a few pats, the head to him.
     const at = h.beside, a = one ?? (at && at[0] < 0 ? 1 : 0), sg = a ? -1 : 1, k = on(0.2, 3.9), over = ease(0.55, 1.05, t) * (1 - ease(3.1, 3.55, t));
+    let stretch = 0;
     if (at && t > 0.2 && t < 3.8 && at[0] * sg > 0) {
       const pat = 0.06 * long * Math.max(0, Math.sin((t - 1) * 8.5)) * on(1, 2.7), g = goals[a];
       h.put(a, 0, 0, 0, [0.55, 0.4, 0.75], [0.75, -0.65, -0.1], 0.25, 0.9, 1, [0.6, -1, -0.1]);
       // Up before the own shoulder first and over from there; the palm comes to lie, the wrist is behind it.
       const back = 0.75 * s.radius[B.hand[a]], x = [mix(0.1 * long, at[0] * sg - 0.1 * back - broad, over), at[1] - 0.65 * back + pat + 0.1 * long * (1 - over) - s.offset[B.arm[0]][1], mix(front * long + 0.3 * long, at[2] - 0.75 * back, over)], far = Math.min(1, (0.95 * long) / Math.hypot(...x));
       g.at[0] = broad + x[0] * far; g.at[1] = s.offset[B.arm[0]][1] + x[1] * far; g.at[2] = x[2] * far; g.firm = over > 0.5;
+      stretch = clamp((Math.hypot(at[0] * sg - 0.1 * back - broad, at[1] - 0.65 * back - s.offset[B.arm[0]][1], at[2] - 0.75 * back) / long - 0.9) * 0.8, 0, 0.22);
     }
-    w[4] -= sg * 0.16 * k; w[5] += sg * 0.14 * k; w[2] -= sg * 0.12 * k; w[3] += 0.06 * k; w[0] += t > 1.2 && t < 2.6 ? 0.08 * Math.sin((t - 1.2) * 9) ** 2 : 0;
+    w[4] -= sg * (0.16 + stretch) * k; w[5] += sg * (0.14 + 0.5 * stretch) * k; w[2] -= sg * 0.12 * k; w[3] += 0.06 * k; w[0] += t > 1.2 && t < 2.6 ? 0.08 * Math.sin((t - 1.2) * 9) ** 2 : 0;
   } else if (does === 'heed') {
     // A hand lies on its shoulder: the head goes down and a little away from it, and nods once.
     const way = i.look ? wrap(Math.atan2(i.look[0] - i.x, i.look[2] - i.z) - i.yaw) : left, sg = way > 0 ? 1 : -1, k = on(0.1, 3.7);
@@ -187,7 +194,7 @@ export function wait(h: Hands, does: Wait, t: number, side: number, seed: number
     // From behind the back round the hip.
     const behind = g.at[2] < 0 && g.at[1] < 0;
     if (g.at[2] < 0) to[0] += 0.3 * long * (1 - ease(0.7, 1, end));
-    for (let k = 0; k < 3; k++) { g.at[k] = mix(g.at[k], to[k], end); if (!behind) g.pole[k] = mix(g.pole[k], [0.2, -1, -0.45][k], Math.min(1, 3 * end)); g.tips[k] = mix(g.tips[k], [-0.1, -1, 0.15][k], end); g.palm[k] = mix(g.palm[k], [-1, 0, 0][k], end); }
+    for (let k = 0; k < 3; k++) { g.at[k] = mix(g.at[k], to[k], k === 0 && behind ? Math.min(1, 1.6 * end) : end) + (k === 0 && behind ? 0.16 * long * Math.sin(Math.PI * end) : 0); if (!behind) g.pole[k] = mix(g.pole[k], [0.2, -1, -0.45][k], Math.min(1, 3 * end)); g.tips[k] = mix(g.tips[k], [-0.1, -1, 0.15][k], behind ? Math.min(1, 1.8 * end) : end); g.palm[k] = mix(g.palm[k], [-1, 0, 0][k], end); }
     g.curl = mix(g.curl, 0.3, end); g.sure *= 1 - 0.7 * end; g.shrug *= 1 - end; g.quick = false; if (end > 0.4) g.firm = false;
   }
 }
