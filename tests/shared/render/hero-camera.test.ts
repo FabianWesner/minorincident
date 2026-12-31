@@ -457,6 +457,8 @@ test('in a seat her eyes look around while the vehicle turns under her', () => {
   hero.turn(0.9, 0);
   drive();
   expect(hero.heading).toBeCloseTo(0.5, 5);
+  expect(view.eye?.glance?.turn).toBeCloseTo(0.9, 5);
+  expect(view.eye?.glance?.down).toBeCloseTo(0, 5);
   ride.transform.yaw = 0.1;
   drive();
   expect(hero.heading).toBeCloseTo(0.8, 5);

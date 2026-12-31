@@ -28,6 +28,8 @@ export interface Look {
   aimPoint?(): { x: number; z: number };
   /** Where her next step forward goes. Behind her the lens swings after it. */
   readonly course?: number;
+  /** In a seat: how far she has turned her head from where the seat faces, to the right and down. */
+  readonly glance?: { turn: number; down: number };
   /** She turns round on the spot she stands on; the lens comes after her. */
   turnBack?(): void;
 }
@@ -195,6 +197,25 @@ export class View {
     this.filmShot = undefined;
   }
   playLens?: { position: Vector3; target: Vector3; frame(zoom: number, aspect: number): number };
+  /** A level shows a tall landmark from lower down: eases the follow rig towards this framing by `weight` 0..1.
+   * Display only: the director keeps the follow pose, and player zoom stays as it is underneath. */
+  outlook?: { target: Vector3; radius: number; polar: number; fovDeg: number; weight: number };
+  private readonly outlookOffset = new Vector3();
+  /** The outlook while nothing else owns the picture. */
+  private get lookout() {
+    return this.playLens || this.filmShot || this.spot || this.inspectionPose || this.blend > 0 ? undefined : this.outlook;
+  }
+  private standBack(centre: Vector3): void {
+    const outlook = this.lookout;
+    if (!outlook) {
+      this.camera.position.copy(centre).add(this.offset);
+      return;
+    }
+    const w = outlook.weight, radius = this.radius * this.driveScale;
+    centre.lerp(outlook.target, w);
+    this.outlookOffset.setFromSphericalCoords(radius + (outlook.radius - radius) * w, this.polar + (outlook.polar - this.polar) * w, this.azimuth);
+    this.camera.position.copy(centre).add(this.outlookOffset);
+  }
   private applyFraming(seconds: number): void {
     const target = this.framing?.(this.focus.x, this.focus.z),
       scale = target?.scale ?? 1,
@@ -208,7 +229,7 @@ export class View {
       this.simCamera.fov = next;
       this.simCamera.updateProjectionMatrix();
     }
-    const display = this.filmShot?.fov ?? (this.playLens && !this.spot && !this.inspectionPose ? this.playLens.frame(this.zoomRatio, this.camera.aspect) : next);
+    const display = this.filmShot?.fov ?? (this.playLens && !this.spot && !this.inspectionPose ? this.playLens.frame(this.zoomRatio, this.camera.aspect) : next + ((this.lookout?.fovDeg ?? next) - next) * (this.lookout?.weight ?? 0));
     if (display !== this.camera.fov) {
       this.camera.fov = display;
       this.camera.updateProjectionMatrix();
@@ -281,6 +302,7 @@ export class View {
     this.filmLine.clear();
     this.hurry = undefined;
     this.playLens = undefined;
+    this.outlook = undefined;
     this.cycleCamera = undefined;
     this.simPointer = this.freeCursor = false;
     this.maxZoom = zoomLimits[1];
@@ -430,7 +452,7 @@ export class View {
             this.focus.z + (this.pullZ - this.focus.z) * weight,
           )
         : this.cameraTarget.copy(this.focus);
-    this.camera.position.copy(pulled).add(this.offset);
+    this.standBack(pulled);
     if (this.playLens && !this.spot && !this.inspectionPose) {
       this.camera.position.copy(this.playLens.position);
       pulled.copy(this.playLens.target);

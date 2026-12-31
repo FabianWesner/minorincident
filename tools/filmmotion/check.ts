@@ -1151,8 +1151,8 @@ if (what.includes('corpses')) for (const w of mortal) {
   f.die(0, -1);
   for (let k = 0; k < 480; k++) f.tick(dt);
   const feet = B.foot.filter(b => f.s.shell[b].length > 3).map(b => { const was = at[J[b]].slice(); puts(b, [was[0], was[1] + 1, was[2]]); const gap = aloft(w, f, b, restOf(w, f)); puts(b, was); return gap; });
-  // Away from the body, where nothing holds it up.
-  const arms = [0, 1].map(i => { const e = at[J[B.arm[i]]].map((v, k) => v + (k === 0 ? (i ? -1 : 1) * f.s.upper : 0)); puts(B.fore[i], e); puts(B.hand[i], [e[0], e[1] + f.s.fore, e[2]]); return pointsUp(w, f, i); });
+  // Well away from the body, also from a broad one in a vest, where nothing holds it up.
+  const arms = [0, 1].map(i => { const e = at[J[B.arm[i]]].map((v, k) => v + (k === 0 ? (i ? -1 : 1) * 2 * f.s.upper : 0)); puts(B.fore[i], e); puts(B.hand[i], [e[0], e[1] + f.s.fore, e[2]]); return pointsUp(w, f, i); });
   say(feet.every(g => g > 0.03) && arms.every(d => d > 25), `${w} dead, broken by hand: shoes pulled up by 1 m show ${feet.map(g => (g * 100).toFixed(0)).join(' and ')} cm, forearms stood up ${arms.map(d => d.toFixed(0)).join(' and ')} deg`);
 }
 // Dead arms lie: no forearm points up, unless it leans on trunk, legs or the other arm, or its hand lies on the ground: then it is the elbow that lies lower.

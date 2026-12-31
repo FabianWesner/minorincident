@@ -681,3 +681,11 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** a figure whose heading changes every tick (staged to look at a passing bus) never gestures. Keep the staged heading fixed and turn only head and eyes.
 - **Found:** the entity's `y` is not her height: she is about 1.3 m tall, the sergeant 1.4 m. Aim close shots at 1.1 to 1.3 m above the floor; the first guesses showed hats and hair.
 - **Apply:** L5 stays black in a paused test page after the jump from the cellar to the street, with both renderers. Let the page run for a quarter of a second after `emergedAt`; live play is fine.
+### 2026-12-31 — cut-off heads that vanished (orchestrator)
+- **Found:** about two seconds after a permanent death the game replaces the living entity by a corpse with the same number. The street saw "another entity", took the figure away and built a new one, without its cut-off parts. Each check had looked at the moment of the cut, none at the minute after it.
+- **Apply:** follow a thing through its whole life in real time (cut, fall, corpse, leaving the picture, coming back), and write down every figure that leaves or enters with a reason. A second gap of the same kind: the old parts could be kicked and stopped at walls; when a system is replaced, list what the old one could do and tick it off.
+### 2026-12-31 — a landmark in L10 (lane/l10-landmark)
+- **Found:** in the view from above a 13 m tower is cut off at its door: the frame shows about 4 m of height 9 m up-screen. Light and glow do not help. A landmark needs its own moment of the lens (`View.outlook`: display only, the director keeps the follow pose), and the courier must stay above the subtitle box.
+- **Found:** from behind and through her eyes the mill first stood dark. The 128 flame cards were used up by nearer entries of the list, because at eye level the whole street is in view. A level's staged fires now come first.
+- **Mistake:** three small sights were first put where a map says "beside the road". The crows took off outside the picture. Work out from the camera which spot is in the frame at the moment it begins.
+- **Apply:** look at fire in real time, not after stepping: flames are drawn by the render clock and stand in the wrong place in stepped pictures.
