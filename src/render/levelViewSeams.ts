@@ -62,7 +62,7 @@ export const levelViewSeams = {
   'src/audio/levelAudio.ts:LevelAudio.alliedFireGain': { dispatch: 'level', levels: ['L4', 'L7'], reason: 'Reduce massed plaza and evacuation volleys so nearby threats and the player remain audible.' },
   'src/audio/levelAudio.ts:LevelAudio.lineVoices': { dispatch: 'level', levels: ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L8', 'L9', 'L10'], reason: 'The approved recordings of each level; L7 has no line that somebody says aloud.' },
   'src/audio/levelAudio.ts:LevelAudio.lines': { dispatch: 'level', levels: ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L8', 'L9', 'L10'], reason: 'Finds the recording of a line that comes to the screen as bare text; L7 has nobody who speaks aloud.' },
-  'src/audio/levelAudio.ts:LevelAudio.recording': { dispatch: 'level', levels: ['L6', 'L9'], reason: 'Only there may somebody else stand in for a speaker who is gone.' },
+  'src/audio/levelAudio.ts:LevelAudio.recording': { dispatch: 'level', levels: ['L6', 'L9', 'L10'], reason: 'There somebody else may stand in for a speaker who is gone, or a line has a second reader.' },
   'src/audio/levelAudio.ts:LevelAudio.leftScene': { dispatch: 'level', levels: ['L10'], reason: 'The hangar conversation is the only recorded scene the courier can walk out of.' },
   'src/audio/Surroundings.ts:SurroundingSound.when': { dispatch: 'level', levels: ['L4', 'L10'], reason: 'The plaza sounds inhabited until its defense lines fall, then burnt out; on the farms the cure brings the birds. Other lists play all level long.' },
   'src/audio/levelAudio.ts:LevelAudio.synthesis': { dispatch: 'level', levels: ['L10'], reason: 'L10 owns the procedural source recipe for its farm-effect sprite category.' },
