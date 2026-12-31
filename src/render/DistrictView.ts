@@ -1,4 +1,5 @@
 import { LooseView } from './loose/LooseView';
+import { WearView } from './landscape/WearView';
 import { destructionBinding, placementBatch, type DamageBinding } from './district/damageSource';
 import { FacadeView } from './district/FacadeView';
 import type { FacadeDamage } from '../sim/destruction/FacadeDamage';
@@ -61,10 +62,10 @@ export class DistrictView extends Group {
   readonly batches = this.parts.batches;
   private readonly dressingEntries = this.parts.dressingEntries;
   readonly windows = this.parts.windows;
-  private readonly lodBatches = this.parts.lodBatches;
+  readonly lodBatches = this.parts.lodBatches;
   readonly facades: FacadeView;
   readonly loose: LooseView;
-  readonly scenery = new SceneryView();
+  readonly wear: WearView; readonly scenery = new SceneryView();
   private readonly destructionView = new DestructionView();
   private readonly destructionActive = new Map<string, DamageBinding>();
   private shelterRoofVisible = true;
@@ -139,14 +140,14 @@ export class DistrictView extends Group {
     // The hole is module-global: a previous district (scene) must not leave it half open.
     seeThrough.strength.value = 0;
     seeThrough.cover.value = 0;
-    this.cutaway = new CutawayWalls(world);
-    this.loose = new LooseView(this, materials);
+    this.cutaway = new CutawayWalls(world); this.loose = new LooseView(this, materials);
+    this.scenery.ground = (x, z) => Math.max(this.groundAt(x, z) ?? 0, world.groundHeight(x, z));
     this.add(this.loose, this.destructionView, this.cutaway, this.scenery, this.facades);
-    this.name = 'sunset-grove';
-    this.matrixAutoUpdate = false;
+    this.name = 'sunset-grove'; this.matrixAutoUpdate = false;
     this.foliage = new Foliage(materials, phase);
     this.fire = new DistrictFire(this.parts, this.foliage, this.dirtyEntries);
     this.add(this.foliage);
+    this.add((this.wear = new WearView(this)));
     this.foliage.setQuality(low);
   }
   machineGunState() { return this.mechanisms.machineGunState(); }
@@ -209,7 +210,7 @@ export class DistrictView extends Group {
       });
       this.add(this.overviewView);
     }
-    this.loose.populate(this.low);
+    this.loose.populate(this.low); this.wear.prewarmLoad();
     this.occlusion.tagInteriors();
     // Destruction geometry is presentation-only until an object is first hit.
     // Load it on demand so untouched placements do not delay the playable scene.
@@ -537,7 +538,7 @@ export class DistrictView extends Group {
   /** Pushable props follow their sim bodies. Placements are matched by asset and home position once;
    * only batches whose props actually moved are re-partitioned (on the next updateLods). */
   private readonly propLinks = new Map<string, { ref: Object3D; entry: LodBatch } | null>();
-  private readonly dirtyEntries = new Set<LodBatch>();
+  readonly dirtyEntries = new Set<LodBatch>();
   propUploads = 0;
   syncProps(items: readonly PushProp[]): void {
     this.propUploads = 0;
@@ -914,7 +915,7 @@ export class DistrictView extends Group {
     this.foliage.dispose();
     this.cutaway.dispose();
     this.destructionView.dispose();
-    this.loose.dispose();
+    this.loose.dispose(); this.wear.dispose();
     this.scenery.dispose();
     this.facades.dispose();
     this.wrecks.clear();

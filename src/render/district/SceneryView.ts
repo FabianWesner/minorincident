@@ -7,16 +7,66 @@ import type { VfxState } from '../vfx/effects/VfxState';
 import { particleShape } from '../vfx/FxPool';
 import { ImpactSurface, finishes, type Contact } from './ImpactSurface';
 import { ImpactMarks } from './ImpactMarks';
+import { ImpactBits } from './ImpactBits';
 
 export type ImpactSound = (cue: string, position: Vector3) => void;
+
+const brickInks = ['#9d5337', '#b85f42', '#793c37', '#c1876a'];
+const plasterInks = ['#d9c6a5', '#b7a188', '#e7d8bd', '#a78d72'];
+const stoneInks = ['#a68f7e', '#726257', '#8f8174'];
+const earthInks = ['#d0a878', '#a9825a', '#8a6c4d', '#e0bd90'];
 
 /** Scars belong to the district. Chips, smoke and sparks borrow the existing particle budget. */
 export class SceneryView extends ImpactMarks {
   private readonly surfaces = new ImpactSurface();
+  readonly bits = new ImpactBits();
+  /** Drawn ground height for settling chips, supplied by the district. */
+  ground: (x: number, z: number) => number = () => 0;
   private lastSound = -Infinity;
   private epoch = -1;
   private readonly lastMuzzle = new Vector3(Infinity, 0, 0);
   private readonly lastAim = new Vector3();
+  constructor() {
+    super();
+    this.add(this.bits.mesh);
+  }
+  reset(): void {
+    super.reset();
+    this.bits?.reset();
+  }
+  dispose(): void {
+    this.bits.dispose();
+    super.dispose();
+  }
+  /** Loose plaster, brick and earth clods settle at the foot of bullet, heavy blow and blast hits. */
+  private impact(hit: Contact, ray: SceneryRay): void {
+    const def = actionTraits(ray.action),
+      blast = ray.blast > 0,
+      ground = hit.normal.y > 0.7,
+      hard = hit.finish === 'brick' || hit.finish === 'plaster' || hit.finish === 'stone';
+    if (blast) {
+      if (!ground && !hard) return;
+      const radius = 0.9 + Math.min(1, ray.blast / 6) * 0.7,
+        inks = ground ? earthInks : hit.finish === 'brick' ? brickInks : hit.finish === 'plaster' ? plasterInks : stoneInks;
+      this.bits.add(
+        hit.point.x + hit.normal.x * (ground ? 0 : 0.22),
+        hit.point.z + hit.normal.z * (ground ? 0 : 0.22),
+        ground ? 14 : 8,
+        radius * (ground ? 1.25 : 0.7),
+        inks,
+        this.ground,
+      );
+      return;
+    }
+    if (!hard) return;
+    const blade = def?.view?.dismember === 'blade',
+      heavy = blade || !!def?.kick || def?.category === 'melee',
+      ranged = def?.category === 'ranged';
+    if (!heavy && !ranged) return;
+    if (ranged && this.sequence % 2) return;
+    const inks = hit.finish === 'brick' ? brickInks : hit.finish === 'plaster' ? plasterInks : stoneInks;
+    this.bits.add(hit.point.x + hit.normal.x * 0.22, hit.point.z + hit.normal.z * 0.22, ranged ? 1 : 2, 0.26, inks, this.ground);
+  }
   update(scene: Object3D, world: SimWorld, viewer: Vector3, fx: VfxState | null | undefined, sound?: ImpactSound): void {
     if (this.epoch !== world.entities.restoreEpoch) {
       this.reset();
@@ -32,6 +82,7 @@ export class SceneryView extends ImpactMarks {
       const aim = fx?.targets.sight?.() ? fx.sightLine.segment(ray, world.tick) : undefined;
       for (const [hit, direction] of this.contacts(ray, aim)) {
         this.stamp(hit, ray.action, ray.blast, direction, viewer);
+        this.impact(hit, ray);
         if (fx?.enabled) burst(fx, hit, ray);
         if (world.tick - this.lastSound >= 5) {
           const material = hit.finish;
