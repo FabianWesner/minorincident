@@ -214,7 +214,6 @@ export function issueGun(war: LevelFourWar): void {
   });
   war.mission.setState('gun', true);
   war.world.events.emit({ type: 'l4.gun', tick: war.world.tick });
-  war.mission.radio('L4.gun');
   armCivilians(war);
   // PO 10-19: alarm and attack start on the pickup's simulation tick.
   s.turnDueAt = war.world.tick;
