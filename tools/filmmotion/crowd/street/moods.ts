@@ -18,7 +18,8 @@ export class Moods {
   private readonly minds = new Map<number, Mind>();
   private threats: EntitySnapshot[] = [];
   private tick = -1;
-  constructor(private readonly world: SimWorld, private readonly drawn: ReadonlyMap<number, One>) {}
+  /** `game`: whose losses and blasts everybody hears of, where `world` is a stage. */
+  constructor(private readonly world: SimWorld, private readonly drawn: ReadonlyMap<number, One>, private readonly game = world) {}
   /** Every tick of the game, before the figures move. `blind`: from her own eyes nothing may turn her head. */
   step(blind = false) {
     const { tick } = this.world, dt = this.tick < 0 || tick < this.tick ? 0 : (tick - this.tick) / 60;
@@ -88,7 +89,7 @@ export class Moods {
     return to;
   }
   private living(o: One, mind: Mind, dt: number, blind: boolean) {
-    const { e } = o, { world } = this, { mood: m, emotion } = mind, t = e.transform, now = world.tick, f = o.d.figure, field = emotionField(world), c = e.civilian, ally = c?.ally;
+    const { e } = o, { world } = this, { mood: m, emotion } = mind, t = e.transform, now = world.tick, f = o.d.figure, field = emotionField(this.game), c = e.civilian, ally = c?.ally;
     // The nearest one; the one it has been watching stays it until another comes clearly nearer.
     let foe: EntitySnapshot | undefined, least = Infinity, near = Infinity, around = 0;
     for (const x of this.threats) {

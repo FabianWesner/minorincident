@@ -18,6 +18,9 @@ const wideTries = [...tries, [-1, false]] as const;
 /** Beside the target, over the width of two people facing each other. */
 const acrossM = [0, 0.5, -0.5];
 
+/** A bystander nearer than this to the line of sight is in the picture's way. */
+const bodyM = 0.5;
+
 /** Camera coordinates are relative to the actors. Keep the chosen side of their line across cuts. */
 export class Shots {
   private side = 1;
@@ -28,8 +31,11 @@ export class Shots {
   fov = 0;
   fill = 0;
   cut = false;
-  reaction = 0;
+  /** Seconds since she looked up from what she was given; nothing: her face is her own. */
+  reaction?: number;
   concerned = false;
+  /** Who plays in the scene. When known, nobody else may stand before the lens. */
+  cast?: ReadonlySet<number>;
   private barred?: (from: Point, to: Point) => boolean;
 
   frame(host: LevelViewHost, a: Point, b: Point, floor: number, shot: Shot, progress: number) {
@@ -56,7 +62,7 @@ export class Shots {
         this.choice = options.findIndex((_, i) =>
           [0, 0.5, 1].every(t => {
             place(i, t);
-            return host.world.solids.clear(this.position, 0.19, 1, false) && !scenery?.occludesSegment(this.position, this.target) && (!open || this.unbarred());
+            return host.world.solids.clear(this.position, 0.19, 1, false) && !scenery?.occludesSegment(this.position, this.target) && (!open || this.unbarred()) && this.unhidden(host);
           }),
         );
         if (this.choice >= 0) break;
@@ -68,6 +74,21 @@ export class Shots {
     this.fov = (2 * Math.atan(Math.tan((fov * Math.PI) / 360) * Math.max(1, 1.5 / host.view.camera.aspect)) * 180) / Math.PI;
     this.fill = fill;
     return this;
+  }
+  private unhidden(host: LevelViewHost): boolean {
+    const { cast, position: p } = this;
+    if (!cast) return true;
+    const dx = this.target.x - p.x,
+      dz = this.target.z - p.z,
+      square = dx * dx + dz * dz;
+    for (const e of host.world.entities.iterate()) {
+      if (cast.has(e.id) || e.hidden || !(e.civilian || e.infected || e.companion || e.survivor)) continue;
+      const x = e.transform.x - p.x,
+        z = e.transform.z - p.z,
+        k = Math.max(0, Math.min(0.85, (x * dx + z * dz) / square));
+      if (Math.hypot(x - k * dx, z - k * dz) < bodyM) return false;
+    }
+    return true;
   }
   private readonly aim = new Vector3();
   private unbarred(): boolean {

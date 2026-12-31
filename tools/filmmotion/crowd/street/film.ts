@@ -32,7 +32,9 @@ import { life, richFace } from '../../life/show';
 import { armoury, Doll, files, lights, readAhead, specks } from '../../page/doll';
 import { sleeves } from '../../page/sleeves';
 import { pictures, type Stock } from '../../page/stock';
+import { filmStage, type FilmStage } from '../../../../src/render/filmStage';
 import { assaultOf } from './assault';
+import { cue } from './cue';
 import { type Prey, preyOf, touchOf } from './attacks';
 import { Beside } from './beside';
 import { remembered } from './ground';
@@ -335,20 +337,23 @@ export class Film {
   get count() { return this.beside?.last?.count ?? this.moves.count; }
   /** `beside`: of the worker. */
   readonly cost = { cut: 0, beside: 0, old: 0, motion: 0, life: 0, place: 0, shadows: 0, frames: 0, ticks: 0 };
+  /** What a film scene lets people do here; without one it is the game itself. */
+  private readonly stage: FilmStage; private takes = 0;
   constructor(private readonly world: SimWorld, private readonly live: LiveCrowd, private readonly lighting: Lighting) {
+    this.stage = filmStage(world);
     this.shared = { light: new StreetLight(lighting), ao: { value: float(1) }, detail: undefined, crowd: this.crowd } as Shared;
     this.shared.light.set(rigs.night());
     this.ground.flat = false;
     this.ground.land = this.land = remembered((x, z) => live.street?.(x, z) ?? world.systems.districts?.groundHeight(x, z) ?? 0);
-    this.moves = new Moves<Doll>(world, this.ground, (at, height) => (!this.crowd.sees(at, height) ? 0 : this.crowd.inside ? 2 : 1));
-    this.moods = new Moods(world, this.moves.all);
+    this.moves = new Moves<Doll>(this.stage.world, this.ground, (at, height) => (!this.crowd.sees(at, height) ? 0 : this.crowd.inside ? 2 : 1));
+    this.moods = new Moods(this.stage.world, this.moves.all, world);
     this.riders = new Riders(world, (e, who) => this.dressed(e, who));
-    this.rests = new Rests(world, this.moves.all, this.land, () => casting?.props?.(world));
+    this.rests = new Rests(this.stage.world, this.moves.all, this.land, () => casting?.props?.(world));
     // There a hit also shows for a moment.
     if (casting?.strict) this.crowd.flashes = new Map();
     // In a level of the game whoever falls comes to rest against its walls and cars.
     if (casting?.strict) this.moves.solids = new Solids(world, this.ground).put;
-    if (apart) { this.beside = new Beside(world, this.land); this.moves.mine = o => o.e.id === 1; }
+    if (apart) { this.beside = new Beside(this.stage.world, this.land); this.moves.mine = o => o.e.id === 1; }
     this.moves.asks = e => assaultOf(world, e);
     this.touches = new Touches(world, id => this.all.get(id)?.d.figure);
     this.stopHits = world.events.on('combat.hit', s => {
@@ -647,6 +652,10 @@ export class Film {
     this.all.delete(id);
     this.beside?.leave(id);
   }
+  /** Lies where a story comes back to: there from the first picture on. */
+  private awaited({ returnsTo: to }: View, e: EntitySnapshot) {
+    return !!to && Math.hypot(e.transform.x - to.x, e.transform.z - to.z) < 26 && this.moves.dead(e);
+  }
   private visibleAtEye(view: View, e: EntitySnapshot, present: boolean) {
     const { x, y, z } = e.transform;
     return inPicture(view, x, y, z, !!e.civilian?.survivor, present);
@@ -656,13 +665,15 @@ export class Film {
     if (!this.ready) return;
     this.lastView = view;
     if (!this.streaming && this.pictures >= 4 && this.world.tick > 2) this.streaming = this.stream(view);
-    const { world, crowd, cost } = this, { camera } = view, { mid, near, gone } = eyeRange(view);
+    const { crowd, cost, stage: { world } } = this, { camera } = view, { mid, near, gone } = eyeRange(view);
     this.bearing.update(camera, world.tick + alpha, view.streetLevel && !!view.eye, stepShare(view));
     if (this.beside) { const t = performance.now(); this.take(); cost.motion += performance.now() - t; }
+    // The scene's clock has gone back to the game's: nobody has been anywhere yet.
+    if (this.takes !== this.stage.takes) { this.takes = this.stage.takes; for (const id of [...this.all.keys()]) this.leave(id); }
     const staged = eyes.courier?.mark || eyes.courier?.passenger;
     for (const [id, o] of this.all) {
       const e = world.entities.get(id);
-      if (e !== o.e || !this.seen(e) || filmed(e) !== o.who || ((id !== 1 || !staged) && Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z) > gone && !this.visibleAtEye(view, e, true))) this.leave(id);
+      if (e !== o.e || !this.seen(e) || filmed(e) !== o.who || ((id !== 1 || !staged) && Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z) > gone && !this.visibleAtEye(view, e, true) && !this.awaited(view, e))) this.leave(id);
     }
     // Arrival places the player directly on the pavement. Restart the
     // walking solver there, even when a replay skipped the whole journey.
@@ -681,7 +692,7 @@ export class Film {
       const come: [EntitySnapshot, string][] = [];
       let wait = 0;
       for (const e of world.entities.iterate()) {
-        const far = Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z), who = this.all.has(e.id) || !this.seen(e) || ((e.id !== 1 || !staged) && far > near && !this.visibleAtEye(view, e, false)) ? undefined : filmed(e, true);
+        const far = Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z), who = this.all.has(e.id) || !this.seen(e) || ((e.id !== 1 || !staged) && far > near && !this.visibleAtEye(view, e, false) && !this.awaited(view, e)) ? undefined : filmed(e, true);
         if (who && this.order && !this.order.admitted(who)) continue;
         if (who) { come.push([e, who]); if (far > 18 || this.moves.dead(e)) wait++; }
       }
@@ -700,6 +711,7 @@ export class Film {
     const life = this.moves.cost.life;
     this.moods.step(!!eyes.courier?.sight);
     this.rests.step();
+    for (const [id, role] of this.stage.roles) { const o = this.all.get(id); if (o) cue(o, role, this.stage.tick, this.all); }
     const player = this.all.get(1);
     if (n && player) {
       const f = player.d.figure;
@@ -726,7 +738,7 @@ export class Film {
       const t = o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha;
       // A late crowd pose can still cross the lens after the boom tested
       // the simulation. Check the interpolated actor, including hats.
-      if (view.streetLevel && id !== 1 && !first) {
+      if (view.streetLevel && id !== 1 && !first && !this.stage.roles.has(id)) {
         const dx = o.d.at(0, t) - eye.x, dz = o.d.at(2, t) - eye.z;
         if (dx * dx + dz * dz < 0.62 ** 2 && Math.abs(eye.y - o.d.at(1, t) - 0.48) < 0.82) continue;
       }

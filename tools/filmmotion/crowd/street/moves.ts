@@ -308,7 +308,14 @@ export class Moves<D extends Body = Body> {
   }
   /** Whoever sits or stands at the mark of a scene is there and not where the game's body waits; nothing: where the game has it. */
   private settle(o: One<D>, ticks: number) {
-    if (o.hands || o.e.infected || (!o.rest && !o.settle)) return;
+    if (o.hands) {
+      // She stands where she is put. In the first tick of a shot she is in the middle of what she does.
+      const { figure } = o.d, fresh = !!o.rest && !figure.repose?.rest;
+      figure.calm(o.rest);
+      if (fresh) figure.repose?.now();
+      return;
+    }
+    if (o.e.infected || (!o.rest && !o.settle)) return;
     const t = o.e.transform, at = (o.settle ??= new Settle()).step(o.d.figure, { x: t.x, z: t.z, yaw: facing(o.e) }, o.rest, ticks * step, (x, z, yaw) => {
       o.d.reset(this.ground, x, z, yaw + up, o.e.id);
       o.d.figure.hops = true; o.x = x; o.z = z; o.off = [0, 0];
