@@ -675,3 +675,7 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** all native checks passed, yet in the real L2 bay nobody of the crew did anything: the game puts a cup, a bag or a telephone into their hands (`RoutineProps.preferred`), which only the page knows and the CPU street does not.
 - **Apply:** before tuning, print in one short browser run what each person in the target scene does and why not; and give the check the props the page gives.
 - **Found:** in the browser a hand stood out behind the back for seconds, in no native check. Figures small in the picture take two ticks in one step, and a spring solved step by step blows up there once it is fast. **Apply:** solve springs exactly (`Repose`), and run motion checks at a small scale as well (`checkFar`).
+
+### 2026-12-31 — cut-off heads that vanished (orchestrator)
+- **Found:** about two seconds after a permanent death the game replaces the living entity by a corpse with the same number. The street saw "another entity", took the figure away and built a new one, without its cut-off parts. Each check had looked at the moment of the cut, none at the minute after it.
+- **Apply:** follow a thing through its whole life in real time (cut, fall, corpse, leaving the picture, coming back), and write down every figure that leaves or enters with a reason. A second gap of the same kind: the old parts could be kicked and stopped at walls; when a system is replaced, list what the old one could do and tick it off.
