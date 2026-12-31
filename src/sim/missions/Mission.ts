@@ -769,8 +769,6 @@ export class Mission {
     delete player.inventory;
     Object.assign(player, entities[0]);
     player.health.current = player.health.max;
-    // A retry starts whole: a burn saved with the checkpoint would eat her with nothing burning near her.
-    if (!resume && player.combat) player.combat.statuses = [];
     player.survivor!.diedAt = null;
     if (player.pendingAdmission) this.world.physics.playerCollider!.setEnabled(false);
     else if (pendingCollider !== undefined) this.world.physics.playerCollider!.setEnabled(pendingCollider);
@@ -787,7 +785,7 @@ export class Mission {
     this.world.spatial.reset();
     for (const entity of this.world.entities.iterate()) this.world.spatial.set(entity.id, entity.transform.x, entity.transform.z);
     this.world.physics.playerBody!.setTranslation(player.transform, true);
-    this.world.systems.player!.restoreVitals(this.world.tick);
+    this.world.systems.player!.restoreVitals(this.world.tick, !resume);
     this.world.previousPlayer = { ...player.transform };
     const live: EntitySnapshot = player;
     if (live.weapons && this.world.systems.combat) this.restoreLoadout(live.weapons, entities, checkpoint);
