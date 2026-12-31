@@ -17,8 +17,8 @@ export function planWaves({ s, world }: LevelThreeCollapse): void {
     const n = l3PopulationCount(wave.count),
       police = Math.max(l3PopulationCount(a.stationMinimum[w]), Math.round(n * a.stationShare));
     for (let i = 0; i < n; i++) {
-      // Front-loaded: a visible group first, the others string out behind it.
-      const stream = dPow(i / n, a.streamFront);
+      // The street and side gates front-load: a visible group first, the others string out behind it. The station door sends one after another.
+      const stream = i < police ? i / police : dPow((i - police) / (n - police), a.streamFront);
       s.waves.push({
         id: 0,
         dir: i < police ? 'station' : direction(i - police, n - police),

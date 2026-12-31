@@ -15,9 +15,9 @@ import { mercyFraction, easePending } from './mercy';
 export function emergenceSources(dir: Dir): Point[] {
   if (dir === 'river')
     return [
-      { x: -156.6, z: -24.5 },
-      { x: -154.4, z: -25.5 },
-      { x: -152.4, z: -26.5 },
+      { x: -157, z: -32 },
+      { x: -159, z: -33 },
+      { x: -155, z: -33 },
     ];
   // The station door behind the line (police zombies) and the street beyond the east gate.
   if (dir === 'station') return [-144.2, -145.6].flatMap(x => [-8.7, -7.5, -6.3].map(z => ({ x, z })));

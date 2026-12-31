@@ -39,7 +39,7 @@ export function spawnOfficers(controller: LevelThreeCollapse): void {
   const s = controller.s;
   // Six at their posts, four of them behind the sandbags at the street gate; the squad (with the sergeant) by the armory, briefing.
   const posts: [string, Point][] = [
-    ['l3-post-1', { x: -132, z: -22 }],
+    ['l3-post-1', { x: -143, z: -6 }],
     ['l3-post-2', { x: -118, z: -2 }],
     ['l3-post-3', { x: -118, z: 2 }],
     ['l3-post-4', { x: -118, z: 6 }],

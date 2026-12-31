@@ -1,4 +1,4 @@
-/** The station's street gate: two barred leaves, plated to the chest. They lean and rattle under the crowd, then fall into the yard. */
+/** The station's street gate: two barred leaves with a reflective board; the crowd shows through from every camera. They lean and rattle under the crowd, then fall into the yard. */
 import { Group, Mesh } from 'three/webgpu';
 import { footprint } from '../../../render/LightField';
 import { palette } from '../../../data/palette';
@@ -17,18 +17,17 @@ const bend = 0.17,
 
 function leaf(low: boolean): Sculpt {
   const s = new Sculpt(low ? 5 : 8),
-    { silver, navySeam, picketWhite, stopRed } = { ...palette, silver: '#8d96a6', stopRed: '#b3362c' },
+    { silver, picketWhite, stopRed } = { ...palette, silver: '#8d96a6', stopRed: '#b3362c' },
     half = leafWidth / 2 - 0.04;
   for (const z of [-half, 0, half]) s.box(silver, [0, height / 2, z], [0.09, height, 0.09]);
-  for (const y of [0.12, 1.16, height - 0.05]) s.box(silver, [0, y, 0], [0.07, 0.07, half * 2]);
+  for (const y of [0.12, height - 0.05]) s.box(silver, [0, y, 0], [0.07, 0.07, half * 2]);
   const bars = low ? 12 : 20;
-  for (let i = 1; i < bars; i++) s.box(silver, [0, 1.52, (i / bars - 0.5) * half * 2], [0.028, 0.72, 0.028]);
-  s.box(navySeam, [0, 0.64, 0], [0.05, 0.98, half * 2 - 0.1]);
+  for (let i = 1; i < bars; i++) s.box(silver, [0, height / 2, (i / bars - 0.5) * half * 2], [0.028, height - 0.2, 0.028]);
   // Reflective boards on both faces.
   const boards = 8,
     step = (half * 2 - 0.3) / boards;
   for (const x of [-0.036, 0.036])
-    for (let i = 0; i < boards; i++) s.box(i % 2 ? stopRed : picketWhite, [x, 0.78, (i - (boards - 1) / 2) * step], [0.024, 0.26, step]);
+    for (let i = 0; i < boards; i++) s.box(i % 2 ? stopRed : picketWhite, [x, 0.62, (i - (boards - 1) / 2) * step], [0.04, 0.2, step]);
   return s;
 }
 

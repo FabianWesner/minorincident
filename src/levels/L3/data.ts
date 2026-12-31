@@ -39,11 +39,12 @@ export const l3 = {
     /** PO 2026-11-29 ("Amount of Zombies in L3 is too high. Let's cut by 50%."): every corridor count is halved
      * (residents, S1 budget/preload, horde, spills, pressure, finale packs); the station opening (waves, door share) and the live caps
      * stay (PO same day: "level three style is good, keep it as is" about the start; halving the waves left the yard fight harmless). */
-    /** PO 2026-11-07 ("Far too many Zombies"): 15 / 25 / 35 (were 30 / 60 / 100; low quality 15 / 30 / 50); low quality now uses the same waves. */
+    /** PO 2026-12-31 (station fight: "Yes, make it bigger"): 25 / 35 / 20, was 15 / 25 / 35 since PO 2026-11-07 ("Far too many Zombies",
+     * before that 30 / 60 / 100). Both quality tiers use the same waves. */
     waves: [
       { atS: 0, count: 25 },
       { atS: 14, count: 35 },
-      { atS: 40, count: 35 },
+      { atS: 40, count: 20 },
     ] as readonly { atS: number; count: number }[],
     fallback: { defenseS: 60, turned: 3, inside: 8 },
     /** Seconds between two emergences of one wave at one direction (they string out instead of a single blob). */
@@ -296,11 +297,11 @@ export const l3Anchors: Record<string, P> = {
   'l3-squad-2': [-133, -1.5],
   'l3-squad-3': [-133, 1.5],
   'l3-squad-4': [-132, 5],
-  'l3-post-1': [-132.8, -8.6],
+  'l3-post-1': [-150.4, 3.4],
   'l3-post-2': [-130.2, -1.4],
   'l3-post-3': [-130.2, 1.4],
   'l3-post-4': [-130.3, 4],
-  'l3-post-5': [-141.4, -1.6],
+  'l3-post-5': [-151.6, -1.6],
   'l3-post-6': [-130.3, -4],
   // Two riflemen on each of four checkpoint watchtower decks.
   'l3-soldier-1': [138.5, -8.25],
