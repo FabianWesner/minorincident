@@ -45,7 +45,7 @@ export class ReleaseScene {
     private readonly body?: Point,
   ) {
     this.press = { x: console.x + 0.46, z: console.z + 1.3 * end };
-    this.stands = { x: console.x + 0.98, z: console.z + 1.3 * end };
+    this.stands = { x: console.x + 0.93, z: console.z + 1.3 * end };
     this.cuts = this.first(montageAt);
   }
   private first(until: number): Cut[] {
@@ -100,7 +100,7 @@ export class ReleaseScene {
         since: zero + Math.round(kneels * 60),
         watch: him,
         // Her right hand on his left shoulder.
-        grips: lays > 0.02 ? [NaN, NaN, NaN, ...point(0.25 + 0.45 * lays, 0.55 + 0.3 * lays, 0.17)] : undefined,
+        grips: lays > 0.02 ? [NaN, NaN, NaN, ...point(0.25 + 0.51 * lays, 0.55 + 0.2 * lays, 0.17 + 0.09 * lays)] : undefined,
         mood: { relief: 0.55, grief: 0.35 },
       };
     }
@@ -108,7 +108,7 @@ export class ReleaseScene {
     const down = smooth(pressed - 0.12, pressed, t),
       shake = (1 - down) * 0.012,
       up = 0.1 * (1 - down) + 0.05 * smooth(1.2, 1.6, t),
-      wrist = [press.x - 0.03 + shake * Math.sin(t * 37), floor + 1.25 + up + shake * Math.sin(t * 43), press.z + shake * Math.sin(t * 31)];
+      wrist = [press.x - 0.08 + shake * Math.sin(t * 37), floor + 1.25 + up + shake * Math.sin(t * 43), press.z + shake * Math.sin(t * 31)];
     const shut = smooth(1.85, 2.1, t) * (1 - smooth(3.2, 3.5, t));
     return {
       take: 1,
