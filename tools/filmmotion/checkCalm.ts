@@ -36,7 +36,7 @@ const clouds: Record<string, number[]> = {};
 export function checkCalm(names: string[], say: Say) {
   for (const name of names) {
     register(name);
-    for (const seat of [0.29, 0.15, 0.45]) {
+    for (const seat of [0.29, 0.15, 0.45, 0.39]) {
       const o = new Scene(name), e = o.me, c = e.civilian!, t = e.transform;
       t.z = 0.9;
       const was = new Map<string, number[]>();

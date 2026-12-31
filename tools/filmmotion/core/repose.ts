@@ -190,12 +190,14 @@ export class Repose {
     // As far as the arm reaches; and where a belly lies on the thigh, before it.
     for (; far > 0.12 && !place(far); ) far -= 0.04;
     for (let n = far + 0.03; n < 1.02 && depth(this.drawn, trunk, w) > -0.5 * s.radius[B.hand[i]]; n += 0.03) if (!place(n)) { place(n - 0.03); break; }
+    // On a high seat the thigh lies level and its cloth is what the hand rests on: up to half a hand above it. On a low one the belly is in the way first.
+    if (up < 0.05) w[1] += clamp(depth(this.drawn, B.leg, w) + (0.5 + 0.3 * this.edge) * s.radius[B.hand[i]], 0, 0.02 + 0.04 * this.edge);
     for (let k = 0; k < 3; k++) w[k] -= last.at[B.chest][k];
     qrot(v, [-Q[0], -Q[1], -Q[2], Q[3]], w);
     const sg = i ? -1 : 1;
     g.w = 1; g.at[0] = v[0] * sg; g.at[1] = v[1]; g.at[2] = v[2];
-    // Fingers along the leg and over it, palm down.
-    qrot(u, [-Q[0], -Q[1], -Q[2], Q[3]], [u[0] / l, u[1] / l - 0.12, u[2] / l]);
+    // Fingers along the leg and over it, palm down; over a knee that stands high they go down with it.
+    qrot(u, [-Q[0], -Q[1], -Q[2], Q[3]], [u[0] / l, u[1] / l - 0.12 - 0.7 * Math.max(0, up) * ease(0.4, 0.7, far), u[2] / l]);
     g.tips[0] = u[0] * sg - 0.25 - 0.8 * mid; g.tips[1] = u[1]; g.tips[2] = u[2];
     g.palm[0] = -0.15; g.palm[1] = -1; g.palm[2] = 0.1;
     g.pole[0] = 0.9; g.pole[1] = -0.5; g.pole[2] = -0.5; g.sure = 0.95; g.curl = curl; g.shrug = 0; g.lies = true;
@@ -496,13 +498,17 @@ export class Repose {
       p[o + L.air] = Math.max(p[o + L.air], k);
     }
   }
+  /** How far it has moved to the edge of a seat that is a little high for it, 0 to 1. */
+  private edge = 0;
+  /** How much the cloth of its thighs in the seat keeps it from the edge, 0 to 1. */
+  private pressed = 0;
   /** The hips go down to the seat over the feet that stand before it, the trunk bowing first, and the same way up again. */
   private sit(p: Pose, dt: number, seat: number[] | undefined, i: Intent) {
     if (seat) for (let k = 0; k < 3; k++) this.seat[k] = this.sits ? mix(this.seat[k], seat[k], follow(8, dt)) : seat[k];
     this.flat = clamp(this.flat + (seat && this.rest?.does === 'lie' && this.go === 1 ? dt / 1.6 : -dt / (this.rest ? 1.4 : 0.6)), 0, 1);
     if (!this.flat) this.go = clamp(this.go + (seat ? dt / 1.15 : -dt / (this.rest ? 0.95 : 0.5)), 0, 1);
     const k = (this.sits = ease(0, 1, this.go));
-    if (!k) return;
+    if (!k) return void (this.edge = this.pressed = 0);
     const { s } = this, hip = P.hip, top = this.seat[1] + s.radius[B.leg[0]] - s.hipDrop + this.lift, bow = Math.sin(Math.PI * Math.min(1, this.go * 1.12)) * 0.5;
     // What it wears decides how high it sits: measured under the own hip joints as soon as it nearly sits.
     if (k > 0.8) {
@@ -512,7 +518,8 @@ export class Repose {
         for (let n = 0; n < 3; n++) v[n] = n === 1 ? this.seat[1] : mix(j[n], to[n], 0.12);
         in_ = Math.max(in_, deep(this.drawn, B.hip, v), deep(this.drawn, b, v));
       }
-      if (in_ > -0.2) this.lift = clamp(this.lift + clamp(in_ - 0.006, -0.05, 0.05) * follow(this.fresh ? 30 : 5, dt), -0.08, 0.09);
+      this.pressed = clamp(this.pressed + (in_ - 0.017) * 40 * dt, 0, 1);
+      if (in_ > -0.2) this.lift = clamp(this.lift + clamp(in_ - 0.006 - 0.014 * this.edge, -0.05, 0.05) * follow(this.fresh ? 30 : 5, dt), -0.08, 0.09);
     }
     // Back first, then down.
     const back = ease(0, 0.75, this.go);
@@ -522,13 +529,16 @@ export class Repose {
     p[P.belly] = mix(p[P.belly], 0.12, k) + 0.3 * bow; p[P.chest] = mix(p[P.chest], 0.1, k) + 0.2 * bow; p[P.belly + 1] *= 1 - k; p[P.chest + 1] *= 1 - k;
     p[P.head + 1] -= 0.5 * bow;
     if (this.flat) this.stretch(p, i);
-    // Legs too short for this seat hang from the knee, and swing a little; they come up with the hips.
-    const floor = p[P.leg[0] + L.ankle + 1], want = top + s.hipDrop - 0.3 * s.thigh - 0.94 * s.shin, hangs = clamp((want - floor) / (0.25 * s.shin), 0, 1) * k * (1 - this.flat);
-    if (!hangs) return;
+    // Whose soles do not quite reach the ground moves to the edge, and the thighs slope down until they do, as far as the clothes let them.
+    const floor = p[P.leg[0] + L.ankle + 1], short = (top + s.hipDrop - 0.3 * s.thigh - 0.94 * s.shin - floor) / s.thigh, high = short - this.lift / s.thigh, edge = (this.edge = ease(0, 0.06, short) * (1 - ease(0.41, 0.46, high)) * (1 - this.pressed) * k * (1 - this.flat));
+    p[hip] += Math.sin(i.yaw) * 0.35 * s.thigh * edge; p[hip + 2] += Math.cos(i.yaw) * 0.35 * s.thigh * edge;
+    // Legs too short even for that hang from the knee, and swing a little; they come up with the hips.
+    const want = floor + short * s.thigh, hangs = clamp(short * 4 * (s.thigh / s.shin), 0, 1) * k * (1 - this.flat) * (1 - edge), under = Math.max(hangs, edge);
+    if (!under) return;
     const sn = Math.sin(i.yaw), cs = Math.cos(i.yaw);
     for (const a of [0, 1]) {
-      const o = P.leg[a], sg = a ? -1 : 1, swing = 0.05 * s.shin * Math.sin(this.t * 2.6 + a * 2.2 + this.odd) * (0.4 + wander(this.t * 0.3, a)), far = 0.9 * s.thigh + swing, x = sg * 1.05 * s.hipSide;
-      p[o + L.ankle] = mix(p[o + L.ankle], p[hip] + sn * far + cs * x, hangs); p[o + L.ankle + 1] = mix(p[o + L.ankle + 1], Math.max(floor, want), hangs); p[o + L.ankle + 2] = mix(p[o + L.ankle + 2], p[hip + 2] + cs * far - sn * x, hangs);
+      const o = P.leg[a], sg = a ? -1 : 1, swing = 0.05 * s.shin * Math.sin(this.t * 2.6 + a * 2.2 + this.odd) * (0.4 + wander(this.t * 0.3, a)) * (1 - edge), far = 0.9 * s.thigh + swing, x = sg * 1.05 * s.hipSide;
+      p[o + L.ankle] = mix(p[o + L.ankle], p[hip] + sn * far + cs * x, under); p[o + L.ankle + 1] = mix(p[o + L.ankle + 1], Math.max(floor, want), hangs); p[o + L.ankle + 2] = mix(p[o + L.ankle + 2], p[hip + 2] + cs * far - sn * x, under);
       p[o + L.air] = Math.max(p[o + L.air], hangs);
     }
   }

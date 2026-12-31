@@ -22,7 +22,9 @@ export type Bed = {
 export function bedOf(s: Skeleton): Bed {
   const neck = s.at[B.head][1] - s.at[B.hip][1], tall = s.at[B.chest][1] - s.at[B.hip][1];
   // The seat of the trousers; a skirt gives way.
-  const seat = [...backs(s, B.hip), ...B.leg.flatMap(b => backs(s, b))].filter(([y]) => y > -0.16 && y < 0.6 * tall), blades = backs(s, B.chest).filter(([y]) => y > tall && y < 0.92 * neck);
+  const of = (b: number) => backs(s, b).filter(([y]) => y > -0.16 && y < 0.6 * tall), hips = of(B.hip).sort((a, c) => a[1] - c[1]);
+  // A pouch at the back of the belt sinks into the bed: nobody lies on that alone.
+  const seat = [...hips.slice(0, Math.ceil(hips.length * 0.85)), ...B.leg.flatMap(of)], blades = backs(s, B.chest).filter(([y]) => y > tall && y < 0.92 * neck);
   const deepest = (of: [number, number][]) => of.reduce((a, c) => (c[1] > a[1] ? c : a), [0, 0.1]);
   const low = deepest(seat);
   // The line that touches both, and a little of the bed gives way. The small of the back is soft; of the blades the middle slice counts, for a lock of hair or a
