@@ -4,6 +4,8 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import { storyShot } from '../../sim/missions/story';
 import type { DistrictOcclusion } from '../district/DistrictOcclusion';
 import { feetOffset, playerSteers, type View } from '../View';
+import { viewProbes } from '../../presentation/ViewQa';
+import { freeWayBack } from './wayBack';
 import { ClearEye, clearEye, eyeHeight } from './eyeClearance';
 import { HeadRoom } from './headRoom';
 import { WallShake } from './wallShake';
@@ -30,6 +32,8 @@ const passingSpeed = 7;
 const changeSeconds = 0.9;
 const pitchLimits = { behind: [-0.5, 0.95], eyes: [-0.82, 1.01] } as const;
 const restPitch = 0.1;
+/** A film of a ride is over some pictures before she is seen to rise from her seat. */
+const riseSeconds = 0.15;
 /** Metres from her eyes inside which her own body would fill the picture. */
 const bodyClearance = 0.75;
 const eyeSwitch = 0.35;
@@ -53,7 +57,7 @@ const pose = (): HeroPose => ({ position: new Vector3(), forward: new Vector3(1,
 /** The two extra cameras of the player: from behind and through her eyes. Only the display lens moves: the follow rig that the
  * simulation reads (`View.simCamera`) keeps its pose, and a level or death lens always goes first. */
 export class HeroCamera {
-  vehicles?: Pick<import('../VehicleView').VehicleView, 'clearLens'>;
+  vehicles?: Pick<import('../VehicleView').VehicleView, 'clearLens' | 'inside'>;
   heading = 0;
   pitch = restPitch;
   /** 0..1: the lens looks over a group of people from above. */
@@ -61,6 +65,9 @@ export class HeroCamera {
   private mode: PerspectiveMode = 'game';
   private manual = false;
   private suspended = false;
+  /** A film showed the ride from outside. Until her feet are on the ground it stays there: seconds for her to rise. */
+  private aboard = 0;
+  scenery?: DistrictOcclusion;
   /** What is left of a turn on the spot. */
   private round = 0;
   /** The way of the vehicle she sits in, last time. */
@@ -97,9 +104,11 @@ export class HeroCamera {
     perspective?.choose(ownEyes ? (perspective.mode === 'behind' ? 'eyes' : 'behind') : nextMode[perspective.mode]);
   };
   constructor(
-    private readonly world: SimWorld,
+    readonly world: SimWorld,
     private readonly view: View,
-  ) {}
+  ) {
+    view.freeWayBack = (from, to, turn) => freeWayBack(this, from, to, turn);
+  }
   turn(right: number, down: number): void {
     if (right || down) {
       this.manual = true;
@@ -135,11 +144,13 @@ export class HeroCamera {
   advance(player: EntitySnapshot, focus: { x: number; y: number; z: number }, seconds: number, scenery?: DistrictOcclusion, passenger?: EntitySnapshot): void {
     const { view, world } = this;
     this.cut = false;
+    this.scenery = scenery;
     if (view.filmShot || view.filmFallback) {
       this.release();
       view.heroLevel = !view.filmFallback;
       // After the film she is simply there again: no flight down from the view above.
       this.suspended = true;
+      this.aboard = passenger || player.hidden ? riseSeconds : 0;
       return;
     }
     const foreign = !!view.playLens && view.playLens !== this.lens;
@@ -158,13 +169,16 @@ export class HeroCamera {
       this.release();
       return;
     }
-    const chosen = view.ownEyes && view.perspective.mode === 'game' ? 'eyes' : view.perspective.mode;
+    let chosen = view.ownEyes && view.perspective.mode === 'game' ? 'eyes' : view.perspective.mode;
+    const landing = this.stepsDown(seconds, !!passenger);
+    // The lens cannot come out of the cab with her: it looks on from outside, then it is in her eyes beyond the door.
+    if (landing && chosen === 'eyes') chosen = 'behind';
     // The overhead lens is outside a low room. Interpolating from it can
     // show the unlit back of the ceiling before the room has a cutoff.
     // The way back up would pass through the roof as well.
     const entering = (this.mode === 'game') !== (chosen === 'game') && view.streetPreview && view.streetRoom > 0;
     this.select(scripted ? 'game' : chosen, player, focus);
-    if (this.suspended || entering) {
+    if (this.suspended || entering || this.landed) {
       this.cut = true;
       this.suspended = false;
       this.glide = 1;
@@ -174,10 +188,12 @@ export class HeroCamera {
       this.release();
       return;
     }
-    const ride = view.streetPreview ? passenger : undefined;
+    // The film was the ride: now the lens is at her back at once, not first at the back of the vehicle.
+    const ride = view.streetPreview && !(landing && !player.hidden) ? passenger : undefined;
     const carrier = this.follow(player, focus, seconds, ride);
     this.seated(ride);
     this.change(carrier);
+    if (landing && this.cut && carrier === 'foot') this.pastCar();
     if (ride) {
       // Do not fly through the roof to switch between cab and chase.
       this.glide = 1;
@@ -199,6 +215,14 @@ export class HeroCamera {
       }
     }
     this.present(carrier);
+  }
+  private landed = false;
+  /** After the film of a ride, until she stands on the ground. */
+  private stepsDown(seconds: number, passenger: boolean): boolean {
+    const before = this.aboard > 0;
+    if (before) this.aboard = passenger || viewProbes.figures?.leaving?.() ? riseSeconds : Math.max(0, this.aboard - seconds);
+    this.landed = before && this.aboard === 0 && this.view.perspective?.mode === 'eyes';
+    return this.aboard > 0;
   }
   /** She gets in or out: the lens behind her swings over instead of jumping. */
   private change(carrier: Carrier): void {

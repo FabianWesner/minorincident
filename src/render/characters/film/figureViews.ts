@@ -47,6 +47,8 @@ export interface FigureViews {
   footfalls?(): number | undefined;
   /** How far her drawn body is from where the game has her, while she still gets out of something. The street lens stays with the body. */
   behind?(): { x: number; z: number } | undefined;
+  /** She is on her way from a seat or a step to the ground: her feet have not landed yet. */
+  leaving?(): boolean;
   /** The middle of the head of a film figure as last drawn, in the world; false: the crowd draws this body. */
   head?(id: number, out: import('three').Vector3): boolean;
   /** A film figure draws this body, so the crowd leaves it out. */

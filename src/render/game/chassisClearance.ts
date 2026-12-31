@@ -5,6 +5,8 @@ const local = new Vector3();
 const anchor = new Vector3();
 const centre = new Vector3();
 
+export const inChassis = (at: Vector3, bounds: Box3, matrix: Matrix4): boolean => bounds.containsPoint(local.copy(at).applyMatrix4(inverse.copy(matrix).invert()));
+
 /** The draw includes projecting bodywork outside the walk blocker. Keep
  * the lens on the courier's side of it, even at minimum boom length. */
 export function clearChassis(feet: Vector3, lens: Vector3, bounds: Box3, matrix: Matrix4): void {

@@ -13,7 +13,7 @@ import { OccupantStore } from './characters/OccupantStore';
 import { bubbleSpeaker, speakingNpc } from './npc/talkingNpc';
 import { modelLod } from './lodPolicy';
 import { SubjectOcclusion } from './SubjectOcclusion';
-import { clearChassis, occupiedCab } from './game/chassisClearance';
+import { clearChassis, inChassis, occupiedCab } from './game/chassisClearance';
 import { seeThroughKeepHull } from './SeeThrough';
 import type { Node } from 'three/webgpu';
 import { paletteTokens } from '../data/palette';
@@ -818,6 +818,10 @@ export class VehicleView extends Group {
       if (!record.parent.visible || record.parent.position.distanceToSquared(lens) > 144) continue;
       clearChassis(feet, lens, record.bounds, record.parent.matrixWorld);
     }
+  }
+  /** Whether this place lies within a drawn vehicle, its cab included. */
+  inside(at: Vector3): boolean {
+    return [...this.records.values()].some(r => r.parent.visible && inChassis(at, r.bounds, r.parent.matrixWorld));
   }
   /** Complete drawn chassis, including wheels, for the player's bounded reveal. */
   playerBounds(out: Box3): boolean {
