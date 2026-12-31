@@ -507,3 +507,5 @@ body:not(.touch-ui) .hud:has(> .hud-heat-panel:not([hidden])) > .hud-vehicle-hin
 .full-ui.touch-ui [data-testid=camera-button]{top:calc(var(--hud-top) + 64px);right:calc(var(--hud-right) + var(--hud-map-size) + 12px);bottom:auto;justify-content:center;width:56px;height:56px;padding:0;border-radius:50%;opacity:1}
 .touch-ui .camera-key{display:none}
 .touch-ui [data-testid=camera-button] .camera-icon{width:24px;height:24px}
+body[data-ui-screen]:not([data-ui-screen=game]) [data-testid=view-hint]{display:none}
+@media(max-width:600px) and (orientation:portrait){.touch-ui [data-testid=view-hint]{top:224px!important;width:max-content;max-width:calc(100vw - 32px)}}

@@ -1,8 +1,5 @@
 import type { Game } from '../game/Game';
-import type { PerspectiveMode } from '../render/game/heroPose';
 import { attribute, button, node, setHidden, text } from './dom';
-
-const names: Record<PerspectiveMode, string> = { game: 'from above', behind: 'from behind', eyes: 'her eyes' };
 
 /** The key that changes the view, or nothing while this game has only one view (or the player took the key away). */
 export function viewKey(game: Game): string {
@@ -15,17 +12,21 @@ export function viewKeyEntry(game: Game, separator: string, what: string): strin
   return key ? `${separator}${key} ${what}` : '';
 }
 
-/** The view switch for mouse and touch: a small button beside Pause and a named one in the pause menu. Both do what the key does. */
+/** The view switch for mouse and touch: a small button beside Pause and a named one in the pause menu.
+ * Both do what the key does; the picture stands still in a pause, so there it goes on playing in the new view. */
 export class CameraControl {
   readonly play: HTMLButtonElement;
   readonly menu: HTMLButtonElement;
   private readonly key = node('span', 'camera-key');
   private readonly name = node('span', 'camera-name');
 
-  constructor(private readonly game: Game) {
+  constructor(
+    private readonly game: Game,
+    private readonly resume: () => void,
+  ) {
     this.play = button('camera-button', '', this.next);
     this.play.append(cameraIcon(), this.key);
-    this.menu = button('pause-camera', '', this.next);
+    this.menu = button('pause-camera', '', this.resumeNext);
     this.menu.append(cameraIcon(), this.name);
     this.play.hidden = this.menu.hidden = true;
   }
@@ -33,8 +34,13 @@ export class CameraControl {
   private readonly next = (): void => {
     this.game.input.nextView();
     // Space fires; it must not press the button again.
-    if (!this.game.clock.paused) this.play.blur();
-    this.sync(!this.play.hidden);
+    this.play.blur();
+  };
+
+  readonly resumeNext = (): void => {
+    if (this.menu.hidden) return;
+    this.resume();
+    this.next();
   };
 
   /** `playing`: the Pause button shows as well. */
@@ -46,7 +52,7 @@ export class CameraControl {
     const key = this.game.input.scheme === 'touch' ? '' : viewKey(this.game);
     const label = key ? `Change view (${key})` : 'Change view';
     text(this.key, key);
-    text(this.name, `View: ${names[perspective.mode]}${key ? ` (${key})` : ''}`);
+    text(this.name, label);
     attribute(this.play, 'aria-label', label);
     attribute(this.play, 'title', label);
   }

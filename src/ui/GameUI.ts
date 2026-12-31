@@ -75,7 +75,7 @@ export class GameUI {
       /* Storage may be disabled. */
     }
     this.settings = new Settings(storage);
-    this.camera = new CameraControl(game);
+    this.camera = new CameraControl(game, () => this.resume());
     this.hud = new Hud(game, levelViews);
     this.debugInfoModule = this.debugInfoEnabled ? import('./DebugInfo') : null;
   }
@@ -763,6 +763,12 @@ export class GameUI {
       if (event.code === 'KeyR' && !this.restartPending()) {
         event.preventDefault();
         this.askRestart();
+        return;
+      }
+      if (this.game.input.bindings.action(event.code) === 'cycleCamera') {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        this.camera.resumeNext();
         return;
       }
       if (event.code === 'KeyH') {
