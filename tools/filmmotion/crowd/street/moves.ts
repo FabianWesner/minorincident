@@ -39,6 +39,8 @@ export interface Body extends Holder {
 export type Game = { readonly tick: number; readonly entities: { get(id: number): EntitySnapshot | undefined } };
 export type One<D extends Body = Body> = { d: D; hitAt?: number; /** The player's. */ hands?: Pick<Hands, 'step' | 'attack'>; signs?: Signs; who: string; e: EntitySnapshot; x: number; z: number; off: [number, number]; yaw: number; state: string; down: boolean; /** The knockdown it is in: when that was first seen, and when the game ends it. */ knock: { from: number; until: number }; from: [number, number]; /** Stands outside the picture: rests until it comes near its edge. */ out: boolean; /** Ticks since a dead one last moved. */ still: number; /** Ticks it takes at once, and how many of them have gone since. */ by: number; phase: number; /** How many ticks its last step took, and whether a step is due that waits. */ span: number; late: boolean; /** Limbs the game has taken off so far. */ cuts: string; /** A dead one that came into reach: still being laid down, not shown yet. */ laid: number; /** The special blow under way, by the tick it began, and when it lands. */ special?: number; lands: number; /** Put somewhere else in this tick: no way in between. */ moved?: boolean; /** The blow or bite under way, and the last one that was. */ blow?: Attack; blows: number; /** Fights with a gun. */ gun?: Gunner; stick?: Striker; /** Has a gun in hand. */ armed: boolean; /** Ticks done before the picture, for a shot. */ ahead: number; /** Ticks of the game it has gone along with but not walked: pictures come too slowly. */ lag: number; /** What it feels (moods.ts). */ mood?: Mood; /** What it does at rest (rest.ts), and where that is. */ rest?: Rest; settle?: Settle; /** Strikes for another resident. */ neighbour?: Neighbour };
 const step = 1 / 60, up = Math.PI / 2;
+/** Ticks between two pictures that the legs can still make up for. */
+const gap = 20;
 /** Metres the hip of a living body may be from where the game has it, whatever it does (apart.js checks for half a metre). */
 const apart = 0.36;
 /** The blow by which a heavy one shows what the game has him do; it lands when the game's does. */
@@ -221,7 +223,7 @@ export class Moves<D extends Body = Body> {
       (e.infectionRise?.until ?? 0) - whole, e.civilian?.state === 'rising' ? e.civilian.until - whole : 0);
   }
   /** Whole and on its feet where the game has it; here nobody falls for one lost leg. */
-  private stand(d: D, { transform: t, id }: EntitySnapshot) {
+  private stand(d: D, { transform, id }: EntitySnapshot, t: { x: number; z: number; yaw: number } = transform) {
     d.reset(this.ground, t.x, t.z, t.yaw + up, id);
     d.figure.hops = true;
   }
@@ -231,8 +233,11 @@ export class Moves<D extends Body = Body> {
     return { d, who, e, x, z, off: [0, 0], yaw, state: '', down: false, knock: { from: 0, until: 0 }, from: [x, z], blows: e.infected?.attackId ?? -1, out: false, still: 0, by: 0, phase: 0, span: 0, late: false, cuts: '', laid: 0, lands: 0, armed: false, ahead: 0, lag: 0 };
   }
   enter(e: EntitySnapshot, who: string, d: D, hands?: One['hands']) {
-    this.stand(d, e);
+    // The player may stand elsewhere in the picture than in the game: before the door she got out of.
+    const mark = hands && eyes.courier?.car;
+    this.stand(d, e, mark || undefined);
     const o = Moves.one(e, who, d);
+    if (mark) { o.x = mark.x; o.z = mark.z; }
     // Who comes into view with a blow still to land begins it at once.
     if (e.infected?.state === 'attack' && e.infected.until - this.world.tick > 6) o.blows = NaN;
     this.all.set(e.id, o);
@@ -444,8 +449,26 @@ export class Moves<D extends Body = Body> {
     f.body.substeps = substeps;
     i.x = toX; i.z = toZ;
   }
+  /**
+   * So much of the game has gone by without a picture that nobody can have walked it: after a load, a scene, a hidden tab. Legs that still
+   * belong to the old place would be dragged to the new one and lie flat for a second. Whoever is on his feet there stands there.
+   */
+  private leap() {
+    this.behind = 0;
+    for (const o of this.all.values()) {
+      o.lag = 0;
+      const f = o.d.figure, t = (o.hands && eyes.courier?.car) || o.e.transform, [x, z] = (!o.hands && o.rest?.place) || [t.x, t.z];
+      if (!this.mine(o) || o.cuts || f.dead || this.dead(o.e) || this.lying(o) || o.e.infected?.special === 'grab') continue;
+      if (f.mode === 'up' && Math.hypot(x - o.x, z - o.z) < 0.4) continue;
+      // Whoever rests is put on his seat or mark from there, as one first seen (settle.ts), and does not walk to it from the old one.
+      o.settle = undefined;
+      this.stand(o.d, o.e, t);
+      o.x = t.x; o.z = t.z; o.yaw = t.yaw; o.off = [0, 0]; o.down = false; o.blow = undefined;
+    }
+  }
   /** `n` ticks of everybody. `scale`: pixels of a metre at one metre from `eye`. `large`: how many large ones move elsewhere. */
   step(n: number, eye: ArrayLike<number>, scale: number, pictures: number, large = 0) {
+    if (this.tick >= 0 && this.world.tick - this.tick > gap) this.leap();
     /**
      * Two ticks in one picture are the longest pictures there are. Of the far ones, which take turns, those whose turn comes with the first of the two wait
      * for the next picture and go on with one longer step, drawn on along their way until then; the falling dead do without a tick. Never twice in a row: a slow machine has two in every picture.
