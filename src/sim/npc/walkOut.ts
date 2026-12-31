@@ -15,6 +15,8 @@ export interface WalkOut {
   floor?: number;
   /** Length of the steps down from it that end half a metre before the door (default: one sill, 30 cm). */
   steps?: number;
+  /** Where those steps end, metres outside the door (default: half a metre before it). */
+  foot?: number;
   /** Ticks he has stood behind somebody in the doorway. */
   held?: number;
   /** Times he went a little further, because somebody stood where he was to be let go. */
@@ -65,7 +67,7 @@ function settle(world: SimWorld, e: EntitySnapshot, way: WalkOut): void {
     ground = world.systems.districts?.groundHeight(t.x, t.z) ?? 0,
     out = (t.x - lane.x) * lane.ox + (t.z - lane.z) * lane.oz;
   // The sill is one step: 30 cm to come down from it.
-  const [foot, run] = way.steps ? [0.5, way.steps] : [0.65, 0.3];
+  const [foot, run] = way.steps ? [way.foot ?? 0.5, way.steps] : [0.65, 0.3];
   t.y = 0.7 + Math.max(ground, (way.floor ?? 0) * Math.max(0, Math.min(1, (foot - out) / run)));
   // What he stands on, or the ground takes him back.
   if (t.y > ground + 0.701) e.civilian!.floorY = t.y - 0.7;

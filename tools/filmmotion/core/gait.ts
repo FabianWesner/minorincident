@@ -149,6 +149,8 @@ export class Gait {
   still = 0;
   private hipYaw = 0;
   private go = 0;
+  /** Goes slowly, or only puts its feet right: 0 to 1. */
+  private strolls = 0;
   private seedStep = 0;
   private back = false;
   private acts = false;
@@ -475,7 +477,9 @@ export class Gait {
     this.run += (ease(0.66, 1.05, n) - this.run) * follow(12, dt);
     // Running costs some people more than others: it shows while they run and for a while after.
     if (c.wind) this.winded = clamp(this.winded + (this.run > 0.4 ? dt / c.wind : -dt / 9), 0, 0.9);
-    const run = this.run, rate = ((0.17 + 0.32 * Math.sqrt(n)) * root * c.cadence * (i.cadence ?? 1) * (1 + 0.25 * i.stagger + 0.12 * i.scared - 0.08 * tired)) / leg;
+    // Slowly the living take fewer and longer steps and lift their feet well clear: quick ones close over the ground look like gliding. The infected shuffle.
+    const strolls = (this.strolls = c.undead || performing ? 0 : 1 - ease(0.3, 0.55, n));
+    const run = this.run, rate = ((1 - 0.18 * strolls) * (0.17 + 0.32 * Math.sqrt(n)) * root * c.cadence * (i.cadence ?? 1) * (1 + 0.25 * i.stagger + 0.12 * i.scared - 0.08 * tired)) / leg;
     this.stand += (clamp(mix(mix(0.7, 0.58, ease(0.1, 0.55, n)), 0.31, ease(0.6, 1.6, n)) + 0.05 * c.drag, 0.28, 0.75) - this.stand) * (this.moving ? follow(9, dt) : 1);
     // Ease back into the stance after a strike. Its contact pose owns the arms and spine.
     const b = !performing && !this.carry && this.gone === undefined && !this.hiding && i.bearing ? this.bearing : undefined;
@@ -766,7 +770,7 @@ export class Gait {
     // Finish bringing the feet home before shifting weight to the other side.
     if (was && !this.moving && !i.stagger) this.nextShift = Math.max(this.nextShift, 1.2);
     for (const f of feet) f.may = 0.3;
-    const strike = (back ? 0.3 : mix(-0.36, -0.02, Math.max(run, 1 - ease(0.1, 0.35, n)))) * (back ? 1 : c.heel), clear = leg * c.lift * mix(0.075, 0.3, run) * mix(0.6, 1, ease(0.05, 0.4, n));
+    const strike = (back ? 0.3 : mix(-0.36, -0.02, Math.max(run, 1 - ease(0.1, 0.35, n)))) * (back ? 1 : c.heel), clear = leg * c.lift * mix(0.075, 0.3, run) * mix(0.6, 1, ease(0.05, 0.4, n)) * (1 + this.strolls);
     if (this.moving) {
       if (!was) {
         // First step with the free foot, or the one that is further behind.
@@ -851,7 +855,7 @@ export class Gait {
         const lx = f.to[0] - i.x, lz = f.to[2] - i.z, far = Math.hypot(lx, lz), most = leg * mix(0.62, 0.4, ease(0.2, 0.45, run));
         if (far > most) { f.to[0] = i.x + (lx * most) / far; f.to[2] = i.z + (lz * most) / far; }
         f.toYaw = this.turnTo(a, i.yaw);
-        this.fly(f, leg * c.lift * 0.06 * (0.6 + 0.8 * i.stagger), 0.08, 0);
+        this.fly(f, leg * c.lift * 0.06 * (0.6 + 0.8 * i.stagger + 0.45 * this.strolls), 0.08, 0);
         if (f.u >= 1) { this.plant(f); f.pitch = f.land; this.pose(f); }
       } else {
         f.pitch += (0 - f.pitch) * follow(16, dt);

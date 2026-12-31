@@ -47,6 +47,9 @@ export class L5Controller implements LevelController {
   onRestored(): void {
     this.level.restore();
   }
+  story() {
+    return this.level.story();
+  }
   worldFlags() {
     return this.level.worldFlags();
   }

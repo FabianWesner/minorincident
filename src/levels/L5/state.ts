@@ -22,6 +22,8 @@ export interface L5State {
     cueAt: number;
     lostAt: number;
     hold: number;
+    /** Found, and has not said the first words yet: on the way out. */
+    speaks?: boolean;
   }[];
   found: number;
   lookoutId: number;
@@ -39,6 +41,8 @@ export interface L5State {
   /** L5-05 search pressure (l5.searchCall): last call tick and searchers spawned so far. */
   searchCallAt?: number;
   searchCalled?: number;
+  /** The last sign of life from far off (farCalls.ts). */
+  farCallAt?: number;
   /** The places of `l5.hiding` already filled. */
   hidersUsed?: number[];
   /** Sunset gloom, 1 = full sun at the basement exit, falling monotonically; the sun intensity factor the renderer applies. */
@@ -66,6 +70,7 @@ export const l5Ticks = tickFields<L5State>({
   survivors: { each: { obj: { foundAt: 'tick', cueAt: 'tick', lostAt: 'tick' } } },
   idleCallAt: 'tick',
   searchCallAt: 'tick',
+  farCallAt: 'tick',
   courierAttackAt: 'tick',
   cue: { obj: { until: 'tick' } },
   alarm: { obj: { until: 'tick' } },

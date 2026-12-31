@@ -220,7 +220,7 @@ export const l5Dressing: readonly L5Dressing[] = [
   corpse(-15.2, 6.2, 'npc.civilian-man-a', 1.7),
   corpse(-26.6, 9.2, 'npc.civilian-woman-b', 4.4),
   corpse(-12.6, 15.8, 'npc.civilian-man-b', 0.1),
-  corpse(-5.6, 3.8, 'npc.civilian-woman-a', 2.1),
+  corpse(-8.3, 2.9, 'npc.civilian-woman-a', 2.1),
   corpse(1.4, -7.4, 'npc.civilian-man-a', 3.3),
   corpse(-34.6, 24.4, 'npc.civilian-man-b', 5.9),
   corpse(-44, 6, 'npc.civilian-woman-b', 0.8),
