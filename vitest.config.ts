@@ -8,7 +8,7 @@ import { defineConfig } from 'vitest/config';
 // run once per merge batch (`npm run test:batch`, `tools/qa/batch-check.sh`, deploy gate), so the per-merge `npm test`
 // stays inside its 4-min budget (docs/tools/remote-runner.md "Fast and batch checks").
 const batchFiles = ['tests/engine/l4-contact.test.ts', 'tests/engine/determinism.test.ts', 'tests/engine/vehicles.test.ts', 'tests/engine/tick-fields.test.ts'];
-const isolatedLintFixtures = ['tests/shared/architecture/cross-level-references.test.ts', 'tests/shared/architecture/json-import-attributes.test.ts'];
+const isolatedLintFixtures = ['tests/shared/architecture/cross-level-references.test.ts', 'tests/shared/architecture/json-import-attributes.test.ts', 'tests/shared/architecture/packages-and-cycles.test.ts'];
 
 export default defineConfig({
   define: { __QA_HOOKS__: 'true' },
