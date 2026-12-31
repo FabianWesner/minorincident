@@ -89,12 +89,10 @@ export interface LevelOcclusion {
 
 /** Who the people of the story are (the figures of the crowd). */
 export interface CastPresentation {
-  /** First looks to stream after opening, unless already needed on screen. */
-  readonly soon?: readonly string[];
   /** The look of somebody the story names; it takes precedence over a shared civilian outfit. */
   identity?(world: SimWorld, entity: EntitySnapshot): string | undefined;
-  /** Looks the story can show here; `first`: needed at once from the current checkpoint, before there are entities to scan. */
-  looks?(world: SimWorld): readonly { readonly look: string; readonly first?: boolean }[];
+  /** Looks the story can show here; `first`: needed at once from the current checkpoint, before there are entities to scan; `soon`: loaded right after the opening, unless somebody in sight needs it earlier. */
+  looks?(world: SimWorld): readonly { readonly look: string; readonly first?: boolean; readonly soon?: boolean }[];
 }
 
 /** Camera and story framing (GameView). */

@@ -9,10 +9,9 @@ import { dogCoats } from '../../data/dogAppearance';
 import { survivorName } from '../../sim/missions/survivorName';
 
 export const levelNinePresentation: LevelPresentation = {
-  cast: {
-    // The cab sees these beyond the pedestrian forecast.
-    soon: ['inf.common-worker', 'inf.screamer', 'inf.brute'],
-    ...storyCast([
+  // The cab sees the last three beyond the pedestrian forecast.
+  cast: storyCast(
+    [
       {
         look: 'person.reyes',
         matches(world, e) {
@@ -22,8 +21,10 @@ export const levelNinePresentation: LevelPresentation = {
           return driving?.samId === e.id && driving.soldiers[0] === e.id;
         },
       },
-    ]),
-  },
+    ],
+    undefined,
+    ['inf.common-worker', 'inf.screamer', 'inf.brute'],
+  ),
   vehicle: {
     smokeColumn: (entity, low) => {
       if (!entity.vehicle?.floor || (entity.vehicle.stage ?? 0) < 3) return undefined;

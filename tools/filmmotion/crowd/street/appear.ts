@@ -37,8 +37,7 @@ export function looksOf(world: SimWorld, registered: Registered, table: FigureTa
   const looks = new Set<string>([...pedestrianBodies, 'npc.civilian-kid']);
   for (const [key, { asset }] of registered) looks.add(key).add(asset);
   for (const e of world.entities.iterate()) { const look = lookModelOf(e); if (look) looks.add(look); }
-  const cast = presentationOf(world).cast;
-  named([cast?.looks?.(world), cast?.soon, viewConfigOf(world).crowd, world.level, world.rules], looks, table);
+  named([presentationOf(world).cast?.looks?.(world), viewConfigOf(world).crowd, world.level, world.rules], looks, table);
   return looks;
 }
 /** The files for them, twins included, of those that are `there`: a person without his twin stays the game's (who.ts). */
@@ -62,16 +61,11 @@ export function restoredCast(world: SimWorld, cast: string[]) {
 
 /** Prioritise the first arrivals without delaying anyone already in range. */
 export function reserveOpening(world: SimWorld, due: Map<string, number>, table: FigureTable) {
-  const cast = presentationOf(world).cast;
-  for (const look of cast?.soon ?? []) {
+  for (const { look, first, soon } of presentationOf(world).cast?.looks?.(world) ?? []) {
     const entry = table[look];
     if (!entry) continue;
-    const file = entry.file;
-    due.set(file, Math.min(due.get(file) ?? Infinity, openingTicks + 1));
-  }
-  for (const { look, first } of cast?.looks?.(world) ?? []) {
-    const entry = first && table[look];
-    if (!entry) continue;
+    if (soon) due.set(entry.file, Math.min(due.get(entry.file) ?? Infinity, openingTicks + 1));
+    if (!first) continue;
     for (const pair of [entry, ...(entry.also ?? [])]) {
       due.set(pair.file, 0);
       if (pair.turned) due.set(pair.turned, 0);
