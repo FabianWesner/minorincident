@@ -124,6 +124,25 @@ export class Grip {
           shown.set(best, 16);
         }
       }
+      // The elbow can change course when the sleeve clears the belly. Follow
+      // that final path, including the runner's forward speed in the budget.
+      if (running && returning && both) {
+        const elbow = qrel([0, 0, 0, 1], turn(4), turn(5)), arm = Array.from(turn(4));
+        const fits = (u: number) => {
+          qslerp(turn(4), previous.upper, arm, u);
+          qmul(turn(5), turn(4), qslerp([0, 0, 0, 1], previous.fore, elbow, u));
+          qmul(turn(6), turn(5), flex);
+          return points().every((p, i) => dist(p, before[i]) <= dt * (i === 0 ? 6 : 6.5));
+        };
+        if (!fits(1)) {
+          let lo = 0, hi = 1;
+          for (let k = 0; k < 10; k++) {
+            const u = (lo + hi) / 2;
+            if (fits(u)) lo = u; else hi = u;
+          }
+          fits(lo);
+        }
+      }
       if (both) fingers[0] *= 1 - ease(0.012, 0.035, dist(grip, points()[2]));
     }
     this.previous = { upper: Array.from(turn(4)), fore: qrel(fore, turn(4), turn(5)) as number[], flex, points: points() };

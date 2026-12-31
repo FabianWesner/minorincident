@@ -1526,8 +1526,20 @@ export class Figure {
         b.set(6, shown, hand[0], hand[1], hand[2]);
         this.fingers[0] *= 1 - release;
       }
+      // A runner brings the open hand forward before the handle returns.
+      // Keep the elbow outside the ribs and the forearm in front of the belly.
+      if (action.inBoth && action.name && this.gait.run && home < 1) {
+        const ready = this.gait.run * ease(0.06, 0.28, action.t - action.hitAt);
+        const upper = b.bend(4, shown).slice(), fore = b.bend(5, shown).slice(), hand = b.bend(6, shown).slice();
+        const spread = clamp((s.belly[0] - s.offset[4][0]) / s.upper, 0.12, 0.48);
+        b.set(4, shown, mix(upper[0], -0.86, ready), mix(upper[1], spread, ready), mix(upper[2], -0.55, ready));
+        b.set(5, shown, mix(fore[0], -0.87, ready), fore[1] * (1 - ready), fore[2] * (1 - ready));
+        b.set(6, shown, hand[0] * (1 - ready), hand[1] * (1 - ready), hand[2] * (1 - ready));
+      }
       if (home && action.inBoth) {
-        const weight = home * ease(0, 1, this.grip.on);
+        // Start reaching as the tool comes home. Waiting for the grip and
+        // the action to fade in together leaves too little time for the arm.
+        const weight = action.name ? ease(0, 0.55, home) : ease(0, 1, this.grip.on);
         const hand = this.grip.join(shown, this.solved, action.tool.second, weight, !action.name);
         collar = hand.collar;
         this.fingers[0] = mix(this.fingers[0], 0.85 * (1 - ease(0.02, 0.06, hand.gap)), ease(0.45, 1, weight));
