@@ -27,6 +27,8 @@ export type Rest = {
   grips?: number[];
   /** Metres it has climbed already on the step of a car, on its way in or out. */
   rise?: number;
+  /** How high that step is. */
+  sill?: number;
   nature: Nature;
 };
 /** What people carry about with them. */
@@ -386,7 +388,7 @@ export class Repose {
     gait.seated = this.sits > 0.5;
     gait.quietly = this.goals.some(g => g.w > 0) || this.go > 0;
     this.sit(p, dt, on ? r.seat : undefined, i);
-    if (quiet && (r?.rise || this.rise)) this.climb(p, dt, r?.rise ?? 0, i);
+    if (quiet && (r?.rise || this.rise)) this.climb(p, dt, r?.rise ?? 0, i, r?.sill);
     // Syllables, with a breath between two groups of them.
     const says = on && (r.does === 'talk' || r.does === 'plead') ? Math.max(0, Math.sin(r.said * 21 + this.odd) * 0.6 + Math.sin(r.said * 13.7) * 0.5) * ease(-0.75, -0.45, Math.sin(r.said * 2.3 + this.odd)) : 0;
     this.voice += (says - this.voice) * follow(24, dt);
@@ -485,17 +487,23 @@ export class Repose {
     }
   }
   private rise = 0;
-  /** Up the step of a car: one foot goes onto it, the hands take hold ahead, the other foot follows with the hips. */
-  private climb(p: Pose, dt: number, to: number, i: Intent) {
-    this.rise = this.fresh ? to : this.rise + (to - this.rise) * follow(30, dt);
-    if (this.rise < 0.004) return void (this.rise = 0);
-    const { rise, s } = this, k = ease(0, 0.3, rise), sn = Math.sin(i.yaw), cs = Math.cos(i.yaw), hip = P.hip, ground = p[hip + 1];
-    p[hip + 1] += rise - 0.1 * s.thigh * Math.sin(Math.PI * ease(0, 0.65, rise)); p[P.pitch] += 0.35 * k * (1 - ease(0.35, 0.65, rise));
+  /** Seconds since it last went up or down on the step. */
+  private stays = 0;
+  /** Up the step of a car: one foot goes onto it, the hands take hold ahead, the other foot follows with the hips. Who stands there has both soles on it. */
+  private climb(p: Pose, dt: number, to: number, i: Intent, sill = 0.34) {
+    const was = this.rise;
+    this.rise = this.fresh ? to : was + (to - was) * follow(30, dt);
+    if (this.rise < 0.004) return void (this.rise = this.stays = 0);
+    this.stays = Math.abs(this.rise - was) > 0.002 ? 0 : this.stays + dt;
+    const { rise, s } = this, k = ease(0, 0.3, rise), on = ease(0, 0.25, this.stays), sn = Math.sin(i.yaw), cs = Math.cos(i.yaw), hip = P.hip;
+    p[hip + 1] += rise - 0.1 * s.thigh * Math.sin(Math.PI * ease(0, 0.65, rise)) * (1 - on); p[P.pitch] += 0.35 * k * (1 - ease(0.35, 0.65, rise)) * (1 - on);
+    const least = p[hip + 1] + s.hipDrop - s.thigh - s.shin, step = Math.max(rise, sill * (1 - on));
     for (const a of [0, 1]) {
-      const o = P.leg[a], sg = a ? -1 : 1, first = a === this.odd % 2, up = first ? ease(0.02, 0.22, rise) : ease(0.3, 0.62, rise), low = ground - s.thigh - s.shin - s.hipDrop, far = first ? 0.35 * s.thigh * (1 - ease(0.3, 0.65, rise)) : -0.3 * s.thigh * (1 - up), x = sg * s.hipSide;
-      const at = [p[hip] + sn * far + cs * x, Math.max(p[o + L.ankle + 1], low + s.ankle * 0.5) + up * Math.max(rise, 0.34) * (first ? 1 : rise / Math.max(rise, 0.34)), p[hip + 2] + cs * far - sn * x];
+      const o = P.leg[a], sg = a ? -1 : 1, first = a === this.odd % 2, up = Math.max(on, first ? ease(0.02, 0.22, rise) : ease(0.5 * sill, sill, rise)), far = first ? 0.35 * s.thigh * (1 - ease(0.3, 0.65, rise)) : -0.3 * s.thigh * (1 - up), x = sg * s.hipSide;
+      const at = [p[hip] + sn * far + cs * x, Math.max(p[o + L.ankle + 1] + up * (first ? step : Math.min(rise, step)), least), p[hip + 2] + cs * far - sn * x];
       for (let n = 0; n < 3; n++) p[o + L.ankle + n] = mix(p[o + L.ankle + n], at[n], k);
-      p[o + L.air] = Math.max(p[o + L.air], k);
+      // The sole lies flat on the step once it is there.
+      p[o + L.air] = Math.max(p[o + L.air], k * (1 - ease(0.9, 1, up)));
     }
   }
   /** How far it has moved to the edge of a seat that is a little high for it, 0 to 1. */
