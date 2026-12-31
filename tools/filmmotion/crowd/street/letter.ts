@@ -22,7 +22,7 @@ export class Words {
   news() { const w = this.all.slice(this.sent); this.sent = this.all.length; return w; }
 }
 /** Numbers for one body. */
-const resting = 23;
+const resting = 24;
 export const size = 69 + resting + responses.length;
 const number = (x: number | undefined | null) => (x === undefined || x === null ? NaN : x), flag = (x: unknown) => +!!x;
 /** Of a mood, in this order; then the place it looks at. */
@@ -48,6 +48,7 @@ export function write(e: EntitySnapshot, d: Float64Array, n: number, words: Word
   for (let k = 0; k < 6; k++) d[n - 1 + k] = number(rest?.grips?.[k]);
   d[n + 5] = number(rest?.rise);
   n += 6;
+  d[n++] = number(rest?.pace);
   d[n++] = flag(mood);
   for (const k of feels) d[n++] = number(mood?.[k]);
   for (let k = 0; k < 3; k++) d[n++] = number(mood?.watch?.[k]);
@@ -94,6 +95,7 @@ export function restOf(d: Float64Array, n: number, into?: Rest): Rest | undefine
   for (const k of natures) r.nature[k] = d[at++];
   r.place = three(at); r.seat = three(at + 3); r.thing = Number.isNaN(d[at + 6]) ? undefined : d[at + 6]; r.lift = Number.isNaN(d[at + 7]) ? undefined : d[at + 7];
   r.grips = Number.isNaN(d[at + 8]) && Number.isNaN(d[at + 11]) ? undefined : Array.from(d.subarray(at + 8, at + 14)); r.rise = Number.isNaN(d[at + 14]) ? undefined : d[at + 14];
+  r.pace = maybe(d[at + 15]);
   return r;
 }
 /** The mood that travelled with the body at `n`. */
