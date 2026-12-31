@@ -107,7 +107,10 @@ export class RidePose {
     const def = rides[c.kind];
     const frame = qmul([], c.seat.getWorldQuaternion(turn).toArray(), east);
     const at = c.seat.getWorldPosition(point).add(new Vector3(def.slide, 0, 0).applyQuaternion(turn)).toArray();
-    const floor = def.floor / fit;
+    // A cushion supports the thighs. Reaching for a distant floor would
+    // straighten short legs through the seat and take both hands off the lap.
+    const seatHeight = def.floor / fit;
+    const floor = c.kind === 'coach' ? Math.min(seatHeight, this.s.shin + this.s.ankle) : seatHeight;
     if (!c.driver || !('wheel' in def)) return this.sit(at, frame, floor, stir);
     const [forward, height, radius] = def.wheel;
     const hub = c.wheel ? c.wheel.getWorldPosition(point).toArray().map((x, k) => (x - at[k]) / fit)
