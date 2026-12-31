@@ -567,6 +567,33 @@ if (what.includes('wounds')) for (const w of mortal) for (const cuts of [[B.shin
   const pace = Math.hypot(i.x - x, i.z - z) / (359 * dt);
   say(pace > 0.42, `${w} pulls itself along without ${cuts.map(b => p.f.s.joints[p.f.s.carrier.indexOf(b)]).join(' and ')} at ${pace.toFixed(2)} m/s`);
 }
+// Both legs off, nobody stands on his hips as if he stuck in the road: the trunk goes over at once, whatever it did just then, alive or dead.
+// The game takes limbs off the infected alone (src/sim/combat/severRules.ts).
+if (what.includes('wounds')) for (const w of mortal.filter(w => sheetOf(w).undead)) {
+  /** Seconds the trunk is up while the hip is down. `held`: the measure itself, a trunk that is kept from tipping. */
+  const stuck = (how: string, seed: number, held = false) => {
+    const f = make(w, new World(), calm(), seed), hip = f.s.joints.indexOf('hip'), neck = f.s.joints.indexOf('neck'), { V } = f.body;
+    let now = 0, most = 0;
+    f.hops = true;
+    for (let k = 0; k < 40; k++) f.tick(dt);
+    if (how === 'swept') f.sweep();
+    if (how === 'dead') f.die(0.1, 0.1);
+    f.cut(B.leg[0]);
+    if (how === 'later') for (let k = 0; k < 60; k++) f.tick(dt);
+    f.cut(B.leg[1]);
+    if (how === 'beheaded') f.cut(B.head);
+    for (let k = 0; k < 240; k++) {
+      f.tick(dt);
+      if (held) for (let b = 1; b < 10; b++) { V[b * 3] = V[0]; V[b * 3 + 1] = V[1]; V[b * 3 + 2] = V[2]; }
+      const { place } = f.skin, up = place[neck].map((v, c) => v - place[hip][c]);
+      now = place[hip][1] < 0.45 * f.s.at[0][1] && up[1] > 0.6 * Math.hypot(...up) ? now + dt : 0;
+      most = Math.max(most, now);
+    }
+    return most;
+  };
+  const ways = ['standing', 'swept', 'dead', 'beheaded', 'later'].map(how => [how, Math.max(...[1, 2, 3].map(seed => stuck(how, seed)))] as const);
+  say(ways.every(([, t]) => t < 0.2) && stuck('standing', 1, true) > 0.5, `${w} loses both legs, upright on its hips for ${ways.map(([how, t]) => `${t.toFixed(2)} s ${how}`).join(', ')}; kept from tipping ${stuck('standing', 1, true).toFixed(2)} s`);
+}
 // It props its chest up and looks where it is going, and turns over from its back without being heaved up.
 if (what.includes('wounds')) for (const w of mortal) for (const cut of [B.shin[0], B.leg[0]]) {
   const p = new Puppet(make(w, new World(), calm(), 3)), { f } = p, i = f.intent, tall = f.s.height, up = (b: number, v: number[]) => (Math.asin((qrot([0, 0, 0], f.drawn.subarray(b * 4, b * 4 + 4) as never, v as never) as number[])[1]) * 180) / Math.PI;

@@ -503,7 +503,28 @@ export class Figure {
     }
     this.gait.gone = this.legs ? [0, 1].find(a => !this.body.alive[B.foot[a]]) : undefined;
     if (body === B.head) this.die();
+    else if (!this.body.alive[B.foot[0]] && !this.body.alive[B.foot[1]]) this.topple();
     else if (!this.legs) this.fall(0, 0);
+  }
+  /**
+   * Nothing carries it any more: it pitches over onto its hands as it drops, or on along the fall that has just begun. Straight down it
+   * would stand on its hips, a moment or for good, as if it stuck in the road.
+   */
+  private topple() {
+    const falls = this.mode === 'fall', { yaw } = this.intent;
+    if (falls ? this.since > 0.05 : this.mode === 'crawl') return void this.fall(0, 0);
+    this.fall(Math.sin(yaw) * 0.1, Math.cos(yaw) * 0.1);
+    this.pitch(4);
+  }
+  /** Turns the trunk over about the hip, the way it falls: by so many radians a second more, but no faster than a trunk tips. */
+  private pitch(more: number) {
+    const { body: { X, V }, fallTo: [fore, right] } = this, { yaw } = this.intent, sn = Math.sin(yaw), cs = Math.cos(yaw), l = Math.hypot(fore, right) || 1, size = Math.sqrt(0.66 / this.s.at[0][1]);
+    const x = (sn * fore - cs * right) / l, z = (cs * fore + sn * right) / l, c = B.chest * 3, h = [0, 1, 2].map(k => X[c + k] - X[k]), v = [0, 1, 2].map(k => V[c + k] - V[k]), on = h[0] * x + h[2] * z;
+    const goes = ((v[0] * x + v[2] * z) * h[1] - v[1] * on) / (h[1] ** 2 + on ** 2), k = clamp(4.5 * size - goes, 0, more * size);
+    for (let b = 0; b < 30; b += 3) {
+      const up = X[b + 1] - X[1], out = (X[b] - X[0]) * x + (X[b + 2] - X[2]) * z;
+      V[b] += x * k * up; V[b + 2] += z * k * up; V[b + 1] -= k * out;
+    }
   }
   /** Without this limb from now on; nobody feels anything. */
   private part(body: number) {
@@ -743,6 +764,8 @@ export class Figure {
         if (this.gap(B.hip) > 0.015 * this.s.height) for (let i = 0; i < 10; i++) this.body.V[i * 3 + 1] -= 6 * this.gives.sinks * dt * w;
       }
       for (const o of P.arm) p[o + A.out] += this.aside.rest;
+      // Hips alone are no seat: whatever still stands on them goes over.
+      if (!this.body.alive[B.leg[0]] && !this.body.alive[B.leg[1]] && !this.body.asleep) this.pitch(20 * dt * ease(0.35, 0.6, qrot([0, 0, 0], this.body.Q.subarray(B.belly * 4, B.belly * 4 + 4), [0, 1, 0])[1]));
       if (this.dead) this.across = lastPose(p, this.fallTo[0], this.fallTo[1], this.since, this.fate, this.s.rocks);
       mixPose(plan, this.from, p, ease(0, this.swept ? 0.08 : 0.16, this.since));
       this.aim();
