@@ -101,9 +101,9 @@ test('a public build offers approved figures only, and a level loads the twins w
 test('the table names looks the game draws, and people keep a twin', () => {
   const known = new Set(manifest.map(asset => asset.id));
   // Named people have no look of their own in the game: a level says who they are.
-  // Those marked `first` are ordinary looks a level only wants loaded early.
+  // Those marked `first` or `soon` are ordinary looks a level only wants loaded early.
   const nowhere = { entities: new Map(), systems: {} } as unknown as SimWorld;
-  const named = [levelEightPresentation, levelNinePresentation, levelTenPresentation].flatMap(level => level.cast!.looks!(nowhere).filter(person => !person.first).map(person => person.look));
+  const named = [levelEightPresentation, levelNinePresentation, levelTenPresentation].flatMap(level => level.cast!.looks!(nowhere).filter(person => !person.first && !person.soon).map(person => person.look));
   expect(new Set(Object.keys(figureTable).filter(look => look.startsWith('person.')))).toEqual(new Set(named));
   for (const look of named) known.add(look);
   expect(Object.keys(figureTable).filter(look => !known.has(look) && !known.has(look.replace(/^npc\./, 'skin.')))).toEqual([]);
