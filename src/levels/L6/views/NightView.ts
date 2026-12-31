@@ -30,7 +30,7 @@ export class NightView implements LevelView {
           .map(e => e!.id);
       shots.cast = new Set([1, ...others, ...(counts === undefined ? [] : [counts])]);
       const at = clearing(world, her.transform, 2.4, shots.cast);
-      this.play = new NightScene({ her: 1, counts, others }, at, her.transform.y - feetOffset);
+      this.play = new NightScene({ her: 1, counts, others }, at, world.systems.districts?.groundHeight(at.x, at.z) ?? her.transform.y - feetOffset);
       return this.play.cuts;
     });
     if (t === undefined || !this.play) return;

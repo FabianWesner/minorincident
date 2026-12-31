@@ -17,7 +17,7 @@ async function night(film: boolean, { skipAt = Infinity, alone = false } = {}) {
   w.systems.combat!.damage.god = true;
   for (const id of ['shelter', 'stop', 'retreat']) mission.completeObjective(id);
   state.phase = 'exit';
-  const put = (id: number, x: number, z: number) => w.solids.relocate(w.entities.get(id)!, { x, z, y: 0.7 }, 'fixture.night', 3, false);
+  const put = (id: number, x: number, z: number) => w.solids.relocate(w.entities.get(id)!, { x, z, y: w.systems.districts!.groundHeight(x, z) + 0.7 }, 'fixture.night', 3, false);
   for (const [n, row] of state.survivors.entries()) {
     if (alone) {
       w.entities.get(row.id)!.health.current = 0;
