@@ -1,8 +1,9 @@
 // The end of the carried tool clears the ground. Tip it out to the side at the wrist,
 // leading with the shoulder if necessary to keep the butt off the body.
-import { clamp, qaxis, qbetween, qmul, qrel, qrot, unit } from './math';
+import type { Actor } from './actions';
+import { clamp, ease, qaxis, qbetween, qmul, qrel, qrot, qslerp, unit } from './math';
 import { Solved, swingTwist } from './pose';
-import { B } from './skeleton';
+import { B, type Skeleton } from './skeleton';
 import type { World } from './world';
 
 export function lift(t: Solved, pose: Solved, shown: Float64Array, hip: number[], world: World, extent: [number, number], scale: number, home: number) {
@@ -75,4 +76,55 @@ export function lift(t: Solved, pose: Solved, shown: Float64Array, hip: number[]
     }
   }
   shown.set(best, 4 * a);
+}
+
+/** One hand beside the thigh. This is the last adjustment, like lift:
+ * the swing solver still has exactly the same arm at impact. */
+export class Hanging {
+  private width = 0;
+  private weight = 0;
+  constructor(s: Skeleton) {
+    // Include the clothes on the hip, belly and near thigh.
+    for (const b of [B.hip, B.belly, B.leg[1]]) {
+      const skin = s.shell[b];
+      for (let i = 0; i < skin.length; i += 3) this.width = Math.max(this.width, -s.at[b][0] - skin[i]);
+    }
+  }
+
+  step(action: Actor, run: number, dt: number) {
+    // Spend the remaining wind-up getting back onto the cut. In a chain
+    // the next cut starts from whatever fraction has already returned.
+    if (action.name && action.toHit >= 0)
+      this.weight *= Math.max(0, action.toHit - dt) / Math.max(dt, action.toHit);
+    else {
+      // Finish the return to guard first. Lowering while the swing is
+      // still coming round makes the arm reverse between chained cuts.
+      const target = action.name && action.home < 1 ? 0 : ease(0.98, 0.02, run);
+      this.weight += clamp(target - this.weight, -4 * dt, 4 * dt);
+    }
+    return this.weight > 1e-6;
+  }
+
+  pose(shown: Float64Array, pose: Solved, yaw: number, swing: number, grip: number[], blade = false) {
+    // A turn of the chest brings the shoulder in. Leave room for the
+    // pommel behind the fist, including when it swings past a wide belt.
+    const { s } = pose, shoulder = [0, 0, 0], v = [0, 0, 0];
+    for (const b of [B.belly, B.chest, B.arm[1]]) {
+      qrot(v, shown.subarray(4 * (b === B.arm[1] ? B.chest : b - 1)), b === B.arm[1] ? pose.shoulder[1] : s.offset[b]);
+      for (let i = 0; i < 3; i++) shoulder[i] += v[i];
+    }
+    const side = shoulder[2] * Math.sin(yaw) - shoulder[0] * Math.cos(yaw);
+    const reach = s.upper + s.fore - s.grip[1][1];
+    const spread = Math.asin(clamp((this.width + 0.165 - side) / reach, 0.49, 0.82));
+    // Keep the hand soft. Blend joint by joint, retaining the delayed
+    // swing against the opposite leg and the full running pose at speed.
+    const upper = shown.subarray(28, 32), fore = shown.subarray(32, 36), hand = shown.subarray(36, 40);
+    const a = qrel([0, 0, 0, 1], upper, fore), b = qrel([0, 0, 0, 1], fore, hand);
+    const target = qaxis([0, 0, 0, 1], 0, 1, 0, yaw);
+    qmul(target, target, swingTwist([0, 0, 0, 1], 0.36 - 0.085 * swing, -spread, 0));
+    qslerp(upper, upper, target, this.weight);
+    qmul(fore, upper, qslerp(a, a, qaxis(target, 1, 0, 0, -0.19), this.weight));
+    qmul(hand, fore, qslerp(b, b, swingTwist(target, 0.5, 0.12, -0.16), this.weight));
+    if (blade) qmul(grip, grip, qaxis(target, 1, 0, 0, -Math.PI * 0.5 * this.weight));
+  }
 }
