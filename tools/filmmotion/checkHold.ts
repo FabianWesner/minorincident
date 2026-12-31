@@ -15,6 +15,7 @@ import { her as sized } from '../filmpack/her';
 import { enlist, type Character } from './cast';
 import { steer } from './cases';
 import type { Figure } from './core/figure';
+import { calm } from './core/gait';
 import { qrot } from './core/math';
 import { B } from './core/skeleton';
 import { weapons, type Weapon, type WeaponName } from './core/weapons';
@@ -30,7 +31,7 @@ import { shotOf, skinned, strip, type Shot } from './preview';
 export const handled = { axe: 'weapon.fire-axe', bat: 'weapon.bat', 'nail-bat': 'weapon.nail-bat', crowbar: 'weapon.crowbar', katana: 'weapon.katana', shovel: 'weapon.shovel', machete: 'weapon.machete', knife: 'weapon.knife', baton: 'weapon.police-baton' } satisfies Partial<Record<WeaponName, string>>;
 export type Handled = keyof typeof handled;
 /** Metres: nearest to head and hair, nearest to trunk and backpack (below 0: inside), left palm off the handle, the furthest the weapon's end goes in a tick, seconds within 1 cm of the head. */
-export type Held = { scene: string; head: number; trunk: number; legs: number; left: number; jump: number; headAt: number; trunkAt: number };
+export type Held = { scene: string; ground: number; groundAt: number; head: number; trunk: number; legs: number; left: number; jump: number; headAt: number; trunkAt: number };
 type Scene = { name: string; seconds: number; walks?: number; turns?: boolean; foe?: boolean; blows?: [at: number, combo: number, sweep?: boolean][] };
 const dt = 1 / 60;
 const own = join(pixar, 'figures/heroine/heroine.glb');
@@ -40,11 +41,12 @@ export const known = existsSync(own);
 export function inGame(): Character {
   const name = 'heroine-game';
   if (!sized) return 'heroine';
+  if (bodies.has(name)) return name;
   const folder = mkdtempSync(join(tmpdir(), 'hold-')), file = join(folder, name + '.glb'), raw = readFileSync(own);
   try {
     writeFileSync(file, resize(raw[0] === 0x1f ? gunzipSync(raw) : raw, sized.times, sized.broad));
     enlist(name, { file, motion: { ...find('heroine').motion, weapons: sized.weapons } });
-    load(name);
+    bodies.set(name, samples(name));
   } finally { rmSync(folder, { recursive: true }); }
   return name;
 }
@@ -78,47 +80,108 @@ function part(who: Character, wanted: number[], some: number) {
   }).filter(m => m.position.length);
 }
 
-export async function carries(name: Handled, who: Character, frame?: (f: Figure, scene: string, t: number) => void, only?: string[]) {
+function samples(who: Character) {
+  return {
+    head: part(who, [B.head], 4),
+    trunk: part(who, [0, B.belly, B.chest], 4),
+    legs: part(who, [B.leg[0], B.shin[0], B.leg[1], B.shin[1]], 8),
+  };
+}
+const bodies = new Map<Character, ReturnType<typeof samples>>();
+type Ground = 'flat' | 'slope' | 'stairs';
+export const quietScenes = ['rest', 'walk', 'run', 'turn'];
+
+// checkStreet's kerb and check.ts's stairs. Allow for the moving second before frame zero.
+function start(who: Character, ground: Ground, speed: number) {
+  const world = new World(), approach = speed ? speed + 0.6 : 0;
+  if (ground === 'stairs') {
+    for (let i = 0; i < 4; i++) world.add({ x: 4.2 + i * 0.32, y: 0.08 * (i + 1), z: -0.5, hx: 1.6, hy: 0.08 * (i + 1), hz: 1.1, yaw: 0 });
+    return make(who, world, calm(2.72 - approach, -0.5, Math.PI / 2));
+  }
+  if (ground === 'slope') {
+    world.flat = false;
+    world.land = (_, z) => 0.13 * Math.min(1, Math.max(0, 0.5 - z * 10));
+    return make(who, world, calm(0, approach, Math.PI));
+  }
+  return make(who, world);
+}
+
+export async function carries(name: Handled, who: Character, frame?: (f: Figure, scene: string, t: number) => void, only?: string[], ground: Ground = 'flat') {
   const { armoury } = await import('./armory');
   const id = handled[name], along = (weapons[name] as Weapon).reversed ? -1 : 1, def = action(id), w: Weapon = weapons[name], { glb } = load(who), out: Held[] = [];
-  const head = part(who, [B.head], 4), trunk = part(who, [0, B.belly, B.chest], 4), legs = part(who, [B.leg[0], B.shin[0], B.leg[1], B.shin[1]], 8);
-  const near = (at: number[][], meshes: typeof head, shot: Shot) => {
-    let least = Infinity;
+  if (!bodies.has(who)) bodies.set(who, samples(who));
+  const { head, trunk, legs } = bodies.get(who)!;
+  // A block of neighbouring skin vertices can only improve the scene minimum
+  // if the tool comes within that distance of its bounding box.
+  const near = (at: number[][], meshes: typeof head, shot: Shot, best: number) => {
+    let least = best * best;
     for (const m of meshes) {
       const p = skinned(glb, m, shot);
-      for (const a of at) for (let i = 0; i < p.length; i += 3) { const d = (p[i] - a[0]) ** 2 + (p[i + 1] - a[1]) ** 2 + (p[i + 2] - a[2]) ** 2; if (d < least) least = d; }
+      for (let first = 0; first < p.length; first += 192) {
+        const last = Math.min(first + 192, p.length);
+        let x = Infinity, y = Infinity, z = Infinity, X = -Infinity, Y = -Infinity, Z = -Infinity;
+        for (let i = first; i < last; i += 3) {
+          x = Math.min(x, p[i]); X = Math.max(X, p[i]);
+          y = Math.min(y, p[i + 1]); Y = Math.max(Y, p[i + 1]);
+          z = Math.min(z, p[i + 2]); Z = Math.max(Z, p[i + 2]);
+        }
+        for (const a of at) {
+          const dx = Math.max(0, x - a[0], a[0] - X), dy = Math.max(0, y - a[1], a[1] - Y), dz = Math.max(0, z - a[2], a[2] - Z);
+          if (dx * dx + dy * dy + dz * dz >= least) continue;
+          for (let i = first; i < last; i += 3) {
+            const d = (p[i] - a[0]) ** 2 + (p[i + 1] - a[1]) ** 2 + (p[i + 2] - a[2]) ** 2;
+            if (d < least) least = d;
+          }
+        }
+      }
     }
     return Math.sqrt(least);
   };
   for (const scene of scenesOf(id)) {
     if (only && !only.includes(scene.name)) continue;
-    const f = make(who, new World()), { s } = f, her = { id: 1, health: { current: 100 }, transform: { x: 0, z: 0, yaw: 0 }, weapons: {}, survivor: {} } as unknown as EntitySnapshot;
+    const quiet = quietScenes.includes(scene.name);
+    if (!quiet && ground !== 'flat') continue;
+    const f = start(who, ground, scene.walks ?? 0), { s } = f, her = { id: 1, health: { current: 100 }, transform: { x: 0, z: 0, yaw: 0 }, weapons: {}, survivor: {} } as unknown as EntitySnapshot;
     const game = { tick: 0, entities: { get: () => her, iterate: () => [] }, systems: { combat: { runner: { loadout: { state: {}, current: () => ({ id }) }, running: {}, gunReady: { ticks: 0, until: 0 } } } } } as unknown as SimWorld;
     const hands = new Hands({ figure: f, hold: n => f.wield(n === 'none' ? undefined : n) }, game), lead = 120;
-    const held: Held = { scene: scene.name, head: 9, trunk: 9, legs: 9, left: 0, jump: 0, headAt: 0, trunkAt: 0 };
+    const held: Held = { scene: scene.name, ground: Infinity, groundAt: 0, head: 9, trunk: 9, legs: 9, left: 0, jump: 0, headAt: 0, trunkAt: 0 };
+    // Each combo beat starts a fresh 0.8 s allowance for releasing the handle.
+    // On a deep belly (grip.ts: belly[2] > 0.5 * reach) the free hand waits in front
+    // so it does not cross the belly, catching smoothly by 1.15 s.
+    const grace = s.belly[2] > (s.upper + s.fore) * 0.5 ? 1.15 : 0.8;
+    let began = -Infinity;
     let was: number[] | undefined;
     for (let k = -lead; k <= scene.seconds * 60; k++) {
       const now = (game as { tick: number }).tick = k + lead;
       for (const [at, combo, sweep] of scene.blows ?? []) if (k === Math.round(at * 60)) {
+        began = k;
         const d = sweep ? def.roundhouse! : comboDefinition(def, combo), activeAt = now + actionTicks(d.windup), recoveryAt = activeAt + actionTicks(d.active);
         her.survivor!.attack = { actionId: id, combo, ...(sweep ? { style: 'roundhouse' as const } : {}), started: now, activeAt, recoveryAt, endsAt: recoveryAt + actionTicks(d.recovery) };
       }
-      steer(f, dt, 0, k > -lead / 2 ? (scene.walks ?? 0) : 0, scene.turns && k >= 0 ? Math.PI * (Math.floor(k / 45) % 2 ? 0 : 1) : 0);
+      const speed = k > -lead / 2 ? (scene.walks ?? 0) : 0, yaw = ground === 'stairs' ? Math.PI / 2 : ground === 'slope' ? Math.PI : 0;
+      steer(f, dt, ground === 'stairs' ? speed : 0, ground === 'stairs' ? 0 : ground === 'slope' ? -speed : speed,
+        yaw + (scene.turns && k >= 0 && !(Math.floor(k / 45) % 2) ? Math.PI : 0));
       hands.step(her, now, scene.foe && her.survivor!.attack && now < her.survivor!.attack.endsAt ? [f.intent.x, f.skin.hip[1] + 0.25, f.intent.z + 0.85] : undefined);
       f.tick(dt);
       if (k < 0) continue;
       const end = f.onWeapon([w.hit[0] * along, w.hit[1], 0]).map((x, c) => x - f.skin.hip[c]);
       if (was) held.jump = Math.max(held.jump, Math.hypot(...end.map((x, c) => x - was![c])));
       was = end;
-      if (w.kind === 'two' && !f.actor.name) {
+      if (w.kind === 'two' && (!f.actor.name || (k - began) * dt >= grace)) {
         const palm = qrot([0, 0, 0], f.drawn.subarray(B.hand[0] * 4, B.hand[0] * 4 + 4), s.grip[0]).map((x, c) => x + f.skin.place[s.joints.indexOf('handL')][c]), on = f.onWeapon([w.second! * along, 0, 0]);
         held.left = Math.max(held.left, Math.hypot(...on.map((x, c) => x - palm[c])));
       }
       frame?.(f, scene.name, k * dt);
-      if (k % 2) continue;
+      const points = quiet || !(k % 2) ? armoury.points(f) : [];
+      if (quiet) for (const [x, y, z] of points) {
+        const gap = y - f.world.top(x, z);
+        if (gap < held.ground) { held.ground = gap; held.groundAt = k * dt; }
+      }
+      if (k % 2 || ground !== 'flat') continue;
       // The model's corners, and points along the handle between them.
-      const shot = shotOf(f.skin, ''), from = w.back ?? (w.second ?? 0) - 0.12, handle = Array.from({ length: 40 }, (_, i) => f.onWeapon([(from + ((w.hit[0] - from) * i) / 39) * along, 0, 0])).filter((_, i) => i > 6), points = [...armoury.points(f), ...handle];
-      const h = near(points, head, shot), t = near(points, trunk, shot), l = near(points, legs, shot);
+      const shot = { turn: f.skin.world, place: f.skin.place, label: '' }, from = w.back ?? (w.second ?? 0) - 0.12, handle = Array.from({ length: 40 }, (_, i) => f.onWeapon([(from + ((w.hit[0] - from) * i) / 39) * along, 0, 0])).filter((_, i) => i > 6);
+      points.push(...handle);
+      const h = near(points, head, shot, held.head), t = near(points, trunk, shot, held.trunk), l = near(points, legs, shot, held.legs);
       if (h < held.head) { held.head = h; held.headAt = k * dt; }
       if (t < held.trunk) { held.trunk = t; held.trunkAt = k * dt; }
       held.legs = Math.min(held.legs, l);
@@ -133,7 +196,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   for (const name of (a[0]?.split(',') ?? Object.keys(handled)) as Handled[]) {
     const shots: Shot[] = [], moments: Record<string, number[]> = { rest: [0.5, 5], walk: [0.5, 0.8], run: [0.5, 0.7], turn: [0.2, 1], chain: [], 'run and strike': [0.2, 0.6, 1.2], roundhouse: [0.3, 0.6, 1.2] };
     const all = await carries(name, who, folder ? (f, scene, t) => { if ((moments[scene] ?? [0.06, 0.1, 0.2, 0.35, 0.5, 0.7]).some(x => Math.abs(x - t) < dt / 2)) shots.push(shotOf(f.skin, `${scene} ${t.toFixed(2)}`, { solid: armoury.drawn(f) })); } : undefined);
-    for (const h of all) console.log(`${who} ${name.padEnd(8)} ${h.scene.padEnd(15)} head and hair ${(h.head * 100).toFixed(1)} cm (${h.headAt.toFixed(2)} s), trunk and pack ${(h.trunk * 100).toFixed(1)} cm (${h.trunkAt.toFixed(2)} s), legs ${(h.legs * 100).toFixed(1)} cm, left palm off ${(h.left * 100).toFixed(1)} cm, end moves ${(h.jump * 100).toFixed(0)} cm a tick`);
+    for (const h of all) console.log(`${who} ${name.padEnd(8)} ${h.scene.padEnd(15)} head and hair ${(h.head * 100).toFixed(1)} cm (${h.headAt.toFixed(2)} s), trunk and pack ${(h.trunk * 100).toFixed(1)} cm (${h.trunkAt.toFixed(2)} s), legs ${(h.legs * 100).toFixed(1)} cm, left palm off ${(h.left * 100).toFixed(1)} cm, end moves ${(h.jump * 100).toFixed(0)} cm a tick${Number.isFinite(h.ground) ? `, ground ${(h.ground * 100).toFixed(2)} cm` : ''}`);
     for (const [side, azimuth] of folder ? [['right', -0.9], ['left', 0.9]] as const : []) strip(`${folder}/hold-${name}-${who}-${side}.jpg`, [{ glb: load(who).glb, shots }], new World(), { azimuth, elevation: 0.6, tall: 2.1, w: 200, h: 240, columns: 9 });
   }
 }
@@ -144,7 +207,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
 export async function guardClearance(who: Character, name: Handled) {
   const { armoury } = await import('./armory');
   const f = make(who), { glb } = load(who);
-  const head = part(who, [B.head], 4);
+  if (!bodies.has(who)) bodies.set(who, samples(who));
+  const { head } = bodies.get(who)!;
   const e = { civilian: { state: 'calm', story: { clip: 'npc-wave-in' }, ally: { role: 'civilian' } } } as unknown as EntitySnapshot;
   const holder = { figure: f, hold: (n: WeaponName | 'none') => f.wield(n === 'none' ? undefined : n) };
   const signs = new Signs(), stick = new Striker(holder, name);

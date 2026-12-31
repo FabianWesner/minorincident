@@ -342,13 +342,11 @@ export class Figure {
       if (carry.step(this.actor, this.gait.run, dt, mode)) {
         this.unlifted = this.shown.slice(28, 40);
         carry.pose(this.shown, solved, this.gait.heading, this.gait.rightSwing, inHand.turn, w.blade);
-        if (!this.actor.name && (!this.world.flat || this.world.boxes.length))
-          lift(this.clearance ??= new Solved(s), solved, this.shown, this.hip, this.world, w.extent, w.scale * this.sheet.tool, 0);
       }
     }
-    if (this.mode === 'up' && (!this.actor.name || this.actor.home > 0) && w.kind === 'two' && w.extent && this.armed() && !this.wounds.length && !this.sheet.carries) {
-      this.unlifted = this.shown.slice(28, 40);
-      lift(this.clearance ??= new Solved(s), solved, this.shown, this.hip, this.world, w.extent, w.scale * this.sheet.tool, this.actor.name ? this.actor.home : 1);
+    if (this.mode === 'up' && (!this.actor.name || (w.kind === 'two' && this.actor.home > 0)) && (w.kind === 'two' || w.kind === 'one') && w.extent && this.armed() && !this.wounds.length && !this.sheet.carries) {
+      this.unlifted ??= this.shown.slice(28, 40);
+      lift(this.clearance ??= new Solved(s), solved, this.shown, this.hip, this.world, w.extent, w.scale * this.sheet.tool, w.kind === 'two' ? (this.actor.name ? this.actor.home : 1) : 0);
     }
   }
   private hanging?: Hanging;
