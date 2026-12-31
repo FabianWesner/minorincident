@@ -66,6 +66,7 @@ const hang = (): Goal => ({ w: 0, at: [0, 0, 0], pole: [...down], tips: [0, -1, 
 export const stances = ['hang', 'clasp', 'cross', 'hip', 'hips', 'elbow', 'back'] as const;
 export type Stance = (typeof stances)[number];
 const hash = (a: number, b: number) => { const x = Math.sin((a % 9973) * 127.1 + (b % 9973) * 311.7) * 43758.5453; return x - Math.floor(x); };
+const upper = [B.head], lower = [B.hip, B.belly, B.chest];
 const w3 = [0, 0, 0], w = [0, 0, 0], v = [0, 0, 0], u = [0, 0, 0], q = [0, 0, 0, 1], q2 = [0, 0, 0, 1];
 
 export class Repose implements Hands {
@@ -87,7 +88,7 @@ export class Repose implements Hands {
   private readonly small = new Float64Array(6);
   readonly wish = new Float64Array(6);
   /** How far the hips are to go down, and are, share of the leg. */
-  sink = 0; private low = 0;
+  sink = 0; private low = 0; private turns = 0;
   private t = 0;
   private bed?: Bed;
   private readonly solve: Solved;
@@ -408,6 +409,8 @@ export class Repose implements Hands {
     if (!on && !holds && !r?.rise && !this.low && arms[0].w < 1e-3 && arms[1].w < 1e-3) { arms[0].w = arms[1].w = this.laid[0] = this.laid[1] = 0; this.fresh = false; return; }
     solve.solve(p, true);
     const chest = solve.Q[B.chest], root = solve.at[B.chest];
+    // One hand a tick is looked after on its way round the body: that is enough, and half the work.
+    this.turns = 1 - this.turns;
     for (const a of [0, 1]) {
       const arm = arms[a], g = goals[a], o = P.arm[a], sg = a ? -1 : 1;
       // Where the hand hangs now, seen from the chest: from there it sets off, and there it goes back to.
@@ -420,7 +423,7 @@ export class Repose implements Hands {
         for (let k = 0; k < 3; k++) { arm.at[k] = v[k]; arm.speed[k] = 0; arm.pole[k] = g.pole[k] * (k ? 1 : sg); }
         arm.sure = 0; arm.curl = p[P.curl + a];
       }
-      arm.w += clamp(g.w - arm.w, -dt / 0.7, dt / 0.3);
+      arm.w += clamp(g.w - arm.w, -dt / 0.7, dt / (r && waiting(r.does) ? 0.55 : 0.3));
       if (this.fresh) arm.w = g.w;
       if (g.w) {
         for (let k = 0; k < 3; k++) u[k] = g.at[k] * (k ? 1 : sg);
@@ -450,7 +453,7 @@ export class Repose implements Hands {
       const w = ease(0, 1, arm.w) * (1 - busy[a]);
       arm.waits = on && waiting(r.does) ? 0.7 : Math.max(0, arm.waits - dt);
       if (w <= 0) continue;
-      if (arm.waits > 0) { this.around(a, dt); for (let k = 0; k < 3; k++) w3[k] = arm.at[k] + arm.off[k]; qrot(v, chest, w3); } else qrot(v, chest, arm.at);
+      if (arm.waits > 0) { if (a === this.turns) this.around(a, 2 * dt); for (let k = 0; k < 3; k++) w3[k] = arm.at[k] + arm.off[k]; qrot(v, chest, w3); } else qrot(v, chest, arm.at);
       qrot(u, chest, arm.pole);
       const had = p[o + A.reach];
       for (let k = 0; k < 3; k++) { p[o + A.hand + k] = mix(had ? p[o + A.hand + k] : v[k] + root[k], v[k] + root[k], w); p[o + A.elbowTo + k] = u[k]; }
@@ -479,7 +482,7 @@ export class Repose implements Hands {
       qrot(u, last.Q[B.hand[a]], [0, y, 0]); qrot(v, Q, arm.at);
       for (let k = 0; k < 3; k++) v[k] += u[k] + root[k];
       // Only what is as high as that can be in the way.
-      for (const b of high ? [B.head, B.chest] : [B.hip, B.belly, B.chest]) { const d = deep(this.drawn, b, v) + 0.6 * s.radius[B.hand[a]]; if (d > most) { most = d; from = b; } }
+      for (const b of high ? upper : lower) { const d = deep(this.drawn, b, v) + 0.6 * s.radius[B.hand[a]]; if (d > most) { most = d; from = b; } }
     }
     w3.fill(0);
     if (most > 0) {
