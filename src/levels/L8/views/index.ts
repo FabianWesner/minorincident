@@ -4,6 +4,7 @@ import { L8FlamingoLandings } from './L8FlamingoLandings';
 import { Sanctuary } from './Sanctuary';
 import { L8Gates } from './L8Gates';
 import { FarewellView } from './FarewellView';
+import { DriveOffView } from './DriveOffView';
 import { viewProbes } from '../../../presentation/ViewQa';
 import { vehicleWidget } from './vehicleWidget';
 import { l8Of } from '../access';
@@ -164,7 +165,7 @@ export const levelEightViews: LevelViews = {
     ];
     if (!host.materials) return views;
     if (host.districts()) views.push(new Sanctuary(host));
-    if (__QA_HOOKS__ && viewProbes.figures) views.push(new FarewellView(host));
+    if (__QA_HOOKS__ && viewProbes.figures) views.push(new FarewellView(host), new DriveOffView(host));
     const landings = new L8FlamingoLandings(host.world);
     const gates = new L8Gates(host.world, host.materials);
     views.push(
