@@ -323,6 +323,8 @@ export class Actor {
   get striking() { const a = this.what; return !!this.name && !a!.held && a!.grip !== 'gun' && (this.meets || this.name === 'throw') && this.hitAt > 0; }
   /** How far a stick is on its way home, to how the arm carries it: 1 from the last key but one. */
   get home() { const n = this.at.length; return this.tool.stick && !this.what?.held && n > 4 ? ease(Math.max(this.hitAt + 0.1, this.at[n - 3]), this.at[n - 2], this.t) : 0; }
+  get bareStrike() { return !!this.name && this.what?.lead !== undefined; }
+  get punchingHand() { return this.bareStrike && this.what?.tip === 'hands' ? this.what.lead : undefined; }
   /** Has the tool to be at a place at the tick of the hit? */
   get meets() { return this.what?.tip === 'tool' && !!this.target; }
   /** 1 through an action, down to 0 at its end. */
