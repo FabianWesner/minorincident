@@ -117,13 +117,14 @@ export class FilmScene {
     );
     return i;
   }
-  /** The same over the running game, with the tick at which the scene began (undefined: there is none) and what is said meanwhile. The seconds into it. */
-  follow(start: number | undefined, takes: readonly Take[]): number | undefined {
+  /** The same over the running game, with the tick at which the scene began (undefined: there is none) and what is said meanwhile. The seconds into it.
+   * `glide`: the picture goes back to the game's in one move. Not where the people stand on marks of the scene. */
+  follow(start: number | undefined, takes: readonly Take[], glide = true): number | undefined {
     const { world, view } = this.host;
     if (!__QA_HOOKS__ || !viewProbes.figures) return undefined; // Only the film figures can act.
     const seconds = (world.tick - (start ?? 0)) / 60;
-    if (start === undefined || view.spot || view.inspectionPose) this.stop(true);
-    else if (this.play(String(start), seconds, takes, true) !== undefined) {
+    if (start === undefined || view.spot || view.inspectionPose) this.stop(glide);
+    else if (this.play(String(start), seconds, takes, glide) !== undefined) {
       const said = world.systems.missions?.state.subtitle;
       if (said) view.filmLine.say({ text: said.text, at: world.tick, until: said.until }, world.tick);
       return seconds;

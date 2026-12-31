@@ -66,6 +66,7 @@ class LevelThreeCamera implements LevelView {
     }
     this.host.npcs()?.setConversationParticipants(this.participants);
   }
+  fieldLights(): void { this.film.fieldLights(); }
   prewarm(): void { this.prepareConversation(); }
   overlay(): void {
     const world = this.host.world, state = world.systems.missions?.state.l3;
