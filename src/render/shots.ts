@@ -2,6 +2,16 @@ import { Vector3 } from 'three';
 import type { LevelViewHost } from './levelView';
 
 type Point = { x: number; z: number };
+type Point3 = Point & { y: number };
+/** Whom a shot has to show, and what of the scenery only the level knows. */
+export interface Sees {
+  /** Heads and hands that belong into the picture, at the beginning (0) and the end (1) of the shot. */
+  at(progress: number): readonly Point3[];
+  /** Where the lens may stand at all. */
+  free?(lens: Point3): boolean;
+  /** What only the level draws, plants for example, lies between these two. */
+  covered?(lens: Point3, point: Point3): boolean;
+}
 export interface Shot {
   size: 'wide' | 'two' | 'detail' | 'close' | 'shoulder';
   // Target along the line of action, height, angle from that line, range, rise, vertical lens, dolly travel, fill.
@@ -24,6 +34,17 @@ const tries = [
 const wideTries = [...tries, [-1, false]] as const;
 /** Beside the target, over the width of two people facing each other. */
 const acrossM = [0, 0.5, -0.5];
+
+/** For a shot that says whom it shows: turns off its own angle, on this side of the line before the other, then nearer or farther, and from higher up, over a board or a pot. */
+const around = [0, 18, -18, 35, -35, 52, -52, 68, -68];
+const reaches = [1, 0.82, 1.25, 0.66, 0.5];
+const lifts = [0, 0.45, 0.95, 1.5];
+/** The part of the picture in which a face counts as shown, from its middle. */
+const inside = 0.84;
+/** When a shot is tried out: who walks through it must not go behind anything on the way. */
+const moments = [1, 0, 0.5, 0.25, 0.75, 0.125, 0.375, 0.625, 0.875];
+/** Half the width of whoever stands between the lens and somebody else. */
+const shoulderM = 0.26;
 
 /** A bystander nearer than this to the line of sight is in the picture's way. */
 const bodyM = 0.5;
@@ -54,7 +75,7 @@ export class Shots {
     this.cut = cut;
     return this;
   }
-  frame(host: LevelViewHost, a: Point, b: Point, floor: number, shot: Shot, progress: number) {
+  frame(host: LevelViewHost, a: Point, b: Point, floor: number, shot: Shot, progress: number, sees?: Sees) {
     const [along, height, angle, distance, rise, fov, travel, fill] = shot.frame;
     const axis = Math.atan2(b.z - a.z, b.x - a.x);
     this.target.set(a.x + along * Math.cos(axis), floor + height, a.z + along * Math.sin(axis));
@@ -62,15 +83,19 @@ export class Shots {
     if (this.cut) {
       this.current = shot;
       this.choice = -1;
+      this.turn = this.lift = 0;
+      this.reach = 1;
     }
+    this.fov = (2 * Math.atan(Math.tan((fov * Math.PI) / 360) * Math.max(1, 1.5 / host.view.camera.aspect)) * 180) / Math.PI;
     const scenery = host.districts()?.occlusion;
     const options = [0, 18, -18, 35, -35];
     const place = (i: number, t: number) => {
-      const bearing = axis + (this.side * (angle + options[i]) * Math.PI) / 180;
-      const range = distance + travel * t;
-      this.position.set(range * Math.cos(bearing), rise, range * Math.sin(bearing)).add(this.target);
+      const bearing = axis + (this.side * (angle + options[i] + this.turn) * Math.PI) / 180;
+      const range = distance * this.reach + travel * t;
+      this.position.set(range * Math.cos(bearing), rise + this.lift, range * Math.sin(bearing)).add(this.target);
     };
     if (this.cut && shot.inside) this.choice = 0;
+    else if (this.cut && sees && this.showing(host, sees, () => moments.every(t => (place(0, t), this.shows(host, sees, t))))) this.choice = 0;
     else if (this.cut) {
       // First a place without a railing before the lens, if need be from the other side of the line.
       const side = this.side;
@@ -93,9 +118,57 @@ export class Shots {
     }
     if (this.choice < 0) return undefined;
     place(this.choice, progress * progress * (3 - 2 * progress));
-    this.fov = (2 * Math.atan(Math.tan((fov * Math.PI) / 360) * Math.max(1, 1.5 / host.view.camera.aspect)) * 180) / Math.PI;
     this.fill = fill;
     return this;
+  }
+  /** Turns, reaches and lifts the lens until everybody who belongs into the picture is seen; the least change comes first. */
+  private showing(host: LevelViewHost, sees: Sees, good: () => boolean): boolean {
+    const { side } = this;
+    for (const lift of lifts)
+      for (const turned of [1, -1])
+        for (const reach of reaches)
+          for (const turn of around) {
+            Object.assign(this, { lift, side: side * turned, reach, turn });
+            if (good()) return true;
+          }
+    Object.assign(this, { side, turn: 0, reach: 1, lift: 0 });
+    return false;
+  }
+  private turn = 0;
+  private reach = 1;
+  private lift = 0;
+  /** From here, at this moment of the shot, everybody it is about is in the picture and nothing stands before them. */
+  private shows(host: LevelViewHost, sees: Sees, t: number): boolean {
+    const { position: p, target } = this,
+      { solids } = host.world;
+    if (!solids.clear(p, 0.19, 1, false) || (sees.free && !sees.free(p))) return false;
+    const tall = Math.tan((this.fov * Math.PI) / 360) * inside,
+      wide = tall * host.view.camera.aspect,
+      flat = Math.hypot(target.x - p.x, target.z - p.z),
+      long = Math.hypot(flat, target.y - p.y),
+      fx = (target.x - p.x) / flat,
+      fz = (target.z - p.z) / flat,
+      sn = (target.y - p.y) / long,
+      cs = flat / long,
+      points = sees.at(t);
+    for (const q of points) {
+      const dx = q.x - p.x,
+        dy = q.y - p.y,
+        dz = q.z - p.z,
+        ahead = dx * fx + dz * fz,
+        depth = ahead * cs + dy * sn;
+      if (depth < 0.4 || Math.abs(dz * fx - dx * fz) > wide * depth || Math.abs(dy * cs - ahead * sn) > tall * depth) return false;
+      // Nobody of the two covers the other one.
+      const square = dx * dx + dz * dz;
+      for (const o of points) {
+        const x = o.x - p.x,
+          z = o.z - p.z,
+          k = (x * dx + z * dz) / square;
+        if (o !== q && k < 0.9 && Math.hypot(o.x - q.x, o.z - q.z) > 0.6 && Math.hypot(x - k * dx, z - k * dz) < shoulderM) return false;
+      }
+    }
+    const scenery = host.districts()?.occlusion;
+    return this.unbarred() && this.unhidden(host) && !points.some(q => sees.covered?.(p, q) || scenery?.occludesSegment(p, this.aim.set(q.x, q.y, q.z)));
   }
   private unhidden(host: LevelViewHost): boolean {
     const { players, position: p } = this;

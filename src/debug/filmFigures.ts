@@ -19,6 +19,8 @@ export async function installFilmFigures(): Promise<void> {
     console.warn('[film] no figures are served at /film/, the crowd draws everybody');
     return;
   }
+  // The HUD shows the portrait of the figure one sees (ui.css).
+  document.documentElement.dataset.figures = 'film';
   const [{ give, eyes }, { signed }, rest] = await Promise.all([import('../../tools/filmmotion/crowd/street/given'), import('../../tools/filmmotion/crowd/street/signs'), import('../../tools/filmmotion/crowd/street/rest')]);
   learn(signed, rest.played);
   const routines = new WeakMap<SimWorld, RoutineProps>();

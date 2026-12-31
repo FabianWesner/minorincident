@@ -549,6 +549,10 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/render/game/Horizon.ts:SkyPalette.trees': 'Colour of the far tree line painted into the common street sky.',
   'src/render/shots.ts:Shot.frame': 'Placing of one authored picture of a scene, consumed by the common shot camera.',
   'src/render/shots.ts:Shot.size': 'Kind of one authored picture of a scene, consumed by the common shot camera.',
+  'src/render/shots.ts:Sees.at': 'Heads and things that a picture has to show, asked by the shot camera while it looks for its place.',
+  'src/render/shots.ts:Sees.free': 'Whether the lens may stand at a point, asked by the shot camera while it looks for its place.',
+  'src/render/shots.ts:Sees.covered': 'Scenery without collision between the lens and a point, asked by the shot camera while it looks for its place.',
+  'src/render/shots.ts:Point3.y': 'Height of a point that the shot camera looks from or at.',
   'src/core/InputFrame.ts:InputFrame.brake':
     'Logical vehicle-brake input, supplied by ordinary input devices and consumed by the common driving step.',
   'src/core/InputFrame.ts:InputFrame.drive': 'Logical vehicle axes carried by the common input frame for every driving device.',

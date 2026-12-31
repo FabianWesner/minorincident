@@ -1,5 +1,6 @@
 import { streetStage } from '../../../render/game/streetViews';
 import { morningSky } from './morning';
+import { deferred } from '../../../presentation/deferred';
 import { viewProbes } from '../../../presentation/ViewQa';
 import { ease } from '../../../render/characters/motion/pose';
 import { parcelGrip } from './parcelGrip';
@@ -101,6 +102,33 @@ class DeliveryView implements LevelView {
     if (!vent || Math.hypot(player.transform.x - vent.x, player.transform.z - vent.z) > 12) return;
     if (pose.animation === 'idle' || pose.animation === 'walk' || pose.animation === 'run') return { pose: { ...pose, shieldPhase } };
   }
+  /** Before the film's own lens, and where it finds no place: the game's camera on the scene. */
+  private frameBeat(beat: { fx: number; fz: number } | null | undefined) {
+    const { world, view } = this.host;
+    if (beat && world.storyLock && !view.spot) {
+      this.focus.set(beat.fx, 0.8, beat.fz);
+      this.offset.setFromSphericalCoords(13, view.polar, view.azimuth);
+      const position = this.offset.add(this.focus).toArray();
+      const target = this.focus.toArray();
+      view.cinematic({ position, target });
+      this.framing = true;
+    } else if (this.framing) {
+      this.framing = false;
+      view.follow();
+    }
+  }
+  /** The dog, a passer-by or a door leaf in the way defers either of them on every walk, out and back. They stay in the picture. */
+  private keepInPicture() {
+    const { world } = this.host,
+      l1 = world.systems.missions?.state.l1;
+    for (const id of [l1?.clerkId, l1?.techId]) {
+      const walks = id ? world.entities.get(id) : undefined;
+      if (walks && deferred(walks)) this.partnerPoses.set(walks.id, walks.transform);
+    }
+  }
+  private towards(from: { x: number; z: number }, step: { x: number; z: number } | undefined, to: { x: number; z: number }) {
+    return -Math.atan2(to.z - from.z - (step?.z ?? 0), to.x - from.x - (step?.x ?? 0));
+  }
   camera({ companionId }: LevelCameraFrame): void {
     const { world, view } = this.host;
     this.parcel?.update();
@@ -113,7 +141,7 @@ class DeliveryView implements LevelView {
     // The simulation locks input but keeps the player's approach heading.
     // Let the courier turn to her partner for the visual exchange.
     const player = world.entities.get(1);
-    const partner = world.storyLock && beat?.actor ? world.entities.get(beat.actor) : undefined;
+    const partner = (world.storyLock || (view.filmShot && this.parcel?.lingering(world.tick))) && beat?.actor ? world.entities.get(beat.actor) : undefined;
     const at = partner?.transform;
     const pose = player?.survivor;
     const mission = world.systems.missions?.state.l1;
@@ -122,24 +150,27 @@ class DeliveryView implements LevelView {
     const step =
       player && mission && beat?.id === 'handover'
         ? deliveryStep(player.transform, mission.hx, mission.hz, world.tick - beat.start, leaving)
-        : undefined;
+        : player && beat?.id === 'pickup' && partner
+          ? this.parcel?.step(world.tick, player.transform)
+          : undefined;
     const handingOver = beat?.id === 'handover' && partner;
     const look =
       handingOver && player && story && at ? deliveryLook(story, world.tick, mission?.say?.until, player.transform, step, at) : undefined;
     this.companion.update(world.tick, world.entities.get(companionId), handingOver ? player?.transform : undefined);
     this.host.presentHeroStages(this.companion.stages);
-    if (handingOver) this.delivery.hold(world.tick, partner.id, step, look);
-    const exit = !handingOver
-      ? this.delivery.sample(world.tick, !world.storyLock && mission?.handoverAt && !mission.delivered ? mission.techId : undefined)
-      : undefined;
+    if (handingOver || (partner && step)) this.delivery.hold(world.tick, partner!.id, step, look);
+    const exit =
+      !handingOver && !(partner && step)
+        ? this.delivery.sample(
+            world.tick,
+            world.storyLock ? undefined : mission?.handoverAt && !mission.delivered ? mission.techId : mission?.clerkId || undefined,
+          )
+        : undefined;
     // When the player stops on the last route tile, the simulation
     // defers admission of the technician. The backward step clears
     // this space on screen. Only stage this specific locked partner.
     this.partnerPoses.clear();
-    // Admission can be deferred by a passer-by even after the door opens.
-    // Keep the scripted walk visible just as for the technician below.
-    if (view.filmShot && beat?.id === 'pickup' && partner?.pendingAdmission && !partner.pendingAdmission.hidden && story && at)
-      this.partnerPoses.set(partner.id, at);
+    this.keepInPicture();
     if (
       step &&
       player &&
@@ -151,10 +182,6 @@ class DeliveryView implements LevelView {
     ) {
       const yaw = -Math.atan2(player.transform.z + step.z - at.z, player.transform.x + step.x - at.x);
       this.partnerPoses.set(partner.id, { ...at, yaw: story.clip === 'npc-carry' || story.clip === 'npc-walk' ? at.yaw : yaw });
-    }
-    if (exit?.step && mission) {
-      const tech = world.entities.get(mission.techId);
-      if (tech?.pendingAdmission && !tech.pendingAdmission.hidden && tech.civilian?.story) this.partnerPoses.set(tech.id, tech.transform);
     }
     if (view.filmShot && handingOver && at && this.parcel && story?.clip === 'npc-walk') {
       // The final nav tile is below the sill. Keep him on the landing until he stops.
@@ -174,6 +201,8 @@ class DeliveryView implements LevelView {
       this.partnerPoses.set(partner.id, pose);
     }
     if (view.filmShot && beat?.id === 'pickup' && partner && at && story?.clip === 'npc-wave') this.partnerPoses.set(partner.id, { ...at, waveAt: story.start });
+    const stays = view.filmShot && player && at && beat?.id === 'pickup' && story?.clip === 'npc-walk' ? this.parcel?.lingering(world.tick) : undefined;
+    if (stays) this.partnerPoses.set(partner!.id, { ...at!, ...stays, yaw: this.towards(stays, undefined, player!.transform) });
     const npcs = this.host.npcs();
     if (npcs) {
       npcs.setStagedPoses(this.partnerPoses);
@@ -184,7 +213,7 @@ class DeliveryView implements LevelView {
         ? {
             pose,
             exchange: beat?.id === 'pickup' || beat?.id === 'handover' ? { step, box: contact?.box } : undefined,
-            facingYaw: -Math.atan2(at.z - player.transform.z - (step?.z ?? 0), at.x - player.transform.x - (step?.x ?? 0)),
+            facingYaw: this.towards(player.transform, step, stays ?? at),
           }
         : undefined;
     const lift =
@@ -197,17 +226,7 @@ class DeliveryView implements LevelView {
     const reaction = this.response();
     const returning = exit?.step && pose && !pose.attack && !player.riding ? { pose, exchange: { step: exit.step } } : undefined;
     this.host.presentCourierStage(this.arrival() ?? lift ?? exchange ?? reaction ?? returning);
-    if (beat && world.storyLock && !view.spot) {
-      this.focus.set(beat.fx, 0.8, beat.fz);
-      this.offset.setFromSphericalCoords(13, view.polar, view.azimuth);
-      const position = this.offset.add(this.focus).toArray();
-      const target = this.focus.toArray();
-      view.cinematic({ position, target });
-      this.framing = true;
-    } else if (this.framing) {
-      this.framing = false;
-      view.follow();
-    }
+    this.frameBeat(beat);
   }
   update(): void {
     if (parcelAccepted(this.host.world.systems.missions)) this.host.presentMarker({ hideMarker: true });

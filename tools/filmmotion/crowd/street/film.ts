@@ -45,6 +45,7 @@ import { Moods } from './moods';
 import { boards, Rests } from './rest';
 import { Held } from './things';
 import type { RoutineProps } from '../../../../src/render/npc/RoutineProps';
+import { deferred } from '../../../../src/presentation/deferred';
 import { Moves, type One } from './moves';
 import { casting, film as kinds, eyes } from './given';
 import { Solids } from './solids';
@@ -548,7 +549,7 @@ export class Film {
   }
   private seen(e: EntitySnapshot) {
     if (e.id === 1 && (eyes.courier?.passenger || eyes.courier?.mark)) return true;
-    return !(e.id === 1 && eyes.through) && !e.hidden && !e.infected?.hidden && !e.pendingAdmission?.hidden && !(e.civilian?.state === 'infected' && !e.infected) && (e.passengerOf === undefined || boards(e) || onVehicleStep(e));
+    return !(e.id === 1 && eyes.through) && (!e.hidden || ((this.all.has(e.id) || this.understudies.had(e.id)) && deferred(e))) && !e.infected?.hidden && !e.pendingAdmission?.hidden && !(e.civilian?.state === 'infected' && !e.infected) && (e.passengerOf === undefined || boards(e) || onVehicleStep(e));
   }
   private dressed(e: EntitySnapshot, who: string, mirrorPose = false) {
     // Scenery passengers have only a seat. Only a walking mirror needs

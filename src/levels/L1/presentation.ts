@@ -1,4 +1,5 @@
 /** Level 1 presentation: story-beat framing, the fire-station bay shutter and facade, and the D-GROVE view switches. */
+import { storyCast } from '../../presentation/storyCast';
 import type { LevelPresentation } from '../../presentation/levelPresentation';
 import { lookViewpoints } from './lookViewpoints';
 import { pedestrianBodies } from '../../data/npcs';
@@ -19,6 +20,8 @@ const entrancePadM = { halfWidth: 1.94, depth: 2.26, overhang: 0.53 };
 const bayRevealDistanceM = 24;
 
 export const levelOnePresentation: LevelPresentation = {
+  // The technician who takes the parcel, while she is on her way to him.
+  cast: storyCast([], world => (world.systems.missions?.state.l1?.carrying ? ['npc.lab-tech-a'] : [])),
   reviewSpots: { spots: () => lookViewpoints },
   config: {
     loading: {

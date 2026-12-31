@@ -2,6 +2,7 @@
 // scene gives somebody. The film figure plays it itself (core/repose.ts). Nothing here goes back into the game.
 import { onVehicleStep, vehicleDoors } from '../../../../src/data/vehicleDoors';
 import type { SimWorld } from '../../../../src/sim/root/SimWorld';
+import { deferred } from '../../../../src/presentation/deferred';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import type { RoutineProps } from '../../../../src/render/npc/RoutineProps';
 import { emotionField } from '../../../../src/render/characters/emotion/field';
@@ -82,7 +83,7 @@ export class Rests {
   }
   private of(o: One, circles: Map<string, EntitySnapshot[]>, props?: RoutineProps): Rest | undefined {
     const { e } = o, c = e.civilian, a = c?.ally, now = this.world.tick;
-    if (!c || e.infected || e.id === 1 || e.hidden || e.corpse || e.health.current <= 0 || (e.passengerOf !== undefined && !boards(e)) || !(c.state === 'calm' || c.state === 'alarmed')) return;
+    if (!c || e.infected || e.id === 1 || (e.hidden && !deferred(e)) || e.corpse || e.health.current <= 0 || (e.passengerOf !== undefined && !boards(e)) || !(c.state === 'calm' || c.state === 'alarmed')) return;
     // Whoever makes up his mind about the infected has no part in any of this.
     if (e.mind && c.state !== 'calm' && now - (e.feelings?.at ?? -99) < 30) return;
     // A fight is over with the first foot on the step.
