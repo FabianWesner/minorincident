@@ -691,6 +691,14 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** from behind and through her eyes the mill first stood dark. The 128 flame cards were used up by nearer entries of the list, because at eye level the whole street is in view. A level's staged fires now come first.
 - **Mistake:** three small sights were first put where a map says "beside the road". The crows took off outside the picture. Work out from the camera which spot is in the frame at the moment it begins.
 - **Apply:** look at fire in real time, not after stepping: flames are drawn by the render clock and stand in the wrong place in stepped pictures.
+### 2026-12-31 — film scenes of the late levels (lane/scenes-late)
+- **Found:** bodies popped into the last shot of L10 because the ending's montage films a set 2600 m away: everybody at the console was dropped as out of reach and came back one a picture. A view that leaves and returns says where to (`View.returnsTo`), and the figures there stay.
+- **Found:** a line that waited in the bubble queue during a film was said again after it. `FilmLine` now remembers what the film said.
+- **Mistake:** the first look at four scenes was spoiled by the fixture, not by the scene: people put at y 0.7 under a raised street, a model that was not loaded yet, a passenger without a seat. Place people on `groundHeight`, and let the level run some seconds before the scene starts.
+- **Apply:** a face takes the picture when nothing brighter is near it: hands close to the lens burn out at the fill that suits a face. And two kneeling people need 0.85 m between them, or their heads merge from every side.
+- **Found:** three levels one after the other on one page showed what single starts never did: the L10 ending left its near plane of metres to every level after it. **Apply:** once per batch, play a level after the ending of another one, and restart from a checkpoint in the middle of a film.
+- **Mistake:** the shot after the crash was laid along the line away from the monster, so nobody had asked how her body lies: the lens lay low at her feet and looked up her legs. **Apply:** never, for any figure. Whoever lies, sits, kneels or falls is filmed from the side at shoulder height or from above the head, face and arms in the picture. Lay the shot along the body, and look at every shot of a scene for this one mistake before handing it over.
+
 ### 2026-12-31 — the car that vanished (lane/ghost-car)
 - **Found:** two causes behind "there is a car in front of me but not shown". Vehicles without damage parts had a plain 80 HP and were taken away whole after two axe swings (explosions already had the rule, blows and shots did not). And the cutaway in the view from behind had no plane at her place, so it also cut the car she faced.
 - **Apply:** a rule for one kind of damage belongs to all (`outlastsHits`), and a new view that uses the cutaway needs `revealFront`.

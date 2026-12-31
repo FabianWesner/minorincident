@@ -3,7 +3,8 @@
  * The shot for it is three faces behind the windscreen, and nobody speaks.
  */
 import type { LevelViewHost } from '../../../render/levelView';
-import { ahead, FilmScene, part, type Take } from '../../../render/film';
+import { part } from '../../../render/acting';
+import { ahead, FilmScene, type Take } from '../../../render/FilmScene';
 import type { Shot } from '../../../render/shots';
 
 const wheel: Shot = { size: 'wide', inside: true, frame: [0, 1.25, -42, 4.4, -0.7, 46, 0, 0.45] };
@@ -24,15 +25,15 @@ export class EngineFilm {
     return truck && ahead(truck.transform, 0, forward, right);
   }
   private readonly takes: readonly Take[] = [
-    { s: 2.3, shot: wheel, line: () => this.along(1.8, -0.8) },
+    { seconds: 2.3, shot: wheel, line: () => this.along(1.8, -0.8) },
     // Between them on the pavement of Juniper, while the engine goes where they come from.
-    { s: 2.1, shot: street, line: () => ({ a: { x: -32.4, z: -9 }, b: { x: -32.4, z: -8 }, floor: 0 }) },
-    { s: 3, shot: faces, line: () => this.along(2.6, 0.02) },
-    { s: Infinity, shot: hers, line: () => this.along(2.53, 0.13) },
+    { seconds: 2.1, shot: street, line: () => ({ a: { x: -32.4, z: -9 }, b: { x: -32.4, z: -8 }, floor: 0 }) },
+    { seconds: 3, shot: faces, line: () => this.along(2.6, 0.02) },
+    { seconds: Infinity, shot: hers, line: () => this.along(2.53, 0.13) },
   ];
   update(): void {
     const s = this.state,
-      t = this.film.play(s?.phase === 'ride' ? s.departAt : undefined, this.takes);
+      t = this.film.follow(s?.phase === 'ride' ? s.departAt : undefined, this.takes);
     if (t === undefined) return;
     const { cast } = this.film.shots,
       [driver, mate] = s!.crewIds;
@@ -51,6 +52,6 @@ export class EngineFilm {
     if (mate !== undefined) cast.set(mate, part(t, [[4.6, { turn: 0.5, glance: 0.2, browUp: 0.6, smile: 0, open: 0 }], [6, { nod: 0.25, shut: 0.35, frown: 0.3 }], [7.2, { nod: 0.08, browUp: 0.3, frown: 0.35 }]]));
   }
   dispose(): void {
-    this.film.stop(false);
+    this.film.stop();
   }
 }

@@ -220,6 +220,8 @@ export class Moves<D extends Body = Body> {
       r?.heavy && r.until > now ? half(r.started, r.until, 42 + Math.round(60 * (r.downS ?? 0))) : 0,
       (e.infectionRise?.until ?? 0) - whole, e.civilian?.state === 'rising' ? e.civilian.until - whole : 0);
   }
+  /** How high above the street a car carries whoever holds on to it or stands on its roof. The body moves as on the ground and is only drawn there. */
+  carried({ attachedTo, transform: t }: EntitySnapshot) { return attachedTo === undefined ? 0 : Math.max(0, t.y - 0.7 - this.ground.land(t.x, t.z)); }
   /** Whole and on its feet where the game has it; here nobody falls for one lost leg. */
   private stand(d: D, { transform: t, id }: EntitySnapshot) {
     d.reset(this.ground, t.x, t.z, t.yaw + up, id);
@@ -309,7 +311,14 @@ export class Moves<D extends Body = Body> {
   }
   /** Whoever sits or stands at the mark of a scene is there and not where the game's body waits; nothing: where the game has it. */
   private settle(o: One<D>, ticks: number) {
-    if (o.hands || o.e.infected || (!o.rest && !o.settle)) return;
+    if (o.hands) {
+      // She stands where she is put. In the first tick of a shot she is in the middle of what she does.
+      const { figure } = o.d, fresh = !!o.rest && !figure.repose?.rest;
+      figure.calm(o.rest);
+      if (fresh) figure.repose?.now();
+      return;
+    }
+    if (o.e.infected || (!o.rest && !o.settle)) return;
     const t = o.e.transform, at = (o.settle ??= new Settle()).step(o.d.figure, { x: t.x, z: t.z, yaw: facing(o.e) }, o.rest, ticks * step, (x, z, yaw) => {
       o.d.reset(this.ground, x, z, yaw + up, o.e.id);
       o.d.figure.hops = true; o.x = x; o.z = z; o.off = [0, 0];
@@ -340,7 +349,8 @@ export class Moves<D extends Body = Body> {
     const { d, e } = o, calm = this.settle(o, ticks), f = d.figure, i = f.intent, stage = o.hands && eyes.stage, offset = stage?.exchange?.step;
     const mark = o.hands && eyes.courier?.car;
     const t = mark ?? (stage ? { x: e.transform.x + (offset?.x ?? 0), z: e.transform.z + (offset?.z ?? 0), yaw: stage.facingYaw ?? e.transform.yaw } : calm ?? e.transform), turned = o.hands || calm ? t.yaw : facing(e);
-    const now = this.world.tick, vx = ((t.x - o.x) * 60) / ticks, vz = ((t.z - o.z) * 60) / ticks;
+    const now = this.world.tick;
+    let vx = ((t.x - o.x) * 60) / ticks, vz = ((t.z - o.z) * 60) / ticks;
     const way = Math.hypot(t.x - o.x, t.z - o.z);
     // Set down somewhere else by the game, as a dead one is that rises where somebody stands: there it is, at once.
     if (f.mode !== 'up' && way > 0.15) { f.carry(t.x - o.x, t.z - o.z); o.moved = true; o.by = -1; }
@@ -375,6 +385,8 @@ export class Moves<D extends Body = Body> {
     if (f.mode === 'up' || f.mode === 'crawl') {
       const crawls = f.mode === 'crawl', most = crawls ? 0.03 : 0.3;
       for (const k of [0, 1]) o.off[k] *= crawls ? 0.98 : 0.92;
+      // On the roof of a car it stands; the car goes, not its legs.
+      if (f.mode === 'up' && this.carried(e) > 1) { f.carry(t.x + o.off[0] - i.x, t.z + o.off[1] - i.z); vx = vz = 0; }
       const was = o.blow ? [...o.blow.off] : [0, 0], aimed = this.attack(o, e.infected?.state ?? '', now), off = o.blow?.off ?? [0, 0];
       i.x = t.x + o.off[0] + off[0]; i.z = t.z + o.off[1] + off[1]; i.vx = vx; i.vz = vz;
       if (o.blow) {

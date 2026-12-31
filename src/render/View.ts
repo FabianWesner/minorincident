@@ -54,6 +54,8 @@ export class View {
   viewportHeight = 900;
   readonly focus = new Vector3();
   readonly cameraTarget = new Vector3();
+  /** While a story shows pictures from far away: the place it comes back to. The dead there stay laid out. */
+  returnsTo?: { x: number; z: number };
   readonly azimuth = Math.PI / 4;
   readonly polar = cameraFraming.polar;
   radius: number = cameraFraming.radiusM;
@@ -298,7 +300,7 @@ export class View {
     this.eye = this.behind = undefined;
     this.heroLevel = this.hideBody = false;
     this.filmFallback = false;
-    this.filmShot = this.returning = undefined;
+    this.filmShot = this.returning = this.returnsTo = undefined;
     this.filmLine.clear();
     this.hurry = undefined;
     this.playLens = undefined;

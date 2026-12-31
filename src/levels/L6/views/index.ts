@@ -18,6 +18,8 @@ import { PlatformView } from './PlatformView';
 import { Street } from '../../../render/district/StreetPlanting';
 import { avenue } from './nightStreet';
 import { Lakeshore } from './Lakeshore';
+import { NightView } from './NightView';
+import { viewProbes } from '../../../presentation/ViewQa';
 import { serviceGateObjects } from './serviceGateLeaf';
 
 class LevelSixHatches extends Group {
@@ -253,6 +255,7 @@ export const levelSixViews: LevelViews = {
       const hatches = new LevelSixHatches(host.world, host.materials, host.quality() === 'low');
       views.push({ object: hatches, update: () => hatches.update(), dispose: () => hatches.dispose() });
     }
+    if (__QA_HOOKS__ && viewProbes.figures) views.push(new NightView(host));
     return views;
   },
 };

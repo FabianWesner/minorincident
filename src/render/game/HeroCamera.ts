@@ -131,6 +131,8 @@ export class HeroCamera {
     if (view.filmShot || view.filmFallback) {
       this.release();
       view.heroLevel = !view.filmFallback;
+      // After the film she is simply there again: no flight down from the view above.
+      this.suspended = true;
       return;
     }
     const foreign = !!view.playLens && view.playLens !== this.lens;

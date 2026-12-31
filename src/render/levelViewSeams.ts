@@ -42,6 +42,7 @@ export const levelViewSeams = {
   'src/render/LightField.ts:FieldLight.x': { dispatch: 'level', levels: ['L7'], reason: 'The evacuation searchlight sweeps its pool along the x axis.' },
   'src/render/LightField.ts:FieldLight.z': { dispatch: 'level', levels: ['L7'], reason: 'The evacuation searchlight sweeps its pool along the z axis.' },
   'src/render/View.ts:View.streetCutaway': { dispatch: 'level', levels: ['L5', 'L8', 'L10'], reason: 'The metro shutter, the zoo departure, the reveal of the Mega and the closing shot take the picture from the street cameras.' },
+  'src/render/View.ts:View.returnsTo': { dispatch: 'level', levels: ['L10'], reason: 'The figures at the console stay drawn while the wave is filmed on its own stage far away.' },
   'src/render/View.ts:View.simPointer': { dispatch: 'level', levels: ['L9'], reason: 'The first-person cab steers on the follow rig plane while the vehicle is controllable.' },
   'src/render/View.ts:View.eye': { dispatch: 'level', levels: ['L6'], reason: 'Eye direction aligns the display, controls and lamp.' },
   'src/render/View.ts:View.outlook': { dispatch: 'level', levels: ['L10'], reason: 'The landmark at the first bend is taller than the follow framing shows.' },
@@ -599,7 +600,7 @@ export const levelViewSeams = {
     reason: 'The driver can see the same scene through a rear camera while steering with the main view.',
   },
   'src/render/levelView.ts:LevelView.camera': {
-    dispatch: 'level', levels: ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L8', 'L9', 'L10'],
+    dispatch: 'level', levels: ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'],
     reason: 'Each view places its display camera around the current player or ride.',
   },
   'src/render/levelView.ts:LevelView.courierOccluded': {
@@ -666,10 +667,6 @@ export const levelViewSeams = {
   'LevelViews.overview': { dispatch: 'level', levels: ['L10'], reason: 'The finale uses the cure district panorama during its epilogue.' },
   'LevelViews.soundArc': { dispatch: 'level', levels: ['L1'], reason: 'The opening level owns its authored music arc.' },
   'LevelViewHost.wideFraming': { dispatch: 'level', levels: ['L10'], reason: 'The finale reads the optional QA camera framing override.' },
-  'LevelViewHost.presentCourierOccupantVehicle': {
-    dispatch: 'level', levels: ['L4'],
-    reason: 'The convoy view identifies the current courier vehicle for reveal and visibility.',
-  },
   'LevelViewHost.presentBoardingRoute': { dispatch: 'level', levels: ['L2'], reason: 'The fire truck view supplies its authored timed door approach.' },
   'LevelViewHost.presentSpeakingPassengers': { dispatch: 'level', levels: ['L9'], reason: 'The crossing view turns live speakers toward the driver.' },
   'LevelViewHost.postEffect': { dispatch: 'level', levels: ['L1'], reason: 'The lab accident configures its authored screen effect.' },

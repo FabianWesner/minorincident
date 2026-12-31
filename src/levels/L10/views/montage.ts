@@ -8,8 +8,9 @@ export interface ShotDef {
   patches?: Ground;
   water?: [number, number, number, number];
   items: Item[];
+  /** No child is ever ill here. */
   figures: Figure[];
-  /** Camera start/end and look target, metres in shot space. */
+  /** Camera start/end and look target, metres in shot space. Each place ends on one face, of a figure low quality has too (the first four). */
   from: [number, number, number];
   to: [number, number, number];
   look: [number, number, number];
@@ -43,10 +44,9 @@ export const shots: ShotDef[] = [
       ['inf.construction-worker', 'npc.civilian-elderly', 10, 6],
       ['inf.cashier', 'npc.civilian-man-a', -12, 12],
     ],
-    // Come down to the people in the near row as the wave reaches them.
-    from: [11, 5.6, 26],
-    to: [5, 3.8, 20.5],
-    look: [0, 1.3, 8.5],
+    from: [9, 4.4, 24],
+    to: [-0.4, 1.75, 14.4],
+    look: [-3, 1.25, 11],
   },
   {
     // The bridge wreck in the river.
@@ -71,9 +71,9 @@ export const shots: ShotDef[] = [
       ['inf.college-student', 'npc.civilian-woman-a', 1, 13],
       ['inf.sprinter', 'npc.civilian-man-a', -10, 11],
     ],
-    from: [22, 11, 32],
-    to: [14, 9, 29],
-    look: [0, 1, -6],
+    from: [13, 6, 25],
+    to: [3, 1.7, 10.9],
+    look: [-1, 1.25, 9],
   },
   {
     // L8: the zoo, its empty enclosures and Nadia's cap on the fence.
@@ -99,14 +99,13 @@ export const shots: ShotDef[] = [
     figures: [
       ['inf.common-worker', 'npc.civilian-man-a', -5, 4],
       ['inf.suburban-mom', 'npc.civilian-woman-b', 0, 7],
-      ['inf.teen-skater', 'npc.civilian-kid', 4, 5],
       ['inf.nurse', 'npc.paramedic', 8, 9],
       ['inf.jogger', 'npc.civilian-woman-a', -9, 9],
       ['inf.baseball-cap', 'npc.civilian-man-b', 2, 12],
     ],
-    from: [20, 9, 30],
-    to: [13, 7.5, 26],
-    look: [-2, 1.5, -4],
+    from: [13, 5.5, 23],
+    to: [3, 1.7, 9.7],
+    look: [0, 1.25, 7],
   },
   {
     // L7: the city skyline and the metro.
@@ -132,11 +131,11 @@ export const shots: ShotDef[] = [
       ['inf.riot-cop', 'npc.police-officer', 4, 4],
       ['inf.delivery-driver', 'npc.civilian-man-b', 8, 8],
       ['inf.cashier', 'npc.civilian-woman-b', -10, 8],
-      ['inf.skater', 'npc.civilian-kid', 1, 10],
+      ['inf.skater', 'npc.civilian-man-a', 1, 10],
     ],
-    from: [22, 12, 30],
-    to: [15, 9, 27],
-    look: [0, 3, -6],
+    from: [12, 6, 22],
+    to: [2.1, 1.7, 8.9],
+    look: [-1, 1.25, 6],
   },
   {
     // L1: the Medical Annex, where it began.
@@ -160,14 +159,14 @@ export const shots: ShotDef[] = [
     figures: [
       ['inf.nurse', 'npc.paramedic', -6, 7],
       ['inf.common-worker', 'npc.lab-tech-a', -1, 9],
-      ['inf.delivery-driver', 'npc.depot-clerk', 4, 7],
+      ['inf.delivery-driver', 'npc.civilian-man-b', 4, 7],
       ['inf.suburban-mom', 'npc.civilian-woman-a', 8, 10],
       ['inf.bathrobe-neighbor', 'npc.civilian-elderly', -10, 10],
       ['inf.jogger', 'npc.civilian-man-a', 1, 13],
     ],
-    from: [22, 9, 30],
-    to: [14, 7.5, 27],
-    look: [0, 2, -4],
+    from: [8, 5, 23],
+    to: [-3.1, 1.7, 9.8],
+    look: [-6, 1.25, 7],
   },
   {
     // Survivors: the army trucks north of the river (built only when someone is there to step down).
@@ -184,9 +183,9 @@ export const shots: ShotDef[] = [
       ['', 'npc.national-guard', -12, 3],
       ['', 'npc.national-guard', 14, 2],
     ],
-    from: [12, 5, 18],
-    to: [9, 4.5, 16],
-    look: [0, 1.4, 1],
+    from: [9, 3.6, 14],
+    to: [3.4, 2, 7.6],
+    look: [-1, 1.25, 1.4],
   },
   {
     // The hangar doors open: Voss and Ruiz help Sam (or Reyes) outside.
@@ -205,9 +204,9 @@ export const shots: ShotDef[] = [
       ['veh.convoy-hauler', 20, 6, -0.6],
     ],
     figures: [],
-    from: [10, 4.7, 16],
-    to: [6, 3.2, 12],
-    look: [0, 1.4, -3],
+    from: [7, 3.4, 10],
+    to: [2.6, 1.8, 0.6],
+    look: [0, 1.2, -4.6],
   },
   {
     // Town: people come out of houses and basements, blinking at the sun.
@@ -227,13 +226,15 @@ export const shots: ShotDef[] = [
       ['prop.street-plane', -21, -7],
       ['veh.taxi', 22, 1, 0],
       ['prop.parcel-post', -3, -5.5],
+      // Mrs. Alvarez' bench stays empty.
+      ['prop.slatted-seat', 2.2, -4.3, Math.PI],
       ...row('prop.petunia-bed', -3, -7, 2.7, 0, 3),
       ...row('prop.park-lantern', -10, -5, 16, 0, 3),
       ...row('prop.orchard-cherry', -18, -22, 8, 0, 6),
     ],
     figures: [],
-    from: [12, 4.8, 18],
-    to: [6, 3.5, 14],
-    look: [0, 1.6, -2],
+    from: [9, 3.8, 13],
+    to: [3.4, 1.9, 2.6],
+    look: [-0.4, 1.25, -3.2],
   },
 ];
