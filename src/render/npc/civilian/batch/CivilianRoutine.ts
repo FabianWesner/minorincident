@@ -1,4 +1,5 @@
 import { getUpS } from '../../../../data/motionTimings';
+import { onVehicleStep } from '../../../../data/vehicleDoors';
 import { ticks } from '../../../../core/maths';
 import { waitingIdle } from '../../waitingIdle';
 import { bubbleSpeaker, speakingNpc, talkClip } from '../../talkingNpc';
@@ -335,7 +336,8 @@ export class CivilianRoutine {
       clip = idleClip ?? waitingIdle(e.id, e.appearance?.handProp, c.state === 'hide' || c.state === 'flee');
     if (idleClip !== undefined && !talking && !down && !rising && c.state === 'calm' && c.ally && speed <= 0.06) clip = idleClip;
     if (
-      e.passengerOf === undefined &&
+      // Whoever still walks to the door or up the step of his vehicle walks.
+      (e.passengerOf === undefined || onVehicleStep(e)) &&
       !(performing && activity?.seat) &&
       speed > 0.06 &&
       !strides[clip] &&
