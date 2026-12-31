@@ -5,6 +5,8 @@
  * releases it (level unload). HIGH loads the half-size `.mid.webp`, LOW the quarter-size `.low.webp` sibling
  * (tools/assets/albedo-low.py), with one close portrait slot on HIGH; a tier switch swaps the image behind the live textures. Render-only: the simulation never sees it.
  */
+import { assetView } from '../../assets/viewTraits';
+import { medicalLabel } from './medicalLabel';
 import { SRGBColorSpace, TextureLoader, type Texture, type Camera, type InstancedMesh } from 'three';
 
 type Tier = 'high' | 'low';
@@ -19,7 +21,15 @@ let tier: Tier = 'high';
 const entries = new Map<string, Entry>();
 const textureLoader = new TextureLoader();
 /** The image loader (tests replace `load`). */
-export const albedoLoader = { load: (url: string): Promise<Texture> => textureLoader.loadAsync(url) };
+export const albedoLoader = {
+  async load(url: string): Promise<Texture> {
+    const map = await textureLoader.loadAsync(url);
+    const skin = url.match(/\/([^/]+)\.lod0\./)?.[1];
+    const label = skin && assetView(skin)?.medicalLabel;
+    if (label) medicalLabel(map, label);
+    return map;
+  },
+};
 /** Shared albedo textures that finished loading (diagnostics). */
 const settled = new Set<Texture>();
 

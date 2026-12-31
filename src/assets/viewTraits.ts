@@ -12,7 +12,7 @@ export interface AssetViewTraits extends FigureViewTraits {
   /** Merge moving parts when this vehicle is placed as static set dressing. */
   readonly staticDressing?: { readonly shelteredPaint?: PaletteToken };
   readonly brickCladding?: true;
-  /** Red case with raised clasp and inset cross, shared by every pickup LOD. */
+  /** Teal case with raised clasp and inset cross, shared by every pickup LOD. */
   readonly firstAidCase?: true;
   readonly parcelPanel?: 'collection' | 'van' | 'depot';
   readonly metalwork?: 'crossingPost' | 'lantern' | 'hydrant';
@@ -63,8 +63,9 @@ export interface AssetViewTraits extends FigureViewTraits {
   readonly neonSign?: true;
   /** Hydrant palette swap (its own red). */
   readonly hydrantPalette?: true;
-  /** Isolation ward end markings. The entry stripes retain their own colour. */
-  readonly wardEnds?: true;
+  /** Medical symbols on loose props and district batches. */
+  readonly medicalLabel?: readonly [number, number];
+  readonly medicalPaint?: 'ward' | 'aid' | 'rescue' | 'mark' | 'case' | 'hospital' | 'flight' | 'camp' | 'pharmacy';
   /** Its single light owns all emissive geometry (the packed mesh has no lantern name). */
   readonly singleLight?: true;
   /** Clear window panes kept as their own transparent mesh (an open cabin behind them). */
@@ -142,7 +143,9 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'prop.zoo-feeder': { lod: 'feature' },
   'prop.zoo-trough': { lod: 'feature' },
   'prop.zoo-reeds': { lod: 'feature' },
-  'pick.medkit': { firstAidCase: true },
+  'skin.paramedic': { medicalLabel: [0.748, 0.35] },
+  'skin.rosa.aftermath': { medicalLabel: [0.732, 0.728] },
+  'pick.medkit': { firstAidCase: true, medicalPaint: 'case' },
   'prop.hedge': { border: { side: 0.49 } },
   'prop.privacy-fence': { lod: 'privacy-fence', border: { side: 0.2, rail: 1.663 } },
   'prop.picket-fence': { border: { side: 0.2, rail: 1.135, paving: 0.17 } },
@@ -166,9 +169,13 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'prop.checkpoint-gate': { splitDoors: ['gateArm'] },
   'kit.evacuation-lane': { notTucked: true },
   'kit.observation-deck': { notTucked: true },
-  'prop.cure-iso-tent': { wardEnds: true },
+  'prop.cure-iso-tent': { medicalPaint: 'ward' },
   'prop.cure-container-stack': { courierCut: true },
-  'kit.reception-plaza': { courierCut: true },
+  'kit.reception-plaza': { courierCut: true, medicalPaint: 'aid' },
+  'kit.aid-centre': { medicalPaint: 'aid' },
+  'veh.ambulance': { medicalPaint: 'rescue' },
+  'veh.rescue-unit': { medicalPaint: 'rescue' },
+  'prop.l10-field-stretcher': { medicalPaint: 'mark' },
   'kit.army-checkpoint': { splitDoors: ['gateArm'], mechanism: 'boom-gate' },
   'kit.market-doors': { splitDoors: ['marketLeafL', 'marketLeafR'], mechanism: 'swing-doors' },
   'int.metro-exit': { splitDoors: ['exitGate'], mechanism: 'gate-leaf' },
@@ -264,8 +271,8 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'kit.metro-tunnel': { embeddedTrack: { half: 1.3, bed: 0.27, top: 0.6, proud: 0.05 } },
   'kit.metro-track': { embeddedTrack: { half: 1.3, bed: 0.27, top: 0.6, proud: 0.05 } },
   'bld.metro-entrance': { splitDoors: ['shutter'] },
-  'prop.l10-warning-effigy': { splitDoors: ['swing'] },
-  'prop.l10-field-tent': { splitDoors: ['flapL', 'flapR'] },
+  'prop.l10-warning-effigy': { medicalPaint: 'mark', splitDoors: ['swing'] },
+  'prop.l10-field-tent': { medicalPaint: 'mark', splitDoors: ['flapL', 'flapR'] },
   'bld.joes-diner': { neonSign: true },
   'bld.garage-detached': { splitRoof: true },
   'bld.courier-depot': { splitRoof: true, parcelPanel: 'depot' },
@@ -302,7 +309,11 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'veh.pickup-red': { carProfileM: [-1.465, 1.384, 0.474, 0.79, 1.33, 2.053] },
   'veh.courier-van': { followsFrontage: true, parcelPanel: 'van', carProfileM: [-1.635, 1.645, 0.468, 0.96, 1.6, 2.47] },
   'veh.train-freight': { ownGround: true },
-  'veh.helicopter': { ownGround: true },
+  'veh.helicopter': { ownGround: true, medicalPaint: 'flight' },
+  'bld.hospital': { medicalPaint: 'hospital' },
+  'bld.hospital-exterior': { medicalPaint: 'hospital' },
+  'kit.evac-camp': { medicalPaint: 'camp' },
+  'int.pharmacy-clinic': { medicalPaint: 'pharmacy' },
   'veh.windhover': { ownGround: true, unbatched: true },
   'veh.helicopter-military': { ownGround: true, unbatched: true },
   'veh.relief-coach': { hingedWheels: true, clearPanes: true },
