@@ -23,8 +23,10 @@ function pair(a: string, b: string, far: number, role?: string, ids: [number, nu
   return { o, both: [{ e: o.me, d: o.body }, { e: other, d }] as { e: EntitySnapshot; d: Double }[] };
 }
 /** Twenty seconds of two neighbours: how long both keep their hands alike while one of them does something, how many things each does, and how long the same at once. */
-function twenty(a: string, b: string, ids: [number, number], how: 'game' | 'same' | 'off', role?: string) {
-  const { o, both } = pair(a, b, 1.3, role, ids), did = both.map(() => new Set<string>());
+function twenty(a: string, b: string, ids: [number, number], how: 'game' | 'same' | 'off', role?: string, has?: string) {
+  const { o, both } = pair(a, b, 1.3, role, ids);
+  if (has) for (const { e } of both) e.appearance = { handProp: has } as EntitySnapshot['appearance'];
+  const did = both.map(() => new Set<string>());
   o.rests.waits.same = how === 'same'; o.rests.waits.off = how === 'off';
   let busy = 0, alike = 0, twins = 0, moved = 0;
   const was = both.map(() => [] as number[]);
@@ -110,6 +112,8 @@ export function checkWaits(names: string[], say: Say) {
     if (child) continue;
     const ids: [number, number][] = [[40, 47], [40, 41], [40, 88]], role = name === 'firefighter' ? name : undefined, all = ids.map(i => twenty(name, name, i, 'game', role)), tell = (t: (typeof all)[number]) => `busy ${(t.busy * 100).toFixed(0)}%, alike ${(t.alike * 100).toFixed(0)}%, the same at once ${t.twins.toFixed(1)} s, ${t.did} things each, hands go ${t.moved.toFixed(1)} m`;
     for (const t of all) say(varied(t), `two of ${name} wait side by side for 20 s: ${tell(t)}`);
+    // With a hand less, as many of the game's people have it.
+    for (const has of ['coffee', 'bag', 'phone']) { const t = twenty(name, name, ids[0], 'game', role, has); say(varied(t), `two of ${name} wait, each with a ${has}: ${tell(t)}`); }
     const same = twenty(name, name, ids[0], 'same', role), off = twenty(name, name, ids[0], 'off', role);
     say(!varied(same) && same.alike > 0.3, `counter-test, both do the same at once: ${tell(same)}, must not pass`);
     say(!varied(off), `counter-test, nobody does anything: ${tell(off)}, must not pass`);

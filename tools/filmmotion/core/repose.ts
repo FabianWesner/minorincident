@@ -243,12 +243,14 @@ export class Repose implements Hands {
     else if (a < 0.72 || n.temper < 0.45) { this.onThigh(side, side, 0.72); this.onThigh(1 - side, 1 - side, 0.5 + 0.3 * hash(this.odd, 33)); }
     else { this.onThigh(0, 0, 0.85, 0.2); this.onThigh(1, 1, 0.85, 0.2); w[3] += 0.34; w[0] -= 0.2; }
   }
+  /** The only hand that has nothing to hold; nothing: both. */
+  private free(r: Rest) { return r.thing === undefined ? this.one : things[r.thing] === 'coffee' ? 1 - cupHand(this.odd) : 0; }
   private act(r: Rest, i: Intent) {
     const { does, nature: n } = r, side = hash(this.odd, 2) < 0.6 ? 1 : 0, w = this.wish, t = r.said;
     w.fill(0);
     if (this.sits > 0.25 && does !== 'hug') this.keepSeated(side);
     else if (!waiting(does)) this.keepArms(does === 'hug' ? 'cross' : does === 'stand' || does === 'listen' || does === 'talk' ? this.stance() : 'hang', side);
-    if (waiting(does)) { for (const g of this.goals) g.w = g.shrug = 0; wait(this, does, t, side, this.odd, i, this.one); }
+    if (waiting(does)) { for (const g of this.goals) g.w = g.shrug = 0; wait(this, does, t, side, this.odd, i, this.free(r)); }
     else if (does === 'lie') this.lain();
     else if (does === 'talk') this.speak(r);
     else if (does === 'listen') this.hear(r);
@@ -341,7 +343,7 @@ export class Repose implements Hands {
         w[2] += 0.1;
       } else {
         this.put(1, -0.16, -0.3, front + 0.36, [-0.45, 0.85, 0.35], [-0.15, 0.35, -1], 0.4);
-        if (!walks) { w[0] += 0.34; w[1] *= 0.3; }
+        if (!walks && !waiting(r.does)) { w[0] += 0.34; w[1] *= 0.3; }
       }
     } else if (thing === 'parcel') {
       // Between both hands before the belly, borne from below.
@@ -411,6 +413,7 @@ export class Repose implements Hands {
     const chest = solve.Q[B.chest], root = solve.at[B.chest];
     // One hand a tick is looked after on its way round the body: that is enough, and half the work.
     this.turns = 1 - this.turns;
+    const waits = on && waiting(r.does), free = waits ? this.free(r) : undefined;
     for (const a of [0, 1]) {
       const arm = arms[a], g = goals[a], o = P.arm[a], sg = a ? -1 : 1;
       // Where the hand hangs now, seen from the chest: from there it sets off, and there it goes back to.
@@ -423,14 +426,15 @@ export class Repose implements Hands {
         for (let k = 0; k < 3; k++) { arm.at[k] = v[k]; arm.speed[k] = 0; arm.pole[k] = g.pole[k] * (k ? 1 : sg); }
         arm.sure = 0; arm.curl = p[P.curl + a];
       }
-      arm.w += clamp(g.w - arm.w, -dt / 0.7, dt / (r && waiting(r.does) ? 0.55 : 0.3));
+      const idle = waits && (free ?? a) === a;
+      arm.w += clamp(g.w - arm.w, -dt / 0.7, dt / (idle ? 0.55 : 0.3));
       if (this.fresh) arm.w = g.w;
       if (g.w) {
         for (let k = 0; k < 3; k++) u[k] = g.at[k] * (k ? 1 : sg);
         if (!g.firm) this.clear(u, a, g.lies);
         if (g.lies && this.sits > 0.95 && this.tight < 0.25) this.tight = Math.max(0, this.tight + (Math.hypot(u[0] - sg * this.broad, u[1] - this.high, u[2]) > 0.97 * this.long || this.within(chest, root as number[], u[0], u[1], u[2]) > -0.01 ? dt : -dt));
         // Soft at both ends, as quick as somebody who has time.
-        const f = arm.fast * 2 * Math.PI * (r && waiting(r.does) ? 0.7 + 0.3 * ease(0, 0.4, r.said) : 1);
+        const f = arm.fast * 2 * Math.PI * (idle ? 0.7 + 0.3 * ease(0, 0.4, r.said) : 1);
         // From one to the other over a moment, or the hand leaps into the first blow.
         arm.fast += ((g.quick ? 8 : 1.95) - arm.fast) * follow(3, dt);
         for (let k = 0; k < 3; k++) {
@@ -451,7 +455,7 @@ export class Repose implements Hands {
       arm.shrug += (g.shrug - arm.shrug) * follow(7, dt);
       this.laid[a] += ((g.w && (g.lies || g.firm) ? 1 : 0) - this.laid[a]) * (this.fresh ? 1 : follow(6, dt));
       const w = ease(0, 1, arm.w) * (1 - busy[a]);
-      arm.waits = on && waiting(r.does) ? 0.7 : Math.max(0, arm.waits - dt);
+      arm.waits = idle ? 0.7 : Math.max(0, arm.waits - dt);
       if (w <= 0) continue;
       if (arm.waits > 0) { if (a === this.turns) this.around(a, 2 * dt); for (let k = 0; k < 3; k++) w3[k] = arm.at[k] + arm.off[k]; qrot(v, chest, w3); } else qrot(v, chest, arm.at);
       qrot(u, chest, arm.pole);

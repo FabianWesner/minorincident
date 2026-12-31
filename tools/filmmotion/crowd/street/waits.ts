@@ -9,7 +9,7 @@ import type { Mood } from '../../life/moods';
 
 const up = Math.PI / 2, mixed = (a: number, b: number) => { const x = Math.sin((a % 9973) * 57.31 + (b % 9973) * 113.7) * 31415.927; return x - Math.floor(x); };
 /** Somebody who has nothing to do. `armed`: both hands are on a gun. */
-export type Idler = { e: EntitySnapshot; nature: Character; child: boolean; armed: boolean; /** One hand is on a stick or a shield. */ holds: boolean; mood?: Mood };
+export type Idler = { e: EntitySnapshot; nature: Character; child: boolean; armed: boolean; /** One hand is on a stick or a shield. */ holds: boolean; /** It has a telephone in it, and goes on with that. */ calls: boolean; mood?: Mood };
 type Act = Wait | 'glance' | 'talk' | 'listen';
 /** Two who talk: the ticks at which the other one goes on. */
 type Chat = { of: [number, number]; ends: number[] };
@@ -92,12 +92,12 @@ export class Waits {
   /** How far it has to turn to a place, to the left above 0. */
   private turnTo(p: Plan, x: number, z: number) { const { x: a, z: b } = p.who.e.transform; return wrap(Math.atan2(x - a, z - b) - up - p.yaw); }
   private choose(p: Plan) {
-    const { e, nature, child, armed, holds } = p.who, { x, z, y } = e.transform, id = e.id, luck = (k: number) => mixed(id + 31 * k, p.n);
+    const { e, nature, child, armed, holds, calls } = p.who, { x, z, y } = e.transform, id = e.id, luck = (k: number) => mixed(id + 31 * k, p.n);
     // Who stands about it, the nearest first.
     const by: { o: Plan; far: number }[] = [];
     for (const o of this.plans.values()) if (o !== p && this.now - o.seen < 5) { const far = Math.hypot(o.who.e.transform.x - x, o.who.e.transform.z - z); if (far < 6) by.push({ o, far }); }
     by.sort((a, b) => a.far - b.far || a.o.who.e.id - b.o.who.e.id);
-    const free = (o: Plan) => !o.does && !o.who.armed && !o.who.child, sees = (a: Plan, b: Plan, most: number) => Math.abs(this.turnTo(a, b.who.e.transform.x, b.who.e.transform.z)) < most;
+    const free = (o: Plan) => !o.does && !o.who.armed && !o.who.child && !o.who.calls, sees = (a: Plan, b: Plan, most: number) => Math.abs(this.turnTo(a, b.who.e.transform.x, b.who.e.transform.z)) < most;
     if (armed) {
       // Eyes and head are free: at the others by turns, and at the street between them.
       const mate = by.find(({ o, far }) => far > 0.6 && far < 5 && sees(p, o, 1.2) && p.before[1] !== 'listen');
@@ -108,7 +108,7 @@ export class Waits {
     const role = e.civilian?.ally?.role === 'firefighter', close = by.some(b => b.far < tight), list = child ? small : role ? [...likes(nature).map(([a, w]): [Act, number] => [a, w * 0.6]), ...crew] : likes(nature), good: [Act, number][] = [];
     for (const [act, w] of list) {
       // Never what one beside it does, or has just done, nor what it did itself before.
-      if (w <= 0 || p.before.includes(act) || (close && !slim.has(act)) || (holds && twoHands.has(act)) || by.some(({ o, far }) => far < near && act !== 'talk' && (o.does === act || (o.before[1] === act && this.now - o.from < 60)))) continue;
+      if (w <= 0 || p.before.includes(act) || (close && !slim.has(act)) || (holds && twoHands.has(act)) || (calls && act === 'talk') || by.some(({ o, far }) => far < near && act !== 'talk' && (o.does === act || (o.before[1] === act && this.now - o.from < 60)))) continue;
       good.push([act, w * (0.4 + 1.2 * mixed(id, act.length * 7 + act.charCodeAt(0)))]);
     }
     let left = luck(3) * good.reduce((s, g) => s + g[1], 0), act = good.at(-1)?.[0];

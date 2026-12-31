@@ -87,9 +87,10 @@ export class Rests {
     const r = this.own.get(e.id) ?? { does, turn, said: 0, nature: { ...characterOf(e) } };
     this.own.set(e.id, r);
     this.holds(r, e, step?.prop, props);
-    // Nobody to talk to, no part in a scene, nothing in hand: it waits as people do.
-    const idle: Turn | undefined = does === 'stand' && clip === undefined && !c.story && !alarmed && !pose && !moves && r.thing === undefined && step?.activity !== 'sit' && !boards(e)
-      ? this.waits.of({ e, nature: r.nature, child: c.adult === false || spared(o), armed: !!o.gun || !!a?.gun || !!club(e), holds: !!o.d.figure.sheet.carries, mood: o.mood }) : undefined;
+    // Nobody to talk to and no part in a scene: it waits as people do, with the hand that is free. Whoever has something in both looks about.
+    const has = r.thing === undefined ? undefined : things[r.thing];
+    const idle: Turn | undefined = does === 'stand' && clip === undefined && !c.story && !alarmed && !pose && !moves && has !== 'watering-can' && step?.activity !== 'sit' && !boards(e)
+      ? this.waits.of({ e, nature: r.nature, child: c.adult === false || spared(o), armed: !!o.gun || !!a?.gun || !!club(e) || has === 'parcel', holds: !!has || !!o.d.figure.sheet.carries, calls: has === 'phone', mood: o.mood }) : undefined;
     if (idle) { ({ does, turn, since } = idle); if (idle.mate) to = this.world.entities.get(idle.mate); }
     r.does = does; r.turn = turn % 100003; r.said = Math.max(0, now - since) / 60;
     // A sentence is taken up, not begun in the middle, by whoever has just been seen.
