@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import '../../src/levels/install';
 import { ReadableLines, type LineRule } from '../../src/ui/readableLines';
+import { FilmLine } from '../../src/render/filmLine';
 import { presentationOf } from '../../src/presentation/levelPresentation';
 import { levelPackage } from '../../src/sim/level/levelRegistry';
 import { levelIds } from '../../src/sim/level/level';
@@ -52,6 +53,14 @@ describe('lines of a level', () => {
     const said: Said[] = [[0, 'spoken', 'Somebody says this at length.'], [250, 'next', 'Go!']];
     expect(shown(said, rules(false), 1800, speaks)[1][0]).toBeGreaterThanOrEqual(700);
     expect(shown(said, rules(true), 1800, speaks)[1][0]).toBe(250);
+  });
+  it('a film does not keep its line up when it is over and the line no longer true', () => {
+    const film = new FilmLine();
+    film.say({ lineId: 'welcome', text: long, at: 0, until: 300 }, 0);
+    expect(film.shown(100, () => true)?.text).toBe(long);
+    film.hold(200);
+    expect(film.shown(150, () => false)?.text, 'not in the middle of a word').toBe(long);
+    expect(film.shown(200, () => false)).toBeUndefined();
   });
   it('every declared line exists', () => {
     for (const id of levelIds) {

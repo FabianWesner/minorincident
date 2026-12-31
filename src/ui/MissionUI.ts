@@ -360,7 +360,7 @@ export class MissionUI {
   /** The line of the film, if there is one, and that of the mission; the one on screen speaks. */
   private lines(film: FilmLine | undefined, subtitle: Mission['state']['subtitle'], playing: boolean) {
     this.film = film;
-    const said = film?.shown(this.world.tick);
+    const said = film?.shown(this.world.tick, id => lineRule(this.world, id)?.holds?.() ?? true);
     // A line of the mission waits while that of the film is read, and what the film has said is not said again.
     if (said) this.captions.drop(caption => film!.said(caption));
     const line = this.caption(film?.said(subtitle) ? null : subtitle, !said);
