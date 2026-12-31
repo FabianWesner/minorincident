@@ -351,6 +351,7 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/sim/npc/types.ts:AllyState.follow.breakFree': 'Optional term of the common follow order: catch up after a broken grab.',
   'src/sim/npc/types.ts:AllyState.follow.breakFree.beyondM': 'Leader distance from which the common follow order grants the catch-up.',
   'src/sim/npc/types.ts:AllyState.follow.breakFree.graceS': 'Duration of the catch-up in the common follow order.',
+  'src/sim/npc/types.ts:AllyState.follow.breakFree.pressOnM': 'Leader distance from which a follower no longer stops for contact blows.',
   'src/sim/npc/types.ts:AllyState.follow.breakoutUntil': 'Deadline maintained by the common allied follow escape clock.',
   'src/sim/npc/types.ts:Civilian.vehicleYield.speed': 'Pace of the common run out of the way of a vehicle.',
   'src/sim/npc/types.ts:CivilianActivity.prop': 'Prop identity carried by the common civilian activity schedule.',

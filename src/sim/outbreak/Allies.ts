@@ -693,7 +693,9 @@ function allyEngage(t: AllyTick, f: AllyFollow, target: EntitySnapshot, reachM: 
   world.systems.npcs?.events.emit({ type: 'ally.travel.ready', tick: world.tick, actorId: e.id });
   // Keep moving against protected targets (L8 arena animals, PO 2026-12-17) and while the shove is on cooldown.
   const noShove = !!world.hooks.actorCombat?.(world, target)?.protectHit;
-  const canShove = !noShove && dist(e.transform, target.transform) <= pt.batonReachM && !(squadRun && tick < a.nextAttack);
+  // A follower left this far behind keeps walking: every planted blow lets the crowd close in front of him.
+  const pressOn = squadRun && dist(e.transform, leader!.transform) > (a.follow!.breakFree?.pressOnM ?? Infinity);
+  const canShove = !noShove && !pressOn && dist(e.transform, target.transform) <= pt.batonReachM && !(squadRun && tick < a.nextAttack);
   if (!finishing && c.state !== 'grabbed' && !canShove) {
     if (a.run && !retreatRun) world.followers.move(e, a.run, a.runSpeed, c, 0.25, runBudget);
     else if (follower && (breakout || squadRun)) regroup(world, e, leader!.transform, !closeThreat);
@@ -721,7 +723,7 @@ function allyEngage(t: AllyTick, f: AllyFollow, target: EntitySnapshot, reachM: 
     !a.strikeAt &&
     (a.role === 'officer' || !a.run) &&
     (!columnRun || (d <= pt.batonReachM && !noShove)) &&
-    (!squadRun || (d <= pt.batonReachM && !noShove)) &&
+    (!squadRun || (d <= pt.batonReachM && !noShove && !pressOn)) &&
     e.transform.y < 2.5 &&
     tactics(world, e, a, target, d, dx, dz)
   )

@@ -119,8 +119,9 @@ export const l3 = {
       moveMs: 6.2,
       slowerMs: 0,
       breakoutS: 12,
-      /** The crowd closes behind the running courier: an officer who breaks free gets time to catch up (L3-06). */
-      breakFree: { graceS: 3, beyondM: 8 },
+      /** The crowd closes behind the running courier: an officer who breaks free gets time to catch up (L3-06). One who is `pressOnM`
+       * behind her no longer stops for baton blows: at the on-ramp each stop let the crowd close in front of him, and he never caught up. */
+      breakFree: { graceS: 3, beyondM: 8, pressOnM: 9 },
     },
     moveMs: 3.6,
   },
