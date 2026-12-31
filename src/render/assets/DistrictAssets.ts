@@ -452,8 +452,8 @@ export class DistrictAssets {
       // cut can clear a whole plot when a crowd crosses its edge.
       this.share(root);
     }
-    if (placement?.wardEnds) root.traverse(node => {
-      if (node instanceof Mesh) wardEnds(node.geometry);
+    if (placement?.medicalPaint === 'ward' || placement?.medicalPaint === 'mark') root.traverse(node => {
+      if (node instanceof Mesh) wardEnds(node.geometry, placement.medicalPaint === 'mark');
     });
     if (placement?.highwaySurface || model?.highwaySurface) this.finishRoad(root);
     if (placement?.neonSign) {

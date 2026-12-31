@@ -1,3 +1,4 @@
+import { medicalPaint } from './medicalPaint';
 import { prepareVertexSkin } from './figure';
 import { groundDepth, groundLayers } from '../GroundLayers';
 // Adapted from Bruno Simon's ResourcesLoader (MIT): loaders + promise cache.
@@ -243,6 +244,8 @@ export class AssetRegistry {
       root.userData.paletteWorld = !def.textureMode && !/^(char|npc|inf)\./.test(def.id);
       root.userData.paletteHydrant = !!assetView(def.id)?.hydrantPalette;
       if (vehicleDecayFallback(def, decay)) applyVehicleDecay(root, decay!);
+      const paint = assetView(def.id)?.medicalPaint;
+      if (paint) medicalPaint(root, paint);
       this.materials.swap(root, root.userData.paletteWorld, root.userData.paletteHydrant, decay === 'wrecked' || decay === 'burned');
       return root;
     } catch (error) {
