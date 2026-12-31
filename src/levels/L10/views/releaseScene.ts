@@ -22,9 +22,9 @@ const toward = (from: Point, to: Point) => Math.atan2(from.z - to.z, to.x - from
 const button: Shot = { size: 'detail', frame: [0.06, 1.24, 78, 0.95, 0.22, 27, -0.08, 0.6] };
 const eyes: Shot = { size: 'close', frame: [0.02, 1.31, 42, 1.2, 0, 29, -0.1, 0.7] };
 const light: Shot = { size: 'wide', frame: [1.5, 1.5, 164, 6.6, -0.55, 46, 1.6, 0.45] };
-const fingers: Shot = { size: 'detail', frame: [0.3, 0.76, -58, 0.95, 0.22, 28, -0.08, 0.62] };
-const face: Shot = { size: 'close', frame: [0.04, 0.93, 30, 1.2, -0.04, 28, -0.1, 0.66] };
-const both: Shot = { size: 'two', frame: [0.34, 0.82, -72, 2.5, 0.08, 30, -0.35, 0.6] };
+const fingers: Shot = { size: 'detail', frame: [0.3, 0.76, -58, 0.95, 0.22, 28, -0.08, 0.4] };
+const face: Shot = { size: 'close', frame: [0.04, 0.93, 30, 1.2, -0.04, 28, -0.1, 0.45] };
+const both: Shot = { size: 'two', frame: [0.43, 0.82, -72, 2.5, 0.08, 30, -0.35, 0.5] };
 
 /** The soldier who was the Mega: when he woke, and free ground where he lay. */
 export interface Woken {
@@ -45,7 +45,7 @@ export class ReleaseScene {
     private readonly body?: Point,
   ) {
     this.press = { x: console.x + 0.46, z: console.z + 1.3 * end };
-    this.stands = { x: console.x + 1.08, z: console.z + 1.3 * end };
+    this.stands = { x: console.x + 0.98, z: console.z + 1.3 * end };
     this.cuts = this.first(montageAt);
   }
   private first(until: number): Cut[] {
@@ -77,7 +77,7 @@ export class ReleaseScene {
     const dx = this.stands.x - him.x,
       dz = this.stands.z - him.z,
       d = Math.hypot(dx, dz) || 1;
-    return { x: him.x + (dx / d) * 0.68, z: him.z + (dz / d) * 0.68 };
+    return { x: him.x + (dx / d) * 0.86, z: him.z + (dz / d) * 0.86 };
   }
   her(t: number, zero: number, him: number): FilmRole {
     const { floor, stands, press } = this,
@@ -100,7 +100,7 @@ export class ReleaseScene {
         since: zero + Math.round(kneels * 60),
         watch: him,
         // Her right hand on his left shoulder.
-        grips: lays > 0.02 ? [NaN, NaN, NaN, ...point(0.25 + 0.31 * lays, 0.55 + 0.3 * lays, 0.17)] : undefined,
+        grips: lays > 0.02 ? [NaN, NaN, NaN, ...point(0.25 + 0.45 * lays, 0.55 + 0.3 * lays, 0.17)] : undefined,
         mood: { relief: 0.55, grief: 0.35 },
       };
     }
@@ -108,7 +108,7 @@ export class ReleaseScene {
     const down = smooth(pressed - 0.12, pressed, t),
       shake = (1 - down) * 0.012,
       up = 0.1 * (1 - down) + 0.05 * smooth(1.2, 1.6, t),
-      wrist = [press.x + 0.13 + shake * Math.sin(t * 37), floor + 1.27 + up + shake * Math.sin(t * 43), press.z + shake * Math.sin(t * 31)];
+      wrist = [press.x - 0.03 + shake * Math.sin(t * 37), floor + 1.25 + up + shake * Math.sin(t * 43), press.z + shake * Math.sin(t * 31)];
     const shut = smooth(1.85, 2.1, t) * (1 - smooth(3.2, 3.5, t));
     return {
       take: 1,

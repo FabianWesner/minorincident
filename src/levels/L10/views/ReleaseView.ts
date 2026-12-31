@@ -48,7 +48,6 @@ export class ReleaseView implements LevelView {
   }
   private stop(): void {
     if (this.scene.running) this.scene.stop();
-    if (this.play) this.host.view.filmLine.clear();
     this.play = undefined;
   }
   dispose(): void {
