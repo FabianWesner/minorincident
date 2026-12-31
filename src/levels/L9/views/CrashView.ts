@@ -38,11 +38,10 @@ export class CrashView implements LevelView {
       mega = crash && world.entities.get(crash.driving.state.megaId),
       her = world.entities.get(1);
     if (!s || !car || !mega || !her || s.phase === 'driving' || s.phase === 'done') return this.stop();
-    if (this.began < 0) {
-      // A save from the middle of it keeps the mission's own view.
-      if (s.phase !== 'approach') return;
-      this.began = s.startedAt;
-    }
+    // It may begin again from the checkpoint while it runs.
+    if (s.phase === 'approach') this.began = s.startedAt;
+    // A save from the middle of it keeps the mission's own view.
+    if (this.began < 0) return;
     const name = `crash:${this.began}`,
       approach = (s.approachTicks ?? 180) / 60,
       // A glimpse of her is no shot.

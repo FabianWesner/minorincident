@@ -9,7 +9,7 @@ import { filmHost } from '../../helpers/filmScene';
 afterEach(() => vi.unstubAllGlobals());
 
 /** From the bridge head to the end of the crash. */
-async function crash(film: boolean, skipAt = Infinity) {
+async function crash(film: boolean, skipAt = Infinity, againAt = Infinity) {
   const w = await loadLevel('L9', 1, preset('L9-default')),
     mission = w.systems.missions!,
     crossing = l9Of(mission)!;
@@ -31,6 +31,7 @@ async function crash(film: boolean, skipAt = Infinity) {
     if (shot === 'shoulder' && crossing.state.phase === 'mega-leap')
       expect(w.entities.get(crossing.driving.state.megaId)!.hidden).toBe(false);
     if (ticks === skipAt) press();
+    if (ticks === againAt) mission.loadCheckpoint('outskirts-approach');
   }
   expect(crossing.state.phase).toBe('done');
   scene.dispose();
@@ -49,4 +50,10 @@ test('watching, skipping or never having the crash as a film leaves the same end
   expect(skipped.seen.at(-1)).toBe('game');
   expect(skipped.hash).toEqual(watched.hash);
   expect(plain.hash).toEqual(watched.hash);
+});
+
+test('from the checkpoint in the middle of the crash, the film begins again with it', async () => {
+  const shots = (await crash(true, Infinity, 420)).seen.filter(s => s !== 'game');
+  expect(shots.filter(s => s === 'wide')).toHaveLength(2);
+  expect(shots.slice(-6)).toEqual(['wide', 'close', 'shoulder', 'close', 'shoulder', 'close']);
 });
