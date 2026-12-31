@@ -726,3 +726,5 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** in the hangar film the waiting caption moved its start every picture, and the approved voice began anew each time. A voice belongs to the line, not to the moment at which it was put up.
 - **Found:** the scene moved on after 6 s while the recording takes 16. The time of a scripted line comes from its recording; cuts are shares of the line, not seconds.
 - **Apply (recording):** one long recording with several readings gives clean takes; cut at the pauses, hear every stretch with speech-to-text on the Mac (`DictationTranscriber`, with a second of silence in front) and keep the best. The service refuses some harmless lines (shouts, weapons): such a line is not tried again in other words, it stays text and goes on the list for the PO.
+- **Apply (recording):** transcribe every stretch between two pauses on its own before cutting; a cut by the clock looked right in length and lost first and last words. Check the final file again.
+- **Apply (shell):** `while pgrep -f name` finds the shell that runs it and never ends; wait for the task or a process id.

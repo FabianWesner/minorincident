@@ -7,6 +7,7 @@ import type { AudioGraph, GraphVoice, PlayOptions } from './AudioGraph';
 import type { AudioRegistry } from './AudioRegistry';
 import { levelAudio, lineOf } from './levelAudio';
 import { loudness } from './loudness';
+import { presentationOf } from '../presentation/levelPresentation';
 import { StoryVoices, type StoryVoiceHost } from './StoryVoices';
 
 /** So near he sounds at least: from the side on which he stands, but never so far off that his words are lost (m). */
@@ -42,7 +43,7 @@ export class LineVoices {
   ) {
     const { world, context, graph } = studio,
       heardAt = new Map<string, number>();
-    const host: StoryVoiceHost = {
+    const host = (other: () => StoryVoices): StoryVoiceHost => ({
       world,
       context,
       graph,
@@ -67,9 +68,26 @@ export class LineVoices {
         return buffer ? loudness(cue, buffer, second) : 0;
       },
       moved: () => emotionField(world).listen([this.story.mouth, this.bubble.mouth]),
-    };
-    this.story = new StoryVoices(host);
-    this.bubble = new StoryVoices(host);
+      free: () => !other().speaking,
+      cut: text => this.cut(text),
+      forgotten: () => this.bubble.retried(),
+    });
+    this.story = new StoryVoices(host(() => this.bubble));
+    this.bubble = new StoryVoices(host(() => this.story));
+    this.world = world;
+  }
+  private readonly world: SimWorld;
+  private readonly ends = new Map<string, number>();
+  /** The end of a bubble only comes nearer when a press has cut it short. */
+  private cut(text: string): boolean {
+    const say = presentationOf(this.world).story?.bubble?.(this.world);
+    if (say?.text !== text) return false;
+    const key = `${say.id}|${say.at}`,
+      end = this.ends.get(key);
+    if (end !== undefined && say.until < end) return true;
+    if (end === undefined) this.ends.clear();
+    this.ends.set(key, say.until);
+    return false;
   }
   /** These words of a speech bubble have a recording. */
   says(text: string): boolean {

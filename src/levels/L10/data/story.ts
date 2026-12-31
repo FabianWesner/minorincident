@@ -50,18 +50,19 @@ export const cureRackPickups = [
   'weapon.pipe-bomb',
 ] as const;
 /** Exact line IDs from docs/design/story-script.md. Durations are active simulation ticks: a line with
- * a recording lasts as long as its voice and a breath (tests/engine/story-voices.test.ts names the ones that do not). */
+ * a recording lasts as long as its voice and a breath; the last one goes on while she is already on her way. 45 s at most
+ * (PO: L10 is long). */
 export const cureHangarConversation = [
-  ['L10.voss-intro', 180],
-  ['L10.voss-sample', 966],
-  ['L10.courier-carried', 120],
-  ['L10.voss-cure', 180],
-  ['L10.voss-delivery', 420],
-  ['L10.ruiz', 300],
-  ['L10.voss-prototype', 180],
+  ['L10.voss-intro', 187],
+  ['L10.voss-sample', 455],
+  ['L10.courier-carried', 108],
+  ['L10.voss-cure', 83],
+  ['L10.voss-delivery', 927],
+  ['L10.ruiz', 398],
+  ['L10.voss-prototype', 220],
   ['L10.sam-coming', 120],
-  ['L10.voss-stay', 216],
-  ['L10.sam-delivery', 180],
+  ['L10.voss-stay', 145],
+  ['L10.sam-delivery', 54],
 ] as const;
 
 /** Optional porch find in the dead R2 house; never an objective or weapon slot. */

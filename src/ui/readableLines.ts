@@ -35,7 +35,9 @@ export interface LineVoice {
   speak(line: VoicedLine | undefined): number;
   /** Every frame with the speech bubble: speaks it and keeps it up for as long as that takes. `filmed`: the film says it. */
   bubble(lines: ReadableLines, say: SpokenLine | undefined, drawn: boolean, filmed: boolean): void;
-  /** The game went back to a checkpoint: lines already heard may be said again. */
+  /** The scene of these words was skipped: whoever says them falls silent, the text may still be read. */
+  hush(text: string): void;
+  /** The game went back to a checkpoint: nobody speaks on, and lines already heard may be said again. */
   forget(): void;
   /** The line belongs to a place the courier has left: it goes on as text and yields to the lines of where she is now. */
   left(lineId: string): boolean;
@@ -171,7 +173,8 @@ export class ReadableLines<Id extends number | string = number> {
       this.shown = { ...this.shown, key, until: Math.max(this.shown.until, say.until, tick + readingTicks(say.text)) };
       return;
     }
-    if (this.shown && tick < this.shown.until + lineFadeOutTicks) {
+    // One that still waits comes first, even if the shown line ends in this very tick.
+    if (this.shown && (tick < this.shown.until + lineFadeOutTicks || this.queue.length)) {
       this.queue.push(line);
       const waiting = this.queue.filter(q => !this.parked(q.id)),
         most = this.keep(this.shown.id) || waiting.some(q => this.keep(q.id)) ? maxQueuedBehindVoice : maxQueued;

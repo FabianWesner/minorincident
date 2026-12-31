@@ -107,11 +107,12 @@ test('shipped audio files, license snapshots and evidence match the credited rec
     const parsed = JSON.parse(readFileSync(`docs/licenses/audio/${file}`, 'utf8')) as
       | { url: string; author?: string; license?: string; licenses?: string[] }
       | { url: string; author?: string; license?: string; licenses?: string[] }[];
-    for (const entry of Array.isArray(parsed) ? parsed : [parsed]) evidence.set(entry.url, entry);
+    // Our own recordings have no page: each date is its own evidence.
+    for (const entry of Array.isArray(parsed) ? parsed : [parsed]) evidence.set(entry.url || entry.license!, entry);
   }
   for (const [, pack] of loadedPacks()) {
-    const snapshot = evidence.get(pack.source.url);
-    expect(snapshot, `missing license evidence for ${pack.source.url}`).toBeDefined();
+    const snapshot = evidence.get(pack.source.url || pack.source.license);
+    expect(snapshot, `missing license evidence for ${pack.source.url || pack.source.license}`).toBeDefined();
     expect(snapshot!.author).toBe(pack.source.author);
     expect(snapshot!.license).toBe(pack.source.license);
     expect((snapshot!.licenses ?? []).map(norm)).toContain(norm(pack.source.licenseUrl));

@@ -1,2 +1,25 @@
-/** The approved recordings of this level: line id and length in seconds. Written by tools/audio/import-lines.ts. */
-export const lineVoices: Readonly<Record<string, number>> = {};
+/** The recorded lines of this level: line id and length in seconds. Written by tools/audio/import-lines.ts. */
+export const lineVoices: Readonly<Record<string, number>> = {
+  'L8.gate-soldier': 10.22,
+  'L8.nadia-path': 5.38,
+  'L8.infection-setup': 6.18,
+  'L8.infection-feed-store': 5.92,
+  'L8.broadcast': 8.53,
+  'L8.hale-greeting': 6.62,
+  'L8.nadia-lion': 6.7,
+  'L8.nadia-elephant-pass': 4.22,
+  'L8.nadia-flamingo-pass': 3.98,
+  'L8.nadia-zebra-pass': 4.48,
+  'L8.nadia-gorilla-pass': 3.2,
+  'L8.story-zebra': 6.12,
+  'L8.story-gorilla': 5.2,
+  'L8.story-monkey': 4.56,
+  'L8.story-flamingo': 4.28,
+  'L8.route-flamingo': 6.5,
+  'L8.route-lion': 5.02,
+  'L8.route-monkey': 5.4,
+  'L8.route-zebra': 5.82,
+  'L8.route-gorilla': 4.88,
+  'L8.route-elephant': 5.28,
+  'L8.hale-dying': 2.7,
+};

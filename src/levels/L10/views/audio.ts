@@ -137,6 +137,9 @@ export const levelTenAudio: LevelAudio = {
   // Voss speaks in the hangar; the others are heard over the courier's radio (recorded that way).
   lineVoices,
   lines: levelTenDialogue,
+  // Voss answers whoever comes: without the recording of Reyes that exchange is text.
+  recording: (id, world) =>
+    id === 'L10.voss-stay' && !world.systems.missions?.state.states['sam-alive'] && !('L10.sam-coming.reyes' in lineVoices) ? undefined : id,
   leftScene: (id, world) => hangarLines.has(id) && !insideCureHangar(world.entities.get(1)!.transform, -hangarLeftM),
   // The licensed Zombie Hoodoo recording is the sparse ambient bed; the finale plays the tension recording through combat
   // and aftermath.

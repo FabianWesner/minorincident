@@ -232,7 +232,9 @@ export class AudioService implements Lifecycle {
     // demand can hitch that action or drop the tell while the background bank queue still runs.
     const audio = this.audio;
     const banks = levelLoadBanks(audio, this.level);
-    if (banks.length) await Promise.all(banks.map(bank => (isLineVoiceBank(bank) ? this.registry.load(bank).catch(() => null) : this.registry.load(bank))));
+    // The level does not wait for voices: a line whose recording is not there yet is text.
+    for (const bank of banks) if (isLineVoiceBank(bank)) void this.registry.load(bank).catch(() => null);
+    await Promise.all(banks.filter(bank => !isLineVoiceBank(bank)).map(bank => this.registry.load(bank)));
     // reset() or dispose() ran while the banks were loading: this world is gone, bind nothing.
     if (generation !== this.generation || this.disposed || !this.world.entities.get(1)) return;
     this.loaded = true;

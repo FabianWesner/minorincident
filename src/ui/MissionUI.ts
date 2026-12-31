@@ -373,6 +373,8 @@ export class MissionUI {
       this.speakers.set(shown.text, speaker);
       heard = said ? { id: voice.lineOf(said.text) ?? '', ...said, speaker, film: true } : { ...line!, speaker };
     }
+    if (this.film?.silent) voice.hush(this.film.silent);
+    if (this.film) this.film.silent = undefined;
     const until = voice.speak(heard);
     if (said) this.film!.hold(until);
     else this.captions.hold(until);
@@ -396,7 +398,6 @@ export class MissionUI {
   }
   /** A checkpoint was restored: no voice or caption of the lost attempt runs on. */
   private restored(savedTick: number): void {
-    this.lineVoice()?.speak(undefined);
     this.lineVoice()?.forget();
     this.film?.clear();
     this.speakers.clear();

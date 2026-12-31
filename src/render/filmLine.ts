@@ -10,6 +10,8 @@ export class FilmLine {
   /** The recording of the line needs it up to here. */
   private voiced = 0;
   private readonly heard = new Set<string>();
+  /** The player skipped the scene of these words: they may still be read, but nobody speaks them any more. */
+  silent?: string;
   /** While the film runs. A skipped scene cuts its line short: it still stays until it can have been read. */
   say({ text, at, until }: Line, tick: number): void {
     if (this.line?.text === text && this.line.at <= tick) {
@@ -46,6 +48,11 @@ export class FilmLine {
   /** Said in this film or in an earlier one of this level: no bubble that waited meanwhile says it again. */
   said(line: Pick<Line, 'text'> | null | undefined): boolean {
     return !!line && this.heard.has(line.text);
+  }
+  skip(): void {
+    if (this.line) this.silent = this.line.text;
+    this.waiting = [];
+    this.voiced = 0;
   }
   clear(): void {
     this.show(undefined);

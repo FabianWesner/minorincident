@@ -21,6 +21,12 @@ export interface StoryVoiceHost {
   recording?(lineId: string, speaker?: number): string | undefined;
   /** Audio time at which a line had been heard to its end; several voices may share it. */
   readonly heardAt?: Map<string, number>;
+  /** Nobody else is speaking a story line: two are never heard at once. */
+  free?(): boolean;
+  /** The game has cut these words short: the player pressed on. */
+  cut?(text: string): boolean;
+  /** See `LineVoice.forget`. */
+  forgotten?(): void;
   /** After every change of what is heard: the mouths. */
   moved?(): void;
   /** Where the voice of this figure comes from now. */
@@ -31,6 +37,8 @@ export interface StoryVoiceHost {
 
 /** A line whose recording cannot start within this time of its subtitle stays silent: a voice never trails its text. */
 const startWithinTicks = 60;
+/** So long it waits for somebody else to finish. */
+const waitsForOtherTicks = 240;
 /** The game stands still (menu, dialog) when no tick ran for this long; a loading hitch is shorter. */
 const pausedAfterMs = 350;
 /** How long a broken-off line may wait for the sound to come back once the game runs again. */
@@ -85,7 +93,25 @@ export class StoryVoices implements LineVoice {
     return this.host.lineOf?.(text);
   }
   forget(): void {
+    this.stop();
     this.heardAt.clear();
+    this.host.forgotten?.();
+  }
+  hush(text: string): void {
+    if (!this.line || this.line.text !== text) return;
+    this.heardAt.set(this.line.id, this.host.context.currentTime);
+    const { key } = this;
+    this.stop();
+    this.key = key;
+  }
+  get speaking(): boolean {
+    return this.state === 'speaking' || this.state === 'held';
+  }
+  /** Bubbles said before a retry stay silent if they are still up. */
+  private since = -Infinity;
+  retried(): void {
+    this.stop();
+    this.since = this.host.world.tick;
   }
   /** Whose mouth moves, and how far the recording opens it (0 to 1); a radio has none. */
   get mouth(): { speaker: number; open: number } | undefined {
@@ -107,10 +133,11 @@ export class StoryVoices implements LineVoice {
     return until;
   }
   bubble(lines: ReadableLines, say: SpokenLine | undefined, drawn: boolean, filmed: boolean): void {
-    if (!say || filmed) this.speak(undefined);
+    if (!say || filmed || (say.at < this.since && this.host.world.tick >= this.since)) this.speak(undefined);
     else lines.hold(this.speak(drawn ? { ...say, id: this.lineOf(say.text) ?? '', speaker: say.id > 1 ? say.id : undefined } : undefined));
   }
   private follow(line: VoicedLine | undefined): number {
+    if (line && this.host.cut?.(line.text)) this.hush(line.text);
     const key = line ? `${line.id}|${line.at}` : '',
       now = this.host.world.tick,
       tick = this.host.clock?.() ?? now;
@@ -140,7 +167,7 @@ export class StoryVoices implements LineVoice {
     }
     if (this.state === 'waiting') {
       this.start();
-      if (this.state === 'waiting' && tick - this.firstTick > startWithinTicks) this.state = 'none';
+      if (this.state === 'waiting' && tick - this.firstTick > (this.host.free?.() === false ? waitsForOtherTicks : startWithinTicks)) this.state = 'none';
     }
     if (this.state === 'held') return now + giveUpTicks;
     if (this.state !== 'speaking') return 0;
@@ -193,7 +220,7 @@ export class StoryVoices implements LineVoice {
     return this.offset + Math.max(0, this.host.context.currentTime - this.startedAt);
   }
   private start(): void {
-    if (!this.host.available()) return;
+    if (!this.host.available() || this.host.free?.() === false) return;
     const position = this.placed(),
       voice = this.host.play(this.cue, { from: this.offset, fadeOut: cutFadeS, ...(position ? { position } : {}) });
     if (!voice) return;

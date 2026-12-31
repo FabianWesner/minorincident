@@ -1,11 +1,11 @@
-/** Who stands in front of her and speaks is heard: only with an approved recording, from where he stands, in films as well. */
+/** Who stands in front of her and speaks is heard: only with a recording, from where he stands, in films as well. */
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import '../../src/levels/audio';
 import { speakerPlace } from '../../src/audio/LineVoices';
 import type { GraphVoice, PlayOptions } from '../../src/audio/AudioGraph';
 import { levelAudio, levelAudios, lineOf, lineVoiceCue } from '../../src/audio/levelAudio';
 import { loudnessCurve } from '../../src/audio/loudness';
-import { StoryVoices } from '../../src/audio/StoryVoices';
+import { StoryVoices, type StoryVoiceHost } from '../../src/audio/StoryVoices';
 import { audioCues } from '../../src/data/audioCues';
 import { cureHangarConversation } from '../../src/levels/L10/data/story';
 import { levelTenDialogue } from '../../src/levels/L10/dialogue';
@@ -19,7 +19,7 @@ import { peace } from '../../tools/filmmotion/life/moods';
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
-function studio() {
+function studio(more: Partial<StoryVoiceHost> = {}) {
   const world = { tick: 0, still: 0 },
     context = { currentTime: 0 },
     played: { id: string; at: number; options: PlayOptions; voice: GraphVoice & { cutAt?: number } }[] = [];
@@ -35,6 +35,7 @@ function studio() {
       place: () => ({ x: 3, y: 1, z: 0 }),
       loudness: () => 0.5,
       graph: { duck: () => {}, endRadio: () => {} },
+      ...more,
       play: (id, options) => {
         const end = context.currentTime + audioCues[id].duration - (options.from ?? 0);
         let cutAt: number | undefined;
@@ -64,7 +65,7 @@ function studio() {
   return { world, context, played, voices, frame };
 }
 
-test('only approved recordings are in the game: every one belongs to a line the level says, and a line without one stays text', () => {
+test('only the listed recordings are in the game: every one belongs to a line the level says, and a line without one stays text', () => {
   let lines = 0;
   for (const audio of levelAudios()) {
     for (const id of Object.keys(audio.lineVoices ?? {})) expect(audio.lines, id).toHaveProperty([id.replace(/\.reyes$/, '')]);
@@ -75,7 +76,7 @@ test('only approved recordings are in the game: every one belongs to a line the 
   }
   expect(lines).toBeGreaterThan(150);
   const { voices, played, frame } = studio();
-  for (const id of ['L10.voss-intro', 'L1.pickup.nobody', '']) {
+  for (const id of ['L10.courier-carried', 'L1.pickup.nobody', '']) {
     voices.speak({ id, text: 'x', at: 0, until: 60, speaker: 7 });
     frame();
     expect(voices.mouth).toBeUndefined();
@@ -99,6 +100,9 @@ test('a bubble finds its line by its words, and only the one whose voice was rec
   expect(drives('L9.briefing', cab('sam'))).toBe('L9.briefing');
   expect(drives('L9.briefing', cab('reyes'))).toBe('L9.briefing.reyes');
   expect(drives('L9.briefing', cab('dale'))).toBeUndefined();
+  // No conversation half spoken, half silent.
+  expect(drives('L9.bus.dale', cab('reyes'))).toBe('L9.bus.dale');
+  if (!('L9.bus.warning' in levelAudio('L9')!.lineVoices!)) expect(drives('L9.bus.dale', cab('sam'))).toBeUndefined();
 });
 
 test('he is heard from his side but never too far off to be understood, and his mouth follows the recording', () => {
@@ -154,6 +158,48 @@ test('the mouth of a film figure gets the voice on its way to the figure, with t
   expect(restOf(numbers, size)!.voice).toBeUndefined();
 });
 
+test('a skipped scene, a press that cuts the line and a retry end the voice at once, and it does not begin again', () => {
+  const say = { id: 'L10.voss-sample', text: 'x', at: 0, until: 900 };
+  let cut = false;
+  const pressed = studio({ cut: () => cut });
+  for (let i = 0; i < 300; i++, pressed.frame()) {
+    cut = i >= 60;
+    pressed.voices.speak({ ...say, at: i < 120 ? 0 : 120 });
+  }
+  expect(pressed.played).toHaveLength(1);
+  expect(pressed.played[0].voice.cutAt).toBeCloseTo(1, 1);
+  const s = studio(),
+    { film, show } = screen(s),
+    text = levelTenDialogue['L10.voss-sample'];
+  for (let i = 0; i < 300; i++, s.frame()) {
+    if (i < 60) film.say({ text, at: s.world.tick, until: s.world.tick + 1 }, s.world.tick);
+    if (i === 60) film.skip();
+    if (i < 200) expect(show().said?.text, 'the words may still be read').toBe(text);
+  }
+  expect(s.played).toHaveLength(1);
+  expect(s.played[0].voice.cutAt).toBeCloseTo(1, 1);
+  // A bubble of the lost attempt may still be up after the retry.
+  const lost = studio({ lineOf: () => 'L10.voss-sample' }),
+    bubble = { id: 7, text: 'x', at: 0, until: 900 };
+  for (let i = 0; i < 120; i++, lost.frame()) {
+    if (i === 60) lost.voices.retried();
+    lost.voices.bubble({ hold: () => {} } as never, bubble, true, false);
+  }
+  expect(lost.played).toHaveLength(1);
+  lost.voices.bubble({ hold: () => {} } as never, { ...bubble, at: lost.world.tick }, true, false);
+  expect(lost.played).toHaveLength(2);
+});
+
+test('two story lines are never heard at once: the second begins when the first is over', () => {
+  let other = true;
+  const { voices, played, frame } = studio({ free: () => !other });
+  for (let i = 0; i < 200; i++, frame()) {
+    other = i < 150;
+    voices.speak({ id: 'L10.voss-cure', text: 'x', at: 0, until: 900 });
+  }
+  expect(played.map(p => Math.round(p.at * 60))).toEqual([150]);
+});
+
 /** What the mission's screen does with a film, the captions and the voice. */
 function screen(s: ReturnType<typeof studio>) {
   const state: { subtitle: { id: string; text: string; until: number } | null } = { subtitle: null },
@@ -198,7 +244,7 @@ test('the film in the hangar speaks: each recording once, whole and with its tex
     if (said ?? line) expect((said ?? line)!.text).toBe(texts.at(-1));
   }
   expect(texts).toEqual(cureHangarConversation.map(([id]) => levelTenDialogue[id]));
-  expect(s.played.map(p => p.id)).toEqual(['voice.L10.voss-sample', 'voice.L10.voss-cure', 'voice.L10.voss-stay', 'voice.L10.sam-delivery']);
+  expect(s.played.map(p => p.id)).toEqual(cureHangarConversation.filter(([id]) => id !== 'L10.courier-carried').map(([id]) => `voice.${id}`));
   for (const p of s.played) {
     expect(p.voice.cutAt).toBeUndefined();
     expect(p.options.position, 'close by in a film').toBeUndefined();
@@ -206,10 +252,11 @@ test('the film in the hangar speaks: each recording once, whole and with its tex
 });
 
 test('a line of the hangar lasts as long as its recording', () => {
-  for (const [id, ticks] of cureHangarConversation) {
+  for (const [id, ticks] of cureHangarConversation.slice(0, -1)) {
     const seconds = levelAudio('L10')!.lineVoices![id];
-    if (seconds) expect(ticks, id).toBeGreaterThanOrEqual(Math.ceil(seconds * 60) + 15);
+    if (seconds) expect(ticks, id).toBeGreaterThanOrEqual(Math.ceil(seconds * 60) + 10);
   }
+  expect(cureHangarConversation.reduce((sum, [, ticks]) => sum + ticks, 0), 'the talk is no longer than 45 s').toBeLessThanOrEqual(45 * 60);
 });
 
 test('a film that stops the game speaks to the end, and the mission does not say it once more', () => {
@@ -256,4 +303,29 @@ test('in a film a line waits until the one before it has been heard', () => {
   expect(film.at(600)).toBe('next');
   expect(film.at(600 + 149)).toBe('next');
   expect(film.at(600 + 150)).toBeUndefined();
+});
+
+test('no conversation is half spoken: with a line of it missing, the whole scene is text', () => {
+  // Who says what in one breath. A later moment of the same person is another scene.
+  const scenes = [
+    ['L2.shout.0', 'L2.shout.1', 'L2.shout.2', 'L2.shout.3', 'L2.shout.4', 'L2.doors'],
+    ['L2.checkpoint', 'L2.keepBack', 'L2.runKid'],
+    ['L4.alarm', 'L4.gun', 'L4.alpha-west', 'L4.siren-armed', 'L4.squad', 'L4.key', 'L4.fallback'],
+    ['L6.injury.treatment', 'L6.injury.patient'],
+    ['L8.infection-setup', 'L8.infection-feed-store'],
+    ['L8.hale-breach', 'L8.nadia-gate-breach', 'L8.hale-enclosures', 'L8.soldier-enclosures'],
+    ['L9.mega-what', 'L9.mega-drive', 'L9.mega-drive.reyes'],
+    ['L9.okafor', 'L9.sam-stays', 'L9.sam-stays.reyes'],
+    ['L10.sam-coming.reyes', 'L10.sam-delivery.reyes'],
+    ['L10.finale-4', 'L10.finale-5'],
+    ['L10.sinkhole-warning', 'L10.finale-7'],
+    ['L10.twist-bravo', 'L10.twist-ruiz', 'L10.twist-sam', 'L10.twist-sam.reyes', 'L10.twist-voss'],
+  ];
+  for (const ids of scenes) {
+    const level = levelAudio(ids[0].split('.')[0])!;
+    expect(new Set(ids.map(id => id in level.lineVoices!)).size, ids.join(', ')).toBe(1);
+  }
+  const hangar = (sam: boolean) => levelAudio('L10')!.recording!('L10.voss-stay', { systems: { missions: { state: { states: { 'sam-alive': sam } } } } } as never);
+  expect(hangar(true)).toBe('L10.voss-stay');
+  expect(hangar(false)).toBe('L10.sam-coming.reyes' in levelAudio('L10')!.lineVoices! ? 'L10.voss-stay' : undefined);
 });

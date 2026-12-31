@@ -199,7 +199,9 @@ has a recording), never at the start. `StoryVoices` starts it when `MissionUI` s
 recording ends, ducks the score, waits through pause, mute interruption and background tabs and goes on where it stopped. The
 event mapper asks `spoken(lineId)` first, so such a line plays neither the radio cue nor a phone tick. A line without a
 recording behaves as before.
-The voice bank is optional: if it does not load, the level starts and its lines are text; the next load asks again.
+The level start does not wait for the voice bank: until it is there (or if it does not load) the lines are text; the next load asks again.
+Two story lines are never heard at once: the second waits up to 4 s. Skipping the scene, a press that cuts a bubble short and a retry end the voice.
+No conversation is half spoken: a line stays out of the table while another line of its scene has no recording.
 A restored checkpoint ends voice and captions; only unread lines said before that checkpoint come back.
 
 A line can belong to a scene. `LevelAudio.leftScene(lineId, world)` says that the courier has left its place: the voice then

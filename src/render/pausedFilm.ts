@@ -9,6 +9,8 @@ import type { LevelViewHost } from './levelView';
 export class PausedFilm {
   readonly scene: FilmScene;
   private cuts?: readonly Cut[];
+  /** How far it has come. */
+  private seconds = 0;
   /** The tick of the simulation at which it began. */
   began = 0;
   constructor(
@@ -37,9 +39,10 @@ export class PausedFilm {
       this.began = world.tick;
     }
     if (!this.cuts) return undefined;
-    const seconds = shot.elapsed / 60;
+    const seconds = (this.seconds = shot.elapsed / 60);
     if (scene.play(name, seconds, this.cuts) === undefined) {
       paceCinematic(mission, 0);
+      if (scene.skipped) view.filmLine.skip();
       view.filmLine.clear();
       return undefined;
     }
@@ -49,6 +52,7 @@ export class PausedFilm {
   }
   stop(): void {
     if (!this.scene.running) return;
+    if (this.seconds < lengthOf(this.cuts ?? []) - 0.1) this.host.view.filmLine.skip();
     this.scene.stop();
     // The mission says the same line from here on.
     this.host.view.filmLine.clear();
