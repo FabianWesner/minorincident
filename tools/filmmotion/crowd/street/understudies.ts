@@ -33,6 +33,10 @@ export class Understudies {
   *fresh() {
     for (const id of this.now) if (!this.last.has(id)) yield id;
   }
+  /** He was drawn by the crowd a moment ago. */
+  had(id: number) {
+    return this.now.has(id) || this.last.has(id);
+  }
   plays(id: number) {
     return this.now.has(id);
   }
