@@ -1,4 +1,7 @@
 {
+  "person.darnell": {"file": "firefighter", "turned": "firefighter-infected", "stage": "trial"},
+  "person.hose": {"file": "firefighter-b", "turned": "firefighter-b-infected", "stage": "trial"},
+  "person.crewman": {"file": "firefighter-c", "turned": "firefighter-c-infected", "stage": "trial"},
   "person.hale": {"file": "hale", "turned": "hale-infected", "stage": "trial"},
   "person.nadia": {"file": "nadia", "turned": "nadia-infected", "stage": "trial"},
   "person.reyes": {"file": "reyes", "turned": "reyes-infected", "stage": "trial"},

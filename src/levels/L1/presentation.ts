@@ -7,21 +7,17 @@ import { pedestrianBodies } from '../../data/npcs';
 import { dHypot } from '../../core/deterministicMath';
 
 /** The crowd models of the delivery route, lab outbreak and fire-station rescue; no police or soldiers. */
-const stagedModels = [
-  ...pedestrianBodies,
-  'npc.depot-clerk',
-  'npc.lab-tech-a',
-  'npc.lab-tech-b',
-  'npc.lab-guard',
-  'npc.firefighter-alive',
-];
+const stagedModels = [...pedestrianBodies, 'npc.depot-clerk', 'npc.lab-tech-a', 'npc.lab-tech-b', 'npc.lab-guard', 'npc.firefighter-alive'];
 
 const entrancePadM = { halfWidth: 1.94, depth: 2.26, overhang: 0.53 };
 const bayRevealDistanceM = 24;
 
 export const levelOnePresentation: LevelPresentation = {
   // The technician who takes the parcel, while she is on her way to him.
-  cast: storyCast([], world => (world.systems.missions?.state.l1?.carrying ? ['npc.lab-tech-a'] : [])),
+  // His voice is recorded, so the man at the open bay is always the same one.
+  cast: storyCast([{ look: 'person.darnell', matches: (world, e) => world.systems.missions?.state.l1?.firefighterId === e.id }], world =>
+    world.systems.missions?.state.l1?.carrying ? ['npc.lab-tech-a'] : [],
+  ),
   reviewSpots: { spots: () => lookViewpoints },
   config: {
     loading: {

@@ -1,3 +1,5 @@
+import { levelOnePresentation } from '../../../src/levels/L1/presentation';
+import { levelTwoPresentation } from '../../../src/levels/L2/presentation';
 import { levelSevenPresentation } from '../../../src/levels/L7/presentation';
 import { schedule } from '../../../tools/filmmotion/crowd/street/schedule';
 import { expect, it, vi } from 'vitest';
@@ -188,4 +190,18 @@ it('varies the evacuation column, preserving each pair on a turn and leaving chi
     given.give(film, casting);
     vi.unstubAllGlobals();
   }
+});
+
+it("gives the firefighters whose lines are recorded in a man's voice a man's figure, whatever their ids", () => {
+  const at = (presentation: object, state: object) =>
+    ({ level: { presentation }, systems: { missions: { state } } }) as unknown as SimWorld;
+  const file = (world: SimWorld, id: number) => figureTable[identityOf(world, actor(id))!].file;
+  for (const id of [84, 85, 86]) expect(file(at(levelOnePresentation, { l1: { firefighterId: id } }), id)).toBe('firefighter');
+  for (const first of [84, 85, 86]) {
+    const crewIds = [0, 1, 2, 3, 4].map(n => first + n);
+    const crew = crewIds.map(id => file(at(levelTwoPresentation, { l2: { crewIds } }), id));
+    // Only the last one, who stays at the hose, never speaks (stationCaptain).
+    expect(crew).toEqual(['firefighter', 'firefighter-c', 'firefighter', 'firefighter-c', 'firefighter-b']);
+  }
+  expect(identityOf(at(levelTwoPresentation, { l2: { crewIds: [] } }), actor(84))).toBeUndefined();
 });

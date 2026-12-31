@@ -1,4 +1,5 @@
 /** Level 2 presentation: the fire-truck ride and dismount, the market doors and rescue cutaway, the fire-station facade. */
+import { storyCast } from '../../presentation/storyCast';
 import type { LevelPresentation } from '../../presentation/levelPresentation';
 import { bridgeApproachM, rescueFires } from './rescueDressing';
 import { l2Station } from './data';
@@ -30,7 +31,19 @@ function stationCaptain(world: SimWorld, until: number): number {
   return id;
 }
 
+/** Who the crew are. The recorded lines are men's voices and the nearest one speaks, so the woman has the hose, whose place never speaks. */
+const crewLooks = ['person.darnell', 'person.crewman', 'person.darnell', 'person.crewman', 'person.hose'] as const;
+
 export const levelTwoPresentation: LevelPresentation = {
+  cast: storyCast(
+    [...new Set(crewLooks)].map(look => ({
+      look,
+      matches: (world, e) => {
+        const place = world.systems.missions?.state.l2?.crewIds?.indexOf(e.id) ?? -1;
+        return place >= 0 && crewLooks[place % crewLooks.length] === look;
+      },
+    })),
+  ),
   objective: {
     text: mission => {
       const calm = mission.state.steps.calm;
