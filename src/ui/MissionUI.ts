@@ -13,6 +13,7 @@ import type { ObjectiveDef } from '../sim/missions/types';
 import { missionResultStats } from '../presentation/resultStats';
 import { acknowledgeResult, resultCardPending, resultCardVisible } from './resultCard';
 import './mission.css';
+import { CaptionPlace } from './hud/CaptionPlace';
 import { attribute, setHidden, style } from './dom';
 import type { LineVoice, SpokenLine, VoicedLine } from './readableLines';
 import type { FilmLine } from '../render/filmLine';
@@ -38,6 +39,7 @@ export interface MissionUIFrame {
 export class MissionUI {
   readonly root = document.createElement('div');
   private readonly subtitle = document.createElement('div');
+  private readonly captionPlace = new CaptionPlace(this.subtitle);
   private readonly captions = new StoryCaptions(() => this.lineVoice());
   private captionSeen = { id: '', until: -1, at: 0 };
   private film?: FilmLine;
@@ -169,6 +171,7 @@ export class MissionUI {
     setHidden(this.subtitle, film ? !spoken : !spoken && !cinematic && (!line || !playing));
     this.text(this.subtitle, spoken ?? cinematic?.caption ?? (line ? captionText(this.world, line.id, line.text) : ''));
     attribute(this.subtitle, 'data-line-id', line?.id ?? '');
+    if (this.captionPlace.update(this.world, camera, playing && !film && !street && !cinematic)) this.positionCaptions();
     // A held result card shows in 'progression' too (levels that continue on their own); the sim phase is unchanged.
     const phase = resultCardVisible(this.world) ? 'result' : state.phase;
     setHidden(this.panel, playing || !!cinematic);

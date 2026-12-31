@@ -77,7 +77,9 @@ export const l7Departure = {
   /** Bus lane: straight east along Lakeshore Drive. */
   lane: l7DepartureLane,
   seconds: 9,
-  fadeAtSeconds: 8,
+  fadeAtSeconds: 8.6,
+  /** With infected still at her heels the mission lets the fight run on for some seconds (Mission.runOut): dark only for the last of them. */
+  lastDarkSeconds: 0.6,
   /** Camera relative to the bus: ahead of it, high, looking back past the bus at the city behind. */
   camera: { position: [22, 12, 14], target: [-4, 2, -1] },
 } as const;

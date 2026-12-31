@@ -237,9 +237,15 @@ export class LevelSevenDeparture {
     return this.state.phase === 'departing' || this.state.phase === 'done';
   }
   get fading(): boolean {
-    return (
-      this.state.phase === 'done' || (this.state.phase === 'departing' && this.world.tick - this.state.startedAt >= cfg.fadeAtSeconds * 60)
-    );
+    const { phase, startedAt } = this.state,
+      { tick } = this.world;
+    if (phase === 'done') return this.runOutTicks <= cfg.lastDarkSeconds * 60;
+    return phase === 'departing' && tick - startedAt >= cfg.fadeAtSeconds * 60;
+  }
+  /** The bus is gone and the mission still runs on: for so many ticks. */
+  get runOutTicks(): number {
+    const mission = this.world.systems.missions?.state;
+    return this.state.phase === 'done' && mission?.phase === 'playing' ? Math.max(0, (mission.runOutUntil ?? 0) - this.world.tick) : 0;
   }
   /** Camera for the shot: ahead of the bus, high, looking back at the city that falls behind it. */
   cameraPose(): { position: [number, number, number]; target: [number, number, number] } | null {

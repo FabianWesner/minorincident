@@ -48,6 +48,7 @@ export async function installFilmFigures(): Promise<void> {
     exchange(matrix) { eyes.courier?.exchange(matrix); },
     footfalls: () => eyes.courier?.footfalls,
     behind: () => eyes.courier?.behind,
+    leaving: () => !!eyes.courier?.leaving,
     presentCourier(character, blocked, stage, bicycle, frame) {
       if (character instanceof CharacterView) character.present(blocked, stage, bicycle, frame);
     },

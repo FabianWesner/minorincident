@@ -172,6 +172,9 @@ export class View {
   filmShot?: import('./shots').Shots;
   /** The line said in the film, below the picture until it is read, also when the film is over by then. No bubble says it again. */
   readonly filmLine = new FilmLine();
+  /** Whether the lens can go from the last picture of a film to the player's own camera without a jump past or through
+   * anything (render/game/wayBack.ts). Told by whoever places that camera; without it the film ends with a cut. */
+  freeWayBack?: (from: Vector3, to: Vector3, turn: number) => boolean;
   private returning?: { shot: import('./shots').Shots; elapsed: number; position: Vector3; target: Vector3; rotation: Quaternion; fov: number };
   get filmOverlay() {
     return this.filmShot ?? this.returning?.shot;
@@ -197,6 +200,28 @@ export class View {
       };
     }
     this.filmShot = undefined;
+  }
+  /** One step from the last picture of the film back to the camera of the game. False: a cut. Behind her or in her eyes the
+   * picture only glides back over a short free way; the view from above rises over everything. */
+  private goBack(from: NonNullable<View['returning']>, seconds: number): boolean {
+    const { camera, playLens } = this;
+    if (!from.elapsed && playLens && !this.freeWayBack?.(from.position, camera.position, from.rotation.angleTo(camera.quaternion))) return false;
+    from.elapsed += seconds;
+    const t = Math.min(1, from.elapsed / 0.4);
+    const weight = 1 - t * t * (3 - 2 * t);
+    camera.position.lerp(from.position, weight);
+    this.cameraTarget.lerp(from.target, weight);
+    if (playLens) camera.quaternion.slerp(from.rotation, weight);
+    else {
+      // Rise past street furniture and keep her in the frame throughout
+      // the pullback. Interpolating rotations alone looks down the road.
+      camera.position.y += 8 * weight * (1 - weight);
+      camera.lookAt(this.cameraTarget);
+    }
+    camera.fov += weight * (from.fov - camera.fov);
+    camera.updateProjectionMatrix();
+    if (t === 1) this.returning = undefined;
+    return true;
   }
   playLens?: { position: Vector3; target: Vector3; frame(zoom: number, aspect: number): number };
   /** A level shows a tall landmark from lower down: eases the follow rig towards this framing by `weight` 0..1.
@@ -473,23 +498,9 @@ export class View {
       this.camera.lookAt(this.cameraTarget);
       this.returning = undefined;
       cut ||= this.filmShot.cut;
-    } else if (this.returning) {
-      const from = this.returning;
-      from.elapsed += seconds;
-      const t = Math.min(1, from.elapsed / 0.4);
-      const weight = 1 - t * t * (3 - 2 * t);
-      this.camera.position.lerp(from.position, weight);
-      this.cameraTarget.lerp(from.target, weight);
-      if (this.playLens) this.camera.quaternion.slerp(from.rotation, weight);
-      else {
-        // Rise past street furniture and keep her in the frame throughout
-        // the pullback. Interpolating rotations alone looks down the road.
-        this.camera.position.y += 8 * weight * (1 - weight);
-        this.camera.lookAt(this.cameraTarget);
-      }
-      this.camera.fov += weight * (from.fov - this.camera.fov);
-      this.camera.updateProjectionMatrix();
-      if (t === 1) this.returning = undefined;
+    } else if (this.returning && !this.goBack(this.returning, seconds)) {
+      this.returning = undefined;
+      cut = true;
     }
     // Sim pose: the same rig without pull (and, below, without shake and roll).
     const sim = this.simCamera;

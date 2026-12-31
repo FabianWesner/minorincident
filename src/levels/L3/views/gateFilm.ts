@@ -5,7 +5,7 @@
 import type { LevelViewHost } from '../../../render/levelView';
 import type { StagedPose } from '../../../render/npc/RoutineProps';
 import { part } from '../../../render/acting';
-import { ahead, FilmScene, type Take } from '../../../render/FilmScene';
+import { ahead, FilmScene, type Line, type Take } from '../../../render/FilmScene';
 import type { Acting, Shot } from '../../../render/shots';
 import { livingSquadSpeaker } from '../collapse/squad';
 import { l3 } from '../data';
@@ -13,6 +13,7 @@ import { l3 } from '../data';
 const gate: Shot = { size: 'wide', frame: [0, 1.3, 14, 4.6, 0.1, 50, -0.4, 0.5] };
 const counting = (angle: number): Shot => ({ size: 'close', frame: [0, 1.3, angle, 1.55, 0.02, 27, -0.2, 0.85] }),
   angles = [20, -20, 42, -42];
+const waiting: Shot = { size: 'wide', frame: [0, 1.15, 40, 4.4, 0.2, 44, -0.3, 0.45] };
 const nod: Shot = { size: 'two', frame: [0, 1.22, -20, 2.1, 0.04, 29, -0.25, 0.75] };
 
 /** The arm is down so long after the order, ticks; how long the pictures take, seconds. */
@@ -20,6 +21,9 @@ const shutTicks = 45,
   wideS = 2.3,
   countS = 3.7,
   nodS = 2.6,
+  /** Without him: the gate shorter, then those who are called to the buses. */
+  aloneS = 1.4,
+  waitingS = 1.9,
   /** He turns to her before the picture does. */
   turnS = 0.5;
 /** Where the avenue burns. */
@@ -44,13 +48,21 @@ export class GateFilm {
   /** His close shot, chosen when it begins. */
   private close?: Shot;
   private scene?: number;
+  /** Where they stood when the picture came to them: they walk out of it to the bus. */
+  private called?: Line;
   private readonly takes: readonly Take[];
+  private readonly alone: readonly Take[];
   constructor(private readonly host: LevelViewHost) {
     this.film = new FilmScene(host);
     const x = l3.finale.barrierX,
       side = () => (this.close ??= counting(this.freeAngle()));
+    const shut = () => ({ a: { x, z: 0 }, b: { x: x + 1, z: 0 }, floor: 0 });
+    this.alone = [
+      { seconds: aloneS, shot: gate, line: shut },
+      { seconds: waitingS, shot: waiting, line: () => (this.called ??= this.group() ?? shut()) },
+    ];
     this.takes = [
-      { seconds: wideS, shot: gate, line: () => ({ a: { x, z: 0 }, b: { x: x + 1, z: 0 }, floor: 0 }) },
+      { seconds: wideS, shot: gate, line: shut },
       {
         seconds: countS,
         get shot() {
@@ -61,6 +73,17 @@ export class GateFilm {
       // As she sees him.
       { seconds: nodS, shot: nod, line: () => (this.his ? { a: this.his, b: this.hers, floor: this.floor } : undefined) },
     ];
+  }
+  /** Those who wait at the buses, seen from her side. */
+  private group() {
+    const { world } = this.host,
+      at = (world.systems.missions?.state.l3?.waitingIds ?? []).flatMap(id => {
+        const e = world.entities.get(id);
+        return e && !e.hidden && e.passengerOf === undefined ? [e.transform] : [];
+      });
+    if (!at.length) return undefined;
+    const middle = (axis: 'x' | 'z') => at.reduce((sum, p) => sum + p[axis], 0) / at.length;
+    return { a: { x: middle('x'), z: middle('z') }, b: this.hers, floor: at[0].y - 0.7 };
   }
   private get his() {
     return this.sergeant === undefined ? undefined : this.host.world.entities.get(this.sergeant)?.transform;
@@ -102,8 +125,7 @@ export class GateFilm {
       this.smoked = world.tick;
       for (const [x, z] of smoke) this.host.vfx()?.effect('smoke', x, z, 5);
     }
-    // Without him the shut gate says it alone.
-    const t = this.film.follow(start, this.his ? this.takes : this.takes.slice(0, 1));
+    const t = this.film.follow(start, this.his ? this.takes : this.alone);
     this.film.shots.cast.clear();
     if (t === undefined || this.sergeant === undefined || !this.his) {
       if (this.poses.size) {
@@ -123,7 +145,7 @@ export class GateFilm {
   private cast(): void {
     const { world } = this.host;
     this.sergeant = livingSquadSpeaker(world);
-    this.close = undefined;
+    this.close = this.called = undefined;
     if (!this.his) return;
     const others = world.systems.missions!.state.l3!.squad.flatMap(m => (m.id === this.sergeant ? [] : (world.entities.get(m.id)?.transform ?? []))),
       n = others.length;

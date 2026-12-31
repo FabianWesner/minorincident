@@ -1,6 +1,7 @@
 import { FilmScene, type Cut } from '../../../render/FilmScene';
 import type { LevelView, LevelViewHost } from '../../../render/levelView';
 import type { Shot } from '../../../render/shots';
+import { runOutRule } from '../../../sim/missions/Respawn';
 import { l7Departure } from '../data';
 import { l7DepartureOf } from '../services';
 
@@ -9,8 +10,11 @@ import { l7DepartureOf } from '../services';
  * then one bus on one road. Everything moves with the bus; the line of action points back at the city.
  */
 const aboard: Shot = { size: 'wide', frame: [1.3, 2.1, 180, 3.9, 0.3, 52, -0.2, 0.5], inside: true };
-const together: Shot = { size: 'close', frame: [0.12, 2.1, 125, 1.12, 0.12, 46, -0.1, 0.6], inside: true };
+/** Heads and shoulders only: the deck of the coach lies across their hips. */
+const together: Shot = { size: 'close', frame: [0.12, 2.2, 125, 1.14, -0.02, 31, -0.1, 0.6], inside: true };
 const road: Shot = { size: 'wide', frame: [5, 1.9, 152, 21, 3.1, 40, 9, 0.35] };
+/** While the mission still runs on: the burning city behind them, over the heads of those who ran after the bus. */
+const behind: Shot = { size: 'wide', frame: [0, 9, 0, 12, 0, 34, 1.2, 0.4] };
 const insideS = 3.4,
   facesS = 2.2;
 /** The seats that are filled first (EntityAssets.placeSeat): the two on the right, in the middle of the coach. */
@@ -35,9 +39,12 @@ export class DepartureView implements LevelView {
     const cuts = [
       ...(faces ? [cut(aboard, insideS, { x, z }), cut(together, facesS, seats)] : []),
       cut(road, l7Departure.seconds - (faces ? insideS + facesS : 0), { x, z }),
+      { shot: behind, seconds: runOutRule.seconds, a: { x: x - 20, z }, b: { x, z }, floor },
     ];
     // The last picture stands until the level is over.
-    this.scene.play('departure', Math.min(l7Departure.seconds - 0.01, (world.tick - departure.state.startedAt) / 60), cuts);
+    const { runOutTicks } = departure,
+      seconds = runOutTicks ? l7Departure.seconds + runOutRule.seconds - runOutTicks / 60 : Math.min(l7Departure.seconds - 0.01, (world.tick - departure.state.startedAt) / 60);
+    this.scene.play('departure', seconds, cuts);
     // She sits with them.
     this.seated = this.scene.running;
     this.host.presentCourierOccupantVehicle(this.seated ? bus.id : undefined);
