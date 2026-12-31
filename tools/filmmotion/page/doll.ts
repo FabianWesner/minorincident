@@ -199,7 +199,13 @@ export class Doll {
       const one = copy(s.model);
       if (meshes === s.light) one.meshes = meshes.map(m => { const x = new SkinnedMesh(m.geometry, m.material); x.name = m.name; x.userData = { ...m.userData }; one.root.add(x); x.bind((one.meshes[0] as SkinnedMesh).skeleton, (m as SkinnedMesh).bindMatrix); return x; });
       lost.forEach((l, i) => sever(one, l, shared, { ...known, path: lost.slice(0, i + 1).join('>') }, false));
-      if (shared.crowd) for (const m of one.meshes) ready(m.geometry);
+      if (shared.crowd) {
+        for (const m of one.meshes) ready(m.geometry);
+        // Keep only the geometry and material used after the initial losses.
+        // The intact meshes never enter the picture on this body.
+        s.initialCuts ??= {};
+        s.initialCuts[meshes === s.light ? 'light' : 'full'] = one.meshes.map(m => new Mesh(m.geometry, m.material));
+      }
       await pause();
     }
     const names = Object.keys(limbs) as Limb[];

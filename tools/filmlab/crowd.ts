@@ -541,7 +541,15 @@ export class Crowd {
       for (const o of list) o.removeFromParent();
       f.meshes = [...f.meshes.filter(o => !list.includes(o as SkinnedMesh)), m];
     }
-    if (this.corners > before) {
+    if (this.corners === before) return;
+    // Keep the existing binding for streamed faces that fit. Include the
+    // partially filled row shared with the last figure in the upload.
+    const texture = this.bent.value;
+    if (texture.image.data === this.bends) {
+      const row = Math.floor(before / across);
+      texture.addUpdateRange(row * long * 4, (Math.ceil(this.corners / across) - row) * long * 4);
+      texture.needsUpdate = true;
+    } else {
       this.bent.value.dispose();
       this.bent.value = plain(this.bends, long, this.bends.length / long / 4, HalfFloatType);
     }

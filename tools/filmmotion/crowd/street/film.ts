@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { CutAhead } from './cutAhead';
 // Film figures at the places of the game's bodies. Reads the simulation, writes nothing into it.
 import { eyeRange, inPicture } from './eyeRange';
 import { onVehicleStep } from '../../../../src/data/vehicleDoors';
@@ -180,6 +181,22 @@ const overGroup = 1.6;
 const places = Number(new URLSearchParams(location.search).get('near') ?? 0);
 /** Whatever only throws a shadow is one shape for each kind, whatever it wears: one draw instead of one for each material. */
 class Throng extends Crowd {
+  private freshCuts = false;
+  private *streamMeshes(stock: Stock) {
+    const { initialCuts } = stock;
+    const full = initialCuts?.full ?? stock.model.meshes;
+    yield [initialCuts ? undefined : stock.speck, ['small']] as const;
+    yield [initialCuts?.light ?? stock.light, ['small', 'picture']] as const;
+    yield [full, initialCuts ? ['film', 'picture'] as const : ['film'] as const] as const;
+    for (const meshes of stock.carried?.sizes ?? []) yield [meshes, ['film']] as const;
+    // Some openings have no infected at rehearsal. Compile the shared
+    // fresh wound against each real target when the first one streams in.
+    if (this.freshCuts) return;
+    const wound = stock.cuts.done.get('head')?.mine;
+    if (!wound) return;
+    yield [[wound], ['film', 'picture', 'small']] as const;
+    this.freshCuts = true;
+  }
   // Compile detached copies. Live batches have zero instances until somebody wears them.
   async warm(stock: Stock, live: LiveCrowd, camera: View['camera'], pause: () => Promise<void>) {
     const scene = new Scene(), eye = camera.clone();
@@ -188,7 +205,7 @@ class Throng extends Crowd {
       await pause();
       renderer!.initTexture(texture);
     }
-    for (const [parts, ways] of [[stock.speck,['small']], [stock.light,['small','picture']], [stock.model.meshes,['film']]] as const) {
+    for (const [parts, ways] of this.streamMeshes(stock)) {
       if (!parts) continue;
       for (const m of parts) for (const way of ways) {
         if (!m.visible || this.batches[way].has(m.geometry)) continue;
@@ -275,6 +292,7 @@ export class Film {
   readonly crowd = new Throng();
   private near?: Near;
   private readonly ground = new World();
+  private readonly cutsAhead = new CutAhead();
   private readonly stocks = new Map<string, Stock>();
   private readonly land: ReturnType<typeof remembered>;
   private readonly moves: Moves<Doll>;
@@ -730,6 +748,7 @@ export class Film {
     this.riders.step(alpha, view, who => this.stocks.has(who));
     for (const { d } of this.riders.all.values()) d.crowd(1, crowd, false, d.figure.skin);
     if (!first) for (const { d } of this.all.values()) if (crowd.prepare(d)) break;
+    if (!first && n && player) this.cutsAhead.step(this.all.values(), this.stocks, player.d);
     crowd.end();
     crowd.whole = whole; crowd.near = middle; crowd.speck = speck;
     const c = performance.now();

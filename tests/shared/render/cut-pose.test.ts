@@ -1,0 +1,35 @@
+import { Bone, BufferGeometry, Float32BufferAttribute, Group, Skeleton, SkinnedMesh } from 'three/webgpu';
+import { expect, test } from 'vitest';
+import { sever, type Known } from '../../../tools/filmlab/cut';
+import type { Figure } from '../../../tools/filmlab/figure';
+import type { Shared } from '../../../tools/filmlab/surfaces';
+
+test('a detached face keeps its shader layout and freezes the mixed and rigid vertices on the hit', () => {
+  const root = new Group(), neck = new Bone(), head = new Bone();
+  neck.name = 'neck';
+  head.name = 'head';
+  root.add(neck);
+  neck.add(head);
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3));
+  g.setAttribute('normal', new Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+  g.setAttribute('skinIndex', new Float32BufferAttribute([1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0], 4));
+  g.setAttribute('skinWeight', new Float32BufferAttribute([1,0,0,0, 1,0,0,0, 0.5,0.5,0,0, 1,0,0,0], 4));
+  g.setAttribute('_shape', new Float32BufferAttribute([0, -1, -1, -1], 1));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  const mesh = new SkinnedMesh(g);
+  root.add(mesh);
+  mesh.bind(new Skeleton([neck, head]));
+  mesh.userData.weights = new Float32Array([1]);
+  head.position.x = 2;
+  const shared = { crowd: { bend: (_i: number, _w: unknown, p: { z: number }) => { p.z = 1; } } } as unknown as Shared;
+  const known = { own: new Set(), done: new Map([['head', { away: [[0, { get: () => g }]], stay: [] }]]) } as unknown as Known;
+  const { piece } = sever({ root, meshes: [mesh] } as unknown as Figure, 'head', shared, known);
+  head.position.x = 4;
+  root.updateMatrixWorld(true);
+  const { position, _shape } = (piece.children[0] as SkinnedMesh).geometry.attributes;
+  expect(Array.from(_shape.array)).toEqual([-1, -1, -1, -1]);
+  expect(Array.from(g.attributes._shape.array)).toEqual([0, -1, -1, -1]);
+  expect([0, 1, 2, 3].map(i => position.getX(i) + piece.position.x)).toEqual([2, 3, 2, 2]);
+  expect(position.getZ(0) + piece.position.z).toBe(1);
+});

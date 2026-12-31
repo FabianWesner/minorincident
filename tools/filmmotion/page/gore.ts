@@ -84,8 +84,13 @@ export class Gore {
       let far = -1e9;
       const best = new Vector3();
       for (const x of all) {
-        const p = x.geometry.attributes.position;
-        for (let k = 0; k < p.count; k += 2) { const s = p.getX(k) * way.x + p.getY(k) * way.y + p.getZ(k) * way.z; if (s > far) { far = s; best.fromBufferAttribute(p, k); } }
+        // sever() bakes packed XYZ. Keep the same every-other corner
+        // samples and strict tie order in all 42 directions.
+        const p = x.geometry.attributes.position.array;
+        for (let k = 0; k < p.length; k += 6) {
+          const s = p[k] * way.x + p[k + 1] * way.y + p[k + 2] * way.z;
+          if (s > far) { far = s; best.set(p[k], p[k + 1], p[k + 2]); }
+        }
       }
       points.push(best); box.max(v.copy(best).max(lo.copy(best).negate()));
     }

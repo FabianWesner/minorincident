@@ -1,5 +1,5 @@
 import { uploadFloatTexture, type FloatUploadDevice } from './TextureUpload';
-import { FloatType, RGBAFormat, UnsignedByteType, type DataTexture, type Texture } from 'three';
+import { FloatType, HalfFloatType, RGBAFormat, UnsignedByteType, type DataTexture, type Texture } from 'three';
 
 interface Backend {
   updateTexture(texture: Texture, options: unknown): void;
@@ -12,7 +12,7 @@ interface Backend {
     queue: {
       writeTexture(
         target: { texture: object; origin: { x: number; y: number; z: number } },
-        data: Float32Array | Uint8Array,
+        data: Float32Array | Uint16Array | Uint8Array,
         layout: { bytesPerRow: number },
         size: { width: number; height: number; depthOrArrayLayers: number },
       ): void;
@@ -21,7 +21,7 @@ interface Backend {
 }
 
 /** r186's common backends ignore Texture.updateRanges for 2D data textures.
- * Support whole-row RGBA float/byte ranges used by crowd atlases and track masks, after a full cold
+ * Support whole-row RGBA float/half/byte ranges used by crowd atlases and track masks, after a full cold
  * upload. A recreated GPU texture also receives every immutable clip row. */
 export function installTextureRanges(value: unknown): void {
   const backend = value as Backend,
@@ -36,6 +36,7 @@ export function installTextureRanges(value: unknown): void {
     const ranges = texture.updateRanges;
     const pixelsMatch =
       (texture.type === FloatType && image.data instanceof Float32Array) ||
+      (texture.type === HalfFloatType && image.data instanceof Uint16Array) ||
       (texture.type === UnsignedByteType && image.data instanceof Uint8Array);
     const partial =
       (texture as DataTexture).isDataTexture &&
@@ -80,7 +81,7 @@ export function installTextureRanges(value: unknown): void {
       else ranges[count++] = range;
     }
     ranges.length = count;
-    const pixels = image.data as Float32Array | Uint8Array;
+    const pixels = image.data as Float32Array | Uint16Array | Uint8Array;
     if (backend.gl) {
       backend.state!.bindTexture(data.glTextureType, data.textureGPU!);
       backend.textureUtils!.setTextureParameters(data.glTextureType, texture);
