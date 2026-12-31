@@ -23,13 +23,13 @@ export class Words {
 }
 /** Numbers for one body. */
 const resting = 25;
-export const size = 69 + resting + responses.length;
+export const size = 70 + resting + responses.length;
 const number = (x: number | undefined | null) => (x === undefined || x === null ? NaN : x), flag = (x: unknown) => +!!x;
 /** Of a mood, in this order; then the place it looks at. */
 const feels = ['fear', 'resolve', 'pain', 'grief', 'relief', 'guard', 'cower', 'hunger', 'rage', 'anger', 'slow', 'lurk', 'focus', 'hides', 'gesture'] as const;
 export function write(e: EntitySnapshot, d: Float64Array, n: number, words: Words, mood?: Mood, says?: Assault, rest?: Rest) {
   const { transform: t, infected: i, civilian: c, survivor, escort, infectionRise, knockbackSlide: s } = e, a = c?.ally, x = i?.specialAttack, r = e.combat?.reaction, end = n + size;
-  d[n++] = e.id; d[n++] = flag(e.hidden); d[n++] = t.x; d[n++] = t.z; d[n++] = facing(e); d[n++] = e.health.current; d[n++] = flag(e.corpse);
+  d[n++] = e.id; d[n++] = flag(e.hidden); d[n++] = e.attachedTo === undefined ? NaN : t.y; d[n++] = t.x; d[n++] = t.z; d[n++] = facing(e); d[n++] = e.health.current; d[n++] = flag(e.corpse);
   d[n++] = words.number(e.body?.missing.join('|'));
   d[n++] = flag(i?.special === 'grab'); d[n++] = words.number(i?.state); d[n++] = number(i?.attackId); d[n++] = number(i?.until);
   d[n++] = words.number(x?.move); d[n++] = words.number(x?.stage); d[n++] = number(x?.startTick); d[n++] = number(x?.activeTick);
@@ -59,7 +59,7 @@ const maybe = (x: number) => (Number.isNaN(x) ? undefined : x);
 export function read(d: Float64Array, n: number, words: string[], into?: EntitySnapshot): EntitySnapshot {
   const word = () => words[d[n++]] as never, num = () => maybe(d[n++]) as never, yes = () => !!d[n++];
   const e = (into ?? {}) as Record<string, unknown>;
-  e.id = d[n++]; e.hidden = yes(); e.transform = { x: d[n++], z: d[n++], yaw: d[n++] }; e.health = { current: d[n++] }; e.corpse = yes() || undefined;
+  e.id = d[n++]; e.hidden = yes(); const y = num(); e.attachedTo = y === undefined ? undefined : 1; e.transform = { y, x: d[n++], z: d[n++], yaw: d[n++] }; e.health = { current: d[n++] }; e.corpse = yes() || undefined;
   const missing = word() as string | undefined;
   e.body = missing === undefined ? undefined : { missing: missing ? missing.split('|') : [] };
   const low = yes(), state = word(), attackId = num(), until = num(), move = word(), stage = word(), startTick = num(), activeTick = num();
