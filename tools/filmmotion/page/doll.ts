@@ -19,7 +19,7 @@ import { alive, faceOrder, Shown } from '../life/show';
 import list from '../play/list.json' with { type: 'json' };
 import type { Skinning } from '../core/skinning';
 import { skeletonOf } from './joints';
-import { Gore } from './gore';
+import { Gore, type Place } from './gore';
 import { type Limb, limbs } from './limbs';
 import { copy, drop, lighten, part, pictures, stock, type Stock } from './stock';
 import { running } from '../../filmpack/fitted';
@@ -322,7 +322,9 @@ export class Doll {
     this.puppet.tick(dt);
     this.keep();
   }
-  /** `fly`: false for what it lost before anybody saw: no piece and no blood. */
+  /** Where a limb lies that it lost before anybody saw. */
+  found?: (limb: Limb) => Place | undefined;
+  /** `fly`: false for what it lost before anybody saw: no blood, and a piece only where one is found. */
   cut(limb: Limb, fly = true) {
     if (this.lost.includes(limb) || unharmed(this.who)) return;
     this.lost.push(limb);
@@ -345,8 +347,10 @@ export class Doll {
     // Every cut leaves shapes, and sometimes whole meshes, that only `dispose` can still find here.
     for (const m of this.model.meshes) this.note(m);
     const X = this.figure.body.X, c = B.chest * 3, known = { ...this.from.cuts, path };
-    if (fly) {
+    const place = fly ? undefined : this.found?.(limb);
+    if (fly || place) {
       this.gore.cut(this.model, limb, this.shared, new Vector3(X[c], X[c + 1], X[c + 2]), known);
+      if (place) this.gore.settle(place, this.figure.world);
       look(this.gore.meshes().filter(m => m.userData.pupil === undefined));
     } else sever(this.model, limb, this.shared, known, false);
     this.figure.cut(limbs[limb]);

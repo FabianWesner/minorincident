@@ -24,7 +24,7 @@ test('printed key lists name the view key the player has, and only where the gam
 });
 
 test('the name of a view says how to turn it with the device in use', () => {
-  expect(viewText('behind', false, 'V')).toBe('From behind · mouse turns the view · Esc frees the pointer · V next view');
+  expect(viewText('behind', false, 'V')).toBe('From behind · the camera follows her · V next view');
   expect(viewText('eyes', true, 'V')).toBe('Through your eyes · drag to look around');
   expect(viewText('game', false, '')).toBe('View from above');
 });

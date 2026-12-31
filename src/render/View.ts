@@ -26,6 +26,10 @@ export interface Look {
   readonly above?: number;
   turn(right: number, down: number): void;
   aimPoint?(): { x: number; z: number };
+  /** Where her next step forward goes. Behind her the lens swings after it. */
+  readonly course?: number;
+  /** She turns round on the spot she stands on; the lens comes after her. */
+  turnBack?(): void;
 }
 export interface CameraPose {
   position: [number, number, number];
@@ -41,7 +45,7 @@ export class View {
   readonly simCamera = new PerspectiveCamera(cameraFraming.fovDeg, 16 / 9, 0.1, 600);
   /** A driving lens never moves the steering plane above the horizon. */
   get pointerCamera(): PerspectiveCamera {
-    return this.returning || this.filmShot || (this.cycleCamera && this.playLens) || this.simPointer ? this.simCamera : this.camera;
+    return this.returning || this.filmShot || (this.cycleCamera && this.playLens && !this.freeCursor) || this.simPointer ? this.simCamera : this.camera;
   }
   private readonly simTarget = new Vector3();
   /** CSS pixels for projected-size LOD selection, independent of render DPR. */
@@ -115,10 +119,12 @@ export class View {
   cycleCamera?: () => void;
   /** A first-person driving lens: the pointer steers on the follow rig's ground plane, not through the cab camera. */
   simPointer = false;
+  /** Behind her the cursor aims in the picture that is shown. */
+  freeCursor = false;
   eye?: Look;
-  /** The camera behind her: the mouse turns it like the eye, her body stays in the picture. */
+  /** The camera behind her: she leads and it swings after her; the cursor stays free to aim. */
   behind?: Look;
-  /** What the mouse turns while no cursor aims; undefined in the view from above. */
+  /** The player's own lens at her height; undefined in the view from above. */
   get look(): Look | undefined {
     return this.eye ?? this.behind;
   }
@@ -265,7 +271,7 @@ export class View {
     this.filmLine.clear();
     this.playLens = undefined;
     this.cycleCamera = undefined;
-    this.simPointer = false;
+    this.simPointer = this.freeCursor = false;
     this.maxZoom = zoomLimits[1];
     this.zoomReturn = 0;
     this.encounterScale = this.epilogueScale = 1;

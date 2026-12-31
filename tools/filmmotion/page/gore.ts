@@ -5,14 +5,16 @@ import { dress, type Figure as Model } from '../../filmlab/figure';
 import type { Shared } from '../../filmlab/surfaces';
 import type { World } from '../core/world';
 
-type Piece = { mesh: Group; x: Vector3; was: Vector3; q: Quaternion; wasQ: Quaternion; v: Vector3; w: Vector3; points: Vector3[]; size: Vector3; still: number; /** The way it is thinnest, as long as it is thin; none when it is round. */ side?: Vector3; /** Seconds on the ground. */ down: number; tips?: boolean };
+export type Piece = { limb: string; mesh: Group; x: Vector3; was: Vector3; q: Quaternion; wasQ: Quaternion; v: Vector3; w: Vector3; points: Vector3[]; size: Vector3; still: number; /** The way it is thinnest, as long as it is thin; none when it is round. */ side?: Vector3; /** Seconds on the ground. */ down: number; tips?: boolean };
+/** Where a piece lies, or, if it does not lie yet, falls from. */
+export type Place = { x: Vector3; q?: Quaternion; lies: boolean };
 type Drop = { x: Vector3; was: Vector3; v: Vector3; size: number; flat: number; wide: number; yaw: number };
 type Spring = { source(o: Vector3, d: Vector3): void; size: number; left: number; next: number };
 const most = 220, m4 = new Matrix4(), one = new Vector3(), a = new Vector3(), b = new Vector3(), c = new Vector3(), n = new Vector3(), t = new Vector3(), q = new Quaternion(), up = new Vector3(0, 1, 0);
 
 export class Gore {
   readonly root = new Group();
-  private pieces: Piece[] = [];
+  pieces: Piece[] = [];
   private drops: Drop[] = [];
   private springs: Spring[] = [];
   /** Taken at the first cut and given back: an instanced mesh has a shader of its own, two are enough for all figures. */
@@ -103,9 +105,23 @@ export class Gore {
     // A big head sits deep in the collar and has further to go.
     const speed = head ? 1.1 : 2.3, rise = head ? 3 * Math.max(1, Math.sqrt(box.y / 0.17)) : /^(arm|fore)/.test(limb) ? 1.3 : 1.9;
     const burst = head ? d : d.clone().multiplyScalar(0.6).addScaledVector(flat, 0.7).normalize();
-    this.pieces.push({ mesh: piece, x: piece.position.clone(), was: piece.position.clone(), q: new Quaternion(), wasQ: new Quaternion(), v: flat.clone().multiplyScalar(speed).setY(rise), w: new Vector3(-flat.z, 0.5, flat.x).multiplyScalar(-4), points, size: box, still: 0, down: 0, side: head ? undefined : Gore.side(points) });
+    this.pieces.push({ limb, mesh: piece, x: piece.position.clone(), was: piece.position.clone(), q: new Quaternion(), wasQ: new Quaternion(), v: flat.clone().multiplyScalar(speed).setY(rise), w: new Vector3(-flat.z, 0.5, flat.x).multiplyScalar(-4), points, size: box, still: 0, down: 0, side: head ? undefined : Gore.side(points) });
     for (let i = 0; i < 70; i++) this.spill(o, burst, size, 4.2);
     this.springs.push({ source, size, left: 3.2, next: 0.1 });
+  }
+  /** Puts the piece cut last where it was found, at rest. */
+  settle({ x, q: turned, lies }: Place, world: World) {
+    const p = this.pieces[this.pieces.length - 1];
+    p.x.copy(x); if (turned) p.q.copy(turned);
+    p.v.set(0, 0, 0); p.w.set(0.6, 0, 0.8); p.still = p.down = 0;
+    for (let k = 0; k < 240 && !lies && p.still <= 0.5; k++) this.roll(p, 1 / 60, world);
+    p.v.set(0, 0, 0); p.w.set(0, 0, 0);
+    p.was.copy(p.x); p.wasQ.copy(p.q); p.still = 1;
+  }
+  /** Something drives a piece on. */
+  drive(p: Piece, v: Vector3) {
+    p.v.copy(v); p.w.set(v.z, 0, -v.x).multiplyScalar(3);
+    p.still = p.down = 0;
   }
   private spill(o: Vector3, d: Vector3, size: number, speed: number) {
     const v = new Vector3(this.chance() - 0.5, this.chance() - 0.2, this.chance() - 0.5).multiplyScalar(1.3).add(d).multiplyScalar(speed * (0.35 + 0.65 * this.chance())), x = o.clone().addScaledVector(d, size * 0.4).addScaledVector(v, 0.01);
