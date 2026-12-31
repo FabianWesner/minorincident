@@ -817,7 +817,21 @@ export class Film {
     const realDepth = this.lighting.courierWading || eyes.courier?.passenger || eyes.courier?.operating;
     l.ahead.value = realDepth ? 0 : view.streetLevel ? overGroup * (view.behind?.above ?? 0) : 0.3 + 0.5 * afar;
     l.own.value = view.filmShot?.fill ?? (0.8 + 0.6 * afar) * l.left.own;
-    l.edge.value = (0.25 + 0.25 * afar) * l.left.edge;
+    // Separate her outline from uniforms as a group closes in. One escort
+    // alone adds no light. Only the edge changes, never the depth test.
+    let press = 0;
+    const player = this.all.get(1)?.e;
+    if (player && !view.eye && !view.filmShot && !player.riding) {
+      const t = player.transform;
+      for (const { e, out } of this.all.values()) {
+        if (out || !e.civilian || e.infected || e.hidden || e.health.current <= 0 || e === player) continue;
+        const b = e.transform;
+        const square = (t.x - b.x) ** 2 + (t.z - b.z) ** 2 + (t.y - b.y) ** 2;
+        if (square < 4) press += Math.min(1, (4 - square) / 2.5);
+        if (press >= 4) break;
+      }
+    }
+    l.edge.value = (0.25 + 0.25 * afar) * l.left.edge + 0.22 * Math.max(0, Math.min(3, press - 1));
     const at = view.cameraTarget, zoom = view.radius / 19, was = r.getRenderTarget();
     // From afar nobody misses the shadow in the rim light.
     light.rim.on.value = Math.min(1, Math.max(0, (1 - zoom) / 0.2));
