@@ -1547,7 +1547,7 @@ export class Figure {
     }
     this.skin.write(shown, hip, collar, this.toe, this.fingers);
     if (this.weapon?.kind === 'two' && this.mode === 'up' && !this.loose) {
-      this.grip.follow(shown, this.skin.place, dt, !!this.freeArms, action.inBoth, home > 0, !!action.name && home < 1, this.gait.run > 0, action.tool.second, this.fingers);
+      this.grip.follow(shown, this.skin.place, dt, !!this.freeArms, action.inBoth, home > 0, !!action.name && home < 1, !!action.name && action.twoHanded && action.t > action.hitAt + 0.12, this.gait.run > 0, action.tool.second, this.fingers);
       if (this.freeArms) this.skin.write(shown, hip, collar, this.toe, this.fingers);
     }
     this.closeFists();

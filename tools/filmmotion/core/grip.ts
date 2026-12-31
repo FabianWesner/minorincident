@@ -23,13 +23,38 @@ export class Grip {
   /** The left hand against the right one. */
   private readonly palm = [0, 0, 0, 1];
   constructor(private readonly s: Skeleton) {}
+  private waiting = false;
   private previous?: { upper: number[]; fore: number[]; flex: number[]; points: number[][] };
   /** Follow the returning shaft at arm speed, with the fingers open until it is caught.
    * Work in world space so the steps include the travel of the shoulder itself. */
-  follow(shown: Float64Array, place: number[][], dt: number, free: boolean, both: boolean, returning: boolean, released: boolean, running: boolean, second: number, fingers: number[]) {
+  follow(shown: Float64Array, place: number[][], dt: number, free: boolean, both: boolean, returning: boolean, released: boolean, swept: boolean, running: boolean, second: number, fingers: number[]) {
     const { s, previous } = this, turn = (b: number) => shown.subarray(4 * b, 4 * b + 4);
     const joint = (name: string) => place[s.joints.indexOf(name)];
     const add = (p: number[], q: Float64Array, v: number[]) => (qrot([0, 0, 0], q, v) as number[]).map((x, c) => x + p[c]);
+    // The butt can pass behind the chest during the follow-through. A deep belly
+    // blocks the way back across it. Keep the free forearm in front until the
+    // handle comes round, then let the ordinary return take up the last span.
+    if (!free || !both) this.waiting = false;
+    const reach = s.upper + s.fore, front = s.belly[2];
+    if (free && both && (released || this.waiting) && front > reach * 0.5) {
+      const pad = s.grip[1].slice();
+      pad[2] += second;
+      const grip = add(joint('handR'), turn(9), pad), chest = joint('chest');
+      const ahead = qrot([0, 0, 0], qconj([0, 0, 0, 1], turn(2)), grip.map((x, i) => x - chest[i]))[2];
+      if (swept && ahead < 0) this.waiting = true;
+      const open = this.waiting ? 1 - ease(front * 0.85, front * 1.18, ahead)
+        : swept ? 1 - ease(0, front * 0.45, ahead) : 0;
+      if (!open) this.waiting = false;
+      else {
+        const elbow = qrel([0, 0, 0, 1], turn(4), turn(5)), hand = qrel([0, 0, 0, 1], turn(5), turn(6));
+        const spread = clamp((s.belly[0] - s.offset[4][0]) / s.upper, 0.1, 0.4);
+        const arm = qmul([0, 0, 0, 1], turn(2), swingTwist([0, 0, 0, 1], -1.14, spread, -0.8));
+        qslerp(turn(4), turn(4), arm, open);
+        qmul(turn(5), turn(4), qslerp(elbow, elbow, qaxis([0, 0, 0, 1], 1, 0, 0, -0.86), open));
+        qmul(turn(6), turn(5), qslerp(hand, hand, [0, 0, 0, 1], open));
+        fingers[0] *= 1 - open;
+      }
+    }
     const upper = Array.from(turn(4)), fore = qrel([0, 0, 0, 1], upper, turn(5)) as number[], flex = qrel([0, 0, 0, 1], turn(5), turn(6)) as number[];
     const shoulder = joint('armL'), points = () => {
       const elbow = add(shoulder, turn(4), s.offset[5]), wrist = add(elbow, turn(5), s.offset[6]);
