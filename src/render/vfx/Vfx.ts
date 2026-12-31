@@ -650,7 +650,7 @@ export class Vfx extends VfxState {
       // Round 3: sooty grey-brown instead of the pale lavender that washed out the first seconds of the column.
       this.services.gore.burst(x, ground + 0.8, z, 0x3a3234, 32, radius * 0.4, 2, -0.5, particleShape.smoke);
       this.services.gore.burst(x, ground + 0.3, z, 0xb09b85, 16, 0.13, 1.6);
-      if (this.gore !== 'Off') this.decals.spawn(this.time, 120, x, ground + 0.012, z, 0, 0, 0, radius, 0, 0x37323c);
+      // The lingering soot patch is drawn by Blasts.scorch as a ragged, translucent stain that lets the ground show through.
       this.targets.shake(this.flashReduction ? 0.08 : Math.min(0.35, radius * 0.05));
     } else if (kind === 'screamer') {
       // Put a brief, local warning above the crowd where it reads as a source cue.

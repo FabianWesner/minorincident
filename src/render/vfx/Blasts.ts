@@ -181,7 +181,7 @@ export class Blasts extends BlastState {
         plume: true,
       });
     if (fx.scorch > 0)
-      this.scorch.spawn(now, 900, x, ground + 0.014, z, this.rng.next() * Math.PI, 0, 0, r * fx.scorch * 2, groundShape.scorch, 0x16110f);
+      this.scorch.spawn(now, 900, x, ground + 0.012, z, this.rng.next() * Math.PI, 0, 0, r * fx.scorch * 2, groundShape.scorch, 0x241811);
     // Camera: shake by size, Bruno's roll kick by distance from the focus.
     const focus = this.host.focus?.(),
       distance = focus ? Math.hypot(focus.x - x, focus.z - z) : 0;

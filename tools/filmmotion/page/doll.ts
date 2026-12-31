@@ -61,6 +61,8 @@ function look(meshes: Mesh[]) {
     if (size) m.userData.pupil = size.value;
   }
 }
+/** Lays a model whose handle stands along Y into the fist like the others: loaded, they point along Z, and what stood out ahead is below. */
+export const laid = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
 /** The weapons that figures of this page can hold; what is added before the first figure is loaded comes with it. */
 export const armoury = new Set<WeaponName>(['bat', 'pistol']);
 type Arm = [WeaponName, Model];
@@ -277,7 +279,7 @@ export class Doll {
     if (!source) throw Error(`${name} is not in this page's armoury`);
     const holder = new Group(), it = copy(source[1]);
     const { scale, grip, stands } = sized(name, this.figure.sheet.weapons);
-    if (stands) it.root.quaternion.premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2));
+    if (stands) it.root.quaternion.premultiply(laid);
     it.root.position.copy(grip ? new Vector3(0, grip[1], grip[0]) : it.bone('grip')!.getWorldPosition(new Vector3())).negate();
     holder.scale.setScalar(scale * this.figure.sheet.tool);
     holder.add(it.root);

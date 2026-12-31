@@ -29,7 +29,7 @@ export class BlastState extends Group {
   db!: Record<string, InstancedBufferAttribute>;
   parts!: InstancedMesh;
   columnShadows!: InstancedMesh;
-  readonly scorch = new FxPool(64, 'ground');
+  readonly scorch = new FxPool(64, 'ground', undefined, false, false, true);
   rng!: Rng;
   readonly puffSources = new Set<PuffSource>();
   // Storage is fixed. A draw can end well before the allocation limit.

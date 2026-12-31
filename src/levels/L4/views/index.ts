@@ -1,8 +1,9 @@
 /** Level 4 views: the early frame hook (machine-gun prewarm, the courier seated in the bus) and the late district/street views. */
 import { smallRoom } from '../../../render/View';
 import { convoyWake } from './convoyWake';
-import { CellarFilm } from './cellarFilm';
+import { barOut, CellarFilm } from './cellarFilm';
 import { ConvoyFilm } from './convoyFilm';
+import { cellarBar } from '../../../render/district/cellarBar';
 import { cellarWalls } from '../../../render/district/cellarWalls';
 import type { LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
 import { Street } from '../../../render/district/StreetPlanting';
@@ -108,6 +109,10 @@ export const levelFourViews: LevelViews = {
           convoyWake(host),
           new ShopFloor(host),
           cellarWalls(host, 'int.basement-cellar', () => !!host.world.systems.missions?.state.l4?.descendAt),
+          cellarBar(host, 'int.basement-cellar', () => {
+            const at = host.world.systems.missions?.state.l4?.barredAt;
+            return at ? barOut((host.world.tick - at) / 60) : undefined;
+          }),
         );
       return views;
     }

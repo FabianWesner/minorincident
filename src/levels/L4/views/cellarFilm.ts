@@ -4,10 +4,15 @@
  */
 import type { LevelViewHost, StagedHero } from '../../../render/levelView';
 import { part } from '../../../render/acting';
+import { barHands, between } from '../../../render/district/cellarBar';
 import { ahead, FilmScene, type Take } from '../../../render/FilmScene';
 import type { Shot } from '../../../render/shots';
 
-const door: Shot = { size: 'shoulder', inside: true, frame: [0, 1.32, 142, 1.75, 0.28, 38, -0.2, 0.5] };
+const door: Shot = { size: 'detail', inside: true, frame: [0.12, 1.16, 52, 1.45, 0.34, 40, -0.12, 0.6] };
+/** How long the bar is in the picture. */
+const barS = 1.4;
+/** How far it is out of its hooks: it falls into them. */
+export const barOut = (t: number) => between(0.85, 0.35, t);
 const bulb: Shot = { size: 'wide', inside: true, frame: [0, 1.85, -62, 1.35, -0.25, 44, -0.15, 0.4] };
 const slide: Shot = { size: 'two', inside: true, frame: [0.1, 0.72, 19, 1.9, 0.25, 44, -0.15, 0.55] };
 const rest: Shot = { size: 'close', inside: true, frame: [0.1, 0.62, 14, 1.5, 0.1, 34, -0.12, 0.6] };
@@ -31,7 +36,7 @@ export class CellarFilm {
     this.film = new FilmScene(host);
     const seat = () => ahead({ ...this.at(wall), y: 0, yaw: north }, 0);
     this.takes = [
-      { seconds: 1.4, shot: door, line: () => ahead({ ...host.world.entities.get(1)!.transform, yaw: -north }, 0) },
+      { seconds: barS, shot: door, line: () => barHands(host, 'int.basement-cellar', 0)?.line ?? ahead({ ...host.world.entities.get(1)!.transform, yaw: -north }, 0) },
       { seconds: 1.3, shot: bulb, line: () => ({ a: this.at(lamp), b: this.at(wall), floor: 0 }) },
       { seconds: 2.1, shot: slide, line: seat },
       { seconds: Infinity, shot: rest, line: seat },
@@ -60,10 +65,9 @@ export class CellarFilm {
       down = u * u * (3 - 2 * u),
       p = this.at(wall);
     host.presentCourierStage({
-      pose: { ...survivor, animation: t < 1.4 ? 'rack-grab' : 'idle', animationTick: s!.barredAt },
+      pose: { ...survivor, animation: 'idle', animationTick: s!.barredAt },
       stowed: true,
-      facingYaw: t < 1.4 ? -north : undefined,
-      seat: t < 1.4 ? undefined : { ...p, y: 0.62 - 0.46 * down, yaw: north },
+      ...(t < barS ? barHands(host, 'int.basement-cellar', barOut(t)) : { seat: { ...p, y: 0.62 - 0.46 * down, yaw: north } }),
     });
     this.film.shots.cast.set(
       1,

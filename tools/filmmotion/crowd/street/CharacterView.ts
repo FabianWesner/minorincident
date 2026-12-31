@@ -139,6 +139,7 @@ export class CharacterView extends Live {
     d.contactScale = this.rides.fit;
     if (!seated && !walk && eyes.stage && f.mode === 'up') {
       if (this.gesture?.s !== f.s) this.gesture = new Gesture(f.s);
+      if (eyes.stage.hold) return this.gesture.hold(f, hip, eyes.stage.hold);
       return this.gesture.draw(f, hip, eyes.stage.pose, this.rack);
     }
     return seated ?? walk;

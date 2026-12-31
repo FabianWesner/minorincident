@@ -98,6 +98,7 @@ export class FxPool {
     lightSample?: Node<'vec3'>,
     bloodDecals = false,
     warnings = false,
+    private readonly darken = false,
   ) {
     this.budget = cap;
     // Share one vertex buffer: a separate visibility buffer exceeds WebGPU's eight-buffer limit.
@@ -253,6 +254,7 @@ export class FxPool {
         .mul(2.6);
       return vec4(tracer.select(bolt, emissive.select(bloom, color.mul(lit))).mul(opacity), tracer.or(emissive).select(0, opacity));
     }
+    if (this.darken) return vec4(color.mul(lit), mask.mul(fade).min(0.86));
     return vec4(color.mul(lit), mask.mul(fade));
   }
   private particleMask(n: ReturnType<FxPool['fxNodes']>, { p, r, noise }: ReturnType<FxPool['fxUv']>) {
@@ -360,10 +362,22 @@ export class FxPool {
     const dust = inside.smoothstep(0.64, 0.81).mul(inside.smoothstep(0.83, 0.96).oneMinus()).mul(curl.mul(0.28).add(0.39));
     const front = r.smoothstep(0.88, 0.945).mul(r.smoothstep(0.946, 1).oneMinus());
     const pressure = front.mul(0.78).add(dust).mul(r.smoothstep(0.975, 1).oneMinus());
-    const radial = sin(angle.mul(13))
-      .mul(sin(angle.mul(7).add(1)))
-      .mul(0.16);
-    const scorch = float(1).sub(r.add(radial).smoothstep(0.25, 0.96)).mul(0.8);
+    // Soot darkens the ground it lies on: a warm core, pores that let the surface show, outward rays and clods,
+    // then a wide ragged falloff to nothing before the quad ends.
+    const g1 = sin(p.x.mul(47).sub(p.y.mul(31))).mul(sin(p.y.mul(41).add(p.x.mul(17))));
+    const g2 = sin(p.x.mul(23).add(p.y.mul(59)).add(1.1)).mul(sin(p.y.mul(19).sub(p.x.mul(37)).sub(0.7)));
+    const grain = g1.add(g2).mul(0.25).add(0.5);
+    const ragged = r
+      .add(sin(angle.mul(3).add(0.7)).mul(0.1))
+      .add(sin(angle.mul(7).sub(1.3)).mul(0.055))
+      .add(grain.sub(0.5).mul(0.18));
+    const body = float(1).sub(ragged.smoothstep(0.32, 0.86));
+    const core = float(1).sub(ragged.smoothstep(0.05, 0.62));
+    const pore = grain.mul(0.35).add(0.65);
+    const ray = sin(angle.mul(11).add(sin(r.mul(5).add(angle.mul(2))).mul(0.5))).mul(0.5).add(0.5);
+    const streak = ray.pow(4).mul(body).mul(0.22);
+    const clod = grain.greaterThan(0.84).select(body.mul(0.24), 0);
+    const scorch = body.mul(pore.mul(0.55).add(0.45)).mul(0.86).add(core.mul(0.26)).add(streak).add(clod).min(1);
     const cracks = sin(angle.mul(7).add(r.mul(8)))
       .abs()
       .lessThan(0.12)

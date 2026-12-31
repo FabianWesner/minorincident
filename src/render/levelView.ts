@@ -65,6 +65,8 @@ export interface StagedCourier {
     step?: ReturnType<typeof import('./characters/motion/handoff').deliveryStep>;
     box?: { centre: import('three').Vector3; yaw: number; grip: number };
   };
+  /** Something both hands are on: the middle of each grip in the world. */
+  readonly hold?: { left: { x: number; y: number; z: number }; right: { x: number; y: number; z: number } };
   readonly facingYaw?: number;
   readonly snapFacing?: boolean;
   readonly pose: import('../data/survivor').SurvivorState & { shieldPhase?: number; greeting?: import('./characters/motion/briefingPose').Greeting };
