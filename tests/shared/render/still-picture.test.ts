@@ -32,13 +32,13 @@ test('a world that moves is drawn between its two last ticks, and again after a 
 
 test('the views get the held share and the camera the one of the clock', () => {
   const seen: number[] = [], lens: number[] = [], world = { tick: 1, systems: {}, entities: new Map() };
-  const view = Object.assign(Object.create(GameView.prototype) as GameView, {
-    played: new PlayClock(), world, missionHidden: true, renderFrame: {}, cameraFrame: { advance: vi.fn(), snap: false }, renderer: {},
+  const view = Object.create(GameView.prototype) as GameView;
+  Object.assign(view as object, {
+    played: new PlayClock(), world, missionHidden: true, renderFrame: {}, cameraFrame: { advance: vi.fn(), snap: false }, renderer: { render: vi.fn() },
     districtScene: {}, actors: {}, revealState: { subject: {} }, renderFailure: vi.fn(), scene: {}, camera: {},
     levelScene: { list: [{ stage: 'early', update: (share: number) => seen.push(share) }] },
     view: { present: (share: number) => lens.push(share) },
   });
-  Object.assign(view, { renderer: { render: vi.fn() } });
   for (const share of [0.2, 0.7]) { view.advance(1 / 60); view.update(share); }
   world.tick++; view.advance(1 / 60); view.update(0.3);
   expect(seen).toEqual([1, 1, 0.3]);

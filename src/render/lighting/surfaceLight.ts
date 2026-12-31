@@ -1,4 +1,4 @@
-import { NearestFilter, type Camera, type Node, type TextureNode } from 'three/webgpu';
+import { NearestFilter, Vector2, type Camera, type Node, type TextureNode } from 'three/webgpu';
 import {
   cameraPosition,
   float,
@@ -76,11 +76,16 @@ export function contactLight(depth: TextureNode, camera: Camera, pairs: number) 
   const inverse = uniform(camera.projectionMatrixInverse);
   const world = uniform(camera.matrixWorld);
   const centre = getViewPosition(uv(), depth.r, inverse);
+  // The middle of a cell of half size is a corner between four pixels. Stand on one of them, or the two
+  // ends of a pair lie unevenly round it, and all that is far away or seen flat turns dark in stripes.
+  const pixels = uniform(new Vector2()).onRenderUpdate(({ renderer }, { value }) => void renderer!.getDrawingBufferSize(value));
+  const pixel = uv().mul(pixels).sub(0.5).floor().add(0.5).div(pixels);
+  const there = getViewPosition(pixel, depth.sample(pixel).r, inverse);
   // Half floats: metres are counted from about where the lens meets the street.
   const from = world.mul(vec4(0, 0, 0, 1)).y.max(0).div(world.mul(vec4(0, 0, 1, 0)).y.max(0.25));
   const cell = screenCoordinate.floor().mod(4);
   const phase = cell.x.mul(4).add(cell.y.mul(5)).mod(16).add(0.5).mul(Math.PI / 16);
-  const raw = rtt(vec4(occlusion(depth, inverse, centre, phase, pairs), centre.z.add(from), 0, 1), null, null, {
+  const raw = rtt(vec4(occlusion(depth, inverse, pixel, there, phase, pairs), there.z.add(from), 0, 1), null, null, {
     resolutionScale: 0.5,
     depthBuffer: false,
     generateMipmaps: false,
@@ -100,22 +105,24 @@ export function contactLight(depth: TextureNode, camera: Camera, pairs: number) 
   };
   const lean = vec2(slope(vec2(1, 0)), slope(vec2(0, 1)));
   const first = at.sub(1.5).floor();
+  // As far as half floats and the depth itself can tell.
+  const near = centre.z.mul(-0.004).max(0.04);
   let sum: Node<'float'> = float(0),
     weight: Node<'float'> = float(0);
   for (let y = 0; y < 4; y++)
     for (let x = 0; x < 4; x++) {
       const spot = first.add(vec2(x, y));
-      const near = texel(spot);
-      const off = near.y.sub(centre.z.add(from)).sub(lean.dot(spot.add(0.5).sub(at)));
+      const cell = texel(spot);
+      const off = cell.y.sub(centre.z.add(from)).sub(lean.dot(spot.add(0.25).sub(at)));
       // At an edge where no neighbour lies on this surface, the closest one speaks.
-      const same = off.abs().smoothstep(0.04, 0.12).oneMinus().add(float(0.00001).div(off.mul(off).add(0.001)));
-      sum = sum.add(near.x.mul(same));
+      const same = off.abs().smoothstep(near, near.mul(3)).oneMinus().add(float(0.00001).div(off.mul(off).add(0.001)));
+      sum = sum.add(cell.x.mul(same));
       weight = weight.add(same);
     }
   return { raw, light: vec3(1).sub(vec3(0.84, 0.94, 0.82).mul(sum.div(weight))) };
 }
 
-function occlusion(depth: TextureNode, inverse: Node<'mat4'>, centre: Node<'vec3'>, phase: Node<'float'>, pairs: number) {
+function occlusion(depth: TextureNode, inverse: Node<'mat4'>, at: Node<'vec2'>, centre: Node<'vec3'>, phase: Node<'float'>, pairs: number) {
   const x = vec2(phase.cos(), phase.sin());
   const y = vec2(x.y.negate(), x.x);
   const screen = inverse.mul(vec4(1, 1, 0, 0)).xy.mul(centre.z.negate().mul(2));
@@ -142,8 +149,8 @@ function occlusion(depth: TextureNode, inverse: Node<'mat4'>, centre: Node<'vec3
     sum = sum.add(
       max(
         0,
-        slope(uv().add(delta))
-          .add(slope(uv().sub(delta)))
+        slope(at.add(delta))
+          .add(slope(at.sub(delta)))
           .sub(0.05),
       ),
     );
