@@ -510,8 +510,7 @@ export class Damage {
     }
     if (target.escort?.state === 'downed' || target.escort?.state === 'dead') return null;
     if (target.escort?.child) {
-      target.health.current = Math.max(0, target.health.current - hit.base * hit.multiplier);
-      if (!target.health.current) this.world.systems.npcs?.escorts.down(target);
+      this.world.systems.npcs?.escorts.frighten(target, hit.base * hit.multiplier);
       return null;
     }
     return { hit, alphaSoldierHit };

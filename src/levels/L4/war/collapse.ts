@@ -276,6 +276,8 @@ export function descend(war: LevelFourWar): void {
   Object.assign(world.previousPlayer!, player.transform);
   world.spatial.set(1, inn.x, inn.z);
   world.systems.player!.locomotion.reset();
+  // The flames at the door stay outside. They went down with her, and she died of them where nothing burns.
+  world.systems.combat!.status.end(player, 'burning');
   // A death down here is retried down here: with the run to the door still to do she would be walled in.
   war.mission.requestCheckpoint('cellar', inn);
   world.clearInput();

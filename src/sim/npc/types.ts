@@ -290,11 +290,15 @@ export interface Companion extends RouteState {
 }
 type CorgiWarnStage = 'none' | 'stiffen' | 'growl' | 'bark' | 'nervous';
 export interface Escort extends RouteState {
-  state: 'follow' | 'wait' | 'cover' | 'downed' | 'dead';
+  /** An adult escort is hurt, 'downed' and may be 'dead'. A child is never hurt: he only gets 'scared'. */
+  state: 'follow' | 'wait' | 'cover' | 'downed' | 'dead' | 'scared';
   order: 'follow' | 'wait';
   child: boolean;
   gore: false;
   failed: boolean;
+  /** A child only: 0 is calm; at 1 he cowers and calls for her. */
+  fright?: number;
+  /** Since when he waits for her help (downed or scared). */
   downedAt: number;
   knockedUntil?: number;
   progress: number;
@@ -347,7 +351,7 @@ export type NpcEvent =
       distance: number;
     }
   | { tick: number; type: 'escort.order'; id: number; order: 'wait' | 'follow' }
-  | { tick: number; type: 'escort.downed' | 'escort.revived'; id: number };
+  | { tick: number; type: 'escort.downed' | 'escort.revived' | 'escort.scared' | 'escort.calmed'; id: number };
 
 /** A living, uninfected actor: the shared definition of a survivor who reached the next level. */
 export function isHealthySurvivor(e: EntitySnapshot | null | undefined): e is EntitySnapshot {

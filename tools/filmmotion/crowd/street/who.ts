@@ -45,6 +45,13 @@ export function filmed(e: EntitySnapshot, admitting = false): string | undefined
   }
   return other;
 }
+/** The figure of somebody who only sits there as part of the place, by the look the level gives him. */
+export function filmedLook(look: string, id: number): string | undefined {
+  const entry = casting?.strict ? casting.table?.[look] : undefined;
+  if (!entry) return;
+  const all = [entry, ...(entry.also ?? [])].map(one => one.file).filter(file => film[file] && (street()?.chosen?.has(file) ?? true));
+  return all[Math.abs(id) % all.length];
+}
 const told = new Set<string>();
 /** Must not happen (tests/shared/render/film-cast.test.ts): the level shows somebody it did not say. He stays the game's. */
 function missed(look: string, who: string) {

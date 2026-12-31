@@ -59,6 +59,8 @@ export class VehicleOccupant extends Group {
   private speechMixer?: AnimationMixer;
   private speechAction?: AnimationAction;
   private speechClip?: string;
+  /** Sits there as part of the place, nobody of the simulation. */
+  scenery = false;
   private seatedPitch?: number;
   private readonly speechActions = new Map<string, AnimationAction>();
   private constructor(

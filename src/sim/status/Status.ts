@@ -77,6 +77,12 @@ export class Status {
       target.combat.attacking = false;
     }
   }
+  /** Ends one kind of effect on somebody at once. */
+  end(target: EntitySnapshot, kind: StatusState['kind']): void {
+    const statuses = target.combat?.statuses ?? [],
+      i = statuses.findIndex(status => status.kind === kind);
+    if (i >= 0) statuses.splice(i, 1);
+  }
   update(): void {
     for (const entity of this.world.entities.iterate()) {
       const statuses = entity.combat?.statuses;

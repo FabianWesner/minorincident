@@ -665,3 +665,8 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** hair must be judged in motion and in the level's own light; stills under the lab light hid loose hair and dark lines.
 - **Apply:** a new style in a shared library gets a new name. The woman's bob overwrote the curls other figures needed.
 - **Apply:** agents stop only processes they started, by the noted number. A search for a parent process once ended the whole session.
+### 2026-12-31 — small scene faults (lane/film-scenes2)
+- **Found:** three faults had a cause elsewhere than the note said. Followers fell behind because a fallen one was dragged back to his landing for ever, not because of the pace; the cellar death was a burn from the door that the checkpoint saved; the crate went through the followers, not Dale into the crate. Trace one body tick by tick before touching speeds.
+- **Apply:** a loose or flung prop that moves does not block (`updateNavigation`), so it must push people itself (`PropSystem.moveAside`).
+- **Apply:** a seat check needs the height the game has. The calm check knew 0.15, 0.29 and 0.45 m, the benches are 0.39 m: soles hung 10 cm.
+- **Apply:** the full HUD is only in a test page with `ui=1`; and a hint moved off one panel must be looked at in the cab too, where the gauges are.

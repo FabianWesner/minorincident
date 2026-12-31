@@ -593,7 +593,7 @@ export class NpcView extends Group {
     attribute(badge, 'data-order', escort.order);
     attribute(badge, 'data-state', escort.state);
     attribute(badge, 'aria-label', `Escort ${escort.state}`);
-    text(badge, escort.state === 'downed' ? '+' : escort.state === 'cover' ? '◆' : escort.order === 'wait' ? 'Ⅱ' : '↑');
+    text(badge, escort.state === 'downed' ? '+' : escort.state === 'scared' ? '!' : escort.state === 'cover' ? '◆' : escort.order === 'wait' ? 'Ⅱ' : '↑');
   }
   /** The corgi's bark arrow toward the threat it warns about. */
   private updateBark(camera: Camera): void {

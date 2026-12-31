@@ -36,7 +36,20 @@ const clouds: Record<string, number[]> = {};
 export function checkCalm(names: string[], say: Say) {
   for (const name of names) {
     register(name);
-    for (const seat of [0.29, 0.15, 0.45]) {
+      // On the sill of a car, in or out: both soles lie on it.
+    for (const sill of [0.42, 0.55]) {
+      const o = new Scene(name), e = o.me, was = e.transform.y;
+      let off = 0;
+      for (let k = 0; k < 220; k++) {
+        const up = sill * Math.min(1, Math.max(0, k - 90) / 24);
+        if (k > 90) { e.passengerOf = 77; e.civilian!.floorY = up; }
+        e.transform.y = was + up;
+        o.tick({});
+        if (k > 140) for (const i of [0, 1]) off = Math.max(off, Math.abs(sole(o, i) - sill));
+      }
+      say(off < 0.035, `${name} stands on a sill of ${sill} m: soles up to ${cm(off)} cm off it`);
+    }
+  for (const seat of [0.29, 0.15, 0.45, 0.39]) {
       const o = new Scene(name), e = o.me, c = e.civilian!, t = e.transform;
       t.z = 0.9;
       const was = new Map<string, number[]>();

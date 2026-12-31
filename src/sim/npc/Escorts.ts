@@ -6,7 +6,10 @@ import type { EntitySnapshot } from '../world/types';
 import { combatHeightReachable } from '../targeting/height';
 import { dHypot } from '../../core/deterministicMath';
 import { npcStep } from '../locomotion/walk';
-/** Hero followers share E07 pathing. Only these entities use the 20s downed/revive lifecycle. */
+/**
+ * Hero followers share E07 pathing. An adult escort has the 20s downed/revive lifecycle. A child is never hurt: what
+ * would hurt an adult frightens him, and a scared child cowers until she stands with him or, after the same 20s, is lost.
+ */
 export class Escorts {
   private readonly target = { x: 0, z: 0 };
   constructor(readonly world: SimWorld) {}
@@ -28,14 +31,22 @@ export class Escorts {
       attackAt: 0,
     };
   }
+  /** A blow or a blast near a child: `amount` is what it would take from an adult's health. */
+  frighten(e: EntitySnapshot, amount: number): void {
+    const c = e.escort!;
+    if (c.state === 'scared') return;
+    c.fright = Math.min(1, (c.fright ?? 0) + amount / e.health.max);
+    if (c.fright >= 1) this.down(e);
+  }
+  /** He waits for her help from here on: an adult lies downed, a child cowers scared. */
   down(e: EntitySnapshot): void {
     const c = e.escort!;
-    if (c.state === 'downed' || c.state === 'dead') return;
-    c.state = 'downed';
+    if (c.state === 'downed' || c.state === 'dead' || c.state === 'scared') return;
+    c.state = c.child ? 'scared' : 'downed';
     c.downedAt = this.world.tick;
     c.progress = 0;
     c.cover = null;
-    this.world.events.emit({ type: 'escort.downed', tick: this.world.tick, id: e.id });
+    this.world.events.emit({ type: c.child ? 'escort.scared' : 'escort.downed', tick: this.world.tick, id: e.id });
   }
   update(): void {
     const player = this.world.entities.get(1)!,
@@ -46,22 +57,23 @@ export class Escorts {
       const c = e.escort;
       if (e.passengerOf !== undefined) continue;
       if (!c || c.state === 'dead') continue;
-      if (e.health.current <= 0) this.down(e);
+      if (e.health.current <= 0 && !c.child) this.down(e);
       const distance = dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z);
       const near = distance <= 1.5 && stopped && player.health.current > 0 && ai.nav.visible(e.transform, player.transform, 0.1);
-      if (c.state === 'downed') {
+      if (c.state === 'downed' || c.state === 'scared') {
         if (c.failed) continue;
         c.progress = near ? c.progress + 1 : 0;
         if (c.progress >= npcs.reviveTicks) {
-          e.health.current = e.health.max / 2;
+          if (c.child) c.fright = 0.5;
+          else e.health.current = e.health.max / 2;
           c.state = c.order;
           c.progress = 0;
           c.latched = true;
-          this.world.events.emit({ type: 'escort.revived', tick, id: e.id });
+          this.world.events.emit({ type: c.child ? 'escort.calmed' : 'escort.revived', tick, id: e.id });
         } else if (tick - c.downedAt >= npcs.downedTicks) {
           c.failed = true;
           if (!c.child) c.state = 'dead';
-          this.world.events.emit({ type: 'mission.failed', tick, reason: 'escort-died' });
+          this.world.events.emit({ type: 'mission.failed', tick, reason: c.child ? 'escort-lost' : 'escort-died' });
         }
         continue;
       }
@@ -95,7 +107,7 @@ export class Escorts {
             d = dHypot(dx, dz) || 1;
           npcStep(this.world, e, (dx / d) * 0.06, (dz / d) * 0.06);
         }
-        // Children are knocked down, never infected/bitten or recorded as infected attack targets.
+        // A child is only frightened: never hit, bitten, infected or recorded as an attack target.
         if (
           !threat.infected?.specialAttack &&
           combatHeightReachable(threat, e) &&
@@ -105,8 +117,10 @@ export class Escorts {
           ai.nav.visible(threat.transform, e.transform, 0.1)
         ) {
           c.attackAt = tick + 60;
-          e.health.current = Math.max(0, e.health.current - infectedDef(threat.archetype).damage);
-          if (!c.child)
+          const amount = infectedDef(threat.archetype).damage;
+          if (c.child) this.frighten(e, amount);
+          else {
+            e.health.current = Math.max(0, e.health.current - amount);
             this.world.events.emit({
               type: 'infected.attack',
               tick,
@@ -114,9 +128,10 @@ export class Escorts {
               targetId: e.id,
               attackId: 0,
               special: 'escort-hit',
-              amount: infectedDef(threat.archetype).damage,
+              amount,
             });
-          if (e.health.current <= 0) this.down(e);
+            if (e.health.current <= 0) this.down(e);
+          }
         }
       } else {
         c.cover = null;

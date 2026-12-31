@@ -34,7 +34,7 @@ export function validateMission(def: AnyMissionDef): string[] {
     else
       s.fail.forEach(f => {
         trigger(f.trigger);
-        if (!['timeout', 'escort-died', 'target-destroyed', 'player-died'].includes(f.reason)) errors.push('Unknown fail reason');
+        if (!['timeout', 'escort-died', 'escort-lost', 'target-destroyed', 'player-died'].includes(f.reason)) errors.push('Unknown fail reason');
       });
     actions(s.onStart ?? []);
     actions(s.onComplete ?? []);

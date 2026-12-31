@@ -9,6 +9,10 @@ import type { EntitySnapshot } from '../world/types';
 import { excludedPlacement } from '../district/placementExclusions';
 import { rulesOf } from '../level/levelRules';
 import { dSin, dCos, dHypot, dHypot3, dAtan2 } from '../../core/deterministicMath';
+import { actor, actorRadius } from '../world/actorContact';
+import { boxContact, type Contact } from '../world/SolidGeometry';
+import { tolerance } from '../world/solidTypes';
+import { maxContactStepM } from '../body/motion';
 
 /** Plain pose mirror of a body: render sync and snapshots never touch WASM. Quaternion is x, y, z, w. */
 export interface PropPose {
@@ -57,6 +61,7 @@ const yawPose = (p: Placement): PropPose => ({ p: [...p.position], q: [0, dSin(p
 /** E26 authored movable props: pushable instanced props as deterministic Rapier bodies in the fixed-step
  * sim. The survivor pushes with class speed penalties; infected shove light/medium bodies on contact. */
 export class PropSystem {
+  private readonly contact: Contact = { depth: 0, nx: 0, nz: 0, inside: false };
   private rebuildingIds = new Map<string, number>();
   /** Fixture-only stress override; production keeps the established 12-body cap. */
   awakeBudget = MAX_AWAKE_PROPS;
@@ -432,6 +437,7 @@ export class PropSystem {
       }
       this.mirror(item);
       this.momentum(item);
+      this.moveAside(item);
     }
     if (this.world.tick % 30 === 0) this.updateNavigation();
     const budget = this.world.tick < this.burstUntil ? Math.max(this.awakeBudget, 60) : this.awakeBudget;
@@ -484,6 +490,29 @@ export class PropSystem {
         stagger: 1.2,
         knockdown: true,
       });
+    }
+  }
+  /** A car flung by a blast shoves whoever it reaches out of its way, step by step. It blocks only once it rests: without
+   * this people stood inside it for half a second and then leapt out by up to a metre. The courier has her own contact.
+   * A crate that somebody pushes along (`shoveAhead`) shoves the healthy only: the infected wade through what is light. */
+  private moveAside(item: PushProp): void {
+    const box = propFootprint(item),
+      hull = { ...box, ...box.navFootprint },
+      nav = this.world.systems.infected?.nav;
+    if (!nav) return;
+    this.world.spatial.query({ x: box.x, z: box.z, r: item.radius + 1 }, this.nearby);
+    for (const id of this.nearby) {
+      const e = id === 1 ? undefined : this.world.entities.get(id);
+      if (!e || (item.metadata.class !== 'heavy' && !e.civilian) || !actor(e, this.world) || e.health.current <= 0 || box.y - box.halfY > e.transform.y + 0.65) continue;
+      const { depth, nx, nz } = boxContact(hull, e.transform.x, e.transform.z, actorRadius(e), this.contact);
+      if (depth <= tolerance) continue;
+      // With somebody right behind him he slips past sideways, on the side he already stands to.
+      const behind = this.world.solids.rejectedBy(e.id)?.transform,
+        side = behind && (e.transform.z - behind.z) * nx - (e.transform.x - behind.x) * nz >= 0 ? 1 : -1;
+      const step = behind ? side * maxContactStepM : Math.min(depth, maxContactStepM);
+      this.world.solids.wrote(e, 'prop.move-aside');
+      nav.move(e.transform, (behind ? -nz : nx) * step, (behind ? nx : nz) * step, actorRadius(e));
+      this.world.spatial.set(e.id, e.transform.x, e.transform.z);
     }
   }
   private clearNavigation(): void {

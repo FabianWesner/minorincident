@@ -1,6 +1,6 @@
 // What the people of the street do at rest, read from the game once a tick on the page: who chats with whom and whose turn it is, who sits where, which part a
 // scene gives somebody. The film figure plays it itself (core/repose.ts). Nothing here goes back into the game.
-import { onVehicleStep } from '../../../../src/data/vehicleDoors';
+import { onVehicleStep, vehicleDoors } from '../../../../src/data/vehicleDoors';
 import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import type { RoutineProps } from '../../../../src/render/npc/RoutineProps';
@@ -99,6 +99,9 @@ export class Rests {
     } else if (pose) r.place = [pose.x, pose.z, pose.yaw];
     else if (moves) r.place = [moves.x, moves.z, moves.yaw];
     r.rise = boards(e) ? Math.max(0, e.transform.y - 0.7 - this.land(e.transform.x, e.transform.z)) : undefined;
+    // Those with steps of their own (src/data/vehicleDoors.ts) have no one sill.
+    const car = r.rise && e.passengerOf !== undefined ? this.world.systems.vehicles?.cars.get(e.passengerOf) : undefined;
+    r.sill = car && !vehicleDoors[car.entity.archetype] && !c.walkOut ? car.physics.def.stepHeight : undefined;
     // Through the door on his own feet he walks as anywhere else.
     if (r.rise !== undefined && !onVehicleStep(e)) r.place = [e.transform.x, e.transform.z, e.transform.yaw];
     this.face(o, does);

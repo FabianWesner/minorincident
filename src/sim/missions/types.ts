@@ -52,7 +52,7 @@ export interface ObjectiveDef {
   onComplete?: ScriptAction[];
   onFail?: ScriptAction[];
 }
-export type FailReason = 'timeout' | 'escort-died' | 'target-destroyed' | 'player-died';
+export type FailReason = 'timeout' | 'escort-died' | 'escort-lost' | 'target-destroyed' | 'player-died';
 interface CinematicDef {
   seconds: number;
   caption: string;

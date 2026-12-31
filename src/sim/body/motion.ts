@@ -38,6 +38,15 @@ export const maxContactStepM = 0.12;
 export const maxPersonMs = 6;
 /** Largest separation step for a non-infected body in a continuous knockback/fall slide (m). */
 export const maxBodyStepM = 0.15;
+/** Alive and past every knockdown: he stands or walks again. */
+export function backOnFeet(e: EntitySnapshot, tick: number): boolean {
+  if (e.health.current <= 0 || e.infectionRise || e.civilian?.state === 'down' || e.civilian?.state === 'rising') return false;
+  const heavy = e.combat?.reaction?.heavy ? e.combat.reaction.until : 0;
+  return (
+    tick >=
+    Math.max(heavy, e.combat?.staggerUntil ?? 0, e.survivor?.knockdown?.until ?? 0, e.civilian?.knockedUntil ?? 0, e.escort?.knockedUntil ?? 0)
+  );
+}
 /** Only the get-up plants the feet. Falling bodies still resolve their landing and crowd contacts. */
 export function feetPlanted(e: EntitySnapshot, tick: number): boolean {
   if (

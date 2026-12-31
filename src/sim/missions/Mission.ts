@@ -785,7 +785,7 @@ export class Mission {
     this.world.spatial.reset();
     for (const entity of this.world.entities.iterate()) this.world.spatial.set(entity.id, entity.transform.x, entity.transform.z);
     this.world.physics.playerBody!.setTranslation(player.transform, true);
-    this.world.systems.player!.restoreVitals(this.world.tick);
+    this.world.systems.player!.restoreVitals(this.world.tick, !resume);
     this.world.previousPlayer = { ...player.transform };
     const live: EntitySnapshot = player;
     if (live.weapons && this.world.systems.combat) this.restoreLoadout(live.weapons, entities, checkpoint);

@@ -9,7 +9,7 @@ import { ticksCeil } from '../../core/maths';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { actorRadius } from '../world/SolidRegistry';
-import { maxContactStepM } from '../body/motion';
+import { backOnFeet, maxContactStepM } from '../body/motion';
 
 /** Velocity decays to zero at the end of the shove: p = 1 is linear, higher exponents start faster. */
 export const knockbackEasePower = 1.25;
@@ -174,7 +174,8 @@ export class Knockback {
         entity.transform.x = to.x;
         entity.transform.z = to.z;
         this.world.spatial.set(entity.id, to.x, to.z);
-      } else {
+      } else if (!backOnFeet(entity, this.world.tick)) {
+        // Another body can stand where he was to lie: the correction ends when he gets up, else it drags him back for good.
         entity.knockbackSlide = { x: dx, z: dz, ticks: minKnockbackTicks(residual), to };
         return;
       }

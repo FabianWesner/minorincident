@@ -174,7 +174,7 @@ export class Player {
     state.velocity = this.locomotion.velocity;
   }
   /** Missions restore serialized records, then reset controller-local damage/action timers. */
-  restoreVitals(tick: number): void {
+  restoreVitals(tick: number, retry = false): void {
     const state = this.entity.survivor!;
     this.entity.health.current = this.entity.health.max;
     // The courier is not severable and carries no body-damage state; never restore a stale one.
@@ -184,6 +184,8 @@ export class Player {
     this.lastDamage = -Infinity;
     this.resetPose(tick);
     if (this.entity.combat) this.entity.combat.staggerUntil = tick;
+    // A retry starts whole: a burn saved with the checkpoint would eat her with nothing burning near her.
+    if (retry && this.entity.combat) this.entity.combat.statuses = [];
     this.entity.locomotion = this.locomotion.response;
   }
   setCheckpoint(position: { x: number; y: number; z: number }): void {

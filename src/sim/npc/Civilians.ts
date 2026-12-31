@@ -1,3 +1,4 @@
+import { vulnerable } from '../targeting/vulnerable';
 import { visibleCivilianStates, activeCivilianStates, incapacitatedCivilianStates } from '../../core/civilianStates';
 import { alarmVictim, defendHuman } from './defence';
 import { combatHeightReachable } from '../targeting/height';
@@ -196,6 +197,7 @@ export class Civilians {
       !e ||
       storyProtected(this.world, e) ||
       !c?.adult ||
+      vulnerable(e) ||
       !source?.infected ||
       !combatHeightReachable(source, e) ||
       source.health.current <= 0 ||

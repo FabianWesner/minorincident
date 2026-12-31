@@ -81,7 +81,7 @@ function actor(e: EntitySnapshot): boolean {
 }
 // perf: module constants instead of an array literal per call (same membership tests).
 const forcedCivilianStates: ReadonlySet<string> = new Set(['grabbed', 'down', 'rising', 'finished', 'infected']);
-const forcedEscortStates: ReadonlySet<string> = new Set(['downed', 'dead']);
+const forcedEscortStates: ReadonlySet<string> = new Set(['downed', 'dead', 'scared']);
 // Corgi hiding still follows at the survivor's heels; it must retain its response.
 function forced(e: EntitySnapshot, tick: number, world: SimWorld): boolean {
   return !!(

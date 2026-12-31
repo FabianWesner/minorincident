@@ -769,6 +769,59 @@ test('escort: follows through a maze, a 2 s stand revives to 50 %, unattended 20
   }
 });
 
+test('escort: a child is never hurt or downed; what would hurt him frightens him, on the same clock', async () => {
+  for (const calmed of [true, false]) {
+    const w = await world('civ-street'),
+      id = spawnEscortFixture(w, { x: calmed ? 1 : 10, z: 0 }, true),
+      boy = w.entities.get(id)!,
+      state = () => boy.escort!.state,
+      scared = () => w.events.events().filter(ev => ev.type === 'escort.scared').length;
+    boy.escort!.order = boy.escort!.state = 'wait';
+    const z = w.entities.get(w.systems.infected!.spawn('infected.runner', { x: boy.transform.x + 0.9, z: 0 }))!;
+    const p = w.entities.get(1)!;
+    let ticks = 0;
+    for (; ticks < 3600 && state() !== 'scared'; ticks++) {
+      p.health.current = p.health.max;
+      // Within reach of him, wherever he hides.
+      Object.assign(z.transform, { x: boy.transform.x + 0.9, z: boy.transform.z });
+      w.update();
+      expect(boy.health.current).toBe(100);
+    }
+    expect(boy.escort!.state).toBe('scared');
+    expect(scared()).toBe(1);
+    w.systems.infected!.release(z);
+    // Neither fire, blast nor blow reaches his health.
+    for (const type of ['explosive', 'fire', 'melee'] as const)
+      w.systems.combat!.damage.apply({
+        sourceId: 1,
+        targetId: id,
+        attackId: 900,
+        actionId: 'test',
+        type,
+        base: 500,
+        multiplier: 1,
+        direction: { x: 1, z: 0 },
+        knockback: 1,
+        stagger: 1,
+      } as never);
+    expect(boy.health.current).toBe(100);
+    const near = calmed ? 1 : 12;
+    Object.assign(p.transform, { x: boy.transform.x - near, z: boy.transform.z });
+    if (calmed) {
+      step(w, 130);
+      expect(boy.escort!.state).not.toBe('scared');
+      expect(boy.escort!.fright).toBe(0.5);
+      expect(w.events.events().some(ev => ev.type === 'escort.calmed')).toBe(true);
+    } else {
+      step(w, 1201);
+      expect(w.events.events().find(ev => ev.type === 'mission.failed')).toMatchObject({ reason: 'escort-lost' });
+    }
+    expect(boy.health.current).toBe(100);
+    expect(boy.escort!.knockedUntil ?? 0).toBe(0);
+    expect(w.events.events().some(ev => ev.type === 'escort.downed')).toBe(false);
+  }
+});
+
 test('corgi: tunnel side walls keep L6 respawns and movement inside the drawn trackway', async () => {
   // PO 11-26: full-height tunnel side walls keep respawns and movement inside
   // the drawn trackway while preserving the authored maintenance openings.
