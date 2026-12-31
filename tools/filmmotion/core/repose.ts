@@ -34,6 +34,8 @@ export type Rest = {
   sill?: number;
   /** How far it keeps its eyes shut, 0 to 1. */
   shut?: number;
+  /** Its recorded voice is heard: how far that opens the mouth now, 0 to 1. Without it the syllables are made up. */
+  voice?: number;
   nature: Nature;
 };
 /** What people carry about with them. */
@@ -466,7 +468,7 @@ export class Repose implements Hands {
     this.sit(p, dt, on ? r.seat : undefined, i);
     if (quiet && (r?.rise || this.rise)) this.climb(p, dt, r?.rise ?? 0, i, r?.sill);
     // Syllables, with a breath between two groups of them.
-    const says = on && (r.does === 'talk' || r.does === 'plead') ? Math.max(0, Math.sin(r.said * 21 + this.odd) * 0.6 + Math.sin(r.said * 13.7) * 0.5) * ease(-0.75, -0.45, Math.sin(r.said * 2.3 + this.odd)) : 0;
+    const says = on && r.voice !== undefined ? r.voice : on && (r.does === 'talk' || r.does === 'plead') ? Math.max(0, Math.sin(r.said * 21 + this.odd) * 0.6 + Math.sin(r.said * 13.7) * 0.5) * ease(-0.75, -0.45, Math.sin(r.said * 2.3 + this.odd)) : 0;
     this.voice += (says - this.voice) * follow(24, dt);
     const { small, wish, arms, goals, solve } = this;
     for (let k = 0; k < 6; k++) small[k] += (wish[k] - small[k]) * follow(this.brisk ? 22 : k < 3 ? 9 : 5, dt);

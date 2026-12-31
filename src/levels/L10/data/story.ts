@@ -49,17 +49,18 @@ export const cureRackPickups = [
   'weapon.molotov',
   'weapon.pipe-bomb',
 ] as const;
-/** Exact line IDs from docs/design/story-script.md. Durations are active simulation ticks. */
+/** Exact line IDs from docs/design/story-script.md. Durations are active simulation ticks: a line with
+ * a recording lasts as long as its voice and a breath (tests/engine/story-voices.test.ts names the ones that do not). */
 export const cureHangarConversation = [
   ['L10.voss-intro', 180],
-  ['L10.voss-sample', 360],
+  ['L10.voss-sample', 966],
   ['L10.courier-carried', 120],
   ['L10.voss-cure', 180],
   ['L10.voss-delivery', 420],
   ['L10.ruiz', 300],
   ['L10.voss-prototype', 180],
   ['L10.sam-coming', 120],
-  ['L10.voss-stay', 180],
+  ['L10.voss-stay', 216],
   ['L10.sam-delivery', 180],
 ] as const;
 

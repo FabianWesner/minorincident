@@ -662,7 +662,7 @@ test('a level starts without its voice bank, still needs its other banks, and a 
     return rig.service;
   };
   const service = await start('voice-L10');
-  expect(service.storyVoices.has('L10.voss-cure')).toBe(false);
+  expect(service.voices.story.has('L10.voss-cure')).toBe(false);
   service.dispose();
   await expect(start('telegraph')).rejects.toThrow('offline: telegraph');
 

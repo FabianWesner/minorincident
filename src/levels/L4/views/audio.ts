@@ -1,6 +1,7 @@
 /**
  * Level 4's part of the shared audio (`LevelAudio`, src/audio/levelAudio.ts): the cellar battle pulse and the score escalation of the collapse.
  */
+import { lineVoices } from './lineVoices';
 import type { LevelEventMap } from '../../../sim/missions/events';
 import type { LevelAudio, LevelAudioLayer, LevelAudioLayerHost } from '../../../audio/levelAudio';
 import { levelFourDialogue } from '../dialogue';
@@ -47,6 +48,8 @@ class ConvoyRadio implements LevelAudioLayer {
 const standing = (_world: unknown, tier: number): boolean => tier < 2,
   fallen = (_world: unknown, tier: number): boolean => tier >= 2;
 export const levelFourAudio: LevelAudio = {
+  lineVoices,
+  lines: levelFourDialogue,
   // The safe city sounds like peace until its lines fail.
   surroundings: [
     { cues: ['far.birds.0', 'far.birds.1', 'far.birds.2'], distanceM: [14, 26], gain: 1, weight: 2, when: standing },

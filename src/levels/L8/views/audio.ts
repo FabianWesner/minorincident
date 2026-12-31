@@ -2,6 +2,7 @@
  * Level 8's part of the shared audio (`LevelAudio`, src/audio/levelAudio.ts): its score (the sanctuary holds the calm
  * recording until the breach).
  */
+import { lineVoices } from './lineVoices';
 import { waterHeight } from '../shallows';
 import { levelEightDialogue } from '../dialogue';
 import type { LevelAudio, LevelAudioLayer, LevelAudioLayerHost } from '../../../audio/levelAudio';
@@ -22,6 +23,8 @@ class SanctuaryAudio implements LevelAudioLayer {
 }
 
 export const levelEightAudio: LevelAudio = {
+  lineVoices,
+  lines: levelEightDialogue,
   // The abandoned zoo at night: gates and sheds in the dark. No animal calls, those are warnings here.
   surroundings: [
     { cues: ['far.metal-door', 'far.metal-clank'], distanceM: [22, 38], gain: 1.5, weight: 2 },

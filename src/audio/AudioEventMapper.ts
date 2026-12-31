@@ -40,6 +40,8 @@ export interface AudioEventHost {
   readonly settings: { tinnitus: boolean };
   /** This line has a recording: it speaks with its subtitle, so the radio cue stays silent. */
   spoken?(lineId: string): boolean;
+  /** The same for the words of a speech bubble. */
+  said?(text: string): boolean;
   available(): boolean;
   offscreen(position: SoundPosition): boolean;
   play(id: string, options?: PlayOptions, sourceId?: number): GraphVoice | null;
@@ -177,6 +179,9 @@ export class AudioEventMapper {
     const source = 'sourceId' in event ? event.sourceId : 'id' in event && typeof event.id === 'number' ? event.id : undefined;
     const entity = source === undefined ? undefined : this.host.world.entities.get(source);
     const position = 'position' in event ? event.position : entity?.transform;
+    // A line with a recording is heard itself: no radio crackle, no buzz of the phone.
+    if (event.type === 'dialogue.line' && this.host.spoken?.(event.id)) return this.host.caption(event.text, position, 3);
+    if (event.type === 'story.say' && this.host.said?.(event.text)) return;
     // The levels' own events and lines (each package answers only for its own).
     for (const audio of levelAudios()) if (audio.event?.(event, this.host, t)) return;
     if (this.host.alarm.onEvent(event, t)) return;
@@ -525,10 +530,6 @@ export class AudioEventMapper {
     if (event.type === 'diegetic') return this.diegeticCue(event, { t, source, position });
     if (event.type === 'dialogue' || event.type === 'dialogue.line') {
       const duration = 'duration' in event ? (event.duration ?? 3) : 3;
-      if (event.type === 'dialogue.line' && this.host.spoken?.(event.id)) {
-        this.host.caption(event.text, position, duration);
-        return true;
-      }
       this.host.graph.duck('radio', t, duration);
       const quietDb = levelConfig(this.host.world.level).audio.quietDb;
       this.host.play('dialogue.radio', { position, gain: quietDb !== undefined ? dbGain(quietDb) : 1 });

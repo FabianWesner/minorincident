@@ -36,6 +36,8 @@ const starts = cureHangarConversation.reduce<number[]>((all, [, ticks]) => [...a
 export const hangarLength = starts[starts.length - 1];
 /** From here on she smiles at him. */
 export const smilesAt = hangarLength - 1.5;
+/** How long line `n` is. */
+const lasts = (n: number) => starts[n + 1] - starts[n];
 export const hangarSeconds = (line: number, ticks: number) => (starts[line] ?? hangarLength) + ticks / 60;
 
 const place: Shot = { size: 'wide', frame: [1.1, 1.05, 152, 6.4, 0.7, 36, -0.7, 0.5] };
@@ -71,21 +73,29 @@ export class HangarScene {
     this.atSam = beside(at.sam, -1.25, -0.55);
     this.vossAtSam = beside(at.sam, 0.55, -1.15);
     const cut = (shot: Shot, seconds: number, a: Point, b: Point): Cut => ({ shot, seconds, a, b, floor });
-    const ruiz = [cut(weapons, 2.4, at.ruiz, this.atRuiz), cut(sergeant, 2.6, at.ruiz, this.atRuiz)],
-      sam = [cut(rises, 2, at.sam, this.atSam), cut(rises, 3, at.sam, this.atSam), cut(wounded, 1.5, at.sam, this.atSam), cut(smiles, 1.5, this.atSam, at.sam)];
+    const ruiz = [cut(weapons, 0.48 * lasts(5), at.ruiz, this.atRuiz), cut(sergeant, 0.52 * lasts(5), at.ruiz, this.atRuiz)],
+      sam = [
+        cut(rises, lasts(7), at.sam, this.atSam),
+        cut(rises, lasts(8), at.sam, this.atSam),
+        cut(wounded, lasts(9) - 1.5, at.sam, this.atSam),
+        cut(smiles, 1.5, this.atSam, at.sam),
+      ];
     this.cuts = [
-      cut(place, 3, arrives, desk),
-      cut(apart, 3, desk, arrives),
-      cut(ashamed, 3, desk, arrives),
-      cut(carried, 2, arrives, desk),
-      cut(pair, 1.5, gives, takes),
-      cut(hands, 1.5, gives, takes),
-      cut(shoulder, 2.7, takes, gives),
-      cut(listens, 2, takes, gives),
-      cut(pleads, 2.3, gives, takes),
-      ...(cast.ruiz === undefined ? [cut(shoulder, 5, takes, gives)] : ruiz),
-      cut(pleads, 3, gives, takes),
-      ...(cast.sam === undefined ? [cut(listens, 8, takes, gives)] : sam),
+      cut(place, lasts(0), arrives, desk),
+      // The confession is long: her face, the one who carried it, and her face again when she comes to whose fault it was.
+      cut(apart, 0.3 * lasts(1), desk, arrives),
+      cut(ashamed, 0.27 * lasts(1), desk, arrives),
+      cut(carried, 0.18 * lasts(1), arrives, desk),
+      cut(ashamed, 0.25 * lasts(1), desk, arrives),
+      cut(carried, lasts(2), arrives, desk),
+      cut(pair, 0.5 * lasts(3), gives, takes),
+      cut(hands, 0.5 * lasts(3), gives, takes),
+      cut(shoulder, 0.38 * lasts(4), takes, gives),
+      cut(listens, 0.29 * lasts(4), takes, gives),
+      cut(pleads, 0.33 * lasts(4), gives, takes),
+      ...(cast.ruiz === undefined ? [cut(shoulder, lasts(5), takes, gives)] : ruiz),
+      cut(pleads, lasts(6), gives, takes),
+      ...(cast.sam === undefined ? [cut(listens, lasts(7) + lasts(8) + lasts(9), takes, gives)] : sam),
     ];
   }
   /** Who does what, `t` seconds into the conversation, which began at tick `zero`. */
@@ -124,7 +134,7 @@ export class HangarScene {
     }
     if (line < 3) {
       // Busy with nothing at her desk; only at "not on you" does she look up.
-      const looks = t > starts[2] - 1.1;
+      const looks = t > starts[2] - 1.5;
       yield [
         cast.voss,
         {

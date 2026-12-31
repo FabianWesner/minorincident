@@ -48,7 +48,7 @@ import { applyPowerChange } from './game/levelFrame';
 /** Presentation composition: E01 fixture or E02 lookdev, with state flowing only from sim to view. */
 export class GameView implements Lifecycle {
   impactSound?: import('./district/SceneryView').ImpactSound;
-  lineVoice?: import('../ui/readableLines').LineVoice;
+  voices?: Record<'story' | 'bubble', import('../ui/readableLines').LineVoice>;
   readonly scene = Object.assign(new Scene(), { matrixAutoUpdate: false });
   private missionUI: MissionUI | null = null;
   private hud: Hud | null = null;
@@ -353,7 +353,7 @@ export class GameView implements Lifecycle {
     this.resize();
     this.renderer.domElement.style.display = 'block';
     document.querySelector('#game')!.appendChild(this.renderer.domElement);
-    this.missionUI = new MissionUI(this.world, () => this.onMissionChange(), () => this.lineVoice);
+    this.missionUI = new MissionUI(this.world, () => this.onMissionChange(), () => this.voices?.story);
     this.flashOverlay.style.cssText = 'position:fixed;inset:0;background:white;opacity:0;pointer-events:none;z-index:3';
     document.querySelector('#game')!.appendChild(this.flashOverlay);
     window.addEventListener('resize', this.resize);

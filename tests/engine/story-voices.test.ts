@@ -273,6 +273,7 @@ test('a restored checkpoint ends the voice and the captions of the lost attempt,
     lineVoice: () => b.voices,
     captions: new StoryCaptions(() => b.voices),
     captionSeen: { id: '', until: -1, at: 0 },
+    speakers: new Map(),
   }) as unknown as {
     listen(): () => void;
     caption(s: typeof state.subtitle): ReturnType<StoryCaptions['update']>;

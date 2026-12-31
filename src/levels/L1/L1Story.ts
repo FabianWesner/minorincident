@@ -12,8 +12,8 @@ import { dAtan2, dHypot } from '../../core/deterministicMath';
 import { readingTicks, speechBubble } from '../../sim/missions/kit/speechBubble';
 
 type BeatId = NonNullable<L1State['beat']>['id'];
-/** One speech line per beat (PO UAT: short in-world bubbles, no cut-scenes). */
-const storyLines: Record<string, string> = {
+/** One speech line per beat (PO UAT: short in-world bubbles, no cut-scenes). A recording of one is called `L1.<beat>`. */
+export const storyLines: Record<string, string> = {
   'pickup.clerk': 'Morning! Cold-chain, handle with care.',
   'handover.tech': '…The sample. They have been waiting for this. Thanks. Don’t hang around.',
   'garage.courier': 'This’ll do.',

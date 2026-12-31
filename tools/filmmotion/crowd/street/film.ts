@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { emotionField } from '../../../../src/render/characters/emotion/field';
 import { prepareWeapon } from './weaponPoints';
 import { CutAhead } from './cutAhead';
 // Film figures at the places of the game's bodies. Reads the simulation, writes nothing into it.
@@ -758,7 +759,7 @@ export class Film {
     const life = this.moves.cost.life;
     this.moods.step(!!eyes.courier?.sight);
     this.rests.step();
-    for (const [id, role] of this.stage.roles) { const o = this.all.get(id); if (o) cue(o, role, this.stage.tick, this.all); }
+    for (const [id, role] of this.stage.roles) { const o = this.all.get(id); if (o) cue(o, role, this.stage.tick, this.all, emotionField(this.world).voices.get(id)); }
     const player = this.all.get(1);
     if (n && player) {
       const f = player.d.figure;

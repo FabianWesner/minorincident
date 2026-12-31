@@ -1,3 +1,5 @@
+import { lineVoices } from './lineVoices';
+import { SHOUTS } from '../LevelTwoRescue';
 import { emergencyEngineStart, stepEmergencyEngine } from '../../../audio/emergencyEngine';
 /**
  * Level 2's part of the shared audio (`LevelAudio`, src/audio/levelAudio.ts): the station set piece (bell, departure siren, doors forced open, checkpoint gate), the
@@ -56,6 +58,8 @@ const cues: readonly CueSpec[] = [
 ];
 
 export const levelTwoAudio: LevelAudio = {
+  lineVoices,
+  lines: { ...levelTwoDialogue, ...Object.fromEntries(SHOUTS.map(([, , , , text], n) => [`L2.shout.${n}`, text])) },
   // Midday: a normal town with sirens on their way.
   surroundings: [
     { cues: ['far.birds.0', 'far.birds.1', 'far.birds.2'], distanceM: [14, 26], gain: 1.8 },

@@ -1,3 +1,4 @@
+import { emotionField } from './characters/emotion/field';
 import { vehicleDoors } from '../data/vehicleDoors';
 import { type LeafState, VehicleLeaves } from './vehicleLeaf';
 import { residentBody } from './crowdModels';
@@ -461,7 +462,7 @@ export class EntityAssets extends Group {
           copy = this.passengers.get(actorId);
         if (!copy || !entity?.hidden || entity.health.current <= 0) continue;
         this.seatPassenger(record.model, copy, index, rows);
-        copy.express(this.world.tick / 60, speakingNpc(this.world, actorId) || bubbleSpeaker(this.world, actorId));
+        copy.express(this.world.tick / 60, speakingNpc(this.world, actorId) || bubbleSpeaker(this.world, actorId), emotionField(this.world).voices.get(actorId));
       }
     }
     // Invisible descendants still participate in three.js matrix propagation.

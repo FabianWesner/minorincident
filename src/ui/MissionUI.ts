@@ -14,7 +14,9 @@ import { missionResultStats } from '../presentation/resultStats';
 import { acknowledgeResult, resultCardPending, resultCardVisible } from './resultCard';
 import './mission.css';
 import { attribute, setHidden, style } from './dom';
-import type { LineVoice, SpokenLine } from './readableLines';
+import type { LineVoice, SpokenLine, VoicedLine } from './readableLines';
+import type { FilmLine } from '../render/filmLine';
+import { lineSpeaker } from '../presentation/lineSpeaker';
 import { StoryCaptions } from './storyCaptions';
 import { storyShot as currentStoryShot } from '../sim/missions/story';
 
@@ -38,6 +40,9 @@ export class MissionUI {
   private readonly subtitle = document.createElement('div');
   private readonly captions = new StoryCaptions(() => this.lineVoice());
   private captionSeen = { id: '', until: -1, at: 0 };
+  private film?: FilmLine;
+  /** Who said the words on screen; a line may stay up longer than the game says it. */
+  private readonly speakers = new Map<string, number | undefined>();
   private readonly toast = document.createElement('div');
   private readonly marker = document.createElement('div');
   private readonly map = document.createElement('div');
@@ -141,7 +146,7 @@ export class MissionUI {
     this.root.hidden = rootHidden;
     this.root.style.visibility = visibility;
   }
-  update(camera: PerspectiveCamera, width: number, height: number, storyShot = false, film?: import('../render/shots').Shots, street = false, filmLine?: import('../render/filmLine').FilmLine, left = false): void {
+  update(camera: PerspectiveCamera, width: number, height: number, storyShot = false, film?: import('../render/shots').Shots, street = false, filmLine?: FilmLine, left = false): void {
     const mission = this.world.systems.missions;
     if (this.displayedMission !== mission) {
       this.reset();
@@ -156,10 +161,8 @@ export class MissionUI {
     this.root.classList.toggle('is-cinematic', !!cinematic);
     // Short tactical cuts keep the full battlefield visible.
     this.root.classList.remove('is-full-frame');
-    const spoken = filmLine?.at(this.world.tick);
-    // A line of the mission waits while that of the film is read.
-    const line = this.caption(state.subtitle, !spoken);
-    this.captions.hold(this.lineVoice()?.speak(playing ? line : undefined) ?? 0);
+    const { said, line } = this.lines(filmLine, state.subtitle, playing),
+      spoken = said?.text;
     this.root.classList.toggle('is-film', !!film);
     this.root.classList.toggle('is-street', street);
     this.root.classList.toggle('is-left', street && left);
@@ -349,6 +352,31 @@ export class MissionUI {
       style(pin, 'top', `${50 + dy * scale}%`);
     }
   }
+  /** The line of the film, if there is one, and that of the mission; the one on screen speaks. */
+  private lines(film: FilmLine | undefined, subtitle: Mission['state']['subtitle'], playing: boolean) {
+    this.film = film;
+    const said = film?.shown(this.world.tick);
+    // A line of the mission waits while that of the film is read, and what the film has said is not said again.
+    if (said) this.captions.drop(caption => film!.said(caption));
+    const line = this.caption(film?.said(subtitle) ? null : subtitle, !said);
+    this.speak(playing, line, said);
+    return { said, line };
+  }
+  /** Gives the line on screen its voice, and the text the time the voice needs. */
+  private speak(playing: boolean, line: SpokenLine<string> | undefined, said: ReturnType<FilmLine['shown']>): void {
+    const voice = this.lineVoice();
+    if (!voice) return;
+    const shown = said ?? line;
+    let heard: VoicedLine | undefined;
+    if (shown && (playing || said)) {
+      const speaker = this.speakers.get(shown.text) ?? lineSpeaker(this.world, shown.text);
+      this.speakers.set(shown.text, speaker);
+      heard = said ? { id: voice.lineOf(said.text) ?? '', ...said, speaker, film: true } : { ...line!, speaker };
+    }
+    const until = voice.speak(heard);
+    if (said) this.film!.hold(until);
+    else this.captions.hold(until);
+  }
   /** The subtitle to show: each line stays for its reading time and a later line waits behind an unread one. */
   private caption(subtitle: Mission['state']['subtitle'], drawn: boolean): SpokenLine<string> | undefined {
     const tick = this.world.tick;
@@ -369,11 +397,15 @@ export class MissionUI {
   /** A checkpoint was restored: no voice or caption of the lost attempt runs on. */
   private restored(savedTick: number): void {
     this.lineVoice()?.speak(undefined);
+    this.lineVoice()?.forget();
+    this.film?.clear();
+    this.speakers.clear();
     this.captions.rewind(savedTick, this.world.systems.missions?.state.subtitle?.id);
     this.captionSeen = { id: '', until: -1, at: 0 };
   }
   reset(): void {
     this.lineVoice()?.speak(undefined);
+    this.speakers.clear();
     this.captions.reset();
     this.captionSeen = { id: '', until: -1, at: 0 };
     this.displayedMission = this.statsMission = null;

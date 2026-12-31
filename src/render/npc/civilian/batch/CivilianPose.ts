@@ -111,7 +111,7 @@ export class CivilianPose {
         glance: eyeGlance(Math.atan2(presented.z - target.z, target.x - presented.x) - presented.yaw),
         yaw: presented.yaw,
       });
-      return packFace(face, seconds, talking);
+      return packFace(face, seconds, talking, field.voices.get(e.id));
     });
     this.state.tint.setW(index, this.state.tint.getW(index) + code);
   }

@@ -1,3 +1,4 @@
+import { emotionField } from './characters/emotion/field';
 import { holdCrewDoor } from './vehicleLeaf';
 import { residentBody } from './crowdModels';
 import { pushVehicleLights } from './vehicles/vehicleLights';
@@ -616,7 +617,7 @@ export class VehicleView extends Group {
         entity.survivor?.gearTier ?? 0,
       );
       const talking = speakingNpc(this.world, w.actorId);
-      occupant.express(this.world.tick / 60, talking || bubbleSpeaker(this.world, w.actorId));
+      occupant.express(this.world.tick / 60, talking || bubbleSpeaker(this.world, w.actorId), emotionField(this.world).voices.get(w.actorId));
       const toward = this.passengerAttention.has(w.actorId) ? record.model.getObjectByName('driverSeat') : undefined;
       occupant.speak(!w.driver && talking ? this.world.tick / 60 : undefined, toward);
     }

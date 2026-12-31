@@ -895,8 +895,7 @@ export class Hud {
   /** Story bubble from the mission state: fades in over 10 ticks, out over 15 after its reading time. `drawn` = it may
    * show this frame; while it may not (HUD hidden by a cinematic or the ending), its line is held for later. */
   private updateStory(drawn: boolean): void {
-    const world = this.game.world,
-      tick = world.tick;
+    const { world } = this.game, { tick } = world;
     if (world !== this.storyWorld) {
       this.storyWorld = world;
       this.storyLines.reset();
@@ -907,6 +906,7 @@ export class Hud {
     const say = this.storyLines.update(tick, filmLine.said(bubble) ? undefined : bubble, drawn);
     const opacity = say ? Math.min(1, (tick - say.at) / 10, 1 - (tick - say.until) / lineFadeOutTicks) : 0;
     setHidden(this.storyBubble, !drawn || !say || filmLine.said(say) || opacity <= 0);
+    this.game.view.voices?.bubble.bubble(this.storyLines, say, !this.storyBubble.hidden, filmLine.said(say));
     if (!say || this.storyBubble.hidden) return;
     text(this.storyBubble, say.text);
     style(this.storyBubble, 'opacity', String(Math.max(0, opacity)));
