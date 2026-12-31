@@ -1,4 +1,5 @@
 /** Level 2 presentation: the fire-truck ride and dismount, the market doors and rescue cutaway, the fire-station facade. */
+import { lineRules } from './lineRules';
 import { storyCast } from '../../presentation/storyCast';
 import type { LevelPresentation } from '../../presentation/levelPresentation';
 import { bridgeApproachM, rescueFires } from './rescueDressing';
@@ -113,6 +114,7 @@ export const levelTwoPresentation: LevelPresentation = {
     },
   },
   story: {
+    line: (_world, id) => lineRules[id],
     /** In-person and radio speakers the authored lines omit. */
     caption: (_world, id, text) =>
       id === 'L2.captain' ? `Captain: ${text}` : ['L2.call', 'L2.dispatch', 'L2.radio'].includes(id) ? `Radio: ${text}` : undefined,

@@ -153,6 +153,8 @@ export function levelFourLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
           c.aabb.max[0] += dx;
         }
     }
+    const { x, z, half, topM } = l4.opening.sirenMast;
+    layout.colliders.push({ id: 'l4-hand-siren', minTier: 0, maxTier: 5, aabb: { min: [x - half, 0, z - half], max: [x + half, topM, z + half] } });
     layout.lightGroups.push({ id: 'l4', offAt: 5 });
     moveOffSolids(layout, freestanding);
     return layout;

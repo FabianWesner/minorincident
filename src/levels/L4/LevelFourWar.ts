@@ -40,6 +40,7 @@ import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { dHypot } from '../../core/deterministicMath';
 import { steerRoute } from '../../sim/steering/steer';
 import { findClear } from '../../core/findClear';
+import { issuing, updateIssue } from './war/issue';
 import { spawnConvoy, spawnCars, ride, convoySound, parkNav, finishRide } from './war/convoy';
 import { spawnPeople, spawnSoldiers, issueGun, turn, engageAll, configureRefuges } from './war/population';
 import { perimeter, gateNav, openGate } from './war/perimeter';
@@ -68,6 +69,7 @@ const fresh = (): L4State => ({
   phase: 'convoy',
   rideAt: 0,
   arrivedAt: 0,
+  issueAt: 0,
   gunAt: 0,
   turnDueAt: 0,
   turnAt: 0,
@@ -225,7 +227,9 @@ export class LevelFourWar {
   }
   /** The convoy ride holds the courier's input while she is seated. */
   story(): StoryShot | null {
-    return this.mission.state.l4?.seated ? storyBeat('l4-convoy-ride') : null;
+    const s = this.mission.state.l4;
+    if (s?.seated) return storyBeat('l4-convoy-ride');
+    return s && issuing(s) ? storyBeat('l4-hand-over') : null;
   }
   /** The war caps (L4-04 amendment: a tier may exclude recovering bodies from its living cap, get-ups stay bounded by
    * admission). */
@@ -664,6 +668,7 @@ export class LevelFourWar {
     if (s.phase === 'plaza') {
       if (tick === s.arrivedAt + ticks(l4.calm.welcomeAtS)) this.mission.radio('L4.welcome');
       if (s.gunAt && tick >= s.turnDueAt) turn(this);
+      else updateIssue(this);
     }
     if (s.phase === 'war' || s.phase === 'collapse' || s.phase === 'cellar' || s.phase === 'done') {
       if ((s.phase === 'war' || s.phase === 'collapse') && tick % 10 === 0) this.director.releaseCutOff();

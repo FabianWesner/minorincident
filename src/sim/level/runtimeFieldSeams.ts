@@ -526,6 +526,10 @@ export const runtimeFieldSeams = {
     levels: ['L10'],
     reason: 'L10 records the released cure and ending progress for shared campaign continuity and presentation.',
   },
+  'src/sim/root/SimWorld.ts:SimWorld.storyLock.scripted': {
+    levels: ['L4'],
+    reason: 'L4 walks her the last steps to the supply counter while the quartermaster hands her the gun.',
+  },
   'src/sim/root/SimWorld.ts:SimWorld.systems.combat': {
     levels: ['L1'],
     reason: 'L1 installs the ordinary combat service when building its standalone night-street performance fixture.',

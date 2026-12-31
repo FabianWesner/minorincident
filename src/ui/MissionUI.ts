@@ -19,7 +19,7 @@ import { attribute, setHidden, style } from './dom';
 import type { LineVoice, SpokenLine, VoicedLine } from './readableLines';
 import type { FilmLine } from '../render/filmLine';
 import { lineSpeaker } from '../presentation/lineSpeaker';
-import { StoryCaptions } from './storyCaptions';
+import { lineRule, StoryCaptions } from './storyCaptions';
 import { storyShot as currentStoryShot } from '../sim/missions/story';
 
 /** Identify in-person speakers when the authored line omits their name. */
@@ -42,7 +42,7 @@ export class MissionUI {
   private readonly subtitle = document.createElement('div');
   private readonly captionSide = new CaptionSide();
   private readonly captionPlace = new CaptionPlace(this.subtitle);
-  private readonly captions = new StoryCaptions(() => this.lineVoice());
+  private readonly captions = new StoryCaptions(() => this.lineVoice(), id => lineRule(this.world, id));
   private captionSeen = { id: '', until: -1, at: 0 };
   private film?: FilmLine;
   /** Who said the words on screen; a line may stay up longer than the game says it. */
@@ -361,7 +361,7 @@ export class MissionUI {
   /** The line of the film, if there is one, and that of the mission; the one on screen speaks. */
   private lines(film: FilmLine | undefined, subtitle: Mission['state']['subtitle'], playing: boolean) {
     this.film = film;
-    const said = film?.shown(this.world.tick);
+    const said = film?.shown(this.world.tick, id => lineRule(this.world, id)?.holds?.() ?? true);
     // A line of the mission waits while that of the film is read, and what the film has said is not said again.
     if (said) this.captions.drop(caption => film!.said(caption));
     const line = this.caption(film?.said(subtitle) ? null : subtitle, !said);

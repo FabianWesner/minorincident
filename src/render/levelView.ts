@@ -66,7 +66,15 @@ export interface StagedCourier {
     box?: { centre: import('three').Vector3; yaw: number; grip: number };
   };
   /** Something both hands are on: the middle of each grip in the world. */
-  readonly hold?: { left: { x: number; y: number; z: number }; right: { x: number; y: number; z: number } };
+  readonly hold?: {
+    left: { x: number; y: number; z: number };
+    right: { x: number; y: number; z: number };
+    /** The palms lie flat against it, fingers up, instead of over its edge. */
+    flat?: boolean;
+    /** How far the hands have come there, 0 to 1 (without it: they are there), and how far she bends forward (radians). */
+    weight?: number;
+    lean?: number;
+  };
   readonly facingYaw?: number;
   readonly snapFacing?: boolean;
   readonly pose: import('../data/survivor').SurvivorState & { shieldPhase?: number; greeting?: import('./characters/motion/briefingPose').Greeting };

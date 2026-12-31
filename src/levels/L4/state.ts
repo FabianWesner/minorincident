@@ -5,6 +5,8 @@ export interface L4State {
   phase: 'convoy' | 'plaza' | 'war' | 'collapse' | 'cellar' | 'done';
   rideAt: number;
   arrivedAt: number;
+  /** She has reported to the quartermaster, who now hands her the gun (`issue.ts`). */
+  issueAt: number;
   gunAt: number;
   turnDueAt: number;
   turnAt: number;
@@ -17,7 +19,6 @@ export interface L4State {
   sirenAt?: number;
   sirenUntil?: number;
   armouryId?: number;
-  sirenMastId?: number;
   /** PO 2026-12-21: squad Bravo, called by the siren: first fireteam due at `squadAt`, its soldiers, fireteams called,
    * losses already reported and the tick it reported in position (0 = not yet). */
   squadAt?: number;
@@ -173,6 +174,7 @@ export interface L4Director {
 export const l4Ticks = tickFields<L4State>({
   rideAt: 'tick',
   arrivedAt: 'tick',
+  issueAt: 'tick',
   gunAt: 'tick',
   turnDueAt: 'tick',
   turnAt: 'tick',

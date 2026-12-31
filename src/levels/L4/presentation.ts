@@ -1,4 +1,5 @@
 /** Level 4 presentation: the courier seated in the convoy, the cellar grade and the Fairhaven view switches. */
+import { lineRules } from './lineRules';
 import type { AccentFire, LevelPresentation } from '../../presentation/levelPresentation';
 import { l4, l4InfectedArchetypes, l4InfectedLooks, l4FirefighterLooks } from './data';
 import { pedestrianBodies } from '../../data/npcs';
@@ -102,6 +103,7 @@ export const levelFourPresentation: LevelPresentation = {
     },
   },
   story: {
+    line: (_world, id) => lineRules[id],
     speaking: (world, id) =>
       world.scenario === 'L4' && world.systems.missions?.state.subtitle?.id === 'L4.gun' && world.systems.missions.state.l4?.qmId === id,
   },

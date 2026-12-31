@@ -1,6 +1,6 @@
 import type { StagedCourier } from '../../../../src/render/levelView';
 import type { Figure } from '../../core/figure';
-import { cross, ease, qaxis, qbasis, qmul, qrot, qslerp, unit } from '../../core/math';
+import { cross, ease, qaxis, qbasis, qconj, qmul, qrot, qslerp, unit } from '../../core/math';
 import { Solved } from '../../core/pose';
 import { B, bodies, type Skeleton } from '../../core/skeleton';
 import { Skinning } from '../../core/skinning';
@@ -33,23 +33,26 @@ export class Gesture {
   }
 
   /** Both hands on a bar before her, from above, the thumbs towards each other. */
-  hold(f: Figure, hip: number[], { left, right }: NonNullable<StagedCourier['hold']>) {
+  hold(f: Figure, hip: number[], { left, right, flat, weight = 1, lean = 0 }: NonNullable<StagedCourier['hold']>) {
     const { solve, s, skin, turns } = this, frame = qaxis([], 0, 1, 0, f.intent.yaw);
     const local = (x: number, y: number, z: number) => qrot([], frame, [x, y, z]);
     turns.set(f.drawn);
     const head = turns.subarray(B.head * 4, B.head * 4 + 4);
-    qmul(head, head, qaxis([], 1, 0, 0, 0.3));
+    qmul(head, head, qaxis([], 1, 0, 0, 0.3 * weight));
+    const waist = f.skin.place[s.joints.indexOf('torso')], bow = qmul([], qmul([], frame, qaxis([], 1, 0, 0, lean)), qconj([], frame));
+    for (const b of lean ? [B.belly, B.chest] : []) { const q = turns.subarray(b * 4, b * 4 + 4); qmul(q, bow, q); }
     for (const [i, at] of [left, right].entries()) {
       const arm = B.arm[i], sign = i ? -1 : 1, shoulder = f.skin.place[s.joints.indexOf(bodies[arm])];
-      solve.at[arm] = shoulder.map((x, k) => x + hip[k] - f.skin.hip[k]);
+      const up = qrot([], bow, shoulder.map((x, k) => x - waist[k]));
+      solve.at[arm] = waist.map((x, k) => x + up[k] + hip[k] - f.skin.hip[k]);
       // The fingers go over it and down behind it.
-      const palm = [0, 0, 0, 1], z = local(-sign, 0, 0), x = unit(cross([], local(0, 0.45, -1), z));
+      const palm = [0, 0, 0, 1], z = local(-sign, 0, 0), x = unit(cross([], flat ? local(0, -1, -0.15) : local(0, 0.45, -1), z));
       qbasis(palm, x, cross([], z, x), z);
       const pad = qrot([], palm, s.grip[i]);
       solve.reach(arm, [at.x - pad[0], at.y - pad[1], at.z - pad[2]], s.upper, s.fore, local(sign, -1, -0.2), true, 1);
-      turns.set(solve.Q[arm], arm * 4); turns.set(solve.Q[arm + 1], (arm + 1) * 4); turns.set(palm, (arm + 2) * 4);
+      for (const [k, to] of [solve.Q[arm], solve.Q[arm + 1], palm].entries()) { const q = turns.subarray((arm + k) * 4, (arm + k) * 4 + 4); qslerp(q, q, to, weight); }
     }
-    skin.write(turns, hip, f.solved.collar, [0, 0], [0.8, 0.8]);
+    skin.write(turns, hip, f.solved.collar, [0, 0], flat ? [0.1, 0.1] : [0.8, 0.8]);
     return skin;
   }
 

@@ -7,6 +7,7 @@ import type { StagedPose } from '../../../render/npc/RoutineProps';
 import { part } from '../../../render/acting';
 import { ahead, FilmScene, type Take } from '../../../render/FilmScene';
 import type { Shot } from '../../../render/shots';
+import { ticks } from '../../../core/maths';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import { playerBus } from '../war/convoy';
 
@@ -15,6 +16,9 @@ const street: Shot = { size: 'shoulder', frame: [0, 1.55, -10, 6.6, 0.02, 36, -0
 const aisle: Shot = { size: 'two', inside: true, frame: [0, 2.24, -41, 1.75, 0.26, 34, -0.2, 0.62] };
 const glass: Shot = { size: 'close', inside: true, frame: [0, 2.21, 62, 2, -0.13, 27, -0.35, 0.66] };
 const square: Shot = { size: 'wide', frame: [0, 1.7, -72, 9.5, -0.5, 36, 0, 0.5] };
+const down: Shot = { size: 'two', frame: [0.6, 1.25, 38, 4.6, 0.5, 36, -0.2, 0.6] };
+/** Seconds in which she steps down: from above the coach would stand before her. */
+const downS = 1.3;
 
 /** Her seat at the right-hand window, in the coach's own frame. */
 const seat = { forward: 1.28, right: 0.86 };
@@ -47,9 +51,33 @@ export class ConvoyFilm {
     { seconds: 3.6, shot: glass, line: () => this.along(seat.forward, seat.right) },
     { seconds: Infinity, shot: square, line: () => ({ a: { x: -11, z: -3 }, b: { x: -11, z: -4 }, floor: 0 }) },
   ];
+  /** From the square, looking at the door she comes out of. */
+  private readonly stepsDown: readonly Take[] = [
+    {
+      seconds: downS,
+      shot: down,
+      line: () => {
+        const bus = this.bus(),
+          she = this.host.world.entities.get(1)!.transform;
+        if (!bus) return undefined;
+        // Between the door and where the game sets her down.
+        const { x, yaw } = bus.transform,
+          z = she.z - 1.1 * Math.sin(yaw);
+        return { a: { x: (x + she.x) / 2, z }, b: { x: she.x, z }, floor: 0 };
+      },
+    },
+  ];
+  /** The ride has just been watched to its end, and she does not run yet. */
+  private getsOff(): number | undefined {
+    const s = this.state,
+      { tick, inputFrame } = this.host.world;
+    if (!s?.arrivedAt || s.seated || tick - s.arrivedAt >= ticks(downS) || inputFrame.move.x || inputFrame.move.z) return undefined;
+    return this.film.running || !this.film.skipped ? s.arrivedAt : undefined;
+  }
   update(): void {
     const s = this.state;
-    const t = this.film.follow(s?.seated ? s.rideAt : undefined, this.takes);
+    if (s && !s.seated) return this.arrived();
+    const t = this.film.follow(s?.rideAt, this.takes);
     if (t === undefined && !this.poses.size) return;
     this.wave(t !== undefined);
     if (t === undefined) return;
@@ -66,6 +94,10 @@ export class ConvoyFilm {
         [9.9, { nod: -0.2, turn: -0.72, glance: -0.1, browUp: 0.6, smile: 1.15 }],
       ]),
     );
+  }
+  private arrived(): void {
+    this.film.follow(this.getsOff(), this.stepsDown);
+    if (this.poses.size) this.wave(false);
   }
   /** Whoever stands about on the pavement turns to the coach once and waves. */
   private wave(filmed: boolean): void {

@@ -125,7 +125,7 @@ export class FilmScene {
     if (start === undefined || view.spot || view.inspectionPose) this.stop(true);
     else if (this.play(String(start), seconds, takes, true) !== undefined) {
       const said = world.systems.missions?.state.subtitle;
-      if (said) view.filmLine.say({ text: said.text, at: world.tick, until: said.until }, world.tick);
+      if (said) view.filmLine.say({ lineId: said.id, text: said.text, at: world.tick, until: said.until }, world.tick);
       return seconds;
     }
     return undefined;
