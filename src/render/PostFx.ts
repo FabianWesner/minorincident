@@ -47,6 +47,7 @@ export class PostFx {
   private readonly lowBlur;
   private readonly bloomPass;
   private readonly wetReflections;
+  private readonly contact;
   /** Heat haze sources in UV space: x, y (0..1), radius (UV height units), strength 0..1. Empty slots have strength 0. */
   readonly heat = Array.from({ length: HEAT_SOURCES }, () => new Vector4());
   readonly heatTime = uniform(0);
@@ -105,7 +106,8 @@ export class PostFx {
       cellar = max(edge.x, edge.y).smoothstep(0, this.cutawayFadeM).mul(this.cellarMask);
     }
     const depth = this.scenePass.getTextureNode('depth');
-    const contact = contactPairs > 0 ? contactLight(depth, camera, contactPairs) : null;
+    this.contact = contactPairs > 0 ? contactLight(depth, camera, contactPairs) : null;
+    const contact = this.contact?.light;
     // Resolve focus at full resolution, even when the blur buffer is half size.
     const blend = strength.mul(streetFocus(depth, camera));
     const present = (input: Node<'vec4'>) => {
@@ -307,6 +309,7 @@ export class PostFx {
   private releaseTargets(): void {
     this.wetReflections?.dispose();
     // r186's RTTNode has dispose(), currently missing from @types/three.
+    (this.contact?.raw as { dispose(): void } | undefined)?.dispose();
     if (this.lowBlur) (this.lowBlur as typeof this.lowBlur & { dispose(): void }).dispose();
     this.pipeline.dispose();
     this.bloomPass.dispose();
