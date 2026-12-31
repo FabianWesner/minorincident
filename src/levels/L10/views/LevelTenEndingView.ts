@@ -31,13 +31,15 @@ import { shots, type Item } from './montage';
 import { montageSet, skyline } from './montageSet';
 import { palette } from '../../../data/palette';
 import { l10Closing } from '../closing';
+import { Shots } from '../../../render/shots';
+import { FilmedWave, type Walker } from './filmedWave';
 
 /** The montage sets stand this far south of the console, beyond the level and its lights, so showing them never
  * hides the level (run hitches: hiding scene children changed the light set and recompiled every program). */
 const away = 2600;
 /** The neighbours who walk home, the same at either quality. Mrs. Alvarez is not among them: the L2 outbreak can take her. */
 const townCast = [
-  'npc.depot-clerk',
+  'npc.civilian-man-a',
   'npc.civilian-elderly',
   'npc.brother',
   'npc.civilian-man-b',
@@ -45,14 +47,10 @@ const townCast = [
   'npc.civilian-woman-b',
   'npc.civilian-man-a',
 ];
-interface Actor {
+interface Actor extends Walker {
   root: Object3D;
   perform: ReturnType<typeof performanceAt>;
-  yaw: number;
   shot: number;
-  x: number;
-  z: number;
-  walk: number;
   partner?: Actor;
   survivorKey?: string;
 }
@@ -95,6 +93,11 @@ export class LevelTenEndingView extends Group {
     };
   }
   private lastShot = -1;
+  /** The pictures of the wave are a film: the narrow line below, and no bubble over a face. */
+  private readonly lens = new Shots();
+  private readonly people: FilmedWave;
+  /** How much of its light the wave has brought to the picture, 0 to 1; undefined outside the montage. */
+  light?: number;
   readonly errors: string[] = [];
   constructor(
     private readonly world: SimWorld,
@@ -109,6 +112,7 @@ export class LevelTenEndingView extends Group {
     this.cast = new EndingCast(this.registry, materials, low);
     const console = world.systems.missions!.def.anchors['cure-console'];
     this.position.set(console.x, 0, console.z);
+    this.people = new FilmedWave(world, { x: console.x, z: console.z + away });
     this.stage.visible = false;
     this.stage.position.z = away;
     this.contacts.frustumCulled = false;
@@ -155,7 +159,7 @@ export class LevelTenEndingView extends Group {
       if (viewProbes.figures?.brother?.(this.world, mark)) {
         mark.position.set(x, 0, z);
         group.add(mark);
-        const actor = { root: mark, perform: (age: number) => Math.min(5, age) * actor.walk, yaw: -yaw, shot, x, z, walk: 0 };
+        const actor = { root: mark, perform: (age: number) => Math.min(5, age) * actor.walk, yaw: -yaw, shot, x, z, walk: 0, look: id, ill: false };
         this.actors.push(actor);
         return actor;
       }
@@ -163,7 +167,7 @@ export class LevelTenEndingView extends Group {
     const root = await this.cast.take(id);
     if (!root || this.disposed) return;
     root.position.set(x, 0, z);
-    const actor: Actor = { root, perform: performanceAt(root, id), yaw: -yaw, shot, x, z, walk: 0 };
+    const actor: Actor = { root, perform: performanceAt(root, id), yaw: -yaw, shot, x, z, walk: 0, look: id, ill: false };
     if (!id.startsWith('inf.')) this.actors.push(actor);
     await this.warm(root);
     if (!this.disposed) group.add(root);
@@ -209,6 +213,7 @@ export class LevelTenEndingView extends Group {
           ]);
           if (cured && before) {
             cured.partner = before;
+            cured.ill = true;
             cured.root.visible = false;
           }
         }),
@@ -263,7 +268,7 @@ export class LevelTenEndingView extends Group {
       phase = state?.epilogue?.phase;
     const slot = state?.epilogue ? this.shotAt(seconds) : null,
       // The film of the release goes on into the first of these pictures.
-      montage = slot && this.shotReady[slot.shot] && !view.showingFilm ? slot : null;
+      montage = slot && this.shotReady[slot.shot] && (!view.showingFilm || view.filmShot === this.lens) ? slot : null;
     this.glow.begin(view.camera);
     if (montage) {
       const { shot, start, end } = montage;
@@ -281,28 +286,36 @@ export class LevelTenEndingView extends Group {
       // The dust wall rolls in from the left of frame and crosses the whole set.
       const wall = shot < 5 ? -34 + age * 15 : 40;
       this.contacts.count = 0;
-      for (const a of this.actors) if (a.shot === shot) this.animateActor(a, age, wall);
+      const cast = this.actors.filter(a => a.shot === shot),
+        since = (a: Walker) => (shot < 5 ? (wall - a.x) / 15 : Infinity),
+        look = { x: def.look[0], z: def.look[2] };
+      this.people.play(shot, cast, age, since, look, { x: def.to[0], z: def.to[2] });
+      for (const [n, a] of cast.entries()) this.animateActor(a, age, wall, this.people.drawn(n));
+      this.light = shot < 5 ? Math.max(0, Math.min(1, (wall - look.x + 6) / 12)) : 1;
       this.contacts.instanceMatrix.needsUpdate = true;
       if (shot < 5) this.dustWall(wall, age);
       else this.dustHaze(age, 0, 26, 0.1, 7);
       const ease = k * k * (3 - 2 * k),
         aspect = Math.max(1, 1 / view.camera.aspect);
       const p = def.from.map((v, i) => v + (def.to[i] - v) * ease);
-      view.cinematic(
-        {
-          position: [this.position.x + p[0] * aspect, p[1] * aspect, this.position.z + away + p[2] * aspect],
-          target: [this.position.x + def.look[0], def.look[1], this.position.z + away + def.look[2]],
-        },
-        cut,
-      );
+      const { lens } = this,
+        said = state?.subtitle;
+      lens.position.set(this.position.x + p[0] * aspect, p[1] * aspect, this.position.z + away + p[2] * aspect);
+      lens.target.set(this.position.x + def.look[0], def.look[1], this.position.z + away + def.look[2]);
+      lens.cast.clear();
+      for (const [id, face] of this.people.faces) lens.cast.set(id, face);
+      view.film(lens.placed(cameraFraming.fovDeg, 0.7, cut));
+      if (said) view.filmLine.say({ text: said.text, at: this.world.tick, until: said.until }, this.world.tick);
       groundTide.origin.value.set(this.position.x + wall - 2000, this.position.z + away);
       groundTide.radius.value = shot < 5 ? 2000 : 2400;
     } else {
       const back = this.montage;
       if (back) {
         this.montage = false;
-        view.returnsTo = undefined;
+        view.returnsTo = this.light = undefined;
         this.glow.offset.z = 0;
+        this.people.clear();
+        if (view.filmShot === this.lens) view.endShot(false);
         view.follow();
       }
       this.stage.visible = false;
@@ -312,13 +325,15 @@ export class LevelTenEndingView extends Group {
     }
     this.glow.end();
   }
-  private animateActor(a: Actor, age: number, wall: number): void {
+  /** `filmed`: the film figure plays this one, only the ground under him is ours. */
+  private animateActor(a: Actor, age: number, wall: number, filmed: boolean): void {
     const since = a.partner ? (wall - a.x) / 15 : Infinity;
     if (a.partner) {
-      a.root.visible = since >= 0.9;
-      a.partner.root.visible = !a.root.visible;
+      a.root.visible = !filmed && since >= 0.9;
+      a.partner.root.visible = !filmed && since < 0.9;
       if (since >= 0 && since < 0.9) this.glowBurst(a.x, a.z, since);
-    }
+    } else a.root.visible = !filmed;
+    if (filmed) return;
     const current = a.partner && since < 0.9 ? a.partner : a;
     const rosa = a.survivorKey === 'rosa';
     const offset = Math.abs(a.x * 0.287 + a.z * 0.173) % 1;
@@ -465,6 +480,7 @@ export class LevelTenEndingView extends Group {
   }
   dispose(): void {
     this.disposed = true;
+    this.people.clear();
     this.contacts.geometry.dispose();
     this.contacts.material.dispose();
     this.contacts.dispose();

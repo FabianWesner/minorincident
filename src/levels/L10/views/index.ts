@@ -35,7 +35,7 @@ import { LevelTenOverview } from './LevelTenOverview';
 import { l10Of } from '../access';
 import { l10EncountersOf } from '../services';
 import { insideCureHangar } from '../data/story';
-import { crashNight, eveningGrade, eveningProgress, eveningSun } from './cureLighting';
+import { crashNight, eveningGrade, eveningProgress, eveningSun, healingGrade } from './cureLighting';
 import { l10Framing, l10RoadFraming } from '../cameraFraming';
 import { l10ClosingPoses } from '../closing';
 import { closingStages } from './closingStages';
@@ -348,6 +348,15 @@ class LevelTenEnding implements LevelView {
     }
     const lighting = this.host.lighting();
     if (lighting) lighting.panorama = !!front && pull > 0 && world.systems.missions?.state.epilogue?.phase !== 'thanks';
+  }
+  /** The dust lights what it heals: it comes from before the people, not from the evening sun behind them. */
+  scenery(): void {
+    if (this.ending?.light !== undefined) this.host.lighting()?.direction.value.set(0.45, 0.55, 0.7).normalize();
+  }
+  lighting(): void {
+    const rig = this.host.lighting(),
+      light = this.ending?.light;
+    if (rig && light !== undefined) healingGrade(rig, light);
   }
   courierPose(): { x: number; z: number; yaw: number } | undefined {
     return this.ending?.rosaCourierPose();

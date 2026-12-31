@@ -8,6 +8,7 @@ export interface ShotDef {
   patches?: Ground;
   water?: [number, number, number, number];
   items: Item[];
+  /** No child is ever ill here. */
   figures: Figure[];
   /** Camera start/end and look target, metres in shot space. Each place ends on one face, of a figure low quality has too (the first four). */
   from: [number, number, number];
@@ -98,7 +99,6 @@ export const shots: ShotDef[] = [
     figures: [
       ['inf.common-worker', 'npc.civilian-man-a', -5, 4],
       ['inf.suburban-mom', 'npc.civilian-woman-b', 0, 7],
-      ['inf.teen-skater', 'npc.civilian-kid', 4, 5],
       ['inf.nurse', 'npc.paramedic', 8, 9],
       ['inf.jogger', 'npc.civilian-woman-a', -9, 9],
       ['inf.baseball-cap', 'npc.civilian-man-b', 2, 12],
@@ -131,7 +131,7 @@ export const shots: ShotDef[] = [
       ['inf.riot-cop', 'npc.police-officer', 4, 4],
       ['inf.delivery-driver', 'npc.civilian-man-b', 8, 8],
       ['inf.cashier', 'npc.civilian-woman-b', -10, 8],
-      ['inf.skater', 'npc.civilian-kid', 1, 10],
+      ['inf.skater', 'npc.civilian-man-a', 1, 10],
     ],
     from: [12, 6, 22],
     to: [2.1, 1.7, 8.9],
@@ -159,7 +159,7 @@ export const shots: ShotDef[] = [
     figures: [
       ['inf.nurse', 'npc.paramedic', -6, 7],
       ['inf.common-worker', 'npc.lab-tech-a', -1, 9],
-      ['inf.delivery-driver', 'npc.depot-clerk', 4, 7],
+      ['inf.delivery-driver', 'npc.civilian-man-b', 4, 7],
       ['inf.suburban-mom', 'npc.civilian-woman-a', 8, 10],
       ['inf.bathrobe-neighbor', 'npc.civilian-elderly', -10, 10],
       ['inf.jogger', 'npc.civilian-man-a', 1, 13],
