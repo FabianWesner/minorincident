@@ -31,6 +31,7 @@ import {
   retire,
 } from './collapse/horde';
 import { barrier, finale, zone } from './collapse/finale';
+import { outOfStation, stationWalk } from './collapse/stationDoor';
 import { planWaves } from './collapse/attack';
 import { burstGate, gateUpdate, placeGate } from './collapse/gate';
 import { mercyFraction, delayRetryPursuit, mercy } from './collapse/mercy';
@@ -296,28 +297,7 @@ export class LevelThreeCollapse {
         const doors = retreating
           ? this.doors().filter(p => dist(p, player) <= 30 && (p.x - player.x) * velocity.x + (p.z - player.z) * velocity.z >= 0)
           : [];
-        const sources = doors.length ? doors : cover && !retreating ? this.alarmCoverSources : emergenceSources(q.dir, q.source);
-        const usable = (list: Point[], covered: boolean) =>
-          list
-            .filter(
-              p =>
-                (ai.director.offscreen(p) || (!retreating && ai.director.occluded(p, covered ? this.alarmCoverWalls : []))) &&
-                !ai.active.some(e => e.health.current > 0 && dist(e.transform, p) < 0.85),
-            )
-            .sort((a, b) => dist(a, player) - dist(b, player));
-        let pts = usable(sources, cover),
-          coverEntry = cover;
-        // The six cover points sit a few metres from a courier who holds the yard. Once the horde around her
-        // stands on all of them, the remaining cover share of the wave never entered (high stationary: 90/100). After the
-        // 2 s in-frame window the member uses its own street direction instead, still off screen.
-        if (!pts.length && cover && !retreating && !doors.length && tick - q.at >= ticks(2)) {
-          pts = usable(emergenceSources(q.dir), false);
-          coverEntry = false;
-        }
-        if (!pts.length) continue;
-        // Nearest usable source first, then its neighbours: emerge() re-checks the crowd at the wall-snapped point (L3-02).
-        let id = 0;
-        for (const pt of pts) if ((id = this.emerge(pt, undefined, true, q.dir === 'station', true, false, coverEntry, true))) break;
+        const id = q.dir === 'station' && !doors.length ? outOfStation(this) : this.emergeWaveMember(q, doors, retreating);
         if (!id) {
           if (!ai.population.admits(1, 'reserved')) break;
           continue;
@@ -342,6 +322,38 @@ export class LevelThreeCollapse {
         if (s.waves.filter(w => w.wave === q.wave && w.id).length === 1)
           world.events.emit({ type: 'l3.wave', tick, wave: q.wave, count: s.waves.filter(w => w.wave === q.wave).length });
       }
+  }
+  /** One member of a wave at the nearest place of its direction that nobody sees: its id, or 0 while there is none. */
+  private emergeWaveMember(q: L3State['waves'][number], doors: Point[], retreating: boolean): number {
+    const { world } = this.mission,
+      tick = world.tick,
+      ai = world.systems.infected!,
+      player = world.entities.get(1)!.transform,
+      cover = q.source === 'yard-cover';
+    const sources = doors.length ? doors : cover && !retreating ? this.alarmCoverSources : emergenceSources(q.dir, q.source);
+    const usable = (list: Point[], covered: boolean) =>
+      list
+        .filter(
+          p =>
+            (ai.director.offscreen(p) || (!retreating && ai.director.occluded(p, covered ? this.alarmCoverWalls : []))) &&
+            !ai.active.some(e => e.health.current > 0 && dist(e.transform, p) < 0.85),
+        )
+        .sort((a, b) => dist(a, player) - dist(b, player));
+    let pts = usable(sources, cover),
+      coverEntry = cover;
+    // The six cover points sit a few metres from a courier who holds the yard. Once the horde around her
+    // stands on all of them, the remaining cover share of the wave never entered (high stationary: 90/100). After the
+    // 2 s in-frame window the member uses its own street direction instead, still off screen.
+    if (!pts.length && cover && !retreating && !doors.length && tick - q.at >= ticks(2)) {
+      pts = usable(emergenceSources(q.dir), false);
+      coverEntry = false;
+    }
+    // Nearest usable source first, then its neighbours: emerge() re-checks the crowd at the wall-snapped point (L3-02).
+    for (const pt of pts) {
+      const id = this.emerge(pt, undefined, true, q.dir === 'station', true, false, coverEntry, true);
+      if (id) return id;
+    }
+    return 0;
   }
   /** An infected comes out of a door: a pedestrian turned in place (same pipeline as L1/L2). Returns the id or 0 at the cap. */
   emerge(at: Point, home?: Point, running = false, police = false, s1 = false, pressure = false, cover = false, announced = false): number {
@@ -626,6 +638,7 @@ export class LevelThreeCollapse {
     }
     // Pressure routing during the station attack only: the waves press the police line (the corridor keeps E21-AC05 ranges).
     world.systems.infected!.setPlayerHearingBias(s.phase === 'attack' ? l3.density.playerBiasM : 0);
+    stationWalk(this);
     if (s.phase === 'attack') {
       this.emergeWaves();
       gateUpdate(this);
