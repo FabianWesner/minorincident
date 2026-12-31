@@ -670,3 +670,7 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Apply:** a loose or flung prop that moves does not block (`updateNavigation`), so it must push people itself (`PropSystem.moveAside`).
 - **Apply:** a seat check needs the height the game has. The calm check knew 0.15, 0.29 and 0.45 m, the benches are 0.39 m: soles hung 10 cm.
 - **Apply:** the full HUD is only in a test page with `ui=1`; and a hint moved off one panel must be looked at in the cab too, where the gauges are.
+
+### 2026-12-31 — people who wait (lane/film-waiting)
+- **Found:** all native checks passed, yet in the real L2 bay nobody of the crew did anything: the game puts a cup, a bag or a telephone into their hands (`RoutineProps.preferred`), which only the page knows and the CPU street does not.
+- **Apply:** before tuning, print in one short browser run what each person in the target scene does and why not; and give the check the props the page gives.

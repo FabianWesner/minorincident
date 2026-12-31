@@ -8,7 +8,9 @@ import { bubbleSpeaker, speakingNpc } from '../../../../src/render/npc/talkingNp
 import { characterOf } from '../../../../src/sim/character/character';
 import { sitHipHeight } from '../../../../src/sim/district/seats';
 import { type Doing, type Rest, things } from '../../core/repose';
-import type { One } from './moves';
+import { type One, spared } from './moves';
+import { club } from './neighbours';
+import { type Turn, Waits } from './waits';
 
 /** The parts of the game's scenes, by the crowd's clip. */
 const parts: Record<string, Doing | undefined> = {
@@ -19,6 +21,8 @@ const parts: Record<string, Doing | undefined> = {
 export const played = (e: EntitySnapshot) => { const clip = e.civilian?.story?.clip; return clip === undefined || parts[clip] !== undefined; };
 /** What a part does to the face: fear, grief, resolve. */
 const faces: Partial<Record<Doing, [number, number, number]>> = { bang: [0.85, 0, 0], plead: [0.6, 0.6, 0], hug: [0.35, 0.75, 0], press: [0.25, 0, 0.9] };
+/** And what somebody does who waits: worried, sure of it, or glad of the company. */
+const miens: Partial<Record<Doing, [fear: number, grief: number, resolve: number, relief: number]>> = { rub: [0.22, 0.3, 0, 0], glance: [0.45, 0, 0, 0], look: [0, 0, 0.35, 0], point: [0, 0, 0.4, 0], survey: [0, 0, 0.45, 0], helmet: [0, 0, 0.3, 0], stretch: [0, 0, 0, 0.5], unbend: [0, 0.3, 0, 0], brow: [0, 0, 0, 0.55] };
 /** The seat's top under the hip joint of the crowd's sitter. */
 const sunk = 0.12;
 /** The bed's top under the middle of the crowd's body that lies. */
@@ -32,6 +36,7 @@ export class Rests {
   private readonly own = new Map<number, Rest>();
   private readonly spots = new Map<number, number[]>();
   private tick = -1;
+  readonly waits = new Waits();
   /** `land`: how high the ground is. */
   constructor(private readonly world: SimWorld, private readonly drawn: ReadonlyMap<number, One>, private readonly land: (x: number, z: number) => number, private readonly props: () => RoutineProps | undefined) {}
   /** Every tick, after the moods: whoever has no enemy to look at looks at whom he talks to. */
@@ -39,6 +44,7 @@ export class Rests {
     const { tick } = this.world;
     if (tick === this.tick) return;
     this.tick = tick;
+    this.waits.begin(tick);
     // Who stands together: everybody of a chat faces the same place.
     const circles = new Map<string, EntitySnapshot[]>(), props = this.props();
     for (const { e } of this.drawn.values()) {
@@ -80,6 +86,12 @@ export class Rests {
     }
     const r = this.own.get(e.id) ?? { does, turn, said: 0, nature: { ...characterOf(e) } };
     this.own.set(e.id, r);
+    this.holds(r, e, step?.prop, props);
+    // Nobody to talk to and no part in a scene: it waits as people do, with the hand that is free. Whoever has something in both looks about.
+    const has = r.thing === undefined ? undefined : things[r.thing];
+    const idle: Turn | undefined = does === 'stand' && clip === undefined && !c.story && !alarmed && !pose && !moves && has !== 'watering-can' && step?.activity !== 'sit' && !boards(e)
+      ? this.waits.of({ e, nature: r.nature, child: c.adult === false || spared(o), armed: !!o.gun || !!a?.gun || !!club(e) || has === 'parcel', holds: !!has || !!o.d.figure.sheet.carries, calls: has === 'phone', mood: o.mood }) : undefined;
+    if (idle) { ({ does, turn, since } = idle); if (idle.mate) to = this.world.entities.get(idle.mate); }
     r.does = does; r.turn = turn % 100003; r.said = Math.max(0, now - since) / 60;
     // A sentence is taken up, not begun in the middle, by whoever has just been seen.
     r.seat = r.place = undefined;
@@ -98,6 +110,7 @@ export class Rests {
       r.place = [x, z, yaw];
     } else if (pose) r.place = [pose.x, pose.z, pose.yaw];
     else if (moves) r.place = [moves.x, moves.z, moves.yaw];
+    else if (idle?.yaw !== undefined) r.place = [e.transform.x, e.transform.z, idle.yaw];
     r.rise = boards(e) ? Math.max(0, e.transform.y - 0.7 - this.land(e.transform.x, e.transform.z)) : undefined;
     // Those with steps of their own (src/data/vehicleDoors.ts) have no one sill.
     const car = r.rise && e.passengerOf !== undefined ? this.world.systems.vehicles?.cars.get(e.passengerOf) : undefined;
@@ -107,7 +120,9 @@ export class Rests {
     this.face(o, does);
     r.grips = pose?.bracedWrists ? [...pose.bracedWrists.L, ...pose.bracedWrists.R] : undefined;
     if (pose?.waveAt !== undefined && now - pose.waveAt >= 0 && now - pose.waveAt < 44) r.does = 'wave';
-    this.holds(r, e, step?.prop, props);
+    const m = o.mood, mien = idle && miens[does];
+    if (m && mien) { m.fear = Math.max(m.fear, mien[0]); m.grief = Math.max(m.grief, mien[1]); m.resolve = Math.max(m.resolve, mien[2]); m.relief = Math.max(m.relief, mien[3]); }
+    if (m && idle?.spot && !m.watch) m.watch = idle.spot;
     if (to && o.mood && !o.mood.watch && o.mood.guard < 0.5 && Math.hypot(to.transform.x - e.transform.x, to.transform.z - e.transform.z) < 7) {
       let spot = this.spots.get(e.id);
       if (!spot) this.spots.set(e.id, (spot = [0, 0, 0]));
