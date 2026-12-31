@@ -16,6 +16,8 @@ const beside = 0.75;
 const elsewhere = 4;
 /** She runs after the game's place this much faster than it goes, m/s. */
 const chase = 3.2;
+/** Out of a coach, with nowhere to go yet, she walks there, m/s; from farther off she is quicker, by so much a metre. */
+const stroll = 1.15, keen = 1.7;
 /** A floor above this is climbed down from, below it she steps out of a low seat, m. */
 const high = 0.55;
 
@@ -25,6 +27,7 @@ const point = new Vector3(), turn = new Quaternion();
 export class GetOut {
   private alight?: Alight;
   private plan?: Plan;
+  private coach = false;
   private begun = false;
   /** Seconds since she rose, and the time of the last picture in ticks. */
   private t = 0;
@@ -102,7 +105,7 @@ export class GetOut {
       if (this.begun && this.t >= alight!.done) this.plan = undefined;
     }
     if (!this.plan) {
-      const most = ((speed + chase) * gone) / 60;
+      const most = ((speed + (this.coach && speed < 0.3 ? clamp(keen * away, stroll, chase) : chase)) * gone) / 60;
       if (away <= Math.max(0.02, most)) return this.end();
       mark.x += (x / away) * most; mark.z += (z / away) * most;
     }
@@ -118,6 +121,7 @@ export class GetOut {
     if (!door) return;
     const [x, y, z] = door.treads.at(-1)!, ahead = point.set(1, 0, 0).applyQuaternion(cab.seat.getWorldQuaternion(turn));
     this.plan = { door, seatYaw: standing ? door.yaw : Math.atan2(ahead.x, ahead.z), standing };
+    this.coach = standing;
     this.begun = false;
     this.t = 0;
     this.mark = { x, y, z, yaw: door.yaw - Math.PI / 2 };

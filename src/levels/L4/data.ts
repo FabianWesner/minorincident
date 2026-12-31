@@ -118,7 +118,7 @@ export const l4 = {
         // Between their posts: from the square n2 and n3 ran round to them on the same narrow way.
         ['n1', 'n2', [-24.5, -15.6]],
         ['s1', 's2', [-24.5, 15.6]],
-        ['e1', 'e3', [-14.7, -8.5]],
+        ['e3', 'e2', [-14.6, 6.6]],
         ['w2', 'w3', [-30.6, 7]],
       ] as readonly (readonly [string, string, P])[],
       coffee: [
@@ -131,7 +131,8 @@ export const l4 = {
         ['s3', [-19.5, 16.2], [-13.8, 16.2]],
         // On the outer side of the parked column, where his post is: from the square he and e1 ran round it shoulder to shoulder.
         ['t2', [-7.4, -16], [-7.4, -6.5]],
-        ['e2', [-13.8, 9.5], [-13.8, 2.5]],
+        // Never at the door of the bus: she steps down there.
+        ['e1', [-14.7, -10.8], [-14.7, -7]],
       ] as readonly (readonly [string, P, P])[],
       /** Seconds a patrol stops at each end, looking out. */
       patrolLookS: 5,

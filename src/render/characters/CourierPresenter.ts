@@ -78,7 +78,9 @@ export class CourierPresenter {
       current = player.transform,
       previous = this.world.previousPlayer;
     // Portrait hero readability supplements the seven-metre camera floor; collision stays in metres.
-    this.stage = this.presentedStage ?? (carPose || character.sight ? undefined : this.leaning.stage(this.world, survivor, (this.world.tick + alpha) / 60));
+    const staged = this.presentedStage,
+      own = !carPose && !character.sight && (!staged || staged.atEase);
+    this.stage = (own ? this.leaning.stage(this.world, survivor, (this.world.tick + alpha) / 60) : undefined) ?? staged;
     const exchange = this.stage?.exchange;
     const approach = exchange?.step?.weight ?? (exchange ? 1 : 0);
     character.scale.setScalar(aspect < 1 ? 1.25 - 0.25 * approach : 1);
