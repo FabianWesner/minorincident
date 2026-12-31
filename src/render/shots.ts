@@ -6,6 +6,8 @@ export interface Shot {
   size: 'wide' | 'two' | 'detail' | 'close' | 'shoulder';
   // Target along the line of action, height, angle from that line, range, rise, vertical lens, dolly travel, fill.
   frame: readonly [number, number, number, number, number, number, number, number];
+  /** The lens rides in a vehicle, whose own hull is no obstacle to it. */
+  aboard?: true;
 }
 
 /** Side of the line, and whether the view must be free of railings. */
@@ -62,7 +64,12 @@ export class Shots {
         this.choice = options.findIndex((_, i) =>
           [0, 0.5, 1].every(t => {
             place(i, t);
-            return host.world.solids.clear(this.position, 0.19, 1, false) && !scenery?.occludesSegment(this.position, this.target) && (!open || this.unbarred()) && this.unhidden(host);
+            return (
+              (shot.aboard || host.world.solids.clear(this.position, 0.19, 1, false)) &&
+              !scenery?.occludesSegment(this.position, this.target) &&
+              (!open || this.unbarred()) &&
+              this.unhidden(host)
+            );
           }),
         );
         if (this.choice >= 0) break;
@@ -97,7 +104,9 @@ export class Shots {
     const dx = this.target.x - this.position.x,
       dz = this.target.z - this.position.z,
       d = Math.hypot(dx, dz) || 1;
-    return acrossM.every(m => !barred(this.position, this.aim.set(this.target.x - (dz / d) * m, this.target.y, this.target.z + (dx / d) * m)));
+    return acrossM.every(
+      m => !barred(this.position, this.aim.set(this.target.x - (dz / d) * m, this.target.y, this.target.z + (dx / d) * m)),
+    );
   }
   /** `barred`: railings the level draws itself, which no other sight test knows. */
   reset(side = 1, barred?: (from: Point, to: Point) => boolean) {
