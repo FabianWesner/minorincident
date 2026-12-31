@@ -208,15 +208,16 @@ export const seeThroughKeepBoss = () => {
   return hole.greaterThan(noise);
 };
 
-/** The screen radius can cover a group, but the depth belongs to the player. */
-export function revealFront(camera: Camera, player?: { x: number; z: number }, room?: Vector4): void {
+/** The screen radius can cover a group, but the depth belongs to the player. `overShoulder`: the lens stands beside her, so the
+ * plane follows the viewing direction; one square to the line from the lens to her runs slantwise into the car she faces. */
+export function revealFront(camera: Camera, player?: { x: number; z: number }, room?: Vector4, overShoulder = false): void {
   const plane = seeThrough.front.value;
   if (!player) {
     plane.set(0, 0, 1);
     return;
   }
-  const x = camera.position.x - player.x;
-  const z = camera.position.z - player.z;
+  const x = overShoulder ? camera.matrixWorld.elements[8] : camera.position.x - player.x;
+  const z = overShoulder ? camera.matrixWorld.elements[10] : camera.position.z - player.z;
   const length = Math.hypot(x, z);
   if (length < 0.001) {
     plane.set(0, 0, 1);

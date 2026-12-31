@@ -156,6 +156,16 @@ export class View {
   get streetLevel(): boolean { return this.streetPreview && this.heroLevel; }
   /** Her body would fill the picture. */
   hideBody = false;
+  /** A film scene was skipped: the story runs on unseen for as long as this holds (`runUnseen`). */
+  hurry?: () => boolean;
+  /** One frame of it. False when there is nothing to hurry through. */
+  runUnseen(step: () => void, budgetMs = 24): boolean {
+    const hurrying = () => this.hurry?.() || !!(this.hurry = undefined);
+    if (!hurrying()) return false;
+    const until = performance.now() + budgetMs;
+    while (hurrying() && performance.now() < until) step();
+    return true;
+  }
   filmFallback = false;
   filmShot?: import('./shots').Shots;
   /** The line said in the film, below the picture until it is read, also when the film is over by then. No bubble says it again. */
@@ -290,6 +300,7 @@ export class View {
     this.filmFallback = false;
     this.filmShot = this.returning = undefined;
     this.filmLine.clear();
+    this.hurry = undefined;
     this.playLens = undefined;
     this.outlook = undefined;
     this.cycleCamera = undefined;

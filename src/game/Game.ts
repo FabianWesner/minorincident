@@ -243,17 +243,17 @@ export class Game {
         // E27 bullet time: big blasts near the player slow the presentation and the fixed-step clock together.
         const slow = this.clock.paused ? 1 : (this.view.vfx?.blasts.timeScale(seconds) ?? 1);
         if (!this.clock.paused) this.view.frame(seconds * slow);
-        const start = performance.now(),
-          tickBefore = this.world.tick;
+        const start = performance.now(), tickBefore = this.world.tick;
         this.simWorldMs = 0;
         this.simTickMs = 0;
-        this.clock.advance(seconds * slow, () => this.simTick());
+        if (!this.clock.paused && this.view.view.runUnseen(() => this.simTick())) this.audio.graph.hush();
+        else this.clock.advance(seconds * slow, () => this.simTick());
         this.simMs = performance.now() - start;
         this.simTicks = this.world.tick - tickBefore;
         this.inspect?.update(seconds);
         const fade = this.world.level?.shell?.fade?.(this.world);
-        this.screenFade.set(fade?.dark || (this.world.trapRescue?.fading ?? false), fade?.dark ? fade.outS : undefined, fade?.inS);
-        if (!this.clock.paused || this.restoredWhilePaused || this.inspect?.enabled)
+        this.screenFade.set(fade?.dark || !!this.view.view.hurry || (this.world.trapRescue?.fading ?? false), fade?.dark ? fade.outS : undefined, fade?.inS);
+        if (!this.view.view.hurry && (!this.clock.paused || this.restoredWhilePaused || this.inspect?.enabled))
           this.view.update(this.clock.paused ? 1 : this.clock.alpha);
       }
       if (this.loading) this.view.presentLoading();

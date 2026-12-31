@@ -83,6 +83,8 @@ export class HeroCamera {
   private readonly over = new OverHeads();
   private readonly reticle = typeof document === 'undefined' ? undefined : new Reticle();
   private readonly lens = { position: this.shown.position, target: this.target, frame: () => this.shown.fov };
+  /** This step went to another place at once: no picture may lie between the two. */
+  cut = false;
   private readonly cycle = (): void => {
     const { perspective, ownEyes } = this.view;
     perspective?.choose(ownEyes ? (perspective.mode === 'behind' ? 'eyes' : 'behind') : nextMode[perspective.mode]);
@@ -125,6 +127,7 @@ export class HeroCamera {
   /** Once per rig step, before the follow update. `focus` is the ride or her own body centre. */
   advance(player: EntitySnapshot, focus: { x: number; y: number; z: number }, seconds: number, scenery?: DistrictOcclusion, passenger?: EntitySnapshot): void {
     const { view, world } = this;
+    this.cut = false;
     if (view.filmShot || view.filmFallback) {
       this.release();
       view.heroLevel = !view.filmFallback;
@@ -153,6 +156,7 @@ export class HeroCamera {
     const entering = (this.mode === 'game') !== (chosen === 'game') && view.streetPreview && view.streetRoom > 0;
     this.select(scripted ? 'game' : chosen, player, focus);
     if (this.suspended || entering) {
+      this.cut = true;
       this.suspended = false;
       this.glide = 1;
       this.reach = Infinity;

@@ -1,0 +1,91 @@
+/**
+ * The convoy into Fairhaven, filmed. Why it exists: after the worst day of her life a clean street goes by, people wave,
+ * and for the first time she lets go. The shot for it is her face behind the window.
+ */
+import type { LevelViewHost } from '../../../render/levelView';
+import type { StagedPose } from '../../../render/npc/RoutineProps';
+import { ahead, FilmScene, part, type Take } from '../../../render/film';
+import type { Shot } from '../../../render/shots';
+import type { EntitySnapshot } from '../../../sim/world/types';
+import { playerBus } from '../war/convoy';
+
+const corner: Shot = { size: 'wide', frame: [0, 1.75, 24, 8.5, -0.85, 38, 0, 0.5] };
+const street: Shot = { size: 'shoulder', frame: [0, 1.55, -10, 6.6, 0.02, 36, -0.5, 0.5] };
+const aisle: Shot = { size: 'two', inside: true, frame: [0, 2.24, -41, 1.75, 0.26, 34, -0.2, 0.62] };
+const glass: Shot = { size: 'close', inside: true, frame: [0, 2.21, 62, 2, -0.13, 27, -0.35, 0.66] };
+const square: Shot = { size: 'wide', frame: [0, 1.7, -72, 9.5, -0.5, 36, 0, 0.5] };
+
+/** Her seat at the right-hand window, in the coach's own frame. */
+const seat = { forward: 1.28, right: 0.86 };
+/** People on the pavement who see the coach coming, metres. */
+const waving = 17;
+
+export class ConvoyFilm {
+  private readonly poses = new Map<number, StagedPose>();
+  private readonly film: FilmScene;
+  constructor(private readonly host: LevelViewHost) {
+    this.film = new FilmScene(host);
+  }
+  private get state() {
+    return this.host.world.systems.missions?.state.l4;
+  }
+  private bus(): EntitySnapshot | undefined {
+    const s = this.state;
+    return s && this.host.world.entities.get(s.convoyIds[playerBus()]);
+  }
+  private along(forward: number, right: number) {
+    const bus = this.bus();
+    return bus && ahead(bus.transform, 0, forward, right);
+  }
+  private readonly takes: readonly Take[] = [
+    // The kerb of Plaza Way as the coach comes round the corner.
+    { s: 2, shot: corner, line: () => ({ a: { x: 12.8, z: -31 }, b: { x: 12.8, z: -30 }, floor: 0 }) },
+    // Past two neighbours on the pavement, who wave at it.
+    { s: 2.4, shot: street, line: () => ({ a: { x: 16.4, z: -23 }, b: { x: 16.4, z: -22 }, floor: 0 }) },
+    { s: 2.7, shot: aisle, line: () => this.along(seat.forward, seat.right) },
+    { s: 3.6, shot: glass, line: () => this.along(seat.forward, seat.right) },
+    { s: Infinity, shot: square, line: () => ({ a: { x: -11, z: -3 }, b: { x: -11, z: -4 }, floor: 0 }) },
+  ];
+  update(): void {
+    const s = this.state;
+    const t = this.film.play(s?.seated ? s.rideAt : undefined, this.takes);
+    if (t === undefined && !this.poses.size) return;
+    this.wave(t !== undefined);
+    if (t === undefined) return;
+    // Worn out, she looks at her knees; the street makes her look up; then the breath she has held all day goes.
+    this.film.shots.cast.set(
+      1,
+      part(t, [
+        [4.4, { nod: 0.3, browUp: 0.25, frown: 0.35, shut: 0.3 }],
+        [5.2, { nod: -0.2, turn: 0.42, glance: 0.2, browUp: 0.8 }],
+        [7, { nod: -0.22, turn: 0.2, glance: 0.18, browUp: 0.75, smile: 0.6 }],
+        [7.7, { nod: -0.2, turn: -0.68, glance: -0.12, browUp: 0.7, smile: 0.4, open: 0.1 }],
+        [8.5, { nod: -0.04, turn: -0.5, browUp: 0.5, smile: 0.5, shut: 1 }],
+        [9.3, { nod: -0.04, turn: -0.5, browUp: 0.5, smile: 0.9, shut: 1 }],
+        [9.9, { nod: -0.2, turn: -0.72, glance: -0.1, browUp: 0.6, smile: 1.15 }],
+      ]),
+    );
+  }
+  /** Whoever stands about on the pavement turns to the coach once and waves. */
+  private wave(filmed: boolean): void {
+    const { world } = this.host,
+      bus = this.bus()?.transform;
+    for (const id of filmed && bus ? this.state!.residentIds : []) {
+      const e = world.entities.get(id),
+        at = e?.transform,
+        before = this.poses.get(id);
+      if (!e || !at || e.hidden || e.civilian?.state !== 'calm' || Math.hypot(at.x - bus!.x, at.z - bus!.z) > waving) {
+        this.poses.delete(id);
+        continue;
+      }
+      // One hand after the other goes up; whoever kept turning with the coach would never get to it.
+      const yaw = before?.yaw ?? -Math.atan2(bus!.z - at.z, bus!.x - at.x);
+      this.poses.set(id, { ...at, yaw, waveAt: world.tick - (world.tick % 44) });
+    }
+    if (!filmed) this.poses.clear();
+    this.host.npcs()?.setStagedPoses(this.poses);
+  }
+  dispose(): void {
+    this.film.stop(false);
+  }
+}

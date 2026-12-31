@@ -50,7 +50,7 @@ test('L2 fire engine drives smoothly, stops softly and rolls/steers its wheels',
     yaw: number[] = [];
   for (const r of rows) yaw.push(yaw.length ? yaw.at(-1)! + Math.atan2(Math.sin(r.yaw - rows[yaw.length - 1]!.yaw), Math.cos(r.yaw - rows[yaw.length - 1]!.yaw)) : r.yaw);
   const yawRate = yaw.map((_, i) => (i === 0 || i === yaw.length - 1 ? 0 : (yaw[i + 1]! - yaw[i - 1]!) / (2 * dt)));
-  const step = rows.map((r, i) => (i ? Math.hypot(r.x - rows[i - 1]!.x, r.z - rows[i - 1]!.z) : 0)),
+  const step = rows.map((r, i) => (i ? Math.hypot(r.x - rows[i - 1]!.x, r.z - rows[i - 1]!.z) : r.v * dt)),
     speedPos = step.map(s => s / dt),
     accelPos = speedPos.map((v, i) => (i ? (v - speedPos[i - 1]!) / dt : 0)),
     jerkPos = accelPos.map((a, i) => (i < 2 ? 0 : (a - accelPos[i - 1]!) / dt)),
@@ -63,9 +63,9 @@ test('L2 fire engine drives smoothly, stops softly and rolls/steers its wheels',
     pathLength = rows.at(-1)!.wheelRot.map((r, i) => r - rows[0]!.wheelRot[i]!),
     maxSteer = Math.max(...rows.map(r => Math.max(...r.wheelSteer.slice(0, 2).map(Math.abs)))),
     maxSteerTarget = Math.max(...rows.map(r => Math.abs(r.steer)));
-  // Same route window: departure to arrival within ±1 s of the accepted 24.32 s ride and ≤ 25 s.
-  expect(rideSeconds, 'ride duration').toBeGreaterThan(23.3);
-  expect(rideSeconds, 'ride duration').toBeLessThan(25);
+  // The ride is a film scene of about 10 s (PO 2026-12-31): it opens on the engine at speed on Juniper.
+  expect(rideSeconds, 'ride duration').toBeGreaterThan(9);
+  expect(rideSeconds, 'ride duration').toBeLessThan(12);
   expect(maxLat, 'lateral acceleration m/s²').toBeLessThanOrEqual(3);
   expect(maxYawAccel, 'yaw acceleration rad/s²').toBeLessThan(2);
   expect(maxJerk, 'position jerk m/s³').toBeLessThan(3);

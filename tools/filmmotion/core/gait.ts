@@ -20,6 +20,7 @@ export type Intent = {
   bearing?: Bearing;
   /** Slower beat and a dragging foot on a walk. */
   slow?: number;
+  cadence?: number;
   /** Tension interrupts idle habits. For the infected it also brings the hands up. */
   tension?: number;
   /** 0 to 1 each. */
@@ -125,6 +126,8 @@ export class Gait {
   private glance = [0, 0];
   /** 1: a bat in the right hand. */
   carry = 0;
+  /** How the right arm carries what it has, instead of the sheet's own way. */
+  arm?: number[];
   private carried = 0;
   private rub = 0;
   private rubs = false;
@@ -468,7 +471,7 @@ export class Gait {
     this.run += (ease(0.66, 1.05, n) - this.run) * follow(12, dt);
     // Running costs some people more than others: it shows while they run and for a while after.
     if (c.wind) this.winded = clamp(this.winded + (this.run > 0.4 ? dt / c.wind : -dt / 9), 0, 0.9);
-    const run = this.run, rate = ((0.17 + 0.32 * Math.sqrt(n)) * root * c.cadence * (1 + 0.25 * i.stagger + 0.12 * i.scared - 0.08 * tired)) / leg;
+    const run = this.run, rate = ((0.17 + 0.32 * Math.sqrt(n)) * root * c.cadence * (i.cadence ?? 1) * (1 + 0.25 * i.stagger + 0.12 * i.scared - 0.08 * tired)) / leg;
     this.stand += (clamp(mix(mix(0.7, 0.58, ease(0.1, 0.55, n)), 0.31, ease(0.6, 1.6, n)) + 0.05 * c.drag, 0.28, 0.75) - this.stand) * (this.moving ? follow(9, dt) : 1);
     // Ease back into the stance after a strike. Its contact pose owns the arms and spine.
     const b = !performing && !this.carry && this.gone === undefined && !this.hiding && i.bearing ? this.bearing : undefined;
@@ -672,9 +675,9 @@ export class Gait {
         p[o + A.roll] = mix(p[o + A.roll], 0.2 + 0.25 * u, r); p[o + A.wrist] = mix(p[o + A.wrist], 0.3, r); p[P.curl + a] = mix(p[P.curl + a], a ? 0.65 : 0.4, r); p[P.head + 1] += 0.03 * r;
       }
       if (a === 1 && this.carried > 0.001) {
-        const r = this.carried * (1 - 0.5 * i.stagger), h = this.c.carry;
-        p[o + A.swing] = mix(p[o + A.swing], h[0] + (0.1 + 0.12 * run) * w * go + 0.02 * breath, r); p[o + A.out] = mix(p[o + A.out], h[1], r); p[o + A.twist] = mix(p[o + A.twist], h[2], r);
-        p[o + A.elbow] = mix(p[o + A.elbow], h[3] + 0.03 * breath + 0.08 * w * run, r); p[o + A.roll] = mix(p[o + A.roll], h[4], r); p[o + A.wrist] = mix(p[o + A.wrist], h[5], r); p[o + A.cock] = mix(p[o + A.cock], h[6], r);
+        const r = this.carried * (1 - 0.5 * i.stagger), h = this.arm ?? this.c.carry, much = h[7] ?? 1;
+        p[o + A.swing] = mix(p[o + A.swing], h[0] + (h[8] ?? 0) * run + (0.1 + 0.12 * run) * w * go * much + 0.02 * breath, r); p[o + A.out] = mix(p[o + A.out], h[1], r); p[o + A.twist] = mix(p[o + A.twist], h[2], r);
+        p[o + A.elbow] = mix(p[o + A.elbow], h[3] + 0.03 * breath + 0.08 * w * run * much, r); p[o + A.roll] = mix(p[o + A.roll], h[4], r); p[o + A.wrist] = mix(p[o + A.wrist], h[5], r); p[o + A.cock] = mix(p[o + A.cock], h[6], r);
         p[P.curl + a] = mix(p[P.curl + a], 0.8, this.carried);
       }
       if (sole >= 0) {

@@ -466,3 +466,21 @@ test('in a seat her eyes look around while the vehicle turns under her', () => {
   drive();
   expect(Math.abs(angle(hero.heading + 0.1))).toBeLessThanOrEqual(2.4 + 1e-6);
 });
+
+test('in a small room the picture cuts back to the game view: no frame lies between her eyes and the lens above', () => {
+  const { hero, view, player, allow, tick } = stage();
+  view.streetPreview = true;
+  view.streetRoom = smallRoom;
+  allow('eyes');
+  tick(40);
+  expect(view.eye).toBe(hero);
+  expect(hero.cut).toBe(false);
+  allow('game');
+  hero.advance(player, player.transform, 1 / 60);
+  expect(hero.cut).toBe(true);
+  view.update(player.transform, 1 / 60, hero.cut);
+  const above = view.camera.position.y;
+  view.present(0);
+  expect(view.camera.position.y).toBeCloseTo(above, 5);
+  expect(view.playLens).toBeUndefined();
+});

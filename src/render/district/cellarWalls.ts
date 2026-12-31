@@ -1,11 +1,11 @@
 import { Mesh } from 'three/webgpu';
-import type { LevelView, LevelViewHost } from '../../../render/levelView';
-import { Sculpt } from '../../../render/props/Sculpt';
+import type { LevelView, LevelViewHost } from '../levelView';
+import { Sculpt } from '../props/Sculpt';
 
 /** The two open sides of the stock cellar face the overhead camera.
- * Close them behind the existing door, steps and low retaining wall. */
-export function cellar(host: LevelViewHost): LevelView {
-  const room = host.districts()!.world.districts[0].layout.placements.find(p => p.assetId === 'int.basement-cellar')!;
+ * Close them behind the existing door, steps and low retaining wall for every lens at eye level. */
+export function cellarWalls(host: LevelViewHost, assetId: string, inside: () => boolean): LevelView {
+  const room = host.districts()!.world.districts[0].layout.placements.find(p => p.assetId === assetId)!;
   const wall = new Sculpt();
   wall.box('#493b42', [-3.88, 2.26, 0], [0.2, 3.32, 6.46]);
   wall.box('#493b42', [0.06, 2.26, 3.15], [7.85, 3.38, 0.18]);
@@ -35,7 +35,7 @@ export function cellar(host: LevelViewHost): LevelView {
   return {
     object,
     update() {
-      object.visible = host.view.streetLevel && host.world.systems.missions?.state.l5?.phase === 'cellar';
+      object.visible = host.view.streetLevel && inside();
     },
     dispose() {
       object.geometry.dispose();

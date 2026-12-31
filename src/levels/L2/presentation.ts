@@ -91,10 +91,10 @@ export const levelTwoPresentation: LevelPresentation = {
   camera: {
     ridesAsPassenger: world => !!world.systems.missions?.state.l2?.seated,
     // The fire station facade and roof stay whole near the bays (start of the level).
-    // Behind the engine the roof would hide her: there it opens like any other house.
+    // Behind the engine and behind the house it would hide her: there it opens like any other house.
     occlusion: (world, at) => {
       if (world.scenario !== 'L2') return undefined;
-      const back = Math.abs(at.z - l2Station.z) < 6 && at.x < l2Station.x - 1.5 && at.x > l2Station.x - 6;
+      const back = at.x < l2Station.x - 1.5;
       const near = !back && dHypot(at.x - l2Station.x, at.z - l2Station.z) <= 24 ? 'bld.fire-station' : null;
       return { keepWhole: near, keepRoof: near };
     },

@@ -20,6 +20,7 @@ import { enter, type EntryStep } from './boxing';
 import { Skinning } from './skinning';
 import { World } from './world';
 import { Hold } from './hold';
+import { Grip, low } from './grip';
 import { Carried } from './carried';
 import { Loose } from './loose';
 import { Repose, type Rest } from './repose';
@@ -135,6 +136,7 @@ export class Figure {
     this.actor.single = sheet.single; this.actor.bow = sheet.bow; this.actor.detour = sheet.detour;
     this.actor.leg = this.gait.leg;
     this.busy = this.actor.busy;
+    this.grip = new Grip(this.s);
     this.gait.place(at);
     const w = s.total * 9.81 * s.at[0][1];
     // A muscle must at least hold what hangs on it, and strong ones more.
@@ -223,6 +225,8 @@ export class Figure {
   /** What it holds, and two hands on a long gun. */
   weapon?: Weapon;
   hold?: Hold;
+  /** The left hand on a handle that both carry. */
+  private readonly grip: Grip;
   /** The weapon against the hand as drawn: its model's grip (weapons.ts), and its turn. Scale: the weapon's by `sheet.tool`. */
   readonly inHand = { at: [0, 0, 0], turn: [0, 0, 0, 1] };
   /** Takes a weapon of the game into its hands, or lays it down. A child never gets one. */
@@ -239,6 +243,8 @@ export class Figure {
     const k = w ? w.scale * this.sheet.tool : 1;
     this.actor.room = w?.kind === 'two' ? { back: ((w.second ?? 0) - 0.12) * k, long: (w.hit[0] + 0.1) * k, thick: 0.03 } : w?.kind === 'thrown' ? { back: 0, long: 0.25 * k, thick: 0.02 } : undefined;
     this.gait.carry = w && (w.upright || toolOf(w).stick) ? 1 : 0;
+    this.gait.arm = !w || this.sheet.single ? undefined : w.kind === 'two' ? (w.stands ? low.long : low.two) : w.kind === 'one' ? low.one : undefined;
+    this.actor.inBoth = !!this.gait.arm && w!.kind === 'two';
     this.actor.tool = w ? sized(toolOf(w), this.sheet.tool) : tools.none;
   }
   /** On the target with it, `seconds` from now, and it stays there until `lower`. */
@@ -690,8 +696,8 @@ export class Figure {
   private think(dt: number) {
     if (this.mode !== 'up') this.hold?.step(dt, false, this.intent, this.gait, this.busy);
     const { plan, live, solved } = this, stick = !!this.actor.tool.stick;
-    // The right hand carries it, the left one takes hold for a blow only.
-    for (const i of [0, 1]) this.body.hold(i, (solved.sticks[i] = stick && (i === 1 || !!this.actor.name)));
+    // The right hand carries it; the left one takes hold for a blow, and of what is carried low in both.
+    for (const i of [0, 1]) this.body.hold(i, (solved.sticks[i] = stick && (i === 1 || !!this.actor.name || this.grip.on > 0)));
     if (this.mode === 'up') {
       this.control += (1 - this.control) * follow(12, dt);
       if (this.control > 0.995) this.control = 1;
@@ -754,6 +760,7 @@ export class Figure {
       this.aim();
       actor.punch(solved);
       this.swing(dt);
+      this.grip.step(solved, dt, actor.inBoth && this.armed() && !this.loose && !this.wounds.length && !this.sheet.carries && (!actor.name || actor.twoHanded || actor.home > 0), actor.second, actor.tool.second, !!actor.name && actor.t <= actor.hitAt);
       actor.touch(solved, this.time - this.armAt < 0.05 ? this.lastArm : undefined);
       this.quiet();
       return;

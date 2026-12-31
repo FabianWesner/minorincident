@@ -26,6 +26,8 @@ export type Rest = {
   thing?: number; lift?: number;
   /** Places in the world for the left and the right wrist: both hands on something that moves by itself. */
   grips?: number[];
+  /** Relative cadence in a walking group. */
+  pace?: number;
   /** Metres it has climbed already on the step of a car, on its way in or out. */
   rise?: number;
   /** How high that step is. */
@@ -321,9 +323,10 @@ export class Repose implements Hands {
         this.goals[1].quick = true; w[0] += 0.4 * (1 - up);
       }
     } else if (does === 'wave') {
-      // The elbow stays, forearm and hand swing about it; a rest after four or five.
+      // The elbow stays, forearm and hand swing about it; a rest after four or five. With the hand that is free.
       const on = ease(-0.75, -0.45, Math.sin(t * 1.5 + 0.9)), k = Math.sin(t * 10.5) * on;
-      this.put(1, 0.5 + 0.24 * k, 0.4 - 0.05 * Math.abs(k), 0.2, [0.75 * k, 1, 0.05], [0, 0, 1], 0.06, 1, 1, [1, -0.5, -0.1]); this.goals[1].quick = true; w[2] += 0.06 * k; w[5] += 0.08 * on;
+      const hand = r.thing === undefined ? 1 : (this.free(r) ?? 1);
+      this.put(hand, 0.5 + 0.24 * k, 0.4 - 0.05 * Math.abs(k), 0.2, [0.75 * k, 1, 0.05], [0, 0, 1], 0.06, 1, 1, [1, -0.5, -0.1]); this.goals[hand].quick = true; w[2] += 0.06 * k; w[5] += 0.08 * on;
     }
   }
   /** The trunk follows its wishes as fast as a blow. */
@@ -417,6 +420,7 @@ export class Repose implements Hands {
       qrot(v, [-Q[0], -Q[1], -Q[2], Q[3]], v);
       this.put(i, 0, 0, 0, [-0.5, -0.1, 1], [-0.75, -0.6, 0], 0.75, 0.7);
       g.at[0] = v[0] * sg; g.at[1] = v[1]; g.at[2] = v[2]; g.firm = true;
+      if (this.rest?.pace) g.quick = true;
     }
   }
   /** Every tick, over the standing pose. */
@@ -426,13 +430,13 @@ export class Repose implements Hands {
     // Who still sets its feet when a small action begins leaves it out: it would come in half way through.
     if (!act) this.late = -1; else if (!stands && given.said > 0.1) this.late = given.turn;
     const r: Rest | undefined = act && this.late === given.turn ? { ...given, does: 'stand' } : given, on = !!r && stands;
-    const holds = !!r && quiet && r.thing !== undefined;
+    const holds = !!r && quiet && (r.thing !== undefined || (!!r.pace && !!r.grips));
     this.where(last);
     this.brisk = false; this.sink = this.kick = 0;
     for (const g of this.goals) g.firm = g.quick = g.lies = g.acts = false;
     if (on || holds) {
       if (on) this.act(r, i); else { this.wish.fill(0); for (const g of this.goals) { g.w = 0; g.shrug = 0; } }
-      if (holds) this.carry(r, !on, dt);
+      if (holds && r.thing !== undefined) this.carry(r, !on, dt);
       else if (r.grips && r.does !== 'comfort') this.grasp(r.grips);
     } else { this.wish.fill(0); for (const g of this.goals) { g.w = 0; g.shrug = 0; } }
     // On a car's step both hands hold its frame.
