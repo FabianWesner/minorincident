@@ -16,7 +16,7 @@ type Vec = number[];
 /** What repose.ts lends for it. */
 export type Hands = {
   readonly s: Skeleton; readonly long: number; readonly broad: number;
-  readonly goals: { w: number; at: Vec; tips: Vec; palm: Vec; sure: number; curl: number; quick?: boolean; firm?: boolean; shrug: number }[];
+  readonly goals: { w: number; at: Vec; tips: Vec; palm: Vec; pole: Vec; sure: number; curl: number; quick?: boolean; firm?: boolean; shrug: number }[];
   /** Nod, turn and tilt of the head; bend, lean and turn of the trunk. */
   readonly wish: Float64Array;
   /** How far the hips go down, share of the leg. */
@@ -160,7 +160,7 @@ export function wait(h: Hands, does: Wait, t: number, side: number, seed: number
       const pat = 0.06 * long * Math.max(0, Math.sin((t - 1) * 8.5)) * on(1, 2.7), g = goals[a];
       h.put(a, 0, 0, 0, [0.55, 0.4, 0.75], [0.75, -0.65, -0.1], 0.25, 0.9, 1, [0.6, -1, -0.1]);
       // Up before the own shoulder first and over from there; the palm comes to lie, the wrist is behind it.
-      const back = 0.75 * s.radius[B.hand[a]], x = [mix(0.1 * long, at[0] * sg - 0.1 * back - broad, over), at[1] - 0.55 * back + pat + 0.1 * long * (1 - over) - s.offset[B.arm[0]][1], mix(front * long + 0.3 * long, at[2] - 0.75 * back, over)], far = Math.min(1, (0.95 * long) / Math.hypot(...x));
+      const back = 0.05 * s.height, x = [mix(0.1 * long, at[0] * sg + 0.15 * back - broad, over), at[1] - 0.65 * back + pat + 0.1 * long * (1 - over) - s.offset[B.arm[0]][1], mix(front * long + 0.3 * long, at[2] - 0.75 * back, over)], far = Math.min(1, (0.95 * long) / Math.hypot(...x));
       g.at[0] = broad + x[0] * far; g.at[1] = s.offset[B.arm[0]][1] + x[1] * far; g.at[2] = x[2] * far; g.firm = over > 0.5;
     }
     w[4] -= sg * 0.16 * k; w[5] += sg * 0.14 * k; w[2] -= sg * 0.12 * k; w[3] += 0.06 * k; w[0] += t > 1.2 && t < 2.6 ? 0.08 * Math.sin((t - 1.2) * 9) ** 2 : 0;
@@ -180,13 +180,14 @@ export function wait(h: Hands, does: Wait, t: number, side: number, seed: number
     for (const a of both) if (a === first || t > 3.4) { const near = ease(0.1, 0.6, a === first ? t : t - 3.4); h.put(a, 0.16 + s.girth + 0.22 * (1 - near), -0.66, -0.04, [mix(0.2, -0.2, near), mix(-1, -0.5, near), 0.75 * near], [-1, -0.1, -0.2], 0.3, 0.9, 1, [1, 0.1, -0.75]); }
     w[3] += 0.3 * k - 0.1 * sure; w[0] += k * (0.05 - 0.28 * Math.sin(t * 1.9)) + sure * 0.12 * Math.sin((t - 3.5) * 9) * (1 - ease(4.6, 4.9, t)); w[1] += 0.42 * k * Math.sin(t * 1.25 + 0.4); w[5] += 0.16 * k * Math.sin(t * 1.25); h.sink = 0.05 * k;
   }
-  // At the end the hands sink to the thighs, and only there they are let go.
+  // At the end the hands sink to the thighs, and only there they are let go; the elbows go first, or an arm that is level turns over.
   const end = ease(waits[does] - 0.75, waits[does] - 0.2, t);
   if (end > 0 && does !== 'crouch' && !h.sat) for (const g of goals) if (g.w) {
     const to = [broad + 2 * s.girth, s.offset[B.arm[0]][1] - 0.95 * long, 0.07 * long + 3 * s.girth];
     // From behind the back round the hip.
+    const behind = g.at[2] < 0 && g.at[1] < 0;
     if (g.at[2] < 0) to[0] += 0.3 * long * (1 - ease(0.7, 1, end));
-    for (let k = 0; k < 3; k++) { g.at[k] = mix(g.at[k], to[k], end); g.tips[k] = mix(g.tips[k], [-0.1, -1, 0.15][k], end); g.palm[k] = mix(g.palm[k], [-1, 0, 0][k], end); }
+    for (let k = 0; k < 3; k++) { g.at[k] = mix(g.at[k], to[k], end); if (!behind) g.pole[k] = mix(g.pole[k], [0.2, -1, -0.45][k], Math.min(1, 3 * end)); g.tips[k] = mix(g.tips[k], [-0.1, -1, 0.15][k], end); g.palm[k] = mix(g.palm[k], [-1, 0, 0][k], end); }
     g.curl = mix(g.curl, 0.3, end); g.sure *= 1 - 0.7 * end; g.shrug *= 1 - end; g.quick = false; if (end > 0.4) g.firm = false;
   }
 }

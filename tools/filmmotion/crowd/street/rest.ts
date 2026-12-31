@@ -147,9 +147,9 @@ export class Rests {
     const mine = (at[0] - own[0]) * Math.cos(b) - (at[1] - own[1]) * Math.sin(b) > 0, sg = (own[0] - at[0]) * cs - (own[1] - at[1]) * sn > 0 ? 1 : -1;
     let g = this.pats.get(e.id);
     if (!g) this.pats.set(e.id, (g = new Array(6)));
-    const n = mine ? 0 : 3, round = s.radius[B.arm[0]] + 0.02, x = sg * (Math.abs(ax) + 0.85 * round) - com[0], z = az - com[2];
+    const n = mine ? 0 : 3, round = s.radius[B.arm[0]] + 0.02, x = sg * (Math.abs(ax) + 0.88 * round) - com[0], z = az - com[2];
     g.fill(NaN);
-    g[n] = X[6] + x * cs + z * sn; g[n + 1] = X[7] + ay - com[1] + 0.5 * round; g[n + 2] = X[8] - x * sn + z * cs;
+    g[n] = X[6] + x * cs + z * sn; g[n + 1] = X[7] + ay - com[1] + 0.56 * round; g[n + 2] = X[8] - x * sn + z * cs;
     return g;
   }
   /** The part gives the face as well: who beats against a door is afraid for his life, who holds one shut strains; nobody smiles in either. */

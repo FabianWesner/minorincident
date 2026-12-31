@@ -272,7 +272,14 @@ export class Repose implements Hands {
       this.acts = false;
     }
     else if (does === 'lie') this.lain();
-    else if (does === 'talk') { this.speak(r); if (this.sat) this.towards(i); }
+    else if (does === 'talk') {
+      this.speak(r);
+      if (this.sat) {
+        this.towards(i);
+        // The elbows stay at its sides.
+        for (const g of this.goals) if (!g.lies && !g.firm) { g.at[0] = Math.min(g.at[0], this.broad); g.pole[0] = 0.05; }
+      }
+    }
     else if (does === 'listen') { this.hear(r); if (this.sat) this.towards(i); }
     else if (does === 'plead') {
       // Both open hands towards whoever could help, shaken in short bursts; the trunk goes after them.
@@ -475,10 +482,12 @@ export class Repose implements Hands {
         const f = arm.fast * 2 * Math.PI * (waits && this.sat ? 0.85 : 1) * (idle ? 0.7 + 0.3 * ease(0, 0.4, r.said) : 1);
         // From one to the other over a moment, or the hand leaps into the first blow.
         arm.fast += ((g.quick ? 8 : 1.95) - arm.fast) * follow(g.quick ? 3 : 10, dt);
+        const fade = Math.exp(-f * dt);
         for (let k = 0; k < 3; k++) {
           if (this.fresh) { arm.at[k] = u[k]; arm.pole[k] = g.pole[k] * (k ? 1 : sg); continue; }
-          arm.speed[k] += (f * f * (u[k] - arm.at[k]) - 2 * f * arm.speed[k]) * dt;
-          arm.at[k] += arm.speed[k] * dt;
+          // Exactly, not step by step: figures far off take two ticks in one, and a quick hand would overshoot farther each time.
+          const x = arm.at[k] - u[k], go = (arm.speed[k] + f * x) * dt;
+          arm.at[k] = u[k] + (x + go) * fade; arm.speed[k] = (arm.speed[k] - f * go) * fade;
           arm.pole[k] += (g.pole[k] * (k ? 1 : sg) - arm.pole[k]) * follow(7, dt);
         }
         const X = [-g.palm[0], -sg * g.palm[1], -sg * g.palm[2]], Y = [-sg * g.tips[0], -g.tips[1], -g.tips[2]];

@@ -111,6 +111,42 @@ function checkSeats(name: string, next: string, child: boolean, one: boolean, sa
   say(!varied(same), `counter-test, both sit and do the same at once: ${tell(same)}, must not pass`);
   say(!varied(off), `counter-test, nobody who sits does anything: ${tell(off)}, must not pass`);
 }
+/** What the page puts into a hand: those on duty go without, unless a scene gives it. And danger ends what somebody does on a bench. */
+function checkDuty(name: string, next: string, say: Say) {
+  const held = (role?: string, prop?: string) => {
+    const { o } = pair(name, next, 1.3, role);
+    o.me.appearance = { handProp: 'coffee' } as EntitySnapshot['appearance'];
+    if (prop) (o.me.civilian as { story?: object }).story = { prop, start: 0 };
+    for (let k = 0; k < 30; k++) o.tick({});
+    return o.moves.all.get(o.me.id)!.rest?.thing !== undefined;
+  };
+  const roles = ['firefighter', 'officer', 'soldier'], own = name === 'firefighter';
+  say(!roles.some(r => held(r)) && roles.every(r => held(r, 'coffee')) && (own || held()), `${name}: a cup from the page stays away on duty and stays in the hand in a scene${own ? '' : ' and off duty'}`);
+  const { o } = pair(name, next, bay, undefined, [40, 53], true), does = () => o.moves.all.get(o.me.id)!.rest?.does ?? 'stand';
+  let late = 0, times = 0;
+  for (let k = 0; k < 1500 && !times; k++) { o.tick({}); if (k > 300 && does() !== 'stand') times++; }
+  for (let n = 1; n < 40; n++) { o.tick({ foes: () => [[0.5, 5]] }); if (waiting(does() as never)) late = n; }
+  say(times > 0 && late < 12, `${name} sits and an infected comes: what it did is over after ${late} ticks`);
+}
+/** Small in the picture a figure takes two ticks in one step: its hands go where they go close by. */
+function checkFar(name: string, child: boolean, one: boolean, say: Say) {
+  let apart = 0, where = '', strides = 9;
+  for (const bench of [false, true]) for (const does of bench ? (child ? perches : benches) : upright) {
+    if (one && ['wrap', 'warm', 'bury', 'comfort'].includes(does)) continue;
+    const two = [4500, 500].map(scale => ({ scale, ...pair(name, name, bench ? bay : 1.3, undefined, [40, 53], bench) })), long = (waits[does as Wait] ?? 4) * 60;
+    for (const { o } of two) o.rests.waits.of = who => (who.e === o.me && o.world.tick > 120 && o.world.tick <= 120 + long ? { does, turn: 40, since: 120, mate: 53 } : undefined);
+    // It may be a moment behind.
+    const lately: number[][] = [];
+    for (let k = 0; k < 150 + long; k++) {
+      const [near, far] = two.map(({ o, scale }) => { o.tick({}, scale); return own(o.body.figure); });
+      if (k > 60 && k % 2) strides = Math.min(strides, two[1].o.moves.all.get(two[1].o.me.id)!.by);
+      if (lately.push(near) > 7) lately.shift();
+      if (k < 118) continue;
+      for (const m of [0, 3]) { const d = Math.min(...lately.map(p => Math.hypot(...[0, 1, 2].map(n => p[m + n] - far[m + n])))); if (d > apart) { apart = d; where = `${bench ? 'sits, ' : ''}${does} at ${((k - 119) / 60).toFixed(2)} s`; } }
+    }
+  }
+  say(strides > 1 && apart < 0.25, `${name} far off, ${strides} ticks in a step: a hand at most ${cm(apart)} cm from where it is close by (${where})`);
+}
 /** On a coach: a minute each of six passengers, tick by tick. */
 function checkRides(name: string, say: Say) {
   const { figure } = new Scene(name).body, { s } = figure, seat = new Seated(s), hip = [0, 0.45, 0], frame = [0, 0, 0, 1];
@@ -180,6 +216,8 @@ export function checkWaits(names: string[], say: Say) {
     say(in_ < 0.03, `${name} waits: a hand ${cm(in_)} cm in the own body (${into})`);
     say(slid < 0.004 && away < 0.2, `${name} waits: a standing foot goes ${cm(slid)} cm in a tick, the hips are ${cm(away)} cm from the place`);
     checkRides(name, say);
+    if (!one) checkDuty(name, names[(names.indexOf(name) + 1) % names.length], say);
+    checkFar(name, child, one, say);
     checkSeats(name, names[(names.indexOf(name) + 1) % names.length], child, one, say);
     // Beside another one, as near as people stand: nobody's hand in him.
     for (const far of [0.75, 1.2]) {
