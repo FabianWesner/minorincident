@@ -1,6 +1,7 @@
 import { PerspectiveCamera, Vector4 } from 'three';
 import { expect, test } from 'vitest';
 import { revealFront, seeThrough } from '../../../src/render/SeeThrough';
+import { revealAnchor } from '../../../src/render/game/SceneReveal';
 
 test('a high wall behind the courier stays behind the cut even with a larger group disc', () => {
   const camera = new PerspectiveCamera();
@@ -64,6 +65,26 @@ test('the oblique end of an alley wall can be in front of the plane but outside 
     }
     revealFront(camera, { x: 4, z: 2 });
     expect(seeThrough.player.value.toArray()).toEqual([4, 2]);
+  } finally {
+    revealFront(camera);
+  }
+});
+
+test('from behind her, the car she faces stays whole and only what lies between the lens and her opens', () => {
+  const camera = new PerspectiveCamera();
+  camera.position.set(0.8, 2.2, 1.5); // Over her right shoulder, looking past her.
+  camera.lookAt(0.8, 1, -4);
+  camera.updateMatrixWorld();
+  const her = { x: 0, y: 0.7, z: 0, yaw: 0 };
+  const behind = { heroLevel: true, streetLevel: true, behind: {} } as Parameters<typeof revealAnchor>[0];
+  try {
+    revealFront(camera, revealAnchor(behind, her), undefined, true);
+    const plane = seeThrough.front.value;
+    // The whole front of a car half a metre ahead, out to the corner on the lens side.
+    for (const x of [-1.2, 0, 1.2]) expect(plane.x * x + plane.y * -0.5 + plane.z).toBeLessThan(0);
+    expect(plane.x * 0.8 + plane.y * 0.5 + plane.z).toBeGreaterThan(0);
+    expect(revealAnchor({ ...behind, behind: undefined }, her)).toBeUndefined();
+    expect(revealAnchor({ ...behind, heroLevel: false, behind: undefined }, her)).toBe(her);
   } finally {
     revealFront(camera);
   }

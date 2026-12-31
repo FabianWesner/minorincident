@@ -684,3 +684,7 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** from behind and through her eyes the mill first stood dark. The 128 flame cards were used up by nearer entries of the list, because at eye level the whole street is in view. A level's staged fires now come first.
 - **Mistake:** three small sights were first put where a map says "beside the road". The crows took off outside the picture. Work out from the camera which spot is in the frame at the moment it begins.
 - **Apply:** look at fire in real time, not after stepping: flames are drawn by the render clock and stand in the wrong place in stepped pictures.
+### 2026-12-31 — the car that vanished (lane/ghost-car)
+- **Found:** two causes behind "there is a car in front of me but not shown". Vehicles without damage parts had a plain 80 HP and were taken away whole after two axe swings (explosions already had the rule, blows and shots did not). And the cutaway in the view from behind had no plane at her place, so it also cut the car she faced.
+- **Apply:** a rule for one kind of damage belongs to all (`outlastsHits`), and a new view that uses the cutaway needs `revealFront`.
+- **Apply:** a triangle count does not see a shader cut. `tools/qa/ghost-cars.mts` names the opened cars; look at those pictures.
