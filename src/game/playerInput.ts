@@ -2,6 +2,8 @@ import type { Game } from './Game';
 import type { PerspectiveMode } from '../render/game/heroPose';
 import { InputSystem } from '../input/InputSystem';
 import { perspectiveChoice } from './perspectives';
+import { interactionPromptPosition } from '../ui/promptPosition';
+import { panelRects } from '../ui/hud/panelRects';
 
 /** Bind the active display controls without feeding a display transform into a replay. */
 export function playerInput(game: Game): InputSystem {
@@ -70,19 +72,30 @@ let hint: HTMLOutputElement | undefined;
 let hintTimer = 0;
 let hintedMode: PerspectiveMode = 'game';
 
+/** Top of the picture, in the middle, or the nearest place where nothing else is written. It stays there until something comes that way. */
+const panels = '.hud-panel,.hud-map,.hud-weather,.onboarding,.mission-subtitle,.mission-toast,.checkpoint-toast,[data-input-hint],[data-testid=pause-button]';
+const hintTopPx = 14;
+let hintAt: { x: number; y: number } | undefined;
+function placeHint(hint: HTMLElement): void {
+  const { width, height } = hint.getBoundingClientRect(),
+    view = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+  hintAt = interactionPromptPosition(hintAt ?? { x: (innerWidth - width) / 2, y: hintTopPx }, { width, height }, view, panelRects(document.querySelectorAll<HTMLElement>(panels)));
+  hint.style.transform = `translate(${Math.round(hintAt.x)}px,${Math.round(hintAt.y)}px)`;
+}
+
 /** Says which view this is and where the pointer went. */
 function viewHint(text: string): void {
   if (!hint) {
     hint = document.createElement('output');
     hint.dataset.testid = 'view-hint';
     hint.style.cssText =
-      'position:fixed;left:50%;top:64px;transform:translateX(-50%);color:white;background:#182333e6;padding:8px 14px;border-radius:10px;font:600 15px system-ui,sans-serif;pointer-events:none;z-index:5';
+      'position:fixed;left:0;top:0;width:max-content;max-width:calc(100vw - 16px);box-sizing:border-box;text-align:center;color:white;background:#182333e6;padding:8px 14px;border-radius:10px;font:600 15px system-ui,sans-serif;pointer-events:none;z-index:5';
   }
   document.body.append(hint);
   hint.textContent = text;
-  // In a small window the health panel reaches the middle.
-  hint.style.top = innerWidth > 800 && innerWidth < 1150 ? '130px' : '64px';
   hint.hidden = false;
+  hintAt = undefined;
+  placeHint(hint);
   clearTimeout(hintTimer);
   hintTimer = window.setTimeout(() => (hint!.hidden = true), hintMs);
 }
@@ -92,6 +105,7 @@ export function updateAim(game: Game, dt: number): void {
   const { input } = game;
   // Nothing is written over a film scene.
   if (hint && game.view.view.filmShot) hint.hidden = true;
+  if (hint && !hint.hidden) placeHint(hint);
   const eye = game.view.view.look;
   const mode = game.view.view.perspective?.mode;
   if (mode && mode !== hintedMode) {

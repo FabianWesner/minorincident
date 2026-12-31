@@ -9,6 +9,7 @@ import { HudVehicleIndicators } from './hud/HudVehicleIndicators';
 import { HudWeapons } from './hud/HudWeapons';
 import { interactionPromptPosition, type PromptRect } from './promptPosition';
 import { survivorName } from '../sim/missions/survivorName';
+import { figureRects, panelRects } from './hud/panelRects';
 import { objectiveView, storyBubbleOverShot, storyHidesHud } from '../presentation/objectiveView';
 import { presentationOf } from '../presentation/levelPresentation';
 import { devicePrompt } from './devicePrompt';
@@ -857,11 +858,7 @@ export class Hud {
       this.cueLayoutSignature = signature;
       const rect = this.survivorCue.getBoundingClientRect();
       this.cueSize = { width: rect.width, height: rect.height };
-      const subtitle = document.querySelector<HTMLElement>('.mission-subtitle');
-      this.cueObstacles = [...this.cuePanels, ...(subtitle ? [subtitle] : [])].flatMap(panel => {
-        const box = panel.getBoundingClientRect();
-        return panel.hidden || !box.width || !box.height ? [] : [{ left: box.left, top: box.top, right: box.right, bottom: box.bottom }];
-      });
+      this.cueObstacles = panelRects([...this.cuePanels, document.querySelector<HTMLElement>('.mission-subtitle')]);
     }
     const position = interactionPromptPosition(
       { x: (innerWidth * left) / 100 - this.cueSize.width * offsetX, y: (innerHeight * top) / 100 - this.cueSize.height * offsetY },
@@ -911,37 +908,36 @@ export class Hud {
     text(this.storyBubble, say.text);
     style(this.storyBubble, 'opacity', String(Math.max(0, opacity)));
     const { streetLevel: street, talkLeft } = this.game.view.view;
-    if (street || say.id === 0) {
-      style(this.storyBubble, 'left', street ? (talkLeft ? '27%' : '67%') : '50%');
-      style(this.storyBubble, 'top', street ? (talkLeft ? '34%' : '20%') : '78%');
+    if (street) {
+      style(this.storyBubble, 'left', talkLeft ? '27%' : '67%');
+      style(this.storyBubble, 'top', talkLeft ? '34%' : '20%');
       return;
     }
-    const speaker = world.entities.get(say.id);
+    const caption = say.id === 0, speaker = world.entities.get(say.id);
     if (speaker && !speaker.hidden) {
       this.storyX = speaker.transform.x;
       this.storyZ = speaker.transform.z;
     }
     const p = this.game.view.project(this.storyX, (speaker?.transform.y ?? 0.7) + 1.6, this.storyZ);
+    // A caption has no speaker to follow: it takes its place once, beside whoever is in the picture, and stays there.
     // Clamp the whole bubble and keep it clear of the fixed HUD. Clamping only
     // its speaker anchor left offscreen dialogue behind the portrait and bars.
-    const signature = `${say.text}:${innerWidth}:${innerHeight}:${this.tracker.textContent}:${document.body.className}`;
+    const signature = `${say.text}:${innerWidth}:${innerHeight}:${caption ? '' : this.tracker.textContent}:${document.body.className}`;
     if (signature !== this.storyLayoutSignature) {
       this.storyLayoutSignature = signature;
       const rect = this.storyBubble.getBoundingClientRect();
       this.storySize = { width: rect.width, height: rect.height };
-      this.storyObstacles = [
+      this.storyObstacles = panelRects([
         ...this.cuePanels,
         ...document.querySelectorAll<HTMLElement>('.mission-subtitle,[data-testid="pause-button"],[data-testid="camera-button"],[data-testid="home-button"]'),
-      ].flatMap(panel => {
-        const box = panel.getBoundingClientRect();
-        return panel.hidden || !box.width || !box.height ? [] : [box];
-      });
+      ]);
+      if (caption) this.storyObstacles.push(...figureRects(world, (x, y, z) => this.game.view.project(x, y, z), innerWidth, innerHeight));
       const debugRow = parseFloat(getComputedStyle(document.body).getPropertyValue('--debug-row')) || 0;
       if (debugRow) this.storyObstacles.push({ left: 0, top: 0, right: innerWidth, bottom: debugRow });
     }
     const { width, height } = this.storySize;
     const position = interactionPromptPosition(
-      { x: ((p[0] + 1) * innerWidth) / 2 - width / 2, y: ((1 - p[1]) * innerHeight) / 2 - height },
+      { x: (caption ? 0.5 : (p[0] + 1) / 2) * innerWidth - width / 2, y: (caption ? 0.78 : (1 - p[1]) / 2) * innerHeight - height },
       this.storySize,
       { left: 0, top: 0, right: innerWidth, bottom: innerHeight },
       this.storyObstacles,
