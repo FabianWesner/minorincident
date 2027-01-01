@@ -8,7 +8,9 @@ import { courierEyeHeight, courierHipHeight } from '../../../render/npc/figureHe
 export function driver(world: SimWorld) {
   const level = l9Of(world.systems.missions);
   const id = level?.state.carId;
-  if (!level || !id || level.state.phase !== 'driving' || world.systems.vehicles?.active !== id || level.driving.holding(id)) return;
+  if (!level || !id || level.state.phase !== 'driving' || world.systems.vehicles?.active !== id) return;
+  // Passengers file out while she stays at the wheel. Only a repair hands the lens back to the ordinary vehicle view.
+  if (level.driving.holding(id) && level.driving.state.evacuationAt === null) return;
   return world.systems.vehicles.cars.get(id);
 }
 
