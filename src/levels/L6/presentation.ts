@@ -34,7 +34,9 @@ export const levelSixPresentation: LevelPresentation = {
         nearOver: 0.85,
         near: [
           [-40, 246.5, 18.05, 40],
-          [246.4, 255.5, 18.05, 40],
+          // The near handrail, then the header and both faces of its sign at the landing.
+          [246.4, 255.6, 15.65, 40],
+          [255.55, 256.5, 13.7, 18.1],
           [256.5, 258.2, 19, 40],
           [14.3, 15.5, -20, 2.3],
           [29.3, 31, -20, 11.5],
