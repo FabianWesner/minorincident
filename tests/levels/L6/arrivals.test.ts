@@ -2,6 +2,8 @@ import { expect, test } from 'vitest';
 import { l6, l6Doors } from '../../../src/levels/L6/data';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import { runLevel } from '../../../tools/sim-runner/levels';
+import { l6Of } from '../../../src/levels/L6/access';
+import { throughDoor } from '../../../src/levels/L6/subway/doorways';
 import { loadMission } from '../../../tools/sim-runner/load';
 
 /** Half the width of a body as it is drawn. */
@@ -81,3 +83,35 @@ test('a death in the defence brings her back to the knocking, not to the long wa
     world.dispose();
   }
 }, 300_000);
+
+test('who waits behind a hatch stays there while it is shut, and comes out in his turn when it breaks', async () => {
+  const { world, mission } = await loadMission('L6', 1);
+  try {
+    world.systems.combat!.damage.god = true;
+    const controller = l6Of(mission)!,
+      entry = controller.s.entries!.find(e => e.door === 2)!,
+      door = l6Doors[2],
+      ai = world.systems.infected!,
+      row = [0, 1, 2].map(() => world.entities.get(ai.spawn('infected.runner', { x: door.x, z: l6.tunnel.z }))!);
+    for (const e of row) throughDoor(controller, 2, e);
+    const way = controller.s.doorways![2],
+      outside = () => row.filter(e => (e.transform.z - way.z) * way.nz > 0).length;
+    for (let i = 0; i < 300 && !outside(); i++) world.update();
+    expect(outside(), 'the first is through').toBe(1);
+    world.entities.get(entry.switchId!)!.interactable!.completed = true;
+    for (let i = 0; i < 240; i++) world.update();
+    expect(entry.closedAt).toBeGreaterThan(0);
+    expect(outside(), 'nobody walks through the shut hatch').toBe(1);
+    entry.brokenAt = world.tick;
+    controller.setHatchBlocked(2, false);
+    const ticksWith = [0, 0, 0, 0];
+    for (let i = 0; i < 300; i++) {
+      world.update();
+      ticksWith[outside()]++;
+    }
+    expect(outside()).toBe(3);
+    expect(ticksWith[2], 'one behind the other').toBeGreaterThan(20);
+  } finally {
+    world.dispose();
+  }
+});
