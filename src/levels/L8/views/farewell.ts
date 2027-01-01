@@ -26,10 +26,18 @@ const takes = 3.6,
   down = 3.3;
 /** Her hand and his meet here, above his chest. */
 const meeting: Vec = [-0.3, 0.44, 0.34];
-/** His left side, where the tusk went in. He keeps his hand on it. */
-const side: Vec = [-0.1, 0.262, -0.11];
+/** Above his belt, where the tusk went in. He keeps his hand on it. */
+const side: Vec = [-0.2, 0.243, 0.02];
 
-const wide: Shot = { size: 'wide', frame: [0.3, 1, 158, 7.2, 0.15, 31, -1.1, 0.4] };
+/** From across the path, the elephant behind him; where a railing or one of the group would stand before the lens, from nearer or from another side. */
+const wides: Shot[] = [7.2, 5.4, 4.2].flatMap(range =>
+  [158, -158, 140, -140, 120, -120, 95, -95, 70, -70, 45, -45, 25, -25].map(
+    (angle): Shot => ({
+      size: 'wide',
+      frame: [0.3, 1, angle, range, 0.15, Math.round((2 * Math.atan(2 / range) * 180) / Math.PI), -0.15 * range, 0.4],
+    }),
+  ),
+);
 const push: Shot = { size: 'two', frame: [0.35, 1.05, 48, 2.7, 0.12, 33, -0.25, 0.5] };
 const sinking: Shot = { size: 'two', frame: [0.42, 0.62, -70, 3.15, 0.12, 31, -0.2, 0.55] };
 const hands: Shot = { size: 'detail', frame: [0.34, 0.42, -48, 0.95, 0.5, 25, -0.08, 0.6] };
@@ -46,6 +54,8 @@ export class Farewell {
     private readonly at: Point,
     private readonly floor: number,
     private readonly threat: Point,
+    /** Something or somebody stands between these two. */
+    covered: (from: Point, to: Point) => boolean,
   ) {
     const dx = threat.x - at.x,
       dz = threat.z - at.z;
@@ -59,6 +69,11 @@ export class Farewell {
       him = p(0, 0),
       stands = p(0, -0.9);
     const t = farewellAt;
+    const wide =
+      wides.find(({ frame: [along, , angle, range] }) => {
+        const bearing = (angle * Math.PI) / 180;
+        return !covered(p(range * Math.sin(-bearing), along + range * Math.cos(bearing)), him);
+      }) ?? wides[0];
     const cut = (shot: Shot, seconds: number, a: Point, b: Point): Cut => ({ shot, seconds, a, b, floor });
     this.cuts = [
       cut(wide, t.push, him, p(0, 1)),

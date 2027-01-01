@@ -39,7 +39,9 @@ export class FarewellView implements LevelView {
       const both = (shots.players = new Set([1, hale.id])),
         at = clearing(world, hale.transform, 1.9, both),
         elephant = world.entities.get(zoo.animals[2]);
-      this.play = new Farewell(at, Math.max(0, hale.transform.y - feetOffset), elephant?.transform ?? her.transform);
+      this.play = new Farewell(at, Math.max(0, hale.transform.y - feetOffset), elephant?.transform ?? her.transform, (from, to) =>
+        this.covered(from, to, both),
+      );
       this.witnesses = [...world.entities.iterate()]
         .filter(e => isHealthySurvivor(e) && !!e.civilian && !e.companion && !e.hidden && !both.has(e.id) && e.passengerOf === undefined)
         .map(({ id, transform: { x, z, yaw } }) => ({ id, x, z, yaw, off: Math.hypot(x - at.x, z - at.z) }))
@@ -68,6 +70,21 @@ export class FarewellView implements LevelView {
     this.keys.visible = true;
     this.keys.position.fromArray(keys.at);
     this.keys.rotation.set(0, 0.6, keys.swing);
+  }
+  /** A fence, a wall or somebody who does not play stands between the lens and the two. */
+  private covered(from: Point, to: Point, both: ReadonlySet<number>): boolean {
+    const dx = to.x - from.x,
+      dz = to.z - from.z,
+      square = dx * dx + dz * dz,
+      aside = 0.5 / Math.sqrt(square);
+    if ([0, aside, -aside].some(k => this.railed(from, { x: to.x - dz * k, z: to.z + dx * k }))) return true;
+    return [...this.host.world.entities.iterate()].some(e => {
+      if (both.has(e.id) || e.hidden || !(e.civilian || e.infected || e.companion)) return false;
+      const x = e.transform.x - from.x,
+        z = e.transform.z - from.z,
+        k = Math.max(0, Math.min(0.85, (x * dx + z * dz) / square));
+      return Math.hypot(x - k * dx, z - k * dz) < 0.6;
+    });
   }
   /** A fence or a wall stands between the lens and him. */
   private railed(from: Point, to: Point): boolean {
