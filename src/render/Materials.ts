@@ -3,7 +3,6 @@ import { weatherSurface } from './WeatherView';
 // Adapted from Bruno Simon folio-2025 Materials.js (MIT).
 import {
   DataTexture,
-  DoubleSide,
   FrontSide,
   NearestFilter,
   SRGBColorSpace,
