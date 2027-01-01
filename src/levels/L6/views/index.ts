@@ -16,7 +16,8 @@ import { regroupWidget } from './regroupWidget';
 import { bulkhead, hatchFrame, vent } from './ironwork';
 import { PlatformView } from './PlatformView';
 import { Street } from '../../../render/district/StreetPlanting';
-import { avenue } from './nightStreet';
+import { avenue, deckHeight } from './nightStreet';
+import { feetOffset } from '../../../render/View';
 import { Lakeshore } from './Lakeshore';
 import { NightView } from './NightView';
 import { viewProbes } from '../../../presentation/ViewQa';
@@ -190,8 +191,24 @@ class LevelSixPower implements LevelView {
       metro = world.systems.missions?.state.l6;
     if (metro) this.host.districts()?.northgate(metro.gateAt > 0);
   }
+  private onDeck = false;
   lightRig(): void {
-    const metro = this.host.world.systems.missions?.state.l6;
+    const { world } = this.host;
+    const state = world.systems.missions?.state;
+    const metro = state?.l6;
+    // The mission records escape several metres beyond the landing. Light the
+    // street when she reaches its surface, even if she turns back for someone.
+    const light = this.host.lighting();
+    const upstairs = (world.entities.get(1)?.transform.y ?? 0) >= deckHeight + feetOffset - 0.05;
+    if (metro && light && !state?.timeOfDay) {
+      if (upstairs && light.preset === 'subway') {
+        light.set('city-night');
+        this.onDeck = true;
+      } else if (!upstairs && this.onDeck) {
+        if (light.preset === 'city-night') light.set('subway');
+        this.onDeck = false;
+      }
+    }
     const lamp = metro ? !!metro.flashlight : undefined;
     this.host.setCourierLampState(lamp);
     this.host.character()?.showHeadAccessory('acc.headlamp', !!lamp && !this.host.view.eye, lamp !== undefined);
