@@ -13,6 +13,9 @@ export const l6 = {
     secondSpreadS: 1.5,
     /** Seconds between two of the second breach. */
     secondGapS: 2.2,
+    /** So long after his arrival she counts so much nearer to one of the first breach than she is: the depth of the hall. */
+    meansHerS: 20,
+    meansHerM: 24,
     /** So much longer is the way from the service doors. */
     wayS: 4,
     holdS: 15,

@@ -39,6 +39,11 @@ export class L6Probe implements LevelProbe {
     const shelterResident = world.systems.missions!.state.l6?.survivors.find(r => r.id === e.id);
     return !!shelterResident && shelterResident.status !== 'following';
   }
+  /** Somebody still walking out through a doorway is measured from its outer side, as in L8: he counts, by the way he is about to take. */
+  authoredRoute(world: SimWorld, e: EntitySnapshot): { authored: never[]; entrance?: { ox: number; oz: number } } {
+    const doorways = Object.values(world.systems.missions!.state.l6?.doorways ?? {});
+    return { authored: [], entrance: e.emerging ? doorways.find(way => way.walking?.some(q => q.id === e.id)) : undefined };
+  }
   threatReceipt(world: SimWorld): { l6Admissions?: { spawns: L6State['spawnLog']; hatches: NonNullable<L6State['entries']> } } {
     const l6 = world.systems.missions!.state.l6;
     return l6 ? { l6Admissions: { spawns: structuredClone(l6.spawnLog), hatches: structuredClone(l6.entries ?? []) } } : {};

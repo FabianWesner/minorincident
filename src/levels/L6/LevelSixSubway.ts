@@ -323,7 +323,7 @@ export class LevelSixSubway {
               .sort((a, b) => dist(a.transform, e.transform) - dist(b.transform, e.transform))[0]
           : undefined;
       const target = nearestHuman ?? groupTarget ?? w.entities.get(1)!;
-      const until = w.tick + ticks(wave === 3 ? 120 : wave === 2 || wave === 4 ? 20 : courierApproach ? 12 : 2);
+      const until = w.tick + ticks(wave === 3 ? 120 : wave === 1 || wave === 2 || wave === 4 ? 20 : courierApproach ? 12 : 2);
       ai.press(id, target.id, until, nearestHuman ? targetChoice.switchM : 4);
       ai.rush(id, target.transform, until, true);
       throughDoor(this, door, e);

@@ -436,6 +436,8 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/sim/outbreak/HouseEmergence.ts:HouseDoor.house': 'Building placement identifier used by common house emergence.',
   'src/sim/outbreak/HouseEmergence.ts:HouseDoor.nx': 'Horizontal component of the doorway outward normal.',
   'src/sim/outbreak/HouseEmergence.ts:HouseDoor.nz': 'Depth component of the doorway outward normal.',
+  'src/sim/outbreak/HouseEmergence.ts:HouseDoor.queuePendingResidents': 'Whether those waiting for their admission stay behind the door of a common emergence.',
+  'src/sim/outbreak/HouseEmergence.ts:HouseDoor.width': 'Clear opening of the door used by common house emergence.',
   'src/sim/outbreak/HouseEmergence.ts:HouseDoor.x': 'Horizontal doorway threshold coordinate used by common house emergence.',
   'src/sim/outbreak/HouseEmergence.ts:HouseDoor.z': 'Depth doorway threshold coordinate used by common house emergence.',
   'src/sim/outbreak/HouseEmergence.ts:HouseEmergence.walking.route':
@@ -616,6 +618,9 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/sim/vehicles/Boarding.ts:BoardingState.lastEnterAt': 'Most recent admission tick used by the shared boarding cadence calculation.',
   'src/sim/vehicles/Boarding.ts:BoardingState.progress': 'Per-member stall and recovery state maintained by the shared boarding service.',
   'src/sim/vehicles/Boarding.ts:BoardingState.spots': 'Stable per-member queue indices maintained by the shared boarding service.',
+  'src/sim/vehicles/climbIn.ts:Tread.up': 'Height of a vehicle step above the ground, used by the common way in and out.',
+  'src/sim/vehicles/climbIn.ts:Tread.x': 'Horizontal place of a vehicle step, used by the common way in and out.',
+  'src/sim/vehicles/climbIn.ts:Tread.z': 'Depth place of a vehicle step, used by the common way in and out.',
   'src/sim/vehicles/types.ts:CarTransition.carId': 'Vehicle identifier carried by the common vehicle transition event.',
   'src/sim/vehicles/types.ts:CarTransition.from': 'Starting pose carried by the common vehicle transition event.',
   'src/sim/vehicles/types.ts:CarTransition.kind': 'Entry or exit phase carried by the common vehicle transition event.',
