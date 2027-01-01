@@ -6,6 +6,7 @@ import { coachSeat } from '../data/vehicles';
 import { presentationOf } from '../presentation/levelPresentation';
 import { coachHub, coachTrim } from './vehicles/busTrim';
 import { PaletteMaterial } from './PaletteMaterial';
+import { screenNoise } from './SeeThrough';
 import { SubjectOcclusion } from './SubjectOcclusion';
 import { lowSetPieceRange, modelLod } from './lodPolicy';
 import { positionWorld, uniform } from 'three/tsl';
@@ -293,7 +294,8 @@ export class EntityAssets extends Group {
   }
   // Non-solid debris can occupy the same space as the fallen body. No lens angle clears that overlap.
   private readonly fall = uniform(new Vector4(0, 0, 0, 0));
-  private readonly debrisMask = positionWorld.xz.distance(this.fall.xz).greaterThanEqual(this.fall.w)
+  private readonly debrisMask = positionWorld.xz.distance(this.fall.xz)
+    .greaterThanEqual(this.fall.w.mul(screenNoise().mul(0.42).add(0.78)))
     .or(positionWorld.y.lessThanEqual(this.fall.y));
   private revealModel(model: Object3D, copies: Map<PaletteMaterial, PaletteMaterial>): PaletteMaterial[] {
     const reveal: PaletteMaterial[] = [];
@@ -668,7 +670,7 @@ export class EntityAssets extends Group {
       death = courier?.survivor?.diedAt;
     if (player0 && death != null) {
       const radius = Math.max(0, Math.min(1, (this.world.tick - death + alpha) / 30));
-      this.fall.value.set(player0.x, player0.y - 0.63, player0.z, radius);
+      this.fall.value.set(player0.x, player0.y - 0.59, player0.z, radius);
     } else this.fall.value.w = 0;
     for (const [id, rec] of this.records) {
       const model = rec.model,
