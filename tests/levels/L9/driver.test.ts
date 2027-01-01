@@ -12,7 +12,7 @@ function setup(bumps: object | null = null) {
   const view = new View(),
     lens = new RoadLens();
   const transform = { x: 22, z: 5, y: 0.93, yaw: 0 };
-  const level = { state: { phase: 'driving', carId: 17 }, driving: { holding: () => false } };
+  const level = { state: { phase: 'driving', carId: 17 }, driving: { holding: () => false, state: { evacuationAt: null as number | null } } };
   const vehicles = { active: 17 as number | null, cars: new Map([[17, { entity: { transform } }]]) };
   const world = { scenario: 'L9', systems: { missions: { controller: { id: 'L9', level }, state: { phase: 'playing' } }, vehicles } };
   const host = { world, view, camera: view.camera, vehicles: () => (bumps ? { bumps } : null) } as unknown as LevelViewHost;
@@ -30,6 +30,16 @@ function setup(bumps: object | null = null) {
   };
   return { view, lens, host, frame, level, vehicles, transform };
 }
+test('passenger drop-off keeps the same cab throughout the hold', () => {
+  const { level, frame, view, lens } = setup();
+  frame();
+  level.driving.state.evacuationAt = 123;
+  level.driving.holding = () => true;
+  frame();
+  expect(view.playLens).toBe(lens);
+  expect(lens.available).toBe(true);
+});
+
 test('The cab leaves the director frustum untouched through zoom, turns and portrait resize', () => {
   const { view, lens, frame, transform } = setup();
   const reference = new View();

@@ -291,7 +291,8 @@ export function banks(id: L8BossId, low: boolean) {
   // The two broad savanna backdrops can be culled separately from the playable islands.
   const backdrop = new Sculpt(s.segments);
   ledge(backdrop, -11.01, -15.521, true, id === 'lion' ? 4.723 : 2.331);
-  ledge(backdrop, 8.63, -15.479, true, 3.127);
+  // The service path across the north bank of the zebra pen runs through the eastern outcrop.
+  ledge(backdrop, 8.63, -15.479, true, id === 'zebra' ? 0.58 : 3.127);
   thorn(backdrop, -8.493, -14.1, 0.241, 0.94);
   thorn(backdrop, 14.3, 8.32, 0.133, 0.91);
   if (id === 'lion') {

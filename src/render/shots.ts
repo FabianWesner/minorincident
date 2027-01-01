@@ -59,6 +59,8 @@ export class Shots {
   fov = 0;
   fill = 0;
   cut = false;
+  /** How many there have been: `cut` is over with the next frame, drawn or not. */
+  cuts = 0;
   /** Seconds since she looked up from what she was given; nothing: her face is her own. */
   reaction?: number;
   concerned = false;
@@ -75,6 +77,7 @@ export class Shots {
     this.fov = fov;
     this.fill = fill;
     this.cut = cut;
+    if (cut) this.cuts++;
     return this;
   }
   frame(host: LevelViewHost, a: Point, b: Point, floor: number, shot: Shot, progress: number, sees?: Sees) {
@@ -83,6 +86,7 @@ export class Shots {
     this.target.set(a.x + along * Math.cos(axis), floor + height, a.z + along * Math.sin(axis));
     this.cut = this.current !== shot;
     if (this.cut) {
+      this.cuts++;
       this.current = shot;
       this.choice = -1;
       this.turn = this.lift = 0;

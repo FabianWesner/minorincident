@@ -137,11 +137,14 @@ export class FallShot {
     world: SimWorld,
     scenery: Pick<DistrictOcclusion, 'occludesSegment'> | undefined,
     shown: HeroPose,
+    feet: Vector3,
     fov: number,
     dt: number,
     trim?: import('three').Box3,
   ): void {
     const { from, to, pivot, way } = this;
+    // A fatal blow can still carry her several metres. Follow the slide before probing the boom at its new position.
+    pivot.lerp(way.copy(feet).setY(feet.y + this.pivotUp), 1 - Math.exp(-12 * dt));
     this.time += dt;
     const t = smooth(Math.min(1, this.time / seconds)),
       down = from.down + (to.down - from.down) * t,

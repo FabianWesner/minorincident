@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { emptyInput } from '../../../src/core/InputFrame';
 import { cureHangar, cureHangarConversation } from '../../../src/levels/L10/data/story';
+import { HangarScene } from '../../../src/levels/L10/views/hangarScene';
 import { HangarView } from '../../../src/levels/L10/views/HangarView';
 import { filmStage } from '../../../src/render/filmStage';
 import { stateHash } from '../../../src/sim/world/stateHash';
@@ -10,6 +11,12 @@ import { filmHost } from '../../helpers/filmScene';
 afterEach(() => vi.unstubAllGlobals());
 
 const talkTicks = cureHangarConversation.reduce((sum, [, ticks]) => sum + ticks, 0);
+
+test('every hangar shot has time on screen within the recorded conversation', () => {
+  const { cuts } = new HangarScene({ her: 1, voss: 2, sam: 3, ruiz: 4 }, { sam: { x: 2, z: 0 }, ruiz: { x: 4, z: 0 } }, 0);
+  for (const cut of cuts) expect(cut.seconds).toBeGreaterThan(0);
+  expect(cuts.reduce((sum, cut) => sum + cut.seconds, 0)).toBeCloseTo(talkTicks / 60);
+});
 
 async function listening() {
   const w = await loadLevel('L10', 1),

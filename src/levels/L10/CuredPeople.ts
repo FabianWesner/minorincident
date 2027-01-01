@@ -38,6 +38,8 @@ export function curedPerson(source: EntitySnapshot, tick: number): EntitySnapsho
   delete e.attachedTo;
   delete e.locomotion;
   delete e.motion;
+  // Healthy again, so whole again: the old losses belong to the infected body.
+  delete e.body;
   if (!previousModel) delete e.appearance;
   e.health = { current: 100, max: 100 };
   e.combat = { radius: 0.35, armor: 0, shield: false, staggerUntil: 0, attacking: false, damageMultiplier: 1, statuses: [] };

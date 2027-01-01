@@ -234,7 +234,17 @@ export class Moves<D extends Body = Body> {
     for (const o of this.all.values()) {
       // Of her the worker knows no more than where her joints are.
       const staged = o.hands && eyes.stage?.facingYaw !== undefined ? eyes.stage : undefined;
-      if (!this.mine(o) || (o.hands && !staged) || o.rest || o.blow) continue;
+      if (!this.mine(o) || (o.hands && !staged) || o.blow) continue;
+      if (o.rest) {
+        // Whom a scene has given another place is there by now, and does not walk to it through the new picture.
+        const { place, seat } = o.rest;
+        if (place && !seat && !o.hands && Math.hypot(place[0] - o.d.figure.intent.x, place[1] - o.d.figure.intent.z) > 1) {
+          const [x, z, yaw] = place;
+          this.stand(o.d, o.e, { x, z, yaw });
+          Object.assign(o, { x, z, off: [0, 0], settle: undefined, moved: true, by: -1 });
+        }
+        continue;
+      }
       const { d, e } = o, f = d.figure;
       if (f.mode !== 'up' || f.actor.name || this.lying(o)) continue;
       const yaw = staged?.facingYaw ?? facing(e), step = staged?.exchange?.step;
@@ -295,6 +305,8 @@ export class Moves<D extends Body = Body> {
   }
   /** Takes off what the game has taken off since. A hand goes with half its forearm: there is no cut at the wrist. */
   private lose(o: One<D>, fly = true) {
+    // A cure keeps the actor id and the old infected body record. Never cut the new living civilian with those old wounds.
+    if (o.e.civilian && !o.e.infected && !this.dead(o.e)) return;
     const lost = o.e.body?.missing ?? [], now = lost.join();
     if (now === o.cuts) return;
     o.cuts = now;
@@ -529,14 +541,15 @@ export class Moves<D extends Body = Body> {
       // Nor does one that only settles need a second tick in one picture: it comes to rest a moment later.
       if (k < n - 1 && (o.by > 2 || (spare && o.by > 1 && f.dead))) continue;
       if (f.mode === 'up' && !this.lying(o) && o.e.id !== 1 && !o.cuts && pictures > 3) {
-        const t = o.e.transform, height = f.s.height * 1.3;
+        // Whom a scene has given a place is looked for there.
+        const given = o.rest?.seat ? undefined : o.rest?.place, t = given ? { x: given[0], z: given[1] } : o.e.transform, height = f.s.height * 1.3;
         let sight = this.sees([t.x, this.ground.land(t.x, t.z) + f.s.height * 0.65, t.z], height);
         // The game can be round the corner while the figure is still getting up and walking away from its seat.
         if (!sight && o.settle && !o.out && !o.rest?.seat) sight = this.sees(f.skin.hip, height);
         if (!sight) { o.x = t.x; o.z = t.z; o.out = true; continue; }
         // Just outside: only its shadow falls into the picture.
         aside = sight < 2;
-        if (o.out) { o.out = false; o.off = [0, 0]; this.stand(o.d, o.e); f = o.d.figure; }
+        if (o.out) { o.out = false; o.off = [0, 0]; o.settle = undefined; this.stand(o.d, o.e, given && { ...t, yaw: given[2] }); f = o.d.figure; }
       } else if (o.e.id !== 1 && pictures > 3) {
         const sight = this.sees(f.body.X, f.s.height * 1.3);
         aside = sight < 2;

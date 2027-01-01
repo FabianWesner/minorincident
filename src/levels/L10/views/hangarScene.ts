@@ -85,8 +85,9 @@ export class HangarScene {
     const ruiz = [cut(weapons, 0.48 * lasts(5), at.ruiz, this.atRuiz), cut(sergeant, 0.52 * lasts(5), at.ruiz, this.atRuiz)],
       sam = [
         cut(rises, lasts(7), at.sam, this.atSam),
-        cut(rises, lasts(8), at.sam, this.atSam),
-        cut(wounded, lasts(9) - 1.5, at.sam, this.atSam),
+        // He is back on one knee after 0.7 s. Give his face the end of the warning before her reaction.
+        cut(rises, 0.9, at.sam, this.atSam),
+        cut(wounded, smilesAt - starts[8] - 0.9, at.sam, this.atSam),
         cut(smiles, 1.5, this.atSam, at.sam),
       ];
     this.cuts = [
