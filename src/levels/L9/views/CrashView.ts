@@ -10,7 +10,8 @@ import { l9Of } from '../access';
  */
 const wheel: Shot = { size: 'close', frame: [0, 0.02, 54, 1.15, 0.2, 34, -0.1, 0.75], inside: true };
 const leap: Shot = { size: 'wide', frame: [-1, 2.1, 22, 11, -0.5, 44, 0.8, 0.4] };
-const fall: Shot = { size: 'wide', frame: [2, 2, 62, 16.5, 0.7, 46, 2, 0.4] };
+// Look back along the deck from above the collapsing side truss.
+const fall: Shot = { size: 'wide', frame: [1, 1.9, 36, 14, 8.6, 43, 2, 0.4] };
 /** From above her shoulder, never from her feet: face and arm in the picture, the body across it. */
 const stone: Shot = { size: 'close', frame: [0.45, 0.4, -66, 1.7, 1.1, 34, -0.2, 0.6] };
 const behindHer: Shot = { size: 'shoulder', frame: [-0.6, 0.95, 24, 3.6, 0.7, 41, -0.4, 0.5] };
