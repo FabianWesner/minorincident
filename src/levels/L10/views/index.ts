@@ -1,9 +1,11 @@
+import { handsOverAt } from './hangarScene';
+import { releasedFor } from './releaseScene';
+import { MegaView } from './MegaView';
 import { viewProbes } from '../../../presentation/ViewQa';
 import { HangarView } from './HangarView';
 import { ReleaseView } from './ReleaseView';
 import { ClosingView } from './ClosingView';
 import { smallRoom } from '../../../render/View';
-import { l10PursuitOf } from '../services';
 /**
  * Level 10 views: the finale perimeter, the ending montage (staged with the district panorama near the console,
  * built once the cure is installed), the epilogue panorama (dust column, overview model, cure tide and mist, panorama light),
@@ -30,7 +32,7 @@ import { CureMist } from './CureMist';
 import { MillOutlook } from './MillOutlook';
 import { RoadsideCrows } from './RoadsideCrows';
 import { SignalMill } from './SignalMill';
-import { LevelTenEndingView } from './LevelTenEndingView';
+import { LevelTenEndingView, overviewFromM } from './LevelTenEndingView';
 import { LevelTenOverview } from './LevelTenOverview';
 import { l10Of } from '../access';
 import { l10EncountersOf } from '../services';
@@ -83,7 +85,11 @@ class LevelTenSetPieces implements LevelView {
     const state = world.systems.missions?.state;
     this.host
       .character()
-      ?.showStoryProp(!!(state?.items.includes('cure-canister') && state.states['cure-carried'] && !state.states['cure-installed']));
+      ?.showStoryProp(
+        !!state &&
+          ((state.items.includes('cure-canister') && state.states['cure-carried'] && !state.states['cure-installed']) ||
+            (state.steps.research?.status === 'active' && state.counters['hangar-line'] > handsOverAt + 1)),
+      );
     for (const id of l10EncountersOf(world)?.state.convoyCrates ?? [])
       this.host.interactions()?.presentInteraction(id, { assetId: 'prop.crates' });
     const tide = !!world.systems.missions?.state.cureFront;
@@ -113,8 +119,8 @@ class LevelTenSetPieces implements LevelView {
     if (voss !== undefined) this.obstacles.set(voss, [cureHangar.canister, cureHangar.terminal]);
     const state = world.systems.missions?.state,
       tick = state?.counters['hangar-line-ticks'] ?? 0;
-    if (state?.subtitle?.id === 'L10.voss-delivery' && tick >= 300 && tick < 480) {
-      const gesture: TalkGesture = { clip: 'npc-gesture', yaw: 0, weight: Math.min(1, (tick - 300) / 30, (480 - tick) / 30) };
+    if (state?.subtitle?.id === 'L10.voss-delivery' && tick >= 180 && tick < 360) {
+      const gesture: TalkGesture = { clip: 'npc-gesture', yaw: 0, weight: Math.min(1, (tick - 180) / 30, (360 - tick) / 30) };
       for (const entity of world.entities.iterate()) if (entity.civilian) this.gestures.set(entity.id, gesture);
     }
     if (state)
@@ -204,7 +210,7 @@ class LevelTenSetPieces implements LevelView {
     if (rig) eveningSun(rig, this.evening, this.night);
     if (!districts) return;
     if (this.host.world.entities.get(1)?.survivor)
-      districts.hideAsset('prop.cure-canister-pedestal', !!state?.items.includes('cure-canister'));
+      districts.hideAsset('prop.cure-canister-pedestal', !!state && (state.items.includes('cure-canister') || state.counters['hangar-line'] >= handsOverAt));
     if (state) districts.setMachineryActive(!!state.states['cure-released']);
     const encounters = l10EncountersOf(world);
     if (!encounters) return;
@@ -308,7 +314,7 @@ class LevelTenEnding implements LevelView {
   story(): void {
     const { world, materials, scene, view } = this.host;
     const tide = world.systems.missions?.state.cureFront;
-    groundTide.radius.value = tide?.radius ?? -1;
+    groundTide.radius.value = tide && releasedFor(tide.elapsed / 60) >= 0 ? tide.radius : -1;
     if (tide) groundTide.origin.value.set(tide.fronts[0].x, tide.fronts[0].z);
     const consoleAt = world.systems.missions?.def.anchors['cure-console'];
     if (!this.panoramaStaged && consoleAt && world.systems.chunks?.resident(consoleAt.x, consoleAt.z)) {
@@ -332,7 +338,7 @@ class LevelTenEnding implements LevelView {
       districts.overview =
         !!front &&
         pull > 0 &&
-        view.camera.position.distanceTo(view.cameraTarget) > 250 &&
+        view.camera.position.distanceTo(view.cameraTarget) > overviewFromM &&
         world.systems.missions?.state.epilogue?.phase !== 'thanks';
       const bounds = world.systems.districts?.nav;
       if (front && bounds && panorama) {
@@ -367,11 +373,8 @@ class LevelTenEnding implements LevelView {
   }
 }
 
-/** The Mega reveal leans toward the Mega with the courier near the centre; the epilogue pulls to its camera target. */
+/** The epilogue pulls to its camera target. */
 class LevelTenCamera implements LevelView {
-  private revealFraming = false;
-  private readonly focus = new Vector3();
-  private readonly offset = new Vector3();
   constructor(private readonly host: LevelViewHost) {}
   camera({ player }: LevelCameraFrame): void {
     const { world, view } = this.host;
@@ -381,25 +384,7 @@ class LevelTenCamera implements LevelView {
       const k = Math.min(1, released / 120);
       view.epilogueScale = 1 + 1.3 * k * k * (3 - 2 * k);
     }
-    const reveal = world.systems.missions?.state.states['mega-reveal-active'] ? l10PursuitOf(world)?.entity() : null;
-    if (view.streetPreview) view.streetCutaway = !!reveal || released !== undefined;
-    if (reveal && !view.spot) {
-      const at = player.transform;
-      // Lean toward the Mega but keep the courier near the centre (she was pushed off screen while being attacked).
-      const dx = reveal.transform.x - at.x,
-        dz = reveal.transform.z - at.z,
-        lean = Math.min(0.35, 6 / Math.max(1, Math.hypot(dx, dz)));
-      this.focus.set(at.x + dx * lean, 0.8, at.z + dz * lean);
-      this.offset.setFromSphericalCoords(Math.max(13, view.radius), view.polar, view.azimuth);
-      view.cinematic({
-        position: this.focus.clone().add(this.offset).toArray() as [number, number, number],
-        target: this.focus.toArray() as [number, number, number],
-      });
-      this.revealFraming = true;
-    } else if (this.revealFraming) {
-      this.revealFraming = false;
-      view.follow();
-    }
+    if (view.streetPreview) view.streetCutaway = released !== undefined;
     const mission = world.systems.missions;
     if (mission && l10Of(mission)) {
       const ending = mission.state.epilogue;
@@ -472,6 +457,7 @@ export const levelTenViews: LevelViews = {
       new Breakers(host),
       new LevelTenEnding(host),
       new LevelTenCamera(host),
+      new MegaView(host),
       new CureMist(host),
     );
     if (__QA_HOOKS__ && viewProbes.figures) views.push(new HangarView(host), new ReleaseView(host), new ClosingView(host));

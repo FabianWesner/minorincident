@@ -1,3 +1,4 @@
+import { megaShowing } from './mega/showing';
 import { l10PursuitOf } from './services';
 import { CureFront } from './CureFront';
 import { LevelTenEpilogue } from './LevelTenEpilogue';
@@ -124,6 +125,8 @@ export class LevelTenFinale {
     const distance = dHypot(player.transform.x - console.x, player.transform.z - console.z);
     if (distance <= trapRadius && player.transform.y <= 2 && !respawnHold(world) && mega)
       this.consoleTrap(console, mega);
+    const showing = state.counters['mega-showing-left'] ?? 0;
+    if (showing) state.counters['mega-showing-left'] = world.storyLock?.skip || respawnHold(world) ? 0 : showing - 1;
     this.updateHold(console, player, pressed, distance);
     this.updateMegaArrival(mega, console);
     if (
@@ -238,7 +241,9 @@ export class LevelTenFinale {
       world.events.emit({ type: 'mission.signal', tick: world.tick, name: 'cure-assault-started' });
       return;
     }
-    const paused = (state.counters['active-breaker'] ?? 0) > 0;
+    // While the Mega stands in the gap the clock stands too: it gets as far as before in the time that is left.
+    const paused =
+      (state.counters['active-breaker'] ?? 0) > 0 || (state.counters['mega-showing-left'] ?? 0) > megaShowing.entrance - megaShowing.roars.entrance;
     if (
       state.states['charge-active'] &&
       !paused &&
@@ -303,6 +308,7 @@ export class LevelTenFinale {
     world.events.emit({ type: 'mission.signal', tick: world.tick, name: 'l10-mega-burst' });
     this.mission.radio('L10.mega-burst');
     this.mission.requestCheckpoint('cure-disperse-ready', { x: console.x + 1, z: console.z });
+    state.counters['mega-showing-left'] = megaShowing.entrance;
   }
   private cutCable(mega: EntitySnapshot, console: { x: number; z: number }): void {
     const { world, state } = this.mission;
@@ -313,6 +319,7 @@ export class LevelTenFinale {
     world.events.emit({ type: 'vfx.effect', tick: world.tick, kind: 'electric', position: { ...console, y: 1 }, radius: 3 });
     world.events.emit({ type: 'mission.signal', tick: world.tick, name: 'l10-cable-cut' });
     this.mission.radio('L10.cable-cut');
+    state.counters['mega-showing-left'] = megaShowing.cable;
     if (mega.health.current > 0) {
       world.systems.infected?.cancelSpecial(mega.id);
       if (mega.combat) mega.combat.attacking = false;

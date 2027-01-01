@@ -44,6 +44,7 @@ export const cureCounters = [
   'hangar-line',
   'hangar-line-ticks',
   'mega-reveal-ticks',
+  'mega-showing-left',
   'l10-reyes-loop-ticks',
   'active-breaker',
   'finale-beat-checkpoint',
@@ -68,6 +69,7 @@ export const cureStates = [
   'hangar-radio',
   'hangar-cast',
   'hangar-dialogue-done',
+  'cure-handed',
   'mega-reveal-seen',
   'mega-reveal-active',
   'arena-equipped',
@@ -227,7 +229,8 @@ function cureDeliverySteps({ step, spatial, flag }: ReturnType<typeof cureStepKi
     'cure',
     'Bring the cure to the dispersal complex',
     'cure-canister',
-    spatial('cure-canister'),
+    // Voss hands it to her; nobody has to fetch it.
+    flag('cure-handed'),
     [
       { kind: 'grant', item: 'cure-canister' },
       { kind: 'state', key: 'cure-carried', value: true },
