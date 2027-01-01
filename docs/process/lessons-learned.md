@@ -771,6 +771,9 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** fire was drawn as opaque balls with a cut edge. From above that reads as fire, three metres from the lens as orange plates. Effects need a picture from her eyes, not only from the game camera.
 - **Apply:** effects stand still while the game is paused. For a series of pictures call `__SS__.vfx.stepRender(seconds)` with each `step()`, in small steps, or the sheet shows a frozen flash and no fire.
 - **Apply:** to end a fight in a picture script use `cheats.killAll()`. Removing entities by hand stops the drawing without a message, and teleported infected run back.
+- **Found:** the pictures of each weapon at rest, not those of the fight, showed the launcher at the lens: the figure outside carries it on the shoulder. What is not needed in the picture is not drawn (`OwnBody.ts`), instead of turned out of it.
+- **Found:** in the view from behind a passer-by between the lens and her covered half of the picture. He fades by how much of her or of the picture he covers, with two limits each, so that a step at the edge does not flicker (`lensVeil.ts`). A fade in the shader of everybody would cost all figures their speed: who fades is drawn by a batch of its own (`Crowd.veil`).
+- **Apply:** a picture of the "Game" view counts only if the view is really the one from above: read the line at the top of the picture, a level may not offer it.
 
 ### 2027-01-01 — what she carries between two swings, cars on their sides (lane/hold-turn)
 - **Found:** a check of the hold at rest and of single blows passed while the axe stood at her cheek between two blows. Only whole chains with pauses of many lengths showed it, 48 to 119 bad pictures per weapon.
