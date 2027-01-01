@@ -54,7 +54,16 @@ export function wreckDoors(host: LevelViewHost): LevelView {
       frame.box('#0c0b0e', [0, leaf.from + high / 2, -depth], [2 * half, high, 0.03]);
       for (const side of [-1, 1])
         frame.box(uiDark, [side * (half + 0.02), leaf.from + high / 2, -depth / 2], [0.05, high, depth]);
-      frame.box(soot, [0, leaf.from - 0.03, -depth / 2], [2 * half, 0.05, depth]);
+      // The cab floor is higher than the sill. Follow the same descent as the passenger.
+      const [start, foot] = door.steps;
+      frame.box(soot, [0, door.floor - 0.035, (start - depth) / 2], [2 * half, 0.07, depth + start]);
+      const steps = Math.ceil((door.floor - leaf.from) / 0.2);
+      for (let i = 0; i < steps; i++) {
+        const run = (foot - start) / door.floor;
+        const top = door.floor - (door.floor - leaf.from) * (i + 1) / steps;
+        const length = (door.floor - leaf.from) / steps * run;
+        frame.box(uiDark, [0, top - 0.105, start + length * (i + 0.5)], [2 * half, 0.21, length]);
+      }
       for (const side of [-1, 1]) frame.box(uiDark, [side * (half + 0.02), leaf.from + high / 2, 0.02], [0.05, high + 0.08, 0.06]);
       frame.box(uiDark, [0, leaf.to + 0.02, 0.02], [2 * half + 0.09, 0.05, 0.06]);
       frame.box(uiDark, [0, leaf.from - 0.03, 0.05], [2 * half + 0.05, 0.05, 0.14]);
