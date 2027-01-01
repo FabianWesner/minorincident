@@ -295,6 +295,8 @@ export class Moves<D extends Body = Body> {
   }
   /** Takes off what the game has taken off since. A hand goes with half its forearm: there is no cut at the wrist. */
   private lose(o: One<D>, fly = true) {
+    // A cure keeps the actor id and the old infected body record. Never cut the new living civilian with those old wounds.
+    if (o.e.civilian && !o.e.infected && !this.dead(o.e)) return;
     const lost = o.e.body?.missing ?? [], now = lost.join();
     if (now === o.cuts) return;
     o.cuts = now;
