@@ -4,23 +4,41 @@ import { bracedStance } from './characters/motion/civilianPoses';
 import type { DistrictView } from './DistrictView';
 import { worldAssets } from '../content/assets/worldDefinitions';
 import { pressedM } from './district/parkedContact';
+import { wheelsOf } from './district/wheelSeat';
+import type { InstancedGroup } from './InstancedGroup';
 import { assetViewTraits } from '../assets/viewTraits';
 import { groundDepth, groundLayers } from './GroundLayers';
-import { InstancedMesh, Matrix4, MeshBasicNodeMaterial, PlaneGeometry, Vector3, type Object3D } from 'three/webgpu';
-import { color, uv, vec4 } from 'three/tsl';
+import {
+  Box3,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  Matrix4,
+  MeshBasicNodeMaterial,
+  PlaneGeometry,
+  Vector3,
+  type Object3D,
+} from 'three/webgpu';
+import { attribute, color, mix, uv, varying, vec4 } from 'three/tsl';
 import type { SimWorld } from '../sim/root/SimWorld';
 import { MotionPresentation } from './characters/MotionPresentation';
 import type { CharacterView } from './characters/CharacterView';
 import type { NpcView } from './npc/NpcView';
 import type { StreetHeight } from './GroundField';
 
-/** A smooth radial footprint, shared by all figure types; one draw for companions and humans. */
-export function contactShadowMaterial(): MeshBasicNodeMaterial {
+const figureShade = color('#50375f');
+/** Where a tyre meets the road no light comes at all. The figures' violet is the colour of asphalt in shade: it would not show there. */
+const tyreShade = color('#07060d');
+/** A smooth radial footprint, shared by all figure types; one draw for companions and humans. With `tyres`, each instance says how
+ * much of a tyre's dark spot it is (0 to 1). */
+export function contactShadowMaterial(tyres = false): MeshBasicNodeMaterial {
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
   groundDepth(material, groundLayers.footprint);
   material.name = 'keep_contactShadow';
-  const opacity = uv().sub(0.5).length().mul(2).smoothstep(0.12, 1).oneMinus().pow(2).mul(0.3);
-  material.outputNode = vec4(color('#50375f'), opacity);
+  const soft = uv().sub(0.5).length().mul(2).smoothstep(0.12, 1).oneMinus();
+  if (tyres) {
+    const tyre = varying(attribute<'float'>('tyreSpot', 'float'));
+    material.outputNode = vec4(mix(figureShade, tyreShade, tyre), soft.pow(mix(2, 1, tyre)).mul(mix(0.3, 0.85, tyre)));
+  } else material.outputNode = vec4(figureShade, soft.pow(2).mul(0.3));
   return material;
 }
 // Frozen bodies use posed bounds because the feet can be well away from
@@ -59,13 +77,26 @@ const largeWheels: Record<string, readonly [axles: readonly number[], radius: nu
 };
 /** A car on its side: metres that its shade goes beyond the body, from the soft outer one to the dark one along the seam. */
 const lyingShades = [1.5, 0.7, 0.35] as const;
-type ParkedContact = { ref: Object3D; marks: Matrix4[]; lying: Matrix4[]; origin: readonly [number, number]; road?: { x: number; y: number; z: number } };
+/** The dark spot right under a tyre: metres beyond its contact along the car, and beyond its flanks. Under the whole body lies a softer one: metres
+ * beyond the outer wheels along and across, and how much of a tyre's darkness it has. */
+const tyreSpot = { beyond: 1.2, aside: 0.8 } as const,
+  underBody = { along: 2.3, across: 1.7, dark: 0.75 } as const;
+type ParkedContact = {
+  ref: Object3D;
+  marks: Matrix4[];
+  lying: Matrix4[];
+  origin: readonly [number, number];
+  road?: { x: number; y: number; z: number };
+  /** Spots under the tyres of a standing vehicle, for the pose and the model they were laid out with. */
+  spots?: { batch: InstancedGroup; street: boolean; pose: Matrix4; at: Matrix4[] };
+};
 
 /** Use the same unit quad and upload as the feet. Wheels have four contact
  * points in the vehicle frame plus a broad, soft undercarriage footprint. */
 function parkedContacts(district?: DistrictView | null) {
   const cars: ParkedContact[] = [];
   if (!district) return cars;
+  const shaded = new Set<string>();
   const wheels = Object.entries(assetViewTraits).flatMap(([asset, { carProfileM: car }]) =>
     car ? [[asset, [[car[0], car[1]], car[2], car[3]]] as [string, (typeof largeWheels)[string]]] : [],
   );
@@ -85,27 +116,41 @@ function parkedContacts(district?: DistrictView | null) {
         .scale(new Vector3((length + beyond) / footprintSize, 1, (height + beyond) / footprintSize))
         .setPosition(0, height / 2, width / 2 - pressedM - 0.02 - 0.001 * k),
     );
+    shaded.add(asset);
     district.eachPlacement(asset, (ref, _groups, _index, origin) => {
       cars.push({ ref, marks, lying, origin });
     });
   }
+  // Buses and lorries keep their look from above, but their tyres touch the road too.
+  for (const [asset, { category }] of Object.entries(worldAssets))
+    if (category === 'vehicle' && !shaded.has(asset))
+      district.eachPlacement(asset, (ref, _groups, _index, origin) => {
+        cars.push({ ref, marks: [], lying: [], origin });
+      });
   return cars;
 }
 
 export class ContactShadows extends InstancedMesh {
   private readonly parked: ParkedContact[];
+  private readonly tyre: InstancedBufferAttribute;
   private readonly chassis = new Matrix4();
   private readonly transform = new Matrix4();
   private readonly point = new Vector3();
   constructor(
     private readonly world: SimWorld,
-    district?: DistrictView | null,
+    private readonly district?: DistrictView | null,
   ) {
     const parked = parkedContacts(district);
     const geometry = new PlaneGeometry(footprintSize, footprintSize);
     geometry.rotateX(-Math.PI / 2);
-    super(geometry, contactShadowMaterial(), actorCapacity + parked.reduce((n, car) => n + Math.max(car.marks.length, car.lying.length), 0));
+    super(
+      geometry,
+      contactShadowMaterial(true),
+      actorCapacity + parked.reduce((n, car) => n + Math.max(car.marks.length + 5, car.lying.length), 0),
+    );
     this.parked = parked;
+    this.tyre = new InstancedBufferAttribute(new Float32Array(this.instanceMatrix.count), 1);
+    geometry.setAttribute('tyreSpot', this.tyre);
     this.name = 'figure-contact-shadows';
     this.frustumCulled = false;
     this.count = 0;
@@ -115,6 +160,7 @@ export class ContactShadows extends InstancedMesh {
   /** Footprints sit under the presented (alpha-interpolated) figures, not their tick transforms, or they stair-step under them. */
   update(alpha = 1, npcs?: NpcView | null, courier?: CharacterView | null): void {
     this.count = 0;
+    this.tyre.array.fill(0);
     const street = npcs?.street;
     for (const entity of this.world.entities.iterate()) {
       // Infected use CrowdView's pooled footprint (including its culling and corpse policy).
@@ -158,6 +204,9 @@ export class ContactShadows extends InstancedMesh {
       this.instanceMatrix.clearUpdateRanges();
       this.instanceMatrix.addUpdateRange(0, this.count * 16);
       this.instanceMatrix.needsUpdate = true;
+      this.tyre.clearUpdateRanges();
+      this.tyre.addUpdateRange(0, this.count);
+      this.tyre.needsUpdate = true;
     }
   }
   private addParked(street?: StreetHeight | null) {
@@ -172,6 +221,11 @@ export class ContactShadows extends InstancedMesh {
       this.chassis.compose(ref.position, ref.quaternion, ref.scale);
       this.chassis.elements[12] += origin[0];
       this.chassis.elements[14] += origin[1];
+      if (upright && ref.userData.seated)
+        this.tyreSpots(car, street).forEach((spot, i) => {
+          this.tyre.setX(this.count, i ? 1 : underBody.dark);
+          this.setMatrixAt(this.count++, spot);
+        });
       if (street && upright) {
         // The drawn road can lie a few centimetres over the wheels' floor, which hides the shade.
         const { 12: x, 13: y, 14: z } = this.chassis.elements;
@@ -180,6 +234,46 @@ export class ContactShadows extends InstancedMesh {
       }
       for (const mark of marks) this.setMatrixAt(this.count++, this.transform.multiplyMatrices(this.chassis, mark));
     }
+  }
+  /** Flat on the drawn ground, first under the body and then under each tyre: the car may lean, its shade does not. Laid out once per pose. */
+  private tyreSpots(car: ParkedContact, street?: StreetHeight | null): readonly Matrix4[] {
+    const batch = car.ref.userData.propContactBatch as InstancedGroup;
+    if (car.spots?.batch === batch && car.spots.street === !!street && car.spots.pose.equals(this.chassis)) return car.spots.at;
+    const at: Matrix4[] = [];
+    const along = new Vector3().setFromMatrixColumn(this.chassis, 0).setY(0).normalize(),
+      across = new Vector3(-along.z, 0, along.x),
+      up = new Vector3(0, 1, 0);
+    const lay = (x: number, y: number, z: number, long: number, wide: number) =>
+      new Matrix4()
+        .makeBasis(along, up, across)
+        .scale(new Vector3(long / footprintSize, 1, wide / footprintSize))
+        .setPosition(x, y, z);
+    // Paving drawn a little over the ground the wheels stand on would hide the shade.
+    const top = (x: number, z: number) => {
+      const ground = this.district?.support(x, z) ?? null;
+      return ground === null ? null : Math.max(ground, Math.min(street?.(x, z) ?? ground, ground + 0.12));
+    };
+    const reach = new Box3();
+    let lowest = Infinity;
+    for (const { x, z, long, wide } of wheelsOf(batch) ?? []) {
+      this.point.set(x, 0, z).applyMatrix4(this.chassis);
+      const ground = top(this.point.x, this.point.z);
+      if (ground === null) continue;
+      lowest = Math.min(lowest, ground);
+      at.push(
+        lay(this.point.x, ground + 0.006, this.point.z, long * car.ref.scale.x + tyreSpot.beyond, wide * car.ref.scale.z + tyreSpot.aside),
+      );
+      reach.expandByPoint(this.point.set(x, 0, z));
+    }
+    if (at.length) {
+      // With two wheels on a kerb, or standing across the road on both, the pavement hides its part.
+      const size = reach.getSize(new Vector3()).multiply(car.ref.scale);
+      reach.getCenter(this.point).applyMatrix4(this.chassis);
+      lowest = Math.min(lowest, top(this.point.x, this.point.z) ?? lowest);
+      at.unshift(lay(this.point.x, lowest + 0.004, this.point.z, size.x + underBody.along, size.z + underBody.across));
+    }
+    car.spots = { batch, street: !!street, pose: this.chassis.clone(), at };
+    return at;
   }
   /** Smaller, darker contacts follow the posed feet. Retract each as it lifts.
    * These are instances of the same feathered quad as the broad body shadow. */

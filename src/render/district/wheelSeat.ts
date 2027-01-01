@@ -7,6 +7,10 @@ type Ground = (x: number, z: number) => number | null;
 interface Wheel {
   x: number;
   z: number;
+  /** Length of its contact along the car; a double axle reaches over both. */
+  long: number;
+  /** Width of the whole tyre, or of both where they are twin tyres. */
+  wide: number;
   tread: Vector3[];
 }
 
@@ -91,13 +95,17 @@ function cornersOf(low: Vector3[], bottom: number): Wheel[] | null {
         }
       // One vertex in each small cell, its lowest, says as much as the whole tyre.
       const cells = new Map<string, Vector3>();
+      let inner = z0,
+        outer = z1;
       for (const v of mine) {
         if (v.y > floor + treadM || v.x < x0 - 0.4 || v.x > x1 + 0.4 || v.z < z0 - flankM || v.z > z1 + flankM) continue;
+        inner = Math.min(inner, v.z);
+        outer = Math.max(outer, v.z);
         const key = `${Math.round(v.x / cellM)},${Math.round(v.z / cellM)}`,
           other = cells.get(key);
         if (!other || v.y < other.y) cells.set(key, v);
       }
-      wheels.push({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, tread: [...cells.values()] });
+      wheels.push({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, long: x1 - x0, wide: outer - inner, tread: [...cells.values()] });
     }
   return wheels;
 }
