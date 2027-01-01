@@ -52,7 +52,8 @@ export const l2 = {
   },
   /** Beat 4-5: arrival, doors, release and the ambush reveal. */
   rescue: {
-    emergence: { exclusionM: 25, routeEdgeExclusionM: 18 },
+    /** Nobody comes into being nearer to her than this, metres: street population, its corners on her way, the ambush. */
+    emergence: { exclusionM: 25, routeEdgeExclusionM: 18, ambushClearM: 12 },
     forceDoorsS: 4,
     /** The shout "Stand clear" (LevelTwoRescue SHOUTS): from then on nobody stands where the leaves swing. */
     standClearS: 3.1,
@@ -70,8 +71,12 @@ export const l2 = {
       ['refuge-door-17', 8],
       ['refuge-door-9', 8],
     ] as readonly (readonly [string, number])[],
+    /** Round which corner the people of each street are when the doors open: Cedar, Juniper, the lane between the houses opposite the market. */
+    ambushCorner: { 'refuge-door-1': [-62, -18], 'refuge-door-17': [-33, -41], 'refuge-door-9': [-33, -18] } as Record<string, P>,
+    /** So much longer (s) is the way from that corner than from the street's first house: they set out earlier by as much, at the soonest with the doors. */
+    ambushLeadS: { 'refuge-door-1': 0, 'refuge-door-17': 2, 'refuge-door-9': 3 } as Record<string, number>,
     /** Where each ambush street runs: the loading door, the forecourt, Main Row in front of the market. */
-    ambushRush: { 'refuge-door-1': [-50, -36], 'refuge-door-17': [-46, -38], 'refuge-door-9': [-48, -34] } as Record<string, P>,
+    ambushRush: { 'refuge-door-1': [-46, -33], 'refuge-door-17': [-43, -35], 'refuge-door-9': [-46, -35] } as Record<string, P>,
     /** Fleeing people run for the north and east town edges (the nearby houses are locked); the south stays the courier's way out. */
     refuges: ['edge-in-3', 'edge-in-4'] as readonly string[],
     /**
@@ -171,7 +176,8 @@ export const l2 = {
     havenGate: { x: 73.6, z: [26.2, 34.2] as P },
     /**
      * Danger before the ambush (no omniscience: sounds and far figures only, nothing targets the courier). Seconds after the
-     * crew reaches the doors. Lurkers: pedestrians with the turned look crossing a far street end, removed before the doors open.
+     * crew reaches the doors. Lurkers: pedestrians with the turned look who come round the corner at a far street end, the first of the
+     * ambush once the doors open.
      */
     danger: {
       screams: [
@@ -181,8 +187,8 @@ export const l2 = {
       carAlarm: { atS: 1.4, x: -61.6, z: -22, beeps: 5, everyS: 0.85 },
       snarl: { atS: 3.3, x: -72, z: -30 },
       lurkers: [
-        [0.8, -72, -33.5, -72, -26.5],
-        [1.3, -73.2, -33, -73.6, -27.5],
+        [0.8, -62, -18, -70, -29],
+        [1.3, -61, -16.5, -72, -27.5],
         [2.2, -30.6, -56, -24, -56],
       ] as readonly (readonly [number, number, number, number, number])[],
       smoke: [-66, -54] as P,

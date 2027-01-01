@@ -6,7 +6,7 @@ import { snapToClear } from '../../../core/findClear';
 import { ordinalOf } from '../../../sim/world/AgentKeys';
 import { l2 } from '../data';
 import type { Point } from '../../../sim/npc/types';
-import { beyondPicture } from '../../../sim/missions/kit/emergence';
+import { hiddenNear } from '../../../sim/missions/kit/hiddenWays';
 import { ticks } from '../../../core/maths';
 import { dHypot } from '../../../core/deterministicMath';
 import { type LevelTwoRescue, hash } from '../LevelTwoRescue';
@@ -24,31 +24,24 @@ export function spawnRoute(controller: LevelTwoRescue): void {
 }
 
 /**
- * Where the next one of a street comes from: its own corner while the picture does not reach there, else further back up that
- * street, else another street of the ambush. Undefined: everything lies in the picture, so he waits. `shut`: the ways that
- * had no place for anybody before him in this tick (the search goes over the whole map).
+ * Where the next one of a street comes from: round its own corner while that is out of sight from where she stands, else round the
+ * corner of another street of the ambush, else from near one of its houses. Undefined: nowhere just now, so he waits.
  */
-function unseen(controller: LevelTwoRescue, door: string, goal: Point, shut: Set<string>): Point | undefined {
+function unseen(controller: LevelTwoRescue, door: string): Point | undefined {
   const { world } = controller.mission,
-    { nav, director } = world.systems.infected!;
+    { nav } = world.systems.infected!,
+    clearM = l2.rescue.emergence.ambushClearM;
   if (world.tick % 6) return;
-  // Where somebody stands already the two would push each other apart, into the picture.
-  const hidden = ({ x, z }: Point) =>
-    director.offscreen({ x, z }) && world.solids.clear({ x, y: 0.7 + (world.systems.districts?.groundHeight(x, z) ?? 0), z }, 0.4, 0);
-  for (const name of new Set([door, ...l2.rescue.ambushDoors.map(([name]) => name)])) {
-    const way = `${name} ${goal.x} ${goal.z}`;
-    if (shut.has(way)) continue;
-    const corner = snapToClear(nav, controller.anchor(name), 0.45);
-    if (hidden(corner)) return corner;
-    const [back] = beyondPicture(world, [corner], goal, 0.45);
-    if (hidden(back)) return back;
-    shut.add(way);
+  const streets = [...new Set([door, ...l2.rescue.ambushDoors.map(([name]) => name)])],
+    corners = streets.map(name => l2.rescue.ambushCorner[name]).map(([x, z]) => ({ x, z }));
+  for (const at of [...corners, ...streets.map(name => controller.anchor(name))]) {
+    const place = hiddenNear(world, snapToClear(nav, at, 0.45), clearM);
+    if (place) return place;
   }
 }
 
 export function emergeAmbush(controller: LevelTwoRescue, tick: number): void {
-  const s = controller.s,
-    shut = new Set<string>();
+  const s = controller.s;
   for (const a of s.ambush)
     if (!a.id && tick >= a.at) {
       // Future arrivals wait behind two real conversion slots. Once firefighters
@@ -57,7 +50,7 @@ export function emergeAmbush(controller: LevelTwoRescue, tick: number): void {
       if (!population.admits(1, 'reserved', { cap: population.cap - controller.firefighterTurnReserve() })) continue;
       // Each street runs at the exit nearest to it (the crowd streaming out), not at the courier.
       const [x, z] = l2.rescue.ambushRush[a.door] ?? [-46.5, -38],
-        from = unseen(controller, a.door, { x, z }, shut),
+        from = unseen(controller, a.door),
         id = from && emerge(controller, a.door, { x, z }, undefined, from);
       // Cap/admission pressure defers this identity; it must not cancel an authored arrival.
       if (id) {
@@ -95,7 +88,8 @@ export function emerge(controller: LevelTwoRescue, door: string, toward: Point, 
     brain.homeX = home.x;
     brain.homeZ = home.z;
     brain.leashM = l2.escape.leashM;
-    if (door.startsWith('l2-street-edge-') || door.startsWith('l2-route-edge-')) {
+    const there = dHypot(e.transform.x - a.x, e.transform.z - a.z) < l2.escape.leashM;
+    if (there && (door.startsWith('l2-street-edge-') || door.startsWith('l2-route-edge-'))) {
       if (door.startsWith('l2-route-edge-')) brain.leashM = 1.5;
       // Singles watch their approach. A street group looks in different
       // directions instead of all four immediately facing the same courier.
@@ -108,7 +102,7 @@ export function emerge(controller: LevelTwoRescue, door: string, toward: Point, 
       brain.looking = true;
       brain.pauseUntil = world.tick + ticks(l2.escape.streetLookS);
     } else {
-      // Door exits walk onto their street instead of drifting behind the buildings.
+      // Door exits, and who was set down round the corner, walk onto their street instead of drifting behind the buildings.
       ai.rush(id, home, world.tick + ticks(18));
     }
   }
@@ -172,6 +166,6 @@ export function retireDistantAmbush(controller: LevelTwoRescue, starting = false
       )
         continue;
     }
-    if (ai.director.offscreen(e.transform, e.transform.y - 0.7)) ai.release(e);
+    if (ai.director.unwatched(e.transform, e.transform.y - 0.7)) ai.release(e);
   }
 }

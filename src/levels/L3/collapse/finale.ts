@@ -52,7 +52,8 @@ export function finale(controller: LevelThreeCollapse): void {
   s.finaleIds ??= [];
   s.finaleAt ??= w.tick;
   w.systems.infected!.setFarBrainCadence(1);
-  const nav = w.systems.infected!.nav;
+  const nav = w.systems.infected!.nav,
+    height = (x: number, z: number) => w.systems.districts?.groundHeight(x, z) ?? 0;
   controller.rescueReachable ??= nav.reachableFrom(nav.nearestCell(f.barrierX + 2, 0));
 
   // Trigger on each avenue. Pursuers appear behind/alongside, leaving the army line as the escape.
@@ -62,20 +63,14 @@ export function finale(controller: LevelThreeCollapse): void {
     if (p.x < x + l3ArmyOffset || w.tick < (s.finaleNextAt ?? 0) || (s.finalePacks[index] ?? 0) >= count) continue;
     let n = 0;
     const burst = Math.min([5, 10, 15][index], count - (s.finalePacks[index] ?? 0));
-    const sources = f.sources.some(([x, z]) => w.systems.infected!.director.offscreen({ x, z })) ? f.sources : f.farSources;
+    const sources = f.sources.some(([x, z]) => w.systems.infected!.director.unwatched({ x, z }, height(x, z))) ? f.sources : f.farSources;
     for (let i = 0; i < sources.length * burst && n < burst; i++) {
       const [x, z] = sources[(s.finaleIds.length + i) % sources.length],
         at = { x, z };
-      if (!w.systems.infected!.director.offscreen(at) || dist(at, p) <= 12) continue;
       const snapped = snapToClear(controller.world.systems.infected!.nav, at, 0.45),
         cell = nav.nearestCell(snapped.x, snapped.z);
-      if (
-        cell < 0 ||
-        !controller.rescueReachable[cell] ||
-        (snapped.x > 155 && (w.systems.districts?.groundHeight(snapped.x, snapped.z) ?? 0) < 3)
-      )
-        continue;
-      const id = controller.emerge(snapped, undefined, true);
+      if (cell < 0 || !controller.rescueReachable[cell] || (snapped.x > 155 && height(snapped.x, snapped.z) < 3)) continue;
+      const id = controller.emerge(snapped, { running: true, clearM: 12 });
       if (!id) continue;
       s.finaleIds.push(id);
       n++;

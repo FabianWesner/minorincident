@@ -3,7 +3,7 @@ import { loadMission } from '../../../tools/sim-runner/load';
 import { l2Of } from '../../../src/levels/L2/access';
 import { l2 } from '../../../src/levels/L2/data';
 
-test('nobody of the market ambush comes into being where the picture reaches, wherever she waits', async () => {
+test('nobody of the market ambush comes into being where the picture or her eyes reach, wherever she waits', async () => {
   for (const [x, z] of [[-46.5, -39], [-47.4, -30]]) {
     const { world, mission } = await loadMission('L2', 1);
     try {
@@ -23,7 +23,7 @@ test('nobody of the market ambush comes into being where the picture reaches, wh
           if (!id || come.has(id)) continue;
           come.add(id);
           const p = world.entities.get(id)!.transform;
-          if (!director.offscreen(p)) seen.push(`${id} at ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
+          if (!director.unwatched(p)) seen.push(`${id} at ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
         }
       }
 

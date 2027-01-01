@@ -35,7 +35,8 @@ export const l3 = {
   armory: { interactS: 0.6, attackAfterS: 5, attackLatestS: 40, briefingAtS: 2 },
   /** Section 5.5: waves from three directions (river path, Boulevard, Oak Avenue); first-of fallback rule. */
   attack: {
-    emergence: { exclusionM: 25, pressureExclusionM: 15 },
+    /** Nobody comes into being nearer to her than this, metres; a wave member tries this many of his direction's places. */
+    emergence: { exclusionM: 25, pressureExclusionM: 15, waveClearM: 12, waveSources: 3 },
     /** PO 2026-11-29 ("Amount of Zombies in L3 is too high. Let's cut by 50%."): every corridor count is halved
      * (residents, S1 budget/preload, horde, spills, pressure, finale packs); the station opening (waves, door share) and the live caps
      * stay (PO same day: "level three style is good, keep it as is" about the start; halving the waves left the yard fight harmless). */
@@ -53,6 +54,8 @@ export const l3 = {
      * from five directions. Exactly one fifth of the attackers comes from the station door; low-tier floors scale with the smaller
      * low-quality waves. Total counts stay fixed. */
     streamS: 18,
+    /** How long those who come up Commerce and Oak run from their corner to the gate: the first of them set out this long before the alarm. */
+    approachS: 5,
     stationShare: 0.2,
     /** PO 2026-12-31 ("make it bigger. More room and a larger fight at the station"): the street gate is shut and holds the street
      * crowd in front of the police line. It goes down under `crowd` infected within `leanM` of it, between `earliestS` and `latestS` after

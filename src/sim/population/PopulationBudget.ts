@@ -30,7 +30,7 @@ export interface PopulationHost {
   readonly world: SimWorld;
   readonly active: readonly EntitySnapshot[];
   readonly pool: readonly EntitySnapshot[];
-  readonly director: { offscreen(position: { x: number; z: number }, floorY?: number): boolean };
+  readonly director: { unwatched(position: { x: number; z: number }, floorY?: number): boolean };
   release(e: EntitySnapshot): void;
 }
 
@@ -209,7 +209,7 @@ export class PopulationBudget {
     pick.infected!.recoverAt = -1;
     return true;
   }
-  /** Where the level allows it, the farthest idle off-screen infected (not hunting anyone, over 30 m away) retires. */
+  /** Where the level allows it, the farthest idle infected out of her sight (not hunting anyone, over 30 m away) retires. */
   private retireFar(): boolean {
     const world = this.host.world;
     let pick: EntitySnapshot | undefined;
@@ -235,7 +235,7 @@ export class PopulationBudget {
         ['chase', 'bite'].includes(b.human?.mode ?? '') ||
         d <= world.rules.infected.retirementDistanceM ||
         d <= far ||
-        !this.host.director.offscreen(a.transform, a.transform.y - 0.7)
+        !this.host.director.unwatched(a.transform, a.transform.y - 0.7)
       )
         continue;
       far = d;

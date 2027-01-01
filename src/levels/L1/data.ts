@@ -19,6 +19,8 @@ export const l1v2 = {
   street: {
     size: 3,
     leashM: 5,
+    /** Nobody of them comes into being nearer to her than this, metres. */
+    clearM: 18,
     groups: [
       [14, 24],
       [14, 10],

@@ -72,10 +72,10 @@ function settle(world: SimWorld, e: EntitySnapshot, way: WalkOut): void {
   else delete e.civilian!.floorY;
   world.spatial.set(e.id, t.x, t.z);
 }
-/** Somebody stands or walks right in front of him (over one who lies there he steps). */
+/** Somebody stands or walks right in front of him, as near as two can come to each other (over one who lies there he steps). */
 function blocked(world: SimWorld, e: EntitySnapshot, dx: number, dz: number): boolean {
   let found = false;
-  world.spatial.query({ x: e.transform.x, z: e.transform.z, r: 0.7 }, [], false, id => {
+  world.spatial.query({ x: e.transform.x, z: e.transform.z, r: actorRadius(e) * 2 + 0.05 }, [], false, id => {
     const o = world.entities.get(id);
     if (!o || o === e || !actor(o, world) || o.health.current <= 0 || o.civilian?.state === 'down') return;
     const x = o.transform.x - e.transform.x,
