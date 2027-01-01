@@ -27,14 +27,22 @@ function church(war: LevelFourWar): HouseEmergence | undefined {
   }
 }
 
-/** One person at a time. Never start the next while the leaf is still open. */
+/** Join the back of the file inside the nave. The whole file walks at the pace of its slowest member. */
 export function churchArrival(war: LevelFourWar, kind: string): number {
   const way = war.s.churchDoor ??= church(war);
   const { world } = war;
-  if (!way || way.walking?.length || world.tick < way.next || world.doors.opened.has(doorId(way))) return 0;
-  if (dist(way, world.entities.get(1)!.transform) < 10) return 0;
-  way.speedMs = infectedDef(kind).speed;
-  return emergeResident(world, way, world.tick, { archetype: kind, inside: 1.7 });
+  if (!way || world.tick < way.next || dist(way, world.entities.get(1)!.transform) < 10) return 0;
+  // Measure back from the sill, leaving 1.2 m between bodies and keeping
+  // the tail within the front seven metres of the church.
+  let inside = 1.7;
+  for (const { id } of way.walking ?? []) {
+    const p = world.entities.get(id)!.transform;
+    inside = Math.max(inside, (way.x - p.x) * way.nx + (way.z - p.z) * way.nz + 1.2);
+  }
+  if (inside > 7) return 0;
+  const speed = infectedDef(kind).speed;
+  way.speedMs = way.walking?.length ? Math.min(way.speedMs ?? speed, speed) : speed;
+  return emergeResident(world, way, world.tick, { archetype: kind, inside });
 }
 
 export function walkChurch(war: LevelFourWar): void {

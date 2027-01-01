@@ -32,7 +32,16 @@ test('the turn admits the alarm behind cover and the church runner walks through
       expect(war.infected.director.hiddenFromHer(body.transform)).toBe(true);
     }
     const door = war.s.churchDoor!;
-    const runner = world.entities.get(door.ids[0])!;
+    const line = door.ids.map(id => world.entities.get(id)!);
+    expect(line.length).toBeGreaterThan(1);
+    let previous = door.x;
+    for (const body of line) {
+      expect(body.emerging).toBe(true);
+      expect(previous - body.transform.x).toBeGreaterThan(1);
+      expect(body.transform.z).toBeCloseTo(door.z);
+      previous = body.transform.x;
+    }
+    const runner = line[0];
     expect(runner.emerging).toBe(true);
     expect(runner.transform.x).toBeLessThan(door.x);
     for (let i = 0; i < 120 && runner.emerging; i++) world.update();

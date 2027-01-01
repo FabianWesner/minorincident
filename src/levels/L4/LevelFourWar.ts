@@ -484,7 +484,7 @@ export class LevelFourWar {
   }
   /** Use the ends of the shopping rows. Starting behind the long west
    * block costs a full circuit before a group can join the fight. */
-  private approach(at: Point, archetype: string): Point | undefined {
+  private approach(at: Point, archetype: string, breach: boolean): Point | undefined {
     const ai = this.infected,
       radius = infectedDef(archetype).radius,
       player = this.world.entities.get(1)!.transform;
@@ -494,8 +494,9 @@ export class LevelFourWar {
       { x: 6, z: -5 }, { x: 6, z: 2.8 }, { x: 10, z: -7 }, { x: 10, z: 1 }, { x: 10, z: 10 },
       { x: 10, z: 26 }, { x: 10, z: 32 }, { x: 4, z: 40 }, { x: -47, z: 37 },
     ];
-    // Let southern groups round the shops by the siren ahead of the run.
-    const target = this.s.wave >= 2 && !this.s.sirenAt && at.z > 0 ? this.anchor('l4-siren') : player;
+    // Only the southern street waves stage for the siren. The first three at
+    // a breach and the west flank still need a short route to the courier.
+    const target = !breach && at.x >= l4.perimeter.x0 && this.s.wave >= 2 && !this.s.sirenAt && at.z > 0 ? this.anchor('l4-siren') : player;
     const cost = (p: Point) => dist(target, p) + 0.5 * dist(at, p);
     for (const corner of corners.sort((a, b) => cost(a) - cost(b))) {
       const spot = findClear(corner, { from: 0, to: 3, step: 1, rays: 12 }, p =>
@@ -547,12 +548,13 @@ export class LevelFourWar {
     )
       offered = offered.filter(a => a !== 'infected.butcher');
     const archetype = balancedCrowdModel(offered, near, at, seed);
-    // Street-north encounter leader: an Alpha outside the war's alphaIds (no war job), brute/armoured/thrower by the L4 mix.
-    if (this.s.phase === 'war' && archetype !== 'infected.alpha' && at.x < l4.perimeter.x0) {
+    // During the hold any ordinary group can fill a gap in the church line.
+    // Once the siren is ready, keep the church for the west flank.
+    if (this.s.phase === 'war' && archetype !== 'infected.alpha' && (at.x < l4.perimeter.x0 || !this.mission.state.states['siren-armed'])) {
       const id = churchArrival(this, archetype);
       if (id) return id;
     }
-    const corner = this.s.phase === 'war' ? this.approach(at, archetype) : undefined;
+    const corner = this.s.phase === 'war' ? this.approach(at, archetype, reservedSlot) : undefined;
     const arrival = corner ?? this.arrival(at, archetype);
     if (!arrival) return 0;
     at = arrival;
