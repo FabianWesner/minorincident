@@ -503,7 +503,15 @@ export class WearView extends Group {
       this.tick = world.tick - 1;
       this.player.tick = -1;
     }
-    if (this.tick === world.tick) return;
+    // SceneryView drains the hit queue after every picture. A blast can
+    // arrive between two pictures of the same tick, even while paused.
+    if (this.tick === world.tick) {
+      if (world.systems.combat?.scenery.pending.length) {
+        this.processRays(world, player.transform.x, player.transform.z);
+        if (this.damaged.size) this.syncForms();
+      }
+      return;
+    }
     if (!this.built) {
       if (!this.district.lodBatches.length) return;
       this.bind();
