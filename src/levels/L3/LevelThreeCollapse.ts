@@ -1,6 +1,6 @@
 import { ArmyCheckpointBoom } from './ArmyCheckpointBoom';
 import { l3, l3PopulationCount, l3Segment, l3WeaponPickup } from './data';
-import { l3AlarmCoverId, l3AlarmCoverBox } from './layout';
+import { l3AlarmCoverId } from './layout';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import type { Mission } from '../../sim/missions/Mission';
 import { derivePopulationPolicy } from '../../sim/level/worldFlags';
@@ -14,7 +14,8 @@ import type { CoverWall } from '../../sim/combat/HitQuery';
 import { TICKS_PER_SECOND as TICKS, dist, ticks } from '../../core/maths';
 import { spawnMedkits } from '../../sim/missions/kit/props';
 import { RespawnRelief, takeCalmCheckpoints } from '../../sim/missions/kit/relief';
-import { doorUsable, recordEmergence } from '../../sim/missions/kit/emergence';
+import { recordEmergence } from '../../sim/missions/kit/emergence';
+import { hiddenNear } from '../../sim/missions/kit/hiddenWays';
 import { blockerIds } from './ids';
 import { dHypot } from '../../core/deterministicMath';
 import { spawnOfficers, spawnSoldiers, spawnWaitingSurvivors, spawnCorpses, spawnFires, takeHandgun } from './collapse/spawn';
@@ -89,6 +90,18 @@ const fresh = (): L3State => ({
   spillIds: [],
 });
 export type Pending = L3State['pending'][number];
+/** How one comes: where to, from how far off at least (m), and out of which of the level's queues. */
+interface Emergence {
+  clearM: number;
+  /** Where he may come into being at all. */
+  ground?: (p: Point) => boolean;
+  home?: Point;
+  running?: boolean;
+  police?: boolean;
+  s1?: boolean;
+  pressure?: boolean;
+  announced?: boolean;
+}
 
 /**
  * L3 "The Police Collapse" controller (specs/epic-21 sections 4 and 5). Scripted only up to the fallback: the calm yard with
@@ -114,7 +127,6 @@ export function l3CourierFight(world: SimWorld, e: EntitySnapshot): boolean {
 }
 export class LevelThreeCollapse {
   private readonly walls = new Map<string, number>();
-  readonly alarmCoverWalls: CoverWall[] = [];
   readonly alarmCoverSources: Point[] = [];
   constructor(readonly mission: Mission) {}
   /** Keep the announced cohorts' slots while systemic bites use the remaining headroom. */
@@ -185,15 +197,12 @@ export class LevelThreeCollapse {
     world.systems.infected?.setFarBrainCadence(6);
     if (world.trapRescue) world.trapRescue.carriedActorIds = state.l3.squadIds;
     if (!world.systems.infected || !world.systems.npcs) return;
-    this.alarmCoverWalls.length = this.alarmCoverSources.length = 0;
+    this.alarmCoverSources.length = 0;
     for (const district of world.systems.districts?.districts ?? []) {
       const cover = district.layout.placements.find(p => p.id === l3AlarmCoverId);
       if (!cover) continue;
       const x = cover.position[0] + district.origin[0],
         z = cover.position[2] + district.origin[1];
-      // Conservative opaque cargo volume, inside the existing truck's canvas
-      // body. The cab/windows, mirrors and wheels never qualify as spawn cover.
-      this.alarmCoverWalls.push({ ...l3AlarmCoverBox, x: x + l3AlarmCoverBox.x, z: z + l3AlarmCoverBox.z });
       for (const [dx, dz] of [
         [-3.5, -2],
         [-4.25, -0.5],
@@ -273,7 +282,7 @@ export class LevelThreeCollapse {
         a.engaged = true;
       }
     }
-    planWaves(this);
+    if (!s.waves.length) planWaves(this, tick);
     this.reserveWaves();
     // The S1 wanderers are already out there (out of view, east of the yard).
     populate(this, 0);
@@ -297,7 +306,7 @@ export class LevelThreeCollapse {
         const doors = retreating
           ? this.doors().filter(p => dist(p, player) <= 30 && (p.x - player.x) * velocity.x + (p.z - player.z) * velocity.z >= 0)
           : [];
-        const id = q.dir === 'station' && !doors.length ? outOfStation(this) : emergeWaveMember(this, q, doors, retreating);
+        const id = q.dir === 'station' && !doors.length ? outOfStation(this) : emergeWaveMember(this, q, doors);
         if (!id) {
           if (!ai.population.admits(1, 'reserved')) break;
           continue;
@@ -312,10 +321,10 @@ export class LevelThreeCollapse {
           id,
           fallback || (cover && dist(player, this.alarmCoverSources[0]) < 14) ? player : cover ? { x: this.alarmCoverSources[0].x - 4, z: this.alarmCoverSources[1].z + 2.5 } : RUSH[q.dir],
           tick + ticks(60),
-          cover && s.phase === 'attack',
+          cover && !fallback,
         );
-        if (s.phase === 'attack' && q.source) ai.press(id, 1, tick + ticks(30), l3.attack.courierBiasM);
-        else if (s.phase === 'attack' && (q.dir === 'station' || q.dir === 'commerce')) {
+        if (!fallback && q.source) ai.press(id, 1, tick + ticks(30), l3.attack.courierBiasM);
+        else if (!fallback && (q.dir === 'station' || q.dir === 'commerce')) {
           ai.press(id, 1, tick + ticks(30), l3.density.playerBiasM);
           world.entities.get(id)!.infected!.human!.search.completeApproach = true;
         }
@@ -323,34 +332,18 @@ export class LevelThreeCollapse {
           world.events.emit({ type: 'l3.wave', tick, wave: q.wave, count: s.waves.filter(w => w.wave === q.wave).length });
       }
   }
-  /** An infected comes out of a door: a pedestrian turned in place (same pipeline as L1/L2). Returns the id or 0 at the cap. */
-  emerge(at: Point, home?: Point, running = false, police = false, s1 = false, pressure = false, cover = false, announced = false): number {
+  /**
+   * An infected comes from a door or a street corner: a pedestrian turned in place (same pipeline as L1/L2), at the nearest ground
+   * to `at` that is hidden from her and `clearM` away. Returns the id or 0 at the cap, and while there is no such ground.
+   */
+  emerge(at: Point, { home, running = false, police = false, s1 = false, pressure = false, announced = false, clearM, ground }: Emergence): number {
     const { world } = this.mission,
       ai = world.systems.infected!,
       o = this.outbreak();
     if (!ai.population.admits(1, 'reserved', { cap: emergenceCap(this, s1, pressure, announced) })) return 0;
-    let out = snapToClear(this.world.systems.infected!.nav, at, 0.45);
-    const clear = (point: Point) =>
-      (ai.director.offscreen(point, world.systems.districts?.groundHeight(point.x, point.z) ?? 0) ||
-        ((police || cover) && ai.director.occluded(point, cover ? this.alarmCoverWalls : []))) &&
-      !ai.active.some(e => e.health.current > 0 && dist(e.transform, point) < 0.85);
-    if (pressure && !clear(out))
-      for (const offset of [-1.2, 1.2, -2.4, 2.4]) {
-        const candidate = snapToClear(this.world.systems.infected!.nav, { x: at.x, z: at.z + offset }, 0.45),
-          behind = this.s.furthest - candidate.x;
-        // A crowded mouth can use its neighbouring clear exit positions, still
-        // inside the authored rear source band and outside the actual camera.
-        if (
-          behind < l3.density.pressure.behindM[0] ||
-          behind > l3.density.pressure.behindM[1] ||
-          dist(candidate, world.entities.get(1)!.transform) < 15 ||
-          !clear(candidate)
-        )
-          continue;
-        out = candidate;
-        break;
-      }
-    if (!clear(out)) return 0;
+    const out = hiddenNear(world, snapToClear(ai.nav, at, 0.45), clearM, ground),
+      behind = out && this.s.furthest - out.x;
+    if (!out || (pressure && behind! < l3.density.pressure.behindM[0])) return 0;
     // Police zombies: an officer turned in place keeps the police look (the ordinary turned-pedestrian infected variant).
     const id = o.spawnPedestrian(out, police ? { role: 'officer', model: 'npc.police-officer', tint: '#2f4858' } : undefined),
       e = world.entities.get(id)!;
@@ -358,14 +351,7 @@ export class LevelThreeCollapse {
     if (!e.infected) return 0;
     // Admission may displace a crowded doorway. Validate the final pose before
     // drawing it and retain the caller's quota if that exposes the actor.
-    const behind = this.s.furthest - e.transform.x;
-    if (
-      !(
-        ai.director.offscreen(e.transform, e.transform.y - 0.7) ||
-        ((police || cover) && ai.director.occluded(e.transform, cover ? this.alarmCoverWalls : []))
-      ) ||
-      (pressure && (behind < l3.density.pressure.behindM[0] || behind > l3.density.pressure.behindM[1]))
-    ) {
+    if (!ai.director.unwatched(e.transform, e.transform.y - 0.7)) {
       ai.release(e);
       return 0;
     }
@@ -476,7 +462,6 @@ export class LevelThreeCollapse {
   spill(at: Point): void {
     const { world } = this.mission,
       s = this.s,
-      ai = world.systems.infected!,
       seg = l3Segment(at.x),
       sp = l3.density.spill;
     if (s.phase !== 'corridor' || seg < 1 || seg > 2) return;
@@ -488,7 +473,7 @@ export class LevelThreeCollapse {
     s.spills[key] = { n: (last?.n ?? 0) + 1, at: world.tick };
     const player = world.entities.get(1)!.transform;
     const doors = this.doors()
-      .filter(d => Math.abs(d.x - link) <= sp.doorM && ai.director.offscreen(d) && dist(d, player) >= 18)
+      .filter(d => Math.abs(d.x - link) <= sp.doorM && dist(d, player) >= 18)
       .sort((a, b) => dist(a, at) - dist(b, at));
     // Death-loop relief (l3.mercy) also eases spills planned after the respawn, not only what was pending at it.
     const size = Math.round(l3PopulationCount(sp.size[seg - 1]) * (1 - mercyFraction(this)));
@@ -549,11 +534,14 @@ export class LevelThreeCollapse {
       // ten metres let a moving courier outrun its admitted pressure curve.
       if (q.id !== 0 || (yard && q.streetExtra) || (q.horde && p.x < l3.finale.startX) || closed.has(q.door)) continue;
       const a = this.anchor(q.door);
-      if (!doorUsable(ai.director, a, p, q.kind === 'pressure' ? l3.attack.emergence.pressureExclusionM : l3.attack.emergence.exclusionM)) {
-        closed.add(q.door);
-        continue;
-      }
-      const id = this.emerge(a, q.home, !!q.horde, false, q.segment === 0 && !q.kind, q.kind === 'pressure');
+      const pushing = q.kind === 'pressure',
+        id = this.emerge(a, {
+          home: q.home,
+          running: !!q.horde,
+          s1: q.segment === 0 && !q.kind,
+          pressure: pushing,
+          clearM: pushing ? l3.attack.emergence.pressureExclusionM : l3.attack.emergence.exclusionM,
+        });
       if (!id) {
         if (!ai.population.admits(1, 'reserved')) break;
         closed.add(q.door);
@@ -601,8 +589,13 @@ export class LevelThreeCollapse {
     }
     if (s.phase === 'yard') {
       if (tick === ticks(l3.armory.briefingAtS)) this.mission.radio(livingSquadSpeaker(world) ? 'L3.sergeant' : 'L3.sergeant.alone');
-      if ((s.handgunAt && tick - s.handgunAt >= ticks(l3.armory.attackAfterS)) || tick >= ticks(l3.armory.attackLatestS))
-        this.startAttack();
+      const alarmAt = Math.min(s.handgunAt ? s.handgunAt + ticks(l3.armory.attackAfterS) : Infinity, ticks(l3.armory.attackLatestS));
+      if (tick >= alarmAt) this.startAttack();
+      else if (tick >= alarmAt - ticks(l3.attack.approachS)) {
+        // The first of them are on their way already: the alarm goes off as they come round the corners.
+        if (!s.waves.length) planWaves(this, alarmAt);
+        this.emergeWaves();
+      }
     }
     // Pressure routing during the station attack only: the waves press the police line (the corridor keeps E21-AC05 ranges).
     world.systems.infected!.setPlayerHearingBias(s.phase === 'attack' ? l3.density.playerBiasM : 0);

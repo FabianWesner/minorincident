@@ -28,34 +28,22 @@ export function emergenceSources(dir: Dir, source?: string): Point[] {
   if (dir === 'blvd') return [-136, -133.5, -131, -128.5].flatMap(x => [-32, -30, -28].map(z => ({ x, z })));
   return [-122, -124, -126].flatMap(x => [13, 15, 17].map(z => ({ x, z })));
 }
-/** One member of a wave at the nearest place of its direction that nobody sees: its id, or 0 while there is none. */
-export function emergeWaveMember(controller: LevelThreeCollapse, q: L3State['waves'][number], doors: Point[], retreating: boolean): number {
-  const { world } = controller,
-    tick = world.tick,
-    ai = world.systems.infected!,
-    player = world.entities.get(1)!.transform,
-    cover = q.source === 'yard-cover';
-  const sources = doors.length ? doors : cover && !retreating ? controller.alarmCoverSources : emergenceSources(q.dir, q.source);
-  const usable = (list: Point[], covered: boolean) =>
-    list
-      .filter(
-        p =>
-          (ai.director.offscreen(p) || (!retreating && ai.director.occluded(p, covered ? controller.alarmCoverWalls : []))) &&
-          !ai.active.some(e => e.health.current > 0 && dist(e.transform, p) < 0.85),
-      )
-      .sort((a, b) => dist(a, player) - dist(b, player));
-  let pts = usable(sources, cover),
-    coverEntry = cover;
-  // The six cover points sit a few metres from a courier who holds the yard. Once the horde around her
-  // stands on all of them, the remaining cover share of the wave never entered (high stationary: 90/100). After the
-  // 2 s in-frame window the member uses its own street direction instead, still off screen.
-  if (!pts.length && cover && !retreating && !doors.length && tick - q.at >= ticks(2)) {
-    pts = usable(emergenceSources(q.dir), false);
-    coverEntry = false;
-  }
-  // Nearest usable source first, then its neighbours: emerge() re-checks the crowd at the wall-snapped point (L3-02).
-  for (const pt of pts) {
-    const id = controller.emerge(pt, undefined, true, q.dir === 'station', true, false, coverEntry, true);
+/** One member of a wave, at the ground nearest to where his direction enters that is hidden from her: its id, or 0 while there is none. */
+export function emergeWaveMember(controller: LevelThreeCollapse, q: L3State['waves'][number], doors: Point[]): number {
+  const player = controller.world.entities.get(1)!.transform,
+    // Where she stands on the yard side of the truck nobody comes round it: after two seconds he comes up his street like the others.
+    cover = q.source === 'yard-cover' && controller.world.tick - q.at < ticks(2),
+    sources = doors.length ? doors : cover ? controller.alarmCoverSources : emergenceSources(q.dir, q.source === 'runner' ? 'runner' : undefined);
+  for (const pt of [...sources].sort((a, b) => dist(a, player) - dist(b, player)).slice(0, l3.attack.emergence.waveSources)) {
+    const id = controller.emerge(pt, {
+      running: true,
+      police: q.dir === 'station',
+      s1: true,
+      announced: true,
+      clearM: l3.attack.emergence.waveClearM,
+      // The police hold the yard: nobody is in there already.
+      ground: outsideYard,
+    });
     if (id) return id;
   }
   return 0;
@@ -74,6 +62,8 @@ export function insideYard(p: Point): boolean {
   const y = l3.map.yard;
   return p.x > y.x0 && p.x < y.x1 && p.z > y.z0 && p.z < y.z1;
 }
+
+const outsideYard = (p: Point) => !insideYard(p);
 
 /**
  * Brief l3-polish (newbie and real-input deaths at the forced turn from the cross street into the Boulevard: two 15-strong
@@ -198,7 +188,7 @@ export function alphas(controller: LevelThreeCollapse): void {
       // On the street the courier is walking (nearest of the three E-W lines), so the Alpha is met on her route.
       const lineZ = Object.values(l3.map.streets).sort((u, v) => Math.abs(u - player.z) - Math.abs(v - player.z))[0];
       const home = snapToClear(controller.world.systems.infected!.nav, { x: a.x, z: lineZ }, 0.8);
-      if (!ai.director.offscreen(home, world.systems.districts?.groundHeight(home.x, home.z) ?? 0)) continue;
+      if (!ai.director.unwatched(home, world.systems.districts?.groundHeight(home.x, home.z) ?? 0)) continue;
       const id = ai.spawn('infected.alpha', home, { state: 'idle', alphaType: a.type, yaw: Math.PI });
       at[i] = tick;
       ids[i] = id;
@@ -239,7 +229,7 @@ export function retirePressureFillers(controller: LevelThreeCollapse): void {
       e.combat?.attacking ||
       b.specialAttack ||
       dist(e.transform, player) <= 25 ||
-      !ai.director.offscreen(e.transform, e.transform.y - 0.7)
+      !ai.director.unwatched(e.transform, e.transform.y - 0.7)
     )
       continue;
     ai.release(e);
@@ -253,8 +243,7 @@ export function pressureUpdate(controller: LevelThreeCollapse): void {
   const { world } = controller.mission,
     s = controller.s,
     tick = world.tick,
-    p = world.entities.get(1)!.transform,
-    ai = world.systems.infected!;
+    p = world.entities.get(1)!.transform;
   if (p.x > s.furthest + 0.5) s.furthest = p.x;
   // Pressure is for idling behind the frontier. Waiting at the newly reached
   // line (including the army rendezvous) must not restart rear emergence.
@@ -274,7 +263,7 @@ export function pressureUpdate(controller: LevelThreeCollapse): void {
   // band behind the line but within 15 m of a courier who stepped back held its share of the batch for the whole window.
   const doors = controller
     .doors()
-    .filter(d => d.x <= s.furthest - b0 && d.x >= s.furthest - b1 && ai.director.offscreen(d) && dist(d, p) >= b0);
+    .filter(d => d.x <= s.furthest - b0 && d.x >= s.furthest - b1 && dist(d, p) >= b0);
   const [rawN0, rawN1] = l3.density.pressure.count,
     n0 = l3PopulationCount(rawN0),
     n1 = l3PopulationCount(rawN1),
@@ -310,7 +299,7 @@ export function retire(controller: LevelThreeCollapse): void {
       e.health.current <= 0 && world.tick - e.infected!.deadAt > 120 && dist(e.transform, world.entities.get(1)!.transform) > 10;
     if (
       (!downBehind && e.transform.x > s.furthest - l3.density.retireBehindM) ||
-      !ai.director.offscreen(e.transform, e.transform.y - 0.7) ||
+      !ai.director.unwatched(e.transform, e.transform.y - 0.7) ||
       e.infected?.human?.mode === 'bite'
     )
       continue;

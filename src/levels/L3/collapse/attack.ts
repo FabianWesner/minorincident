@@ -14,7 +14,7 @@ const direction = (k: number, of: number, wave: number): Dir =>
 
 /** Spread streams (PO 10-12): every wave trickles in over streamS from all five directions; a rear station cohort complements the
  * four street approaches. */
-export function planWaves({ s, world }: LevelThreeCollapse): void {
+export function planWaves({ s }: LevelThreeCollapse, alarmAt: number): void {
   const a = l3.attack;
   for (const [w, wave] of a.waves.entries()) {
     const n = l3PopulationCount(wave.count),
@@ -37,11 +37,14 @@ export function planWaves({ s, world }: LevelThreeCollapse): void {
             : runner
               ? (run + 1) / (a.runners[w] + 1)
               : dPow((i - crowd) / (n - crowd), a.streamFront);
+      const dir = i < police ? 'station' : runner ? sides[i % 2] : gateFirst ? 'commerce' : direction(i - police, n - police, w);
+      // Whoever comes up the two streets sets out round a corner so much earlier, to be there in time.
+      const approachS = !runner && street.includes(dir) ? a.approachS : 0;
       s.waves.push({
         id: 0,
-        dir: i < police ? 'station' : runner ? sides[i % 2] : gateFirst ? 'commerce' : direction(i - police, n - police, w),
+        dir,
         ...(cover ? { source: 'yard-cover' as const } : runner ? { source: 'runner' as const } : {}),
-        at: world.tick + ticks(wave.atS + stream * a.streamS + (gateFirst ? 0 : (i % 3) * 0.15)),
+        at: alarmAt + ticks(wave.atS - approachS + stream * a.streamS + (gateFirst ? 0 : (i % 3) * 0.15)),
         wave: w,
       });
     }
