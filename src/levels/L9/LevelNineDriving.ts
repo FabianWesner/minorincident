@@ -589,6 +589,7 @@ export class LevelNineDriving {
       this.signal('gate-closed');
     }
     if (p.x > cfg.gate.x + 3 && Math.abs(p.z) > cfg.gate.halfZ) s.fenceBroken = true;
+    if (p.x >= cfg.roadX) this.checkpoint('river-road');
     // l9-fun-drive (PO 2026-12-16: "no forced stop which makes everything super weird. Just let me drive nicely"): the railway is a
     // drive-through. Crossing it records the mid-crossing checkpoint; nothing holds the APC.
     if (!s.railCrossed && p.x >= cfg.railX) {
