@@ -11,7 +11,7 @@ import { Keys } from './keys';
  */
 const leaves: Shot = { size: 'wide', frame: [3.4, 1.7, 162, 10.5, -0.2, 42, 1.5, 0.4] };
 // From the passenger side include the wheel and her hands around Hale's keys.
-const lock: Shot = { size: 'detail', frame: [0.1, 0.13, 82, 0.92, 0.22, 46, -0.06, 0.6], inside: true };
+const lock: Shot = { size: 'detail', frame: [0.1, 0.27, 82, 0.92, 0.12, 46, -0.06, 0.6], inside: true };
 const face: Shot = { size: 'close', frame: [0, 0.02, 126, 1.15, 0.2, 34, -0.2, 0.75], inside: true };
 const seconds = [2.6, 2, 3.4] as const;
 /** From the driver's hips: the lock beside the steering column, and her face. */
