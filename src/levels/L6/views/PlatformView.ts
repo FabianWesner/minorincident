@@ -1,5 +1,6 @@
 import type { LevelCameraFrame, LevelView, LevelViewHost } from '../../../render/levelView';
 import { markerAnchor } from '../../../presentation/markerAnchor';
+import { viewProbes } from '../../../presentation/ViewQa';
 import { l6 } from '../data';
 import './platform.css';
 
@@ -12,7 +13,18 @@ const streetDeck = 3;
  * ceilings, the flashlight prompt, and an exit marker that steps aside on the last metres. */
 export class PlatformView implements LevelView {
   private readonly prompt = document.createElement('div');
+  private readonly off: (() => void)[];
   constructor(private readonly host: LevelViewHost) {
+    const { world } = host;
+    this.off = [
+      world.events.on('pickup.collected', e => {
+        if (e.type === 'pickup.collected' && 'item' in e && e.item === 'headlamp') viewProbes.figures?.reach?.(e.tick);
+      }),
+      world.events.on('interact.completed', e => {
+        if (e.type === 'interact.completed' && world.entities.get(e.id)?.archetype === 'l6.entry-switch')
+          viewProbes.figures?.reach?.(e.tick);
+      }),
+    ];
     this.prompt.className = 'platform-lamp-prompt';
   }
 
@@ -56,6 +68,7 @@ export class PlatformView implements LevelView {
   }
 
   dispose() {
+    for (const stop of this.off) stop();
     this.prompt.remove();
   }
 }

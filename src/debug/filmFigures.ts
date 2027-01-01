@@ -54,6 +54,7 @@ export async function installFilmFigures(): Promise<void> {
     },
     head: headOf,
     seated,
+    reach(tick) { eyes.courier?.reach(tick); },
     draws: entity => filmed(entity) !== undefined && !drawnByCrowd(entity.id),
   };
 }

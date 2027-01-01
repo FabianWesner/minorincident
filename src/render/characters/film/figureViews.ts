@@ -53,6 +53,8 @@ export interface FigureViews {
   leaving?(): boolean;
   /** Still resting on a seat or cot in the last picture, including the rise. */
   seated?(id: number): boolean;
+  /** A brief free-hand reach seen from her eyes. */
+  reach?(tick: number): void;
   /** The middle of the head of a film figure as last drawn, in the world; false: the crowd draws this body. */
   head?(id: number, out: import('three').Vector3): boolean;
   /** A film figure draws this body, so the crowd leaves it out. */
