@@ -1,7 +1,7 @@
 import { Group } from 'three/webgpu';
 import { isHealthySurvivor } from '../../../sim/npc/types';
 import { Stain } from './stain';
-import { clearing } from '../../../render/FilmScene';
+import { clearing, walled } from '../../../render/FilmScene';
 import type { LevelView, LevelViewHost } from '../../../render/levelView';
 import { PausedFilm } from '../../../render/pausedFilm';
 import { feetOffset } from '../../../render/View';
@@ -35,7 +35,7 @@ export class FarewellView implements LevelView {
     const t = this.film.step(({ shots }) => {
       if (!zoo || !hale || !her) return undefined;
       // The paths run between railings: the lens stays on his side of them.
-      shots.reset(1, (from, to) => this.railed(from, to));
+      shots.reset(1, (from, to) => walled(world, from, to));
       const both = (shots.players = new Set([1, hale.id])),
         at = clearing(world, hale.transform, 1.9, both),
         elephant = world.entities.get(zoo.animals[2]);
@@ -77,7 +77,7 @@ export class FarewellView implements LevelView {
       dz = to.z - from.z,
       square = dx * dx + dz * dz,
       aside = 0.5 / Math.sqrt(square);
-    if ([0, aside, -aside].some(k => this.railed(from, { x: to.x - dz * k, z: to.z + dx * k }))) return true;
+    if ([0, aside, -aside].some(k => walled(this.host.world, from, { x: to.x - dz * k, z: to.z + dx * k }))) return true;
     return [...this.host.world.entities.iterate()].some(e => {
       if (both.has(e.id) || e.hidden || !(e.civilian || e.infected || e.companion)) return false;
       const x = e.transform.x - from.x,
@@ -85,17 +85,6 @@ export class FarewellView implements LevelView {
         k = Math.max(0, Math.min(0.85, (x * dx + z * dz) / square));
       return Math.hypot(x - k * dx, z - k * dz) < 0.6;
     });
-  }
-  /** A fence or a wall stands between the lens and him. */
-  private railed(from: Point, to: Point): boolean {
-    const { solids } = this.host.world,
-      length = Math.hypot(to.x - from.x, to.z - from.z),
-      steps = Math.ceil(length / 0.15);
-    for (let i = 1; i < steps; i++) {
-      const k = i / steps;
-      if (!solids.clear({ x: from.x + (to.x - from.x) * k, y: 1, z: from.z + (to.z - from.z) * k }, 0.05, 1, false)) return true;
-    }
-    return false;
   }
   dispose(): void {
     this.film.stop();

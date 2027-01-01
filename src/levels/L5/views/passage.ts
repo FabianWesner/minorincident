@@ -2,7 +2,7 @@ import { platformLights } from './platformLights';
 import { palette } from '../../../data/palette';
 import { Sculpt } from '../../../render/props/Sculpt';
 
-const { navySeam, denim, backpackTeal, tealDark, picketWhite, canvasTan, brass, windowGlow, brick } = palette;
+const { navySeam, backpackTeal, tealDark, picketWhite, canvasTan, brass, windowGlow, brick } = palette;
 export const tunnel = { halfWidth: 2.409, outside: 4.828, front: 3.74, back: -2.874 };
 const both = [-1, 1];
 
@@ -16,11 +16,29 @@ export function passage(low: boolean) {
   const depth = front - back;
   const mid = (front + back) / 2;
   const thickness = 3.97;
-  s.box(tealDark, [0, 1.48, back - thickness / 2], [width, 2.96, thickness]);
-  s.box(navySeam, [0, 1.203, back + 0.037], [3.12, 2.401, 0.092]);
-  for (let i = 0; i < 5; i++) {
-    s.box(denim, [0, 0.104 + i * 0.209, back + 0.109], [2.943 - i * 0.091, 0.147, 0.061]);
+  // The last tread meets a landing. The tiled wall turns away to the right behind the pier.
+  const end = back - thickness;
+  s.box(navySeam, [0, 1.48, end], [width, 2.96, 0.18]);
+  s.box('#473f42', [0, 0.078, back - 1.65], [width, 0.15, 4.65]);
+  for (let i = 0; i < 8; i++) {
+    const z = back + 0.39 - i * 0.55;
+    s.box(i % 2 ? '#514946' : '#554c47', [0, 0.154, z], [2.4, 0.016, 0.535]);
+    s.box(brass, [1.01, 0.168, z], [0.063, 0.012, 0.55]);
   }
+  for (const side of both) {
+    const x = side * 1.32;
+    s.box(tealDark, [x, 1.48, back - 0.8], [0.25, 2.96, 1.76]);
+    s.rod(brass, [side * 1.103, 0.98, -2.093], [side * 1.103, 0.98, back - 1.68], 0.041);
+  }
+  s.box(tealDark, [-0.76, 1.48, back - 2.52], [2.54, 2.96, 0.32]);
+  for (let i = 0; i < 7; i++) {
+    const y = 0.35 + i * 0.36;
+    s.box(i === 3 ? backpackTeal : '#6b7976', [-0.57, y, back - 2.347], [2.129, 0.346, 0.033]);
+    s.box(i === 3 ? brass : '#99745b', [1.24, y, end + 0.13], [1.44, 0.346, 0.046]);
+  }
+  s.box(brass, [0.51, 1.41, back - 2.34], [0.057, 2.52, 0.063]);
+  s.box(windowGlow, [0.81, 2.33, end + 0.18], [0.56, 0.092, 0.08]);
+  s.rod(brass, [1.103, 0.98, back - 1.68], [2.1, 0.98, back - 1.68], 0.041);
   for (const k of both) {
     const x = k * (halfWidth + span / 2);
     s.box(tealDark, [x, 0.702, mid], [span, 1.41, depth]);

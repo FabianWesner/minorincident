@@ -9,6 +9,7 @@ export interface L5State {
   searchAt: number;
   accountedAt: number;
   metroAt: number;
+  lastIntruderAt?: number;
   shutterAt: number;
   doneAt: number;
   /** Tick the exit dip to black began (0 = not yet); the courier moves to the street once it has gone dark. */
@@ -64,6 +65,7 @@ export const l5Ticks = tickFields<L5State>({
   searchAt: 'tick',
   accountedAt: 'tick',
   metroAt: 'tick',
+  lastIntruderAt: 'tick',
   shutterAt: 'tick',
   doneAt: 'tick',
   waitedAt: 'tick',

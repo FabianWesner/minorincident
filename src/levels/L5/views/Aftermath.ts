@@ -9,10 +9,12 @@ import { DistrictDressing } from '../../../render/district/DistrictDressing';
 import { salvage } from './ruins';
 import { oldIntake } from './oldIntake';
 import { entrancePools, lampGlass } from './platformLights';
+import { opening } from './opening';
 import { passage, tunnel } from './passage';
 
 export class Aftermath extends DistrictDressing {
   private readonly pools;
+  private readonly landing;
   constructor(
     private view: LevelViewHost,
     square: (c: CanvasRenderingContext2D) => void,
@@ -39,6 +41,7 @@ export class Aftermath extends DistrictDressing {
     this.model(oldIntake(district.world.districts[0].decay.placements, low), 0, 0, 0);
     for (const patch of salvage(district, low)) this.model(patch, 0, 0, 0);
     const [x, , z] = district.world.districts[0].layout.placements.find(p => p.assetId === 'bld.metro-entrance')!.position;
+    this.landing = opening(view, 'bld.metro-entrance', { x, z: z - 2.77 }, 0, 2.39, 0.15, 1.17, 1.01);
     const offset = (tunnel.halfWidth + tunnel.outside) / 2;
     const lamps = new Mesh(lampGlass(offset, tunnel.front), view.materials!.get('windowGlow', 1.67));
     lamps.position.set(x, 0, z);
@@ -56,7 +59,18 @@ export class Aftermath extends DistrictDressing {
         direction: [0, -1, 0],
       }),
     );
+    this.pools.push(footprint({
+      type: 'point', color: 'light_window_warm', intensity: 2.6, range: 3.4, flicker: 'none', shadow: 'none',
+      position: [x + 1.24, 1.46, z - 5.13], direction: [0, -1, 0],
+    }));
     this.model(passage(low), x, z, 0, 'whole');
+  }
+  scenery() {
+    this.landing.scenery!();
+  }
+  override dispose() {
+    this.landing.dispose();
+    super.dispose();
   }
   fieldLights() {
     const field = this.view.lighting()?.field;

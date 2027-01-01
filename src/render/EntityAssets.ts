@@ -6,9 +6,11 @@ import { coachSeat } from '../data/vehicles';
 import { presentationOf } from '../presentation/levelPresentation';
 import { coachHub, coachTrim } from './vehicles/busTrim';
 import { PaletteMaterial } from './PaletteMaterial';
+import { screenNoise } from './SeeThrough';
 import { SubjectOcclusion } from './SubjectOcclusion';
 import { lowSetPieceRange, modelLod } from './lodPolicy';
-import { Box3, Group, Matrix4, Mesh, Vector3, type Object3D, type BufferGeometry, type Material } from 'three/webgpu';
+import { positionWorld, uniform } from 'three/tsl';
+import { Box3, Group, Matrix4, Mesh, Vector3, Vector4, type Object3D, type BufferGeometry, type Material } from 'three/webgpu';
 import { AssetRegistry } from './assets/registry';
 import { staticBatch } from './assets/staticBatch';
 import { bubbleSpeaker, speakingNpc } from './npc/talkingNpc';
@@ -290,6 +292,11 @@ export class EntityAssets extends Group {
   get hasVehicles(): boolean {
     return this.vehicleVariants.size > 0 || this.futureVehicles.length > 0;
   }
+  // Non-solid debris can occupy the same space as the fallen body. No lens angle clears that overlap.
+  private readonly fall = uniform(new Vector4(0, 0, 0, 0));
+  private readonly debrisMask = positionWorld.xz.distance(this.fall.xz)
+    .greaterThanEqual(this.fall.w.mul(screenNoise().mul(0.42).add(0.78)))
+    .or(positionWorld.y.lessThanEqual(this.fall.y));
   private revealModel(model: Object3D, copies: Map<PaletteMaterial, PaletteMaterial>): PaletteMaterial[] {
     const reveal: PaletteMaterial[] = [];
     model.traverse(node => {
@@ -299,6 +306,7 @@ export class EntityAssets extends Group {
         let copy = copies.get(material);
         if (!copy) {
           copy = material.frozenCopy().seeThrough(model.userData.assetId?.startsWith('veh.') ? 'hull' : true);
+          if (model.userData.assetId?.startsWith('decay.')) copy.maskNode = this.debrisMask;
           copies.set(material, copy);
           this.materials.add(copy);
         }
@@ -665,7 +673,13 @@ export class EntityAssets extends Group {
   update(alpha = 1): void {
     this.advance();
     void this.ready();
-    const player0 = this.world.entities.get(1)?.transform;
+    const courier = this.world.entities.get(1),
+      player0 = courier?.transform,
+      death = courier?.survivor?.diedAt;
+    if (player0 && death != null) {
+      const radius = Math.max(0, Math.min(1, (this.world.tick - death + alpha) / 30));
+      this.fall.value.set(player0.x, player0.y - 0.59, player0.z, radius);
+    } else this.fall.value.w = 0;
     for (const [id, rec] of this.records) {
       const model = rec.model,
         entity = this.world.entities.get(id);

@@ -681,7 +681,9 @@ export class Film {
   }
   private visibleAtEye(view: View, e: EntitySnapshot, present: boolean) {
     const { x, y, z } = e.transform;
-    return inPicture(view, x, y, z, !!e.civilian?.survivor, present);
+    // The breach Alphas are visible down the street before they reach the crowd's distance cutoff.
+    const breach = e.infected?.alphaType && this.world.systems.missions?.state.l4?.alphaIds.includes(e.id);
+    return inPicture(view, x, y, z, !!e.civilian?.survivor || !!breach, present);
   }
   /** What this picture asks of a body beside its moves. */
   private direct(id: number, { d, e }: One<Doll>, { filmShot, eye, camera }: View) {
@@ -799,9 +801,15 @@ export class Film {
       { x: player.d.at(0, alpha), y: player.d.at(1, alpha), z: player.d.at(2, alpha), height: player.d.model.height } : undefined);
     for (const [id, o] of this.all) if (!o.laid && !(id === 1 && eyes.tooNear && !first)) {
       const t = o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha;
+      // The first worker poses still interpolate from the street. Let them
+      // settle behind the closed leaf for the first tenth of a second.
+      const passenger = o.e.civilian;
+      if (passenger?.walkOut?.floor && passenger.survivor && world.tick - passenger.survivor.foundAt < 6) continue;
       // A late crowd pose can still cross the lens after the boom tested
       // the simulation. Check the interpolated actor, including hats.
       if (view.streetLevel && id !== 1 && !first && !this.stage.roles.has(id)) {
+        // On a retry a turning follower can lean into the eye even with the hips outside the clearance circle.
+        if (view.eye && this.head(id, v3) && v3.distanceToSquared(eye) < 0.42 ** 2) continue;
         const dx = o.d.at(0, t) - eye.x, dz = o.d.at(2, t) - eye.z;
         if ((!view.behind || o.d.figure.dead) && dx * dx + dz * dz < 0.62 ** 2 && Math.abs(eye.y - o.d.at(1, t) - 0.48) < 0.82) continue;
         if (!o.d.figure.dead) crowd.veil = this.veil.figure(id, o.d, [o.d.at(0, t), o.d.at(1, t), o.d.at(2, t)], !!o.e.infected && assaultOf(world, o.e)?.on === 1);

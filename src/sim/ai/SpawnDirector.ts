@@ -271,6 +271,10 @@ export class SpawnDirector {
     }
     return true;
   }
+  /** Full cover from every ground view and, when supplied, the live follow camera. */
+  covered(position: { x: number; z: number }): boolean {
+    return this.hiddenFromHer(position) && (!this.inFrame(position, 1.3, true) || this.occluded(position));
+  }
   /** Whether there is anything at all to stand behind. */
   private get walled(): boolean {
     return opaqueWalls(this.ai.world.systems.districts?.districts ?? []).length > 0;

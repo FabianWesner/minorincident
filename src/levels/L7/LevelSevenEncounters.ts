@@ -614,16 +614,21 @@ export class LevelSevenEncounters {
     }
   }
   /** Some of those she has left behind come round by the rear yards, a row at a time and the farthest first: only from so far
-   * back in the burning street that nobody misses them there. */
+   * back in the burning street that nobody misses them there, and never one she sees go or a place she sees them come to. */
   private throughYards(p: Point): void {
     const s = this.state,
       w = this.world,
       ai = w.systems.infected!,
       { x, z, abreast, gapM, everyTicks, count, lostM } = l7Encounters.siege.yards,
+      unseen = (at: Point, floor: number) => ai.director.unwatched(at, floor),
       way = (s.yards ??= { came: 0, next: w.tick }),
       { firstStreetGroup } = l7Encounters;
     if (way.came >= count || w.tick < way.next) return;
     way.next = w.tick + everyTicks;
+    const places = Array.from({ length: abreast }, (_, i) => ({ x: x + (i - (abreast - 1) / 2) * gapM, z }))
+      .map(at => ({ ...at, y: w.systems.districts!.groundHeight(at.x, at.z) + 0.7 }))
+      .filter(at => unseen(at, at.y - 0.7));
+    if (!places.length) return;
     const lost = ai.active
       .filter(e => {
         const { pack, recoverAt, human } = e.infected!;
@@ -632,9 +637,10 @@ export class LevelSevenEncounters {
         return human?.mode !== 'bite' && e.transform.x >= p.x + lostM;
       })
       .sort((a, b) => b.transform.x - a.transform.x || a.id - b.id);
-    for (const [i, e] of lost.slice(0, abreast).entries()) {
-      const at = { x: x + (i - (abreast - 1) / 2) * gapM, z };
-      if (w.solids.relocate(e, { ...at, y: w.systems.districts!.groundHeight(at.x, at.z) + 0.7 }, 'l7.yards', 3)) way.came++;
+    for (const e of lost) {
+      if (!places.length || way.came >= count) break;
+      if (!unseen(e.transform, e.transform.y - 0.7)) continue;
+      if (w.solids.relocate(e, places.shift()!, 'l7.yards', 3)) way.came++;
     }
   }
   /** The courier stands in one of the corridor's two entrances (the east mouth, or the west end round the bus). */

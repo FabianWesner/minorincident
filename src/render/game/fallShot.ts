@@ -41,6 +41,8 @@ export class FallShot {
   /** What the start lacks to that round way about the pivot; fades. */
   private readonly rest = new Vector3();
   private readonly way = new Vector3();
+  private readonly lens = new Vector3();
+  private readonly torso = new Vector3();
 
   begin(
     world: SimWorld,
@@ -108,6 +110,14 @@ export class FallShot {
           const wanted = from.back + (back - from.back) * share;
           lookDirection(from.heading + (end - from.heading) * share, from.down + (pitch - from.down) * share, way).negate();
           const free = freeReach(world, scenery, pivot, way, wanted, trim);
+          // A free boom over a wheel can still look straight into it as her shoulders go down.
+          if (scenery && share >= 0.7) {
+            this.lens.copy(pivot).addScaledVector(way, free);
+            for (const side of [-0.28, 0, 0.28]) {
+              this.torso.set(pivot.x - way.z * side, pivot.y - this.pivotUp + bodyUp, pivot.z + way.x * side);
+              if (scenery.occludesSegment(this.lens, this.torso)) cost += side ? 0.7 : 2;
+            }
+          }
           // Somebody may stand in the way for a moment, not at the end.
           cost +=
             (share === 1 ? 2.4 : 1.2) *

@@ -60,8 +60,6 @@ export function comeOut(world: SimWorld, e: EntitySnapshot, hide: Point, out: Po
         foot: to,
       },
     );
-    // Nobody sees him before the door is open.
-    e.hidden = true;
     return;
   }
   if (round) {
