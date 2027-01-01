@@ -734,7 +734,8 @@ export class Film {
     this.every = false;
     const went = this.went = this.tick < 0 ? 1 : Math.max(0, world.tick - this.tick);
     // Who comes into reach at the edge comes one a picture. Many at once are a place just loaded: all of them now, nobody plays yet.
-    if (went || !this.all.size) {
+    // A cut may come in a picture between two ticks; whom it shows must not wait for the next one.
+    if (went || view.filmShot?.cut || !this.all.size) {
       const come: [EntitySnapshot, string][] = [];
       let wait = 0;
       // Whom a scene is about is there in its first picture.
