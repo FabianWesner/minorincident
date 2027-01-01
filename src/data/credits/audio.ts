@@ -653,5 +653,19 @@ export const audioCredits: readonly Credit[] = [
             "story10-farmstead-radio.flac",
             "story10-mega-identity-radio.flac"
         ]
+    },
+    {
+        "title": "Codex Sound recordings, 2027-01-01",
+        "author": "Minor Incident contributors",
+        "url": "",
+        "license": "Generated with Codex Sound for this project on 2027-01-01",
+        "licenseUrl": "",
+        "files": [
+            "story3-army.flac",
+            "story3-dispatch.flac",
+            "story10-armory-reyes.flac",
+            "story10-mega-identity-reyes.flac",
+            "story10-voss-delivery.flac"
+        ]
     }
 ];

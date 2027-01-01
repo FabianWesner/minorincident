@@ -325,7 +325,7 @@ export class L2Props extends Group {
     const reach = ease(0, 18) * (1 - ease(eyes ? 40 : 34, 50)),
       lift = ease(19, 27),
       pull = ease(23, 35);
-    // Keep the rack model in both hands until the grant, even on an immediate key press.
+    // Keep the rack model in both hands until the grant, even on an immediate key press; then it is her own, in the same picture.
     const equipped = taken && t >= 35;
     if (eyes) this.tool.position.set(0.055 * pull, this.tool.position.y + 0.048 * lift - 0.01 * pull, 0);
     else this.tool.position.set(0.25 * pull, 0.18 * lift - 0.1 * pull, 0);
@@ -334,7 +334,8 @@ export class L2Props extends Group {
     const stand = eyes ? 0.305 : 0.5;
     this.pickup = {
       pose: player.survivor,
-      stowed: eyes ? !equipped : t < 35,
+      stowed: !equipped,
+      gives: eyes ? undefined : this.tool,
       facingYaw: l2Station.yaw + Math.PI,
       exchange: { step: {
         x: (haft.x + stand * Math.cos(l2Station.yaw) - x) * reach,

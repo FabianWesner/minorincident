@@ -63,8 +63,8 @@ function booth(loaded = true) {
 }
 const line = (id: string, at = 0) => ({ id, text: id, at, until: at + 60 });
 
-/** Everybody in the hangar speaks; she stays text, and so does what Voss says about the way until its shorter wording is recorded. */
-const hangarVoices = cureHangarConversation.map(([id]) => id as string).filter(id => !['L10.courier-carried', 'L10.voss-delivery'].includes(id));
+/** Everybody in the hangar speaks; she stays text. */
+const hangarVoices = cureHangarConversation.map(([id]) => id as string).filter(id => id !== 'L10.courier-carried');
 
 test('the line table: every entry has a subtitle, a declared cue in the level bank, a ledger recipe and a master of that length', () => {
   const table = levelTenAudio.lineVoices!;
@@ -81,7 +81,7 @@ test('the line table: every entry has a subtitle, a declared cue in the level ba
       rateSpread: 0,
     });
     const source = sources[recipes[`voice.${id}`].source];
-    expect(source.license).toMatch(/^Generated with Codex Sound for this project on 2026-12-(24|31)$/);
+    expect(source.license).toMatch(/^Generated with Codex Sound for this project on (2026-12-(24|31)|2027-01-01)$/);
     // FLAC STREAMINFO: total samples at 48 kHz.
     const total = readFileSync(source.file!).readUInt32BE(8 + 14);
     expect(Math.abs(total / 48000 - seconds), id).toBeLessThan(0.02);

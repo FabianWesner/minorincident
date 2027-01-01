@@ -46,7 +46,7 @@ export class Hold {
   raise(seconds: number, target?: number[]) {
     if (this.up <= 0) this.anew = true;
     this.raised = true; this.target = target;
-    this.pace = Math.max(this.pace, (1 - this.up) / Math.max(0.05, seconds));
+    this.pace = Math.max(this.pace, (1 - this.up) / Math.max(1 / 60, seconds));
   }
   /** The shot leaves in this very tick: up and on the target, wherever it was. */
   now() { this.raise(0.05, this.target); this.up = 1; this.anew = true; }
@@ -192,20 +192,21 @@ export class Hold {
     const tight = Math.max(this.close(t, 0), this.close(t, 1)) + 0.01 * arm;
     this.ahead = clamp(this.ahead + tight * follow(tight > 0 ? 12 : 3, dt), 0, 0.4 * arm);
     for (let c = 0; c < 3; c++) this.give[c] = clamp(this.give[c] * (1 - follow(0.6, dt)) + ((away > 0 ? 0 : this.lack[0][c]) + this.lack[1][c]) * (1 - u) * follow(20, dt), -0.25 * arm, 0.25 * arm);
-    p[P.curl] = mix(p[P.curl], 0.65 - 0.15 * away, this.on);
+    p[P.curl] = mix(p[P.curl], (gun.closes ?? 0.65) - 0.15 * away, this.on);
     p[P.curl + 1] = mix(p[P.curl + 1], 0.8, this.on);
   }
   /** How far round the fore-end the left palm sits. */
   private readonly round = [0, 0];
   /** Brings one hand to its place, turned as wanted or as near as its wrist gets, with the elbow, and the palm round the barrel, where that goes best. */
   private lay(p: Pose, t: Solved, n: number, grip: Vec, turned: (round: number) => Vec, elbow: number[], dt: number) {
-    const { s, on } = this, o = P.arm[n], reach = p[o + A.reach], hold = p[o + A.hold], sh = t.at[B.arm[n]], axis = [0, 0, 0], miss = [0, 0], pole = [0, 0, 0];
+    // The left palm itself lies against the gun, not the middle of a closed fist.
+    const { s, on } = this, pad = n ? s.grip[1] : [s.grip[0][0] + 0.0065 * s.height, s.grip[0][1], s.grip[0][2]], o = P.arm[n], reach = p[o + A.reach], hold = p[o + A.hold], sh = t.at[B.arm[n]], axis = [0, 0, 0], miss = [0, 0], pole = [0, 0, 0];
     const go = (a: number, w: number, rounds: number) => {
       const turn = turned(w);
       for (let c = 0; c < 4; c++) p[o + A.turn + c] = turn[c];
       p[o + A.reach] = p[o + A.hold] = 1;
       for (let m = 0; m < rounds; m++) {
-        qrot(v, p.subarray(o + A.turn, o + A.turn + 4), s.grip[n]);
+        qrot(v, p.subarray(o + A.turn, o + A.turn + 4), pad);
         for (let c = 0; c < 3; c++) { p[o + A.hand + c] = grip[c] - v[c]; axis[c] = p[o + A.hand + c] - sh[c]; }
         const l = Math.hypot(axis[0], axis[1], axis[2]) || 1;
         qrot(pole, qaxis(q, axis[0] / l, axis[1] / l, axis[2] / l, a), elbow);
@@ -237,7 +238,7 @@ export class Hold {
     if (!first) { best = was[0] + clamp(best - was[0], -5 * dt, 5 * dt); round = was[1] + clamp(round - was[1], -5 * dt, 5 * dt); }
     this.about[n] = best; this.round[n] = round;
     go(best, round, 3);
-    qrot(v, t.Q[B.hand[n]], s.grip[n]);
+    qrot(v, t.Q[B.hand[n]], pad);
     for (let c = 0; c < 3; c++) this.lack[n][c] = t.at[B.hand[n]][c] + v[c] - grip[c];
     p[o + A.reach] = mix(reach, 1, on); p[o + A.hold] = mix(hold, 1, on);
   }

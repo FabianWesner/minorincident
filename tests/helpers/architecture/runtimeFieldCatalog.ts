@@ -243,6 +243,7 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/render/characters/motion/handoff.ts:deliveryStep.x': 'East part of the drawn step, in metres.',
   'src/render/characters/motion/handoff.ts:deliveryStep.z': 'South part of the drawn step, in metres.',
   'src/render/levelView.ts:StagedCourier.hold.tool': 'The scene object at the two grip points until the film figure draws its own copy.',
+  'src/render/levelView.ts:StagedCourier.gives': 'The object she takes off its place, drawn there until the film figure holds its own copy.',
   'src/render/levelView.ts:StagedCourier.facingYaw': 'The way she faces while a film scene stages her.',
   'src/render/levelView.ts:StagedCourier.pose.shieldPhase': 'How far the hand before her eyes has come, in the light outside the cellar.',
   'src/render/levelView.ts:StagedCourier.seat.x': 'Place of the staged seat.',

@@ -8,6 +8,7 @@ import { qrot } from '../../../tools/filmmotion/core/math';
 import { buildSkeleton } from '../../../tools/filmmotion/core/skeleton';
 import { weapons, type Arms, type Weapon, type WeaponName } from '../../../tools/filmmotion/core/weapons';
 import { World } from '../../../tools/filmmotion/core/world';
+import type { Around } from '../../../tools/filmmotion/crowd/street/eyeArms';
 import { OwnBody } from '../../../tools/filmmotion/crowd/street/OwnBody';
 import { eyesFov } from '../../../src/render/game/heroPose';
 import { her } from '../../../tools/filmpack/her';
@@ -21,7 +22,7 @@ const melee = all.filter(n => ['one', 'two'].includes(weapons[n].kind)), guns = 
 
 type Shown = { name?: WeaponName; t: number; grip: number[]; end: number[]; near: number; right: number; left: number; slide: number; centre: number; outside?: boolean };
 /** Plays a fight through her eyes, two pictures for each tick. Every place is told as seen: -1 to 1 across and up the picture, metres ahead. `outside`: what the figure outside carries is drawn. */
-function play(name: WeaponName | undefined, pitch: number, seconds: number, script: (f: Figure, tick: number) => void, options: { aspect?: number; fights?: (tick: number) => boolean; lifts?: (tick: number) => boolean } = {}) {
+function play(name: WeaponName | undefined, pitch: number, seconds: number, script: (f: Figure, tick: number) => void, options: { aspect?: number; fights?: (tick: number) => boolean; around?: (tick: number) => Around; falls?: (tick: number) => boolean; lifts?: (tick: number) => boolean } = {}) {
   const f = new Figure(skeleton, character({ persona: 'warm', weapons: her?.weapons as Arms }), new World()), own = new OwnBody(skeleton);
   const camera = new PerspectiveCamera(eyesFov, options.aspect ?? 16 / 9, 0.05, 100), heading = 0.7, eye = new Vector3(0, 1.31, 0), v = new Vector3(), shown: Shown[] = [];
   const before = (far: number, y: number) => new Vector3(eye.x + Math.cos(heading) * far, eye.y + y, eye.z + Math.sin(heading) * far);
@@ -35,7 +36,8 @@ function play(name: WeaponName | undefined, pitch: number, seconds: number, scri
       camera.position.copy(eye);
       camera.lookAt(eye.x + Math.cos(pitch) * Math.cos(heading), eye.y - Math.sin(pitch), eye.z + Math.cos(pitch) * Math.sin(heading));
       camera.updateMatrixWorld();
-      const skin = own.draw(f, tick, alpha, camera, eye, heading, pitch, +(options.fights?.(tick) ?? true), undefined, options.lifts?.(tick) ? { tool: undefined as never, left: before(0.4, -0.27), right: before(0.4, -0.13) } : undefined);
+      if (options.falls?.(tick)) { own.gone(f); continue; }
+      const skin = own.draw(f, tick, alpha, camera, eye, heading, pitch, +(options.fights?.(tick) ?? true), options.around?.(tick), options.lifts?.(tick) ? { tool: undefined as never, left: before(0.4, -0.27), right: before(0.4, -0.13) } : undefined);
       const w = own.arms.weapon as Weapon | undefined, { seen } = own;
       if (!w && !name) {
         // Empty hands: where each palm is.
@@ -157,6 +159,31 @@ test('at rest nothing she carries is drawn: a launcher on her shoulder would sta
     const shots = play(name, 0.1, 5, () => {}, { fights: tick => tick < 60 }).filter(s => s.t > 260);
     expect(shots.length).toBeGreaterThan(0);
     expect(shots.every(s => s.name === undefined && !s.outside)).toBe(true);
+  }
+});
+
+test.each(['rocket-launcher', 'machine-gun', 'rifle', 'shotgun', 'pistol', 'axe', 'bat'] as const)('%s: goes down before a friend, and up at once for a blow or a shot', name => {
+  const gun = guns.includes(name), close = { fights: true, friend: 0.9 }, shots = play(name, 0, 7, (f, tick) => { if (tick === 160) { if (gun) f.shoot(); else f.act('forehand', 0.25, [0.8, 1, 0.7], toolOf(f.weapon!)); } },
+    { around: tick => (tick < 60 ? { fights: true } : { ...close, fires: gun && tick >= 155 && tick <= 160 }) });
+  const up = shots.find(s => s.t === 50)!, low = shots.find(s => s.t === 150)!;
+  expect(low.end[1]).toBeLessThan(up.end[1] - 0.15);
+  // What a gun points at is the floor before her, not a face. A part of it stays in the picture.
+  if (gun) expect(low.end[1]).toBeLessThan(-0.45);
+  expect(low.near).toBeGreaterThan(0.12);
+  expect(Math.max(low.right, low.left)).toBeLessThan(0.02);
+  const then = shots.find(s => s.t === (gun ? 158 : 175))!;
+  expect(inside(then.end, 1.02)).toBe(true);
+  if (gun) expect(then.centre).toBeLessThan(0.05);
+  expect(shots.at(-1)!.end[1]).toBeCloseTo(low.end[1], 1);
+});
+test.each(['rocket-launcher', 'axe'] as const)('%s: after a retry it is at once as she has it there, and stays so', name => {
+  for (const wary of [true, false]) {
+    const shots = play(name, 0, 3, () => {}, { around: tick => ({ fights: tick < 60, wary }), falls: tick => tick >= 60 && tick < 100 }).filter(s => s.t >= 100);
+    const first = shots[0], last = shots.at(-1)!;
+    expect(new Set(shots.map(s => s.name)).size).toBe(1);
+    expect(first.name).toBe(wary ? name : undefined);
+    expect(Math.abs(first.end[1] - last.end[1])).toBeLessThan(0.03);
+    if (wary) expect(inside(last.end)).toBe(true);
   }
 });
 

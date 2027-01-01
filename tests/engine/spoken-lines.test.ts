@@ -244,8 +244,8 @@ test('the film in the hangar speaks: each recording once, whole and with its tex
     if (said ?? line) expect((said ?? line)!.text).toBe(texts.at(-1));
   }
   expect(texts).toEqual(cureHangarConversation.map(([id]) => levelTenDialogue[id]));
-  // She stays text, and Voss' instruction too until its shorter wording is recorded.
-  const unspoken = ['L10.courier-carried', 'L10.voss-delivery'];
+  // She stays text.
+  const unspoken = ['L10.courier-carried'];
   expect(s.played.map(p => p.id)).toEqual(cureHangarConversation.filter(([id]) => !unspoken.includes(id)).map(([id]) => `voice.${id}`));
   for (const p of s.played) {
     expect(p.voice.cutAt).toBeUndefined();
