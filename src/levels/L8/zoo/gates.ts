@@ -1,13 +1,14 @@
 import { gateLeg, setGateLeg } from '../gateActorState';
 import { arenaBoss, carrierTarget, setCarrierTarget } from '../actorState';
-import { ringPoints } from '../../../core/findClear';
+import { ringPoints, snapToClear } from '../../../core/findClear';
 /**
  * L8 zoo gates: reachability, moved anchors, the boarding ring, the perimeter gates (sync, release, sealed entries,
  * seal) and recycling stranded infected. Functions of the LevelEightZoo controller.
  */
 import { dCos, dSin, dHypot } from '../../../core/deterministicMath';
 import { l8PlazaCell, l8PlazaSeal, l8Route, inRect } from '../data/bosses';
-import { l8SealedEntryRings, l8SealedEntryWalk } from '../data/legWaves';
+import { hiddenNear } from '../../../sim/missions/kit/hiddenWays';
+import { l8SealedEntryRings, l8SealedEntryWalk, type L8LegWave } from '../data/legWaves';
 import type { Anchor } from '../../../sim/missions/types';
 import { actorRadius } from '../../../sim/world/SolidRegistry';
 import type { EntitySnapshot } from '../../../sim/world/types';
@@ -85,7 +86,8 @@ const fenceSpreads = [1.6, -1.6, 2.4, -2.4, 3.2, -3.2];
 type PerimeterGate = (typeof perimeterGates)[number];
 /** Arrival offsets (m) along the gate axis: the cohort's own spots; over the cell fence the spare spots follow. */
 function spreadsFor(count: number, fence: boolean): number[] {
-  const spreads = Array.from({ length: count }, (_, n) => ((n % 3) - 1) * 0.8);
+  // Over the fence each has a place of his own: two on one spot push each other out of cover, into her sight.
+  const spreads = Array.from({ length: fence ? 3 : count }, (_, n) => ((n % 3) - 1) * 0.8);
   // A cohort over the cell fence stays complete: whoever finds its spot taken or in view uses the next one along the fence.
   spreads.push(...(fence ? fenceSpreads : asideSpreads));
   return spreads;
@@ -93,10 +95,23 @@ function spreadsFor(count: number, fence: boolean): number[] {
 function spot(gate: PerimeterGate, origin: Point, spread: number): Point {
   return gate.halfX > gate.halfZ ? { x: origin.x + spread, z: origin.z } : { x: origin.x, z: origin.z + spread };
 }
-/** A safe, unseen, clear arrival spot; over the fence also in straight view of the climb-in point. */
+/** An arrival's spot and the ones he can reach with his first steps (m). */
+const stepsRound = [
+  [0, 0],
+  [0.4, 0],
+  [-0.4, 0],
+  [0, 0.4],
+  [0, -0.4],
+] as const;
+/** A safe, unseen, clear arrival spot; over the fence also in straight view of the climb-in point. Nobody stands there who would push
+ * him out of his cover. */
 function spotFree(controller: LevelEightZoo, archetype: string, fence: Point | undefined, spread: number, at: Point): boolean {
-  const ai = controller.w.systems.infected!;
-  return ai.director.unseen(archetype, at) && !(fence && Math.abs(spread) > 1 && !ai.nav.visible(fence, at, 0.35));
+  const { w } = controller,
+    { director, nav, active } = w.systems.infected!;
+  if (fence && Math.abs(spread) > 1 && !nav.visible(fence, at, 0.35)) return false;
+  if (active.some(e => e.health.current > 0 && distance(e.transform, at) < 0.75)) return false;
+  // His first step counts too: at the very end of a wall it brings him into the open.
+  return stepsRound.every(([dx, dz]) => director.unseen(archetype, { x: at.x + dx, z: at.z + dz }));
 }
 /** How many of a cohort of `count` the climb-in point `fence` seats (the arrival loop of releaseGate without spawning). */
 function fenceRoom(controller: LevelEightZoo, gate: PerimeterGate, fence: Point, count: number, archetype: string): number {
@@ -191,6 +206,24 @@ export function releaseGate(
     spawned.push(id);
   }
   return spawned;
+}
+
+const outsideEnclosures = (p: Point) => !l8Route.some(stage => inRect(p, stage.zone));
+/** `count` of a leg's cohort, for whom no point of the fence is hidden from her, come along the lanes from behind the houses, each from his own place. */
+export function comeRound(controller: LevelEightZoo, { gate, rect }: L8LegWave, count: number): number[] {
+  const { w } = controller,
+    ai = w.systems.infected!,
+    middle = snapToClear(ai.nav, { x: (rect.x0 + rect.x1) / 2, z: (rect.z0 + rect.z1) / 2 }, 0.45),
+    come: number[] = [];
+  while (come.length < count && ai.population.admits(1, 'reserved')) {
+    const at = hiddenNear(w, middle, l8SealedEntryRings[0].from, outsideEnclosures);
+    if (!at) break;
+    const id = ai.spawn('infected.runner', at, { state: 'chase' });
+    ai.pursueTarget(id, 1, 30);
+    controller.state.arrivals.push({ id, outlet: gate, tick: w.tick, alpha: false });
+    come.push(id);
+  }
+  return come;
 }
 
 /** Post-seal arrival point for a perimeter gate: undefined when the gate still reaches the courier's cell, otherwise the
@@ -303,7 +336,7 @@ export function recycleStranded(controller: LevelEightZoo): void {
       continue;
     if (l8Route.some(stage => inRect(e.transform, stage.zone)) || ai.navigation.grid(e.transform) !== grid) continue;
     const cell = grid.nearestCell(e.transform.x, e.transform.z, actorRadius(e));
-    if (cell < 0 || reach[cell] || !ai.director.unwatched(e.transform, e.transform.y - 0.7)) continue;
+    if (cell < 0 || reach[cell] || !ai.director.unwatched(e.transform, e.transform.y - 0.7, 1.9, 82)) continue;
     ai.release(e);
     // A pooled ID may come back as an ordinary arrival; -1 keeps the dog spawned once without retargeting that body.
     if (freeDog) s.dogId = -1;

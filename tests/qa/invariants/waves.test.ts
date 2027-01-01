@@ -549,12 +549,16 @@ for (const tier of ['high', 'low'] as const)
         { name: 'south', at: { x: 20, z: 30 }, gate: 1, count: 4 },
         { name: 'east', at: { x: 90, z: 0 }, gate: 3, count: 4 },
         // g-l8-uat (PO UAT 4): the two route legs between enclosures (src/levels/L8/data/legWaves.ts).
-        ...l8LegWaves.map(leg => ({
-          name: `leg-${leg.bit}`,
-          at: { x: (leg.rect.x0 + leg.rect.x1) / 2, z: (leg.rect.z0 + leg.rect.z1) / 2 },
-          gate: leg.gate,
-          count: leg.count,
-        })),
+        // The one with an ambush needs the gates as they are on the way from the pond: tests/levels/L8/unseen-arrivals.test.ts.
+        ...l8LegWaves
+          .filter(leg => !leg.ambush)
+          .map(leg => ({
+            name: `leg-${leg.bit}`,
+            at: { x: (leg.rect.x0 + leg.rect.x1) / 2, z: (leg.rect.z0 + leg.rect.z1) / 2 },
+            rect: leg.rect,
+            gate: leg.gate,
+            count: leg.count,
+          })),
       ];
       for (const region of regions) {
         for (const e of [...w.systems.infected!.active]) w.systems.infected!.release(e);
@@ -575,6 +579,16 @@ for (const tier of ['high', 'low'] as const)
         c.state.legRetryAt = 0;
         const before = c.state.arrivals.length;
         c.update();
+        // From the middle of a leg she may look over all of it, and nobody comes into being in her sight: they come as she walks on.
+        if ('rect' in region)
+          for (let x = region.rect.x0 + 2; x < region.rect.x1 && !(c.state.legWaves & regionBit); x += 3)
+            for (let z = region.rect.z0 + 2; z < region.rect.z1 && !(c.state.legWaves & regionBit); z += 3) {
+              if (!w.systems.infected!.nav.clear(x, z, 0.45)) continue;
+              region.at = { x, z };
+              stand();
+              c.state.legRetryAt = 0;
+              c.update();
+            }
         const cohort = c.state.arrivals
           .slice(before)
           .filter(a => a.outlet === region.gate)

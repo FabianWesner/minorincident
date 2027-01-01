@@ -819,6 +819,8 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Apply:** a place for an arrival comes from `hiddenNear` (`src/sim/missions/kit/hiddenWays.ts`): the door itself if nobody sees it, otherwise the nearest ground along the streets that is hidden from her.
 - **Found:** hiding the corners took a fifth of L2's ambush attacks away, because two streets ended up at one corner and everybody walked further. Each street now has its own corner (`ambushCorner`) and leaves earlier by its longer way (`ambushLeadS`). Measure attacks per phase over ten or more seeds before and after, from a passive player and from the bot; three seeds say nothing.
 - **Found:** people running out of the market got stuck in the door for good: two who touch stand 0.70 m apart, and the one behind only counted as waiting below 0.70 m, so he never squeezed past.
+- **Found:** the L8 leg between lions and primates had sent nobody since arrivals must be hidden, and one of its four later on; the leg counted as done after the first. A cohort counts only when all of it is there (`legCame`), and a test counts heads per leg.
+- **Found:** an infected set down right behind the end of a wall is in the open after his first step, or when a second one on the same spot pushes him. Ask for the spots round him too.
 - **Apply:** hidden ground is further away, so the first attack comes later. Do not buy the seconds back with speed or with a nearer place: let the first of them set out before the signal (`l3.attack.approachS`), or use those who are on the scene already (the two far figures of L2).
 
 ### 2027-01-01 — L6 from above (lane/l67-story)
@@ -834,3 +836,9 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** hands looked open because the handles are thicker (3.1 cm) than the fist closes: the fingertips ended inside the wood. The curl follows the radius of the handle (`round` in `core/weapons.ts`).
 - **Apply:** a prop that changes from a scene into her hand needs one owner per picture: the stage tells which object it `gives`, and that one is hidden in the picture in which the figure holds its own.
 - **Apply:** look at the first shot and at a pick-up tick by tick, and log per tick who holds the model; at 60 pictures a second nobody sees which of the two was missing.
+
+### 2027-01-01 — bundling the evening's lanes
+- **Found:** two lanes cured the same film shot, each rightly; together the lens changed sides and a tree hid her. After a merge, look again at every picture that two lanes touched.
+- **Found:** a dear check that runs only every 10th tick misses a moment that lasts one tick. Spare it while nothing depends on it, and ask in the very tick that decides.
+- **Found:** a mask on a lit material that reads the lit normal turns the whole model black (L8 gates). Use the geometry's normal there.
+- **Apply:** pictures of a shader change count only when WebGPU and WebGL were both looked at.

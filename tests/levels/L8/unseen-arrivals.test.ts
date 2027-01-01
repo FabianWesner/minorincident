@@ -4,6 +4,7 @@
  * whichever way she looks; and the first of them are close to her within 20 s although she and the whole detail shoot at them.
  */
 import { expect, test } from 'vitest';
+import { l8LegWaves } from '../../../src/levels/L8/data/legWaves';
 import { l8Of } from '../../../src/levels/L8/access';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import { loadLevel } from '../../../tools/sim-runner/load';
@@ -12,7 +13,9 @@ import { inSight, watchArrivals } from '../../helpers/arrivals';
 
 test('nobody comes into being in sight of her, and the first are close to her within 20 s of the breach', async () => {
   const arrivals = watchArrivals(),
-    near = { afterS: Infinity, m: 10 };
+    near = { afterS: Infinity, m: 10 },
+    /** Who came on each leg between two enclosures, and how near to her the first of them got. */
+    legs = l8LegWaves.map(({ bit, count }) => ({ bit, count, ids: [] as number[], nearM: Infinity }));
   const onTick = (w: SimWorld) => {
     arrivals.look(w);
     const zoo = l8Of(w.systems.missions)!,
@@ -20,11 +23,23 @@ test('nobody comes into being in sight of her, and the first are close to her wi
     for (const e of w.systems.infected!.active)
       if (e.health.current > 0 && !e.hidden && Math.hypot(e.transform.x - her.x, e.transform.z - her.z) < near.m)
         near.afterS = Math.min(near.afterS, (w.tick - zoo.state.breachedAt) / 60);
+    for (const leg of legs) {
+      if (zoo.state.legCame?.bit === leg.bit)
+        for (const a of zoo.state.arrivals) if (a.tick === w.tick && !leg.ids.includes(a.id)) leg.ids.push(a.id);
+      for (const id of leg.ids) {
+        const at = w.entities.get(id)?.transform;
+        if (at) leg.nearM = Math.min(leg.nearM, Math.hypot(at.x - her.x, at.z - her.z));
+      }
+    }
   };
   await runLevel('L8', 'complete', 1, 300, 'auto', undefined, undefined, 0, { onTick });
   expect(arrivals.come.filter(a => a.infected).length).toBeGreaterThan(40);
   expect(inSight(arrivals.come)).toEqual([]);
   expect(near.afterS, 'the first within 10 m, seconds after the breach').toBeLessThanOrEqual(20);
+  for (const leg of legs) {
+    expect(leg.ids.length, `leg ${leg.bit}: all of its cohort`).toBe(leg.count);
+    expect(leg.nearM, `leg ${leg.bit}: they come into reach of her and the rifles`).toBeLessThan(25);
+  }
 }, 400_000);
 
 test('what is hidden from her does not depend on where she or the picture looks', async () => {
