@@ -4,8 +4,8 @@ import type { Sees, Shot } from '../../../render/shots';
 import { megaShowing, megaShowingOf } from '../mega/showing';
 import { l10PursuitOf } from '../services';
 
-/** All of it from the height of a knee: it roars. */
-const roars: Shot = { size: 'wide', frame: [0.2, 1.5, 24, 6.6, -0.85, 40, -1.1, 0.5] };
+/** All of it from a little over the height of a child, above the plants of the field: it roars. */
+const roars: Shot = { size: 'wide', frame: [0.2, 1.8, 24, 6.6, -0.2, 40, -1.1, 0.5] };
 /** Past its shoulder at the one it is after, who is small beside it. */
 const towers: Shot = { size: 'shoulder', frame: [0.9, 1.7, 158, 4.6, 0.35, 42, -0.3, 0.45] };
 /** It has the console in its hands. */

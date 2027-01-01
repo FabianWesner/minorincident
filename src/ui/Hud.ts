@@ -548,7 +548,7 @@ export class Hud {
     const px = player.transform.x,
       pz = player.transform.z;
     // One radar scale for every level: its range follows the visible ground width (radarScale.ts), quantised against jitter;
-    // first-person lenses (L6, L9 cab) keep the fixed 30 m range.
+    // the lenses at her height (behind her, her eyes, a cab) keep the fixed 30 m range.
     this.radarFactor = Math.round(radarCameraFactor(this.game.view.view) * 100) / 100;
     this.radarYawRad = turnRadar(this.map, this.game.view.view.camera);
     attribute(this.map, 'aria-label', `View-up minimap, range ${Math.round(radarRange(this.radarFactor))} meters`);

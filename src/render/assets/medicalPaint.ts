@@ -15,7 +15,6 @@ function marked(kind: Paint, { x, y, z }: Vector3) {
   if (kind === 'flight') return x > -0.5 && x < 0.3 && y > 1.65 && y < 2.5 && Math.abs(z) > 0.8;
   if (kind === 'camp') return y > 0.9 && z < 4;
   if (kind === 'pharmacy') return x < -1;
-  if (kind === 'ward') return Math.abs(z) > 3.6;
   return true;
 }
 
@@ -25,18 +24,16 @@ function marked(kind: Paint, { x, y, z }: Vector3) {
 export function medicalPaint(root: Object3D, kind: Paint) {
   const pos = new Vector3();
   const target = new Color(kind === 'case' ? '#00c6ba' : palette.tealDark);
-  const base = new Color(kind === 'mark' ? palette.picketWhite : palette.survivorRed);
+  const base = new Color(palette.survivorRed);
   root.updateMatrixWorld(true);
   root.traverse(node => {
-    if (!(node instanceof Mesh) || node.material.name !== (kind === 'mark' ? 'pal_picketWhite' : 'pal_survivorRed')) return;
+    if (!(node instanceof Mesh) || node.material.name !== 'pal_survivorRed') return;
     const { position, color } = node.geometry.attributes;
-    if (!color && kind === 'mark') return;
     const rgb = new Float32BufferAttribute(new Float32Array(position.count * 3), 3);
     for (let i = 0; i < position.count; i++) {
       const r = color?.getX(i) ?? 1, g = color?.getY(i) ?? 1, b = color?.getZ(i) ?? 1;
-      if (kind === 'mark' ? r > 3 * g : marked(kind, pos.fromBufferAttribute(position, i).applyMatrix4(node.matrixWorld))) {
-        const shade = kind === 'mark' ? 1 : r;
-        rgb.setXYZ(i, shade * target.r / base.r, shade * target.g / base.g, shade * target.b / base.b);
+      if (marked(kind, pos.fromBufferAttribute(position, i).applyMatrix4(node.matrixWorld))) {
+        rgb.setXYZ(i, r * target.r / base.r, r * target.g / base.g, r * target.b / base.b);
       } else rgb.setXYZ(i, r, g, b);
     }
     node.geometry.setAttribute('color', rgb);

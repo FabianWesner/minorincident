@@ -39,9 +39,11 @@ test('the overhead radius stays fixed while street and cab use eye and pixel hys
   const camera = new PerspectiveCamera(50, 1, 0.1, 500);
   camera.position.set(40, 2, 2);
   const cameraTarget = new Vector3();
-  const view = { camera, cameraTarget, viewportHeight: 1400, streetLevel: false, playLens: undefined };
+  const view = { camera, cameraTarget, viewportHeight: 1400, streetLevel: false, playLens: undefined, rideEyes: false };
   expect(eyeRange(view)).toEqual({ mid: cameraTarget, near: 26, gone: 32 });
   const result = eyeRange({ ...view, streetLevel: true });
+  // At the wheel whoever stands on the road is drawn two and a half seconds before she is there.
+  expect(eyeRange({ ...view, viewportHeight: 720, streetLevel: true, rideEyes: true }).near).toBeGreaterThanOrEqual(2.5 * 16);
   expect(result.mid).toBe(camera.position);
   expect(result.near).toBeCloseTo(1.8 * 700 * camera.projectionMatrix.elements[5] / residentLodPixels.enter);
   expect(result.gone).toBeGreaterThan(result.near);

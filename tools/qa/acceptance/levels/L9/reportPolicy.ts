@@ -23,7 +23,7 @@ export const reportPolicy: ReportPolicy = {
   forceSubjective: [],
   expectedClause: [],
   historical: {
-    match: /^L9-(1\d|2[0-4])$/,
+    match: /^L9-(1\d|2[0-5])$/,
     value: {
       level: 'L9',
       status: 'NOT CHECKED',
