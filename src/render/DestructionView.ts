@@ -305,6 +305,11 @@ export class DestructionView extends Group {
       }
       e.root.position.fromArray(pose.p);
       e.root.quaternion.fromArray(pose.q);
+      // At rest the cut and the burned car lie as the whole one was drawn: on its wheels, half on a kerb.
+      if (e.placement?.userData.seated && !e.placement.userData.propContactDirty) {
+        e.root.position.y = e.placement.position.y;
+        e.root.quaternion.copy(e.placement.quaternion);
+      }
       e.root.scale.fromArray(o.placement.scale);
       e.batch.visible = !s.exploded || !e.wreck;
       if (e.wreck) e.wreck.visible = s.exploded;

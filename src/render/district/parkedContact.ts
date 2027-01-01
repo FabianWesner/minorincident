@@ -3,6 +3,7 @@ import { worldAssets } from '../../content/assets/worldDefinitions';
 import { Box3, Matrix4, Vector3, type Object3D } from 'three';
 import type { InstancedGroup } from '../InstancedGroup';
 import type { GroundField } from '../GroundField';
+import type { Parked } from './wheelSeat';
 
 /**
  * Exact parked-car contact against the same drawn road as the exhaustive
@@ -70,6 +71,7 @@ export function layOnSide(ground: Pick<GroundField, 'height'>, ref: Object3D, id
   const size = worldAssets[id].dimensions,
     floor = ref.position.y;
   rollOntoSide(ref, size, pressedM);
+  delete ref.userData.parked;
   const [rear, front, radius] = assetView(id)?.carProfileM ?? [-0.3 * size.x, 0.3 * size.x, 0.4];
   ref.updateMatrixWorld(true);
   const under = (x: number, y: number) => {
@@ -115,4 +117,6 @@ export function restOnGround(ground: GroundField, ref: Object3D, id: string, ori
   const middle = heights.length / 2,
     height = heights.length % 2 ? heights[Math.floor(middle)] : (heights[middle - 1] + heights[middle]) / 2;
   ref.position.y = Math.max(ref.position.y, height);
+  // Level for now; drawn, it goes onto its wheels (wheelSeat.ts).
+  ref.userData.parked = { y: ref.position.y, turn: ref.quaternion.clone() } satisfies Parked;
 }
