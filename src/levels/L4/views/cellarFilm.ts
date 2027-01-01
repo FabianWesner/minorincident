@@ -18,7 +18,7 @@ const slide: Shot = { size: 'two', inside: true, frame: [0.1, 0.72, 19, 1.9, 0.2
 const rest: Shot = { size: 'close', inside: true, frame: [0.1, 0.62, 14, 1.5, 0.1, 34, -0.12, 0.6] };
 
 /** From the middle of the cellar: the wall beside the door, and the lamp. North is -z. */
-const wall = { x: -0.6, z: 3.06 },
+const wall = { x: 0.96, z: 2.98 },
   lamp = { x: -1.666, z: 0.68 },
   north = Math.PI / 2;
 const slideS = [2.7, 4.3] as const,
@@ -82,18 +82,18 @@ export class CellarFilm {
     );
     this.dog(p, t);
   }
-  /** It comes to her right side and lays its head on her knee. */
+  /** It comes to her left side and lays its head on her knee. */
   private dog(p: { x: number; z: number }, t: number): void {
     const { host } = this,
       away = Math.max(0, lands - t) * 0.8,
       stage: StagedHero = {
-        x: p.x + 0.46 + away * Math.sin(slant),
+        x: p.x - 0.46 - away * Math.sin(slant),
         y: 0,
         z: p.z - 0.62 - away * Math.cos(slant),
-        yaw: -north - slant,
+        yaw: -north + slant,
         speed: away ? 0.8 : 0,
         distance: Math.min(t, lands) * 0.8,
-        ...(away ? {} : { headTarget: { x: p.x + 0.2, z: p.z - 0.4, pitch: -0.2 } }),
+        ...(away ? {} : { headTarget: { x: p.x - 0.2, z: p.z - 0.4, pitch: -0.2 } }),
       };
     this.heroes.clear();
     for (const e of host.world.entities.iterate()) if (e.companion) this.heroes.set(e.id, stage);
