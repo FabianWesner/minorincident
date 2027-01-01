@@ -116,9 +116,9 @@ export class L8Gates extends Group {
     const material = materials.fromVertexColors('keeper-door');
     if (__QA_HOOKS__) {
       // These instanced bars are outside the district's cutaway batches.
-      // Dissolve the foreground at the lens, then only the disc over her.
+      // Clear her silhouette in Game too. Only Behind needs the extra near-lens fade.
       const keep = positionView.z.negate().smoothstep(0.72, 1.65).greaterThan(screenNoise());
-      material.maskNode = this.behind.lessThan(0.5).or(keep.and(seeThroughKeep(undefined, false, normalWorldGeometry)));
+      material.maskNode = this.behind.lessThan(0.5).or(keep).and(seeThroughKeep(undefined, false, normalWorldGeometry));
     }
     this.mesh = new InstancedMesh(this.geometry, material, this.bays.length);
     this.mesh.userData.scenery = 'metal';
