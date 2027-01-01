@@ -4,6 +4,7 @@ import { dist, ticks } from '../../core/maths';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 import { goldenAngle } from '../../core/agent';
 import { keyed } from '../world/AgentKeys';
+import type { AnyMissionDef, MissionState } from './types';
 import { dropPath } from '../steering/route';
 
 /**
@@ -15,6 +16,15 @@ import { dropPath } from '../steering/route';
  */
 export const respawnRule = { snapM: 1.5, clearM: 9, pursueM: 30, delayS: 4, graceS: 2 } as const;
 type Spot = { x: number; z: number };
+
+/** A restored mission goes on. What the level opens with has been said: a retry does not tell it again. */
+export function playOn(state: MissionState, def: AnyMissionDef, retry: boolean): void {
+  state.phase = 'playing';
+  state.cinematic = null;
+  state.result = null;
+  const line = retry ? state.subtitle : null;
+  if (line && def.onStart.some(a => a.kind === 'radio' && a.id === line.id)) state.subtitle = null;
+}
 
 /** The anchor itself when the player fits there, else the nearest clear spot within `snapM` (never farther). */
 function snap(world: SimWorld, anchor: Spot): (Spot & { y: number }) | null {
