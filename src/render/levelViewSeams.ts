@@ -626,11 +626,11 @@ export const levelViewSeams = {
     reason: 'L9 supplies its authored StagedCourier.downed through this shared contract.',
   },
   'src/render/levelView.ts:StagedCourier.exchange': {
-    dispatch: 'level', levels: ['L2', 'L4'],
-    reason: 'She reaches the axe rack, gun counter or siren before taking hold.',
+    dispatch: 'level', levels: ['L2', 'L4', 'L5'],
+    reason: 'She reaches the axe rack, gun counter, siren, key or shotgun shelf before taking hold.',
   },
   'src/render/levelView.ts:StagedCourier.exchange.step': {
-    dispatch: 'level', levels: ['L2', 'L4'],
+    dispatch: 'level', levels: ['L2', 'L4', 'L5'],
     reason: 'The last step puts the grips within reach of both hands.',
   },
   'src/render/levelView.ts:StagedCourier.seat': {
