@@ -40,7 +40,7 @@ import { l10EncountersOf, l10Services } from './services';
 import { enforceCureArsenal, migrateCureResume, restoreHandoverCorgi, validCureCheckpoint } from './cureSave';
 import { levelTenPresentation } from './presentation';
 import { applyCrashWreckDamage, stageCrashWreck } from './crashWreck';
-import { applyPopulationPolicy, type LevelFlag, type LevelWorldFlags } from '../../sim/level/worldFlags';
+import { applyPopulationPolicy, deriveStoryLock, type LevelFlag, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { levelTenDialogue } from './dialogue';
 import { dHypot } from '../../core/deterministicMath';
@@ -177,6 +177,9 @@ export class L10Controller implements LevelController {
   }
   update(): void {
     this.level.update();
+    // Derived anew on every tick: the beats above begin and end in the story and in the finale, and no lock may outlive its beat.
+    // Where a beat ends it starts afresh, so that the press which ended it does not end the next one too.
+    deriveStoryLock(this.mission.world, false);
   }
   radioTicks(id: string): number | undefined {
     return id === 'L10.research' ? 840 : undefined;
@@ -232,9 +235,12 @@ export class L10Controller implements LevelController {
     return true;
   }
   patchRestoredState(retained: unknown): void {
-    const r = retained as L10Retained | undefined;
+    const r = retained as L10Retained | undefined,
+      { state } = this.mission;
+    // A picture of the Mega belongs to the moment it was taken in: after a retry or Continue it is over, and she can move at once.
+    state.counters['mega-showing-left'] = 0;
+    state.states['mega-reveal-active'] = false;
     if (!r) return;
-    const state = this.mission.state;
     if (r.overpass) state.states['l10-overpass-mega'] = true;
     if (r.finaleRadio) {
       r.finaleRadio.beats.forEach((seen, i) => {

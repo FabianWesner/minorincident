@@ -14,6 +14,7 @@ import type { Mission } from '../../sim/missions/Mission';
 import { cureFinaleCheckpoints } from './mission';
 import { cureEncounterSlots, cureEncounters, curePaceEncounters, cureWeaponPickups } from './encounters';
 import { l10EncountersOf } from './services';
+import { deriveStoryLock } from '../../sim/level/worldFlags';
 import { dHypot } from '../../core/deterministicMath';
 
 /** Exact scripted dialogue, continuity and the safe-hangar cast. All progress lives in the mission snapshot. */
@@ -73,7 +74,10 @@ export class LevelTenStory {
     if (state.states['mega-reveal-active']) {
       const elapsed = ++state.counters['mega-reveal-ticks'];
       if (elapsed === megaShowing.named) this.say('L10.mega-identity', megaShowing.reveal - megaShowing.named);
-      if (elapsed >= megaShowing.reveal || world.storyLock?.skip) state.states['mega-reveal-active'] = false;
+      if (elapsed >= megaShowing.reveal || (elapsed >= megaShowing.least && world.storyLock?.skip)) {
+        state.states['mega-reveal-active'] = false;
+        deriveStoryLock(world);
+      }
     }
     for (const find of cureWeaponPickups)
       if ([...(p.weapons?.LEFT.rack ?? []), ...(p.weapons?.RIGHT.rack ?? [])].some(slot => slot.id === find.action))
@@ -122,6 +126,7 @@ export class LevelTenStory {
       state.counters['hangar-line'] = cureHangarConversation.length;
       state.counters['hangar-line-ticks'] = 0;
       state.subtitle = null;
+      deriveStoryLock(world);
     }
     const index = state.counters['hangar-line'],
       line = cureHangarConversation[index];

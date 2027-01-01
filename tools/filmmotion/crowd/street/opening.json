@@ -247,13 +247,13 @@
     "firefighter-infected": 3209,
     "football": 3414,
     "screamer": 3542,
+    "alpha-suit": 5110,
+    "firefighter-b-infected": 5185,
+    "bloated": 5398,
     "firefighter-c-infected": 4097,
     "alpha-screamer": 4810,
-    "bloated": 5398,
-    "alpha-worker": 6330,
-    "riot-infected": 6555,
-    "clerk-infected": 5740,
-    "firefighter-b-infected": 6047,
-    "trial-alpha": 6330
+    "riot-infected": 6855,
+    "alpha-worker": 6629,
+    "clerk-infected": 4240
   }
 }
