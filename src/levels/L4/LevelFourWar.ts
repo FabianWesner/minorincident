@@ -472,11 +472,11 @@ export class LevelFourWar {
     return ai.population.room('ordinary', { cap: Math.floor(ai.population.cap * this.director.aliveShare()) - keep });
   }
   /** Keep each wave on its street, rounding the nearest corner when its mouth is exposed. */
-  arrival(at: Point, archetype: string): Point | undefined {
+  arrival(at: Point, archetype: string, accepts?: (p: Point) => boolean): Point | undefined {
     const ai = this.infected,
       radius = infectedDef(archetype).radius;
     return findClear(at, { from: 0, to: 42, step: 1.5, rays: 24 }, p =>
-      outsidePerimeter(p) && ai.nav.clear(p.x, p.z, radius) &&
+      (!accepts || accepts(p)) && outsidePerimeter(p) && ai.nav.clear(p.x, p.z, radius) &&
       !ai.active.some(e => !e.hidden && dist(e.transform, p) < radius + (e.combat?.radius ?? 0.4)) &&
       ai.director.unseen(archetype, p),
     );

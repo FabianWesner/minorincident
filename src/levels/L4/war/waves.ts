@@ -258,8 +258,8 @@ export function alphas(war: LevelFourWar): void {
           .filter(ok)
           .sort((a, b) => dist(a, anchor) - dist(b, anchor))[0];
     if (!spot) continue;
-    const at = war.arrival(war.snap(spot, radius), 'infected.alpha');
-    if (!at || !ok(at)) continue;
+    const at = war.arrival(war.snap(spot, radius), 'infected.alpha', ok);
+    if (!at) continue;
     const id = ai.spawn('infected.alpha', at, {
       state: 'idle',
       alphaType: entry.job === 'armor' ? 'armoured' : entry.job === 'line' ? 'thrower' : 'brute',
