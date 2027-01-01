@@ -12,9 +12,28 @@ test('the run has a checkpoint about its middle, and at the bus they come for he
     near = 0,
     quiet = 0,
     longest = 0,
-    start = NaN;
+    start = NaN,
+    roundBy = 0;
+  const seen: string[] = [],
+    watching = new WeakSet<SimWorld>();
   const report = await runLevel('L7', 'complete', 1, undefined, 'auto', undefined, undefined, 0, {
     onTick: (w: SimWorld) => {
+      if (!watching.has(w)) {
+        watching.add(w);
+        const { solids } = w,
+          relocate = solids.relocate.bind(solids);
+        solids.relocate = (e, to, why, ...rest) => {
+          const from = { ...e.transform },
+            unwatched = (at: { x: number; y: number; z: number }) => w.systems.infected!.director.unwatched(at, at.y - 0.7),
+            hidden = [from, to].map(unwatched),
+            went = relocate(e, to, why, ...rest);
+          if (why === 'l7.yards' && went) {
+            roundBy++;
+            if (hidden.includes(false)) seen.push(`${e.id} ${hidden}`);
+          }
+          return went;
+        };
+      }
       const p = w.entities.get(1)!.transform,
         { checkpoint } = w.systems.missions!.state;
       if (Number.isNaN(start)) start = p.x;
@@ -29,8 +48,9 @@ test('the run has a checkpoint about its middle, and at the bus they come for he
       longest = Math.max(longest, quiet);
     },
   });
-  console.log(`[l7-long-run] ${JSON.stringify({ checkpoints: [...checkpoints], boarding, near, longest, deaths: report.deaths })}`);
+  console.log(`[l7-long-run] ${JSON.stringify({ checkpoints: [...checkpoints], boarding, near, longest, roundBy, deaths: report.deaths })}`);
   expect(report.completed).toBe(true);
+  expect(seen, 'nobody is moved before her eyes').toEqual([]);
   const middle = checkpoints.get('town-edge')!;
   expect(middle).toBeLessThanOrEqual(l7Encounters.townEdge.x);
   // From the exit to the bus at x -70 and back past it: neither half is longer than 220 m.
