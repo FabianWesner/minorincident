@@ -381,7 +381,7 @@ export class L2Props extends Group {
     this.bars[1].mesh.visible = phase === 1;
     this.liftAxe(s.axe);
     const hint = this.world.systems.missions?.state.steps.axe?.status === 'active' && !s.axe;
-    this.glint.visible = hint;
+    this.glint.visible = hint && !this.pickup;
     this.axeRing.visible =
       hint && this.world.systems.missions?.state.phase === 'playing' && this.world.systems.missions.state.marker !== 'l2-axe-rack';
     if (hint) this.gold.opacity = 0.55 + 0.15 * Math.sin(tick * 0.1);

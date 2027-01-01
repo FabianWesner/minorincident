@@ -51,7 +51,12 @@ export class CharacterView extends Live {
   get car() { return this.out.mark ?? (this.out.over(this.frame) ? undefined : this.frame.car); }
   get passenger() { return this.out.mark ? undefined : this.cab?.seat; }
   get leaving() { return this.out.active; }
-  get behind() { return this.out.behind; }
+  get behind() {
+    // When she steps up to a grip, the eye camera must go with her.
+    // Leaving it at the collider puts her own backpack in front of it.
+    if (this.sight && eyes.stage?.hold && eyes.stage.exchange?.step) return eyes.stage.exchange.step;
+    return this.out.behind;
+  }
   get operating() { return !!this.frame.world.systems.mountedGun?.mounted; }
   private seated?: Seated;
   private own?: OwnBody;
