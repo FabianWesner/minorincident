@@ -28,14 +28,16 @@ const desk = { x: cureHangar.terminal.x - 0.85, z: cureHangar.terminal.z + 0.2 }
   canister = { x: cureHangar.canister.x - 2, z: cureHangar.canister.z };
 const arrives = { x: desk.x + 2.4, z: desk.z + 0.75 };
 /** She has taken it from its pedestal (which goes with it) and stands where that stood, face to face with the courier. */
-const gives = { x: canister.x - 0.28, z: canister.z - 0.41 },
-  takes = { x: canister.x + 0.28, z: canister.z + 0.41 };
+const gives = { x: canister.x - 0.226, z: canister.z - 0.33 },
+  takes = { x: canister.x + 0.226, z: canister.z + 0.33 };
 /** The line with which she hands it over, by its number. */
 export const handsOverAt = 3;
 /** Seconds after that line has begun: it is held out, the courier's hands are on it, hers are gone, it is at the courier's chest. */
 const gift = { out: 0.95, both: 1.35, gone: 1.75, hers: 2.3 };
-/** Before the body of whoever holds it, its foot above the floor, and a wrist from its middle. */
-const held = { ahead: 0.31, foot: 0.62, grip: 0.26, side: 0.2, near: 0.06 };
+/** Before the body of whoever holds it, half way between the two, its foot above the floor, and a wrist from its middle. */
+const held = { ahead: 0.31, between: 0.52, foot: 0.68, grip: 0.2, side: 0.18, near: 0.07 };
+/** Two hands hold it: its part of the size in which it is worn. */
+export const heldSize = 0.78;
 
 /** When each line begins, in seconds. */
 const starts = cureHangarConversation.reduce<number[]>((all, [, ticks]) => [...all, all[all.length - 1] + ticks / 60], [0]);
@@ -110,13 +112,13 @@ export class HangarScene {
     if (s < 0 || t >= starts[handsOverAt + 2]) return undefined;
     const apart = Math.hypot(takes.x - gives.x, takes.z - gives.z),
       most = apart - held.ahead,
-      way = held.ahead + (0.58 * apart - held.ahead) * ease(0.3, gift.out, s) + (most - 0.58 * apart) * ease(gift.gone - 0.1, gift.hers, s),
+      way = held.ahead + (held.between * apart - held.ahead) * ease(0.3, gift.out, s) + (most - held.between * apart) * ease(gift.gone - 0.1, gift.hers, s),
       k = way / apart;
     return [
       gives.x + (takes.x - gives.x) * k,
       this.floor + held.foot + 0.05 * Math.sin(Math.PI * ease(0.3, gift.hers, s)),
       gives.z + (takes.z - gives.z) * k,
-      toward(gives, takes) + Math.PI / 2,
+      toward(gives, takes),
     ];
   }
   /** Who does what, `t` seconds into the conversation, which began at tick `zero`. */

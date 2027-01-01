@@ -3,7 +3,7 @@ import { FilmScene } from '../../../render/FilmScene';
 import type { LevelView, LevelViewHost } from '../../../render/levelView';
 import { feetOffset } from '../../../render/View';
 import { insideCureHangar } from '../data/story';
-import { HangarScene, hangarSeconds, smilesAt } from './hangarScene';
+import { HangarScene, hangarSeconds, heldSize, smilesAt } from './hangarScene';
 
 /** Films the conversation in the hangar while it goes on in the game. A key ends both. */
 export class HangarView implements LevelView {
@@ -63,6 +63,7 @@ export class HangarView implements LevelView {
       const cure = this.host.character()?.getObjectByName('backpack-story-prop')?.clone();
       if (cure) {
         cure.position.set(0, 0, 0);
+        cure.scale.multiplyScalar(heldSize);
         cure.visible = true;
         cure.traverse(part => part.layers.set(0));
         this.object.add(cure);
