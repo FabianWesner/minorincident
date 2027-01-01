@@ -1,3 +1,4 @@
+import { armouryKey } from './armouryKey';
 /** Level 4 views: the early frame hook (machine-gun prewarm, the courier seated in the bus) and the late district/street views. */
 import { smallRoom } from '../../../render/View';
 import { convoyWake } from './convoyWake';
@@ -124,6 +125,7 @@ export const levelFourViews: LevelViews = {
           new Fairhaven(host),
           new SirenBeacon(host),
           new SirenPost(host),
+          armouryKey(host),
           convoyWake(host),
           new ShopFloor(host),
           cellarWalls(host, 'int.basement-cellar', () => !!host.world.systems.missions?.state.l4?.descendAt),
