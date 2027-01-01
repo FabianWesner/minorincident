@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import type { Vector3 } from 'three';
+import { Group, Mesh, PlaneGeometry, type Vector3 } from 'three';
 import { View } from '../../../src/render/View';
 import { DeathCamera } from '../../../src/render/game/DeathCamera';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
@@ -103,4 +103,23 @@ test('a gate outside the district meshes keeps the camera on the courier side', 
   );
   view.update(player.transform, 1 / 60, cut);
   expect(view.camera.position.x).toBeLessThan(player.transform.x);
+});
+
+test('a level-drawn canvas with no district mesh or collider keeps the death lens underneath', () => {
+  const view = new View();
+  const player = courier();
+  view.reset(player.transform);
+  const object = new Group();
+  object.position.set(2, 3.65, 13);
+  const canvas = new Mesh(new PlaneGeometry(10, 10));
+  canvas.rotation.x = Math.PI / 2;
+  object.add(canvas);
+  const death = new DeathCamera();
+  const district = { occludesSegment: () => false };
+  const cut = death.update(view, player, district, undefined, [{ object }]);
+  view.update(player.transform, 1 / 60, cut);
+  expect(cut).toBe(true);
+  expect(view.camera.position.y).toBeLessThan(object.position.y);
+  expect(view.freeLine).toBe(true);
+  expect(death.update(view, player, district, undefined, [{ object }])).toBe(false);
 });

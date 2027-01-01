@@ -1,4 +1,5 @@
-import { Vector3 } from 'three';
+import { Mesh, Raycaster, Vector3 } from 'three';
+import type { LevelView } from '../levelView';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { DistrictOcclusion } from '../district/DistrictOcclusion';
@@ -23,6 +24,7 @@ export class DeathCamera {
     player: EntitySnapshot,
     district?: Pick<DistrictOcclusion, 'occludesSegment'>,
     solids?: Pick<SimWorld['solids'], 'clear'>,
+    levels: readonly Pick<LevelView, 'object'>[] = [],
   ): boolean {
     const death = player.survivor?.diedAt;
     if (death == null || !district || view.spot || (view.playLens && view.playLens !== this.lens)) {
@@ -39,9 +41,26 @@ export class DeathCamera {
     this.target.set(x, y - 0.3, z);
     this.position.set(x, y + view.radius, z);
     // A probe inside a solid can miss a front-facing surface on the way out.
-    const blocked = () => district.occludesSegment(this.position, this.target) || district.occludesSegment(this.target, this.position);
+    // A level can draw a roof without adding a collider or a district placement.
+    // Collect only on the cut. Ignore invisible variants, markers and effects.
+    const meshes: Mesh[] = [];
+    for (const { object } of levels) {
+      object?.updateWorldMatrix(true, true);
+      object?.traverseVisible(child => {
+        if (child instanceof Mesh && (Array.isArray(child.material) || (child.material.visible && child.material.depthWrite))) meshes.push(child);
+      });
+    }
+    const ray = new Raycaster();
+    const drawn = (from: Vector3, to: Vector3) => {
+      ray.ray.origin.copy(from);
+      ray.ray.direction.subVectors(to, from).normalize();
+      ray.far = from.distanceTo(to);
+      return ray.intersectObjects(meshes, false).length > 0;
+    };
+    const blocked = (to = this.target) =>
+      district.occludesSegment(this.position, to) || district.occludesSegment(to, this.position) || drawn(this.position, to) || drawn(to, this.position);
     // Keep an eye-camera handoff close, even through gaps in a canopy.
-    if (!this.firstPerson && !blocked() && !this.followBlocked(view, district)) {
+    if (!this.firstPerson && !blocked() && !this.followBlocked(view, blocked)) {
       if (view.playLens === this.lens) view.playLens = undefined;
       view.freeLine = false;
       return false;
@@ -73,12 +92,12 @@ export class DeathCamera {
   }
 
   /** A canopy truss can hide the body on the diagonal even when the vertical ray goes through a gap. */
-  private followBlocked(view: View, district: Pick<DistrictOcclusion, 'occludesSegment'>): boolean {
+  private followBlocked(view: View, blocked: (to: Vector3) => boolean): boolean {
     this.position.setFromSphericalCoords(view.radius, view.polar, view.azimuth).add(this.target);
     this.position.y -= feetOffset - 0.3;
     for (const offset of [0, -0.6, 0.6]) {
       this.probe.set(Math.cos(view.azimuth) * offset, 0, -Math.sin(view.azimuth) * offset).add(this.target);
-      if (district.occludesSegment(this.position, this.probe)) return true;
+      if (blocked(this.probe)) return true;
     }
     return false;
   }
