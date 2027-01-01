@@ -1,3 +1,4 @@
+import { dAtan2 } from '../../../core/deterministicMath';
 import { breachLeg } from '../actorState';
 /**
  * L4 collapse: burning cars, the collapse population, idle retirement, door stragglers, collapse emergence and the
@@ -268,8 +269,9 @@ export function descend(war: LevelFourWar): void {
   s.phase = 'cellar';
   s.descendAt = tick;
   s.soldiersAtCellar = war.liveSoldiers().length;
-  const inn = war.anchor('l4-cellar-in');
-  Object.assign(player.transform, { x: inn.x, z: inn.z });
+  const inn = war.anchor('l4-cellar-in'),
+    brace = war.anchor('l4-brace');
+  Object.assign(player.transform, { x: inn.x, z: inn.z, yaw: -dAtan2(brace.z - inn.z, brace.x - inn.x) });
   world.solids.admit(player, 'l4.cellar');
   world.physics.playerBody!.setTranslation(player.transform, true);
   world.physics.playerBody!.setNextKinematicTranslation(player.transform);

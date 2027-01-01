@@ -57,9 +57,18 @@ class FullFrameCinematics implements LevelView {
     const state = this.world.systems.missions?.state.l4;
     if (light && state) light.panorama = !!state.seated || (!!state.arrivedAt && this.world.tick - state.arrivedAt < settleTicks);
   }
+  private downstairs = false;
   camera() {
     const { view, world } = this.host;
-    view.setStreet(world.systems.missions?.state.l4?.phase === 'cellar' ? smallRoom : 0);
+    const cellar = world.systems.missions?.state.l4?.phase === 'cellar';
+    // The street lens keeps its own heading even when the courier turns on the stairs.
+    if (cellar && !this.downstairs && view.look) {
+      const brace = world.systems.missions!.def.anchors['l4-brace'],
+        p = world.entities.get(1)!.transform;
+      view.look.turn(Math.atan2(brace.z - p.z, brace.x - p.x) - view.look.heading, 0.16 - view.look.pitch);
+    }
+    this.downstairs = cellar;
+    view.setStreet(cellar ? smallRoom : 0);
     this.convoy.update();
     this.cellar.update();
     this.issue.update();
