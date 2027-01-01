@@ -96,12 +96,6 @@ export class BlastShaders {
       flashKind,
     );
     n.lessThan(erode).or(alive.lessThan(0.5)).discard();
-    // Readability: soot billows dither away in the player's see-through hole like every other occluder.
-    const dither = fract(fract(dot(screenCoordinate.xy.floor(), vec2(0.06711056, 0.00583715))).mul(52.9829189));
-    // Blast lobes and smoke sit outside the ordinary geometry reveal
-    // materials. Apply the same clean courier silhouette cut to every
-    // blast layer, including opaque fire and the flash core.
-    dither.greaterThan(blastHole()).discard();
     // Deep vermilion between lobes. Retain the hot front where the
     // breakup reaches the core, then cool it towards the silhouette.
     const h = n.mul(1.7).sub(0.32).add(normalView.z.abs().mul(0.096)).mul(float(1).sub(progress).pow(1.15));
@@ -143,7 +137,9 @@ export class BlastShaders {
       .mul(near);
     const color = mix(mix(fire, sootColor, soot), flashColor, flashKind);
     // Premultiplied: fire covers little and adds its light, soot covers what is behind it.
-    const cover = this.lobeCover(n.sub(erode), age, prm.z, soot, flashKind, st.w);
+    // In the hole that keeps the courier in sight every layer of a blast, fire and flash too, fades as far as the walls do:
+    // it is blended, so without their dots.
+    const cover = this.lobeCover(n.sub(erode), age, prm.z, soot, flashKind, st.w).mul(blastHole().clamp(0, 1));
     return vec4(color.mul(cover), cover.mul(mix(0.82, 1, soot)));
   }
   /** How much of a lobe stands in front of what is behind it: soft towards its rim and its breaks. Near the lens the fire is gone within
