@@ -42,3 +42,30 @@ test('the film of the ride with the engine lasts as long as the ride, and skippi
   expect(skipped.hurry).toBe(false);
   expect(skipped.hash).toBe(watched.hash);
 }, 180_000);
+
+test('all six firefighters appear inside the same open cab and cross its step one at a time', async () => {
+  const { world, mission } = await loadMission('L2', 1);
+  try {
+    const level = l2Of(mission)!;
+    const { s } = level;
+    while (s.phase !== 'alarm' && world.tick < 3000) world.update();
+    board(level);
+    const seen = new Set<number>();
+    while (!s.atDoorsAt && world.tick < 4000) {
+      world.update();
+      if (!s.crewExitAt) continue;
+      const t = world.entities.get(s.truckId)!.transform;
+      const descending = s.crewIds.map(id => world.entities.get(id)!).filter(e => !e.hidden && e.passengerOf === s.truckId);
+      expect(descending.length).toBeLessThanOrEqual(1);
+      const e = descending[0];
+      if (!e || seen.has(e.id)) continue;
+      seen.add(e.id);
+      const dx = e.transform.x - t.x, dz = e.transform.z - t.z;
+      expect(dx * Math.cos(t.yaw) - dz * Math.sin(t.yaw)).toBeCloseTo(2.1, 2);
+      expect(dx * Math.sin(t.yaw) + dz * Math.cos(t.yaw)).toBeCloseTo(-0.7, 2);
+    }
+    expect([...seen]).toEqual(s.crewIds);
+  } finally {
+    world.dispose();
+  }
+});
