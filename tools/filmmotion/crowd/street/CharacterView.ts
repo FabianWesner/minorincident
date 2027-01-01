@@ -75,7 +75,7 @@ export class CharacterView extends Live {
     this.bike = args[0];
   }
 
-  get occupied() { return !!this.mark || this.rack < 0.3 || this.operating || !!eyes.stage?.stowed || !!this.passenger || this.leaving || !!eyes.stage?.seat || this.riding || this.rideWeight > 0 || this.weight > 0 || (!!eyes.stage?.exchange && !eyes.stage.hold?.tool) || !!eyes.stage?.pose.greeting; }
+  get occupied() { return !!this.mark || this.rack < 0.3 || this.operating || !!eyes.stage?.stowed || !!this.passenger || this.leaving || !!eyes.stage?.seat || this.riding || this.rideWeight > 0 || this.weight > 0 || (!!eyes.stage?.exchange && !eyes.stage.hold?.tool && !eyes.stage.gives) || !!eyes.stage?.pose.greeting; }
 
   /** The other actor owns the mesh up to pickup and after release. Bring that
    * same box to the solved hand position as ownership changes. Its tape and
@@ -120,6 +120,7 @@ export class CharacterView extends Live {
     const f = d.figure, c = this.bike;
     const seat = eyes.stage?.seat;
     d.contactScale = 1;
+    if (eyes.stage?.gives) eyes.stage.gives.visible = !!eyes.stage.stowed || !f.weapon;
     d.seen = undefined;
     if (this.mark) {
       if (this.gesture?.s !== f.s) this.gesture = new Gesture(f.s);

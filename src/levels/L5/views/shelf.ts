@@ -66,12 +66,14 @@ export function shotgunShelf(host: LevelViewHost): LevelView {
       const step = between(0, 18, t) * (1 - between(31, 46, t)),
         weight = between(6, 18, t) * (1 - between(33, 45, t)),
         pull = between(23, 33, t);
-      gun.visible = t < 37;
+      const hers = t >= 37;
+      gun.visible = !hers;
       gun.position.set(0.09 * pull, 1.015 + 0.14 * between(18, 24, t) - 0.16 * pull, -0.19);
       const hand = (along: number) => ({ x: x + gun.position.x, y: gun.position.y + 0.085, z: z + gun.position.z + along });
       host.presentCourierStage({
         pose: player.survivor!,
-        stowed: true,
+        stowed: !hers,
+        gives: gun,
         facingYaw: Math.PI,
         exchange: { step: { x: (x + 0.56 - p.x) * step, z: (z - p.z) * step, weight: step } },
         hold: { left: hand(0.35), right: hand(0.025), weight, lean: 0.44 * step },
