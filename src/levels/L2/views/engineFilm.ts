@@ -45,8 +45,9 @@ export class EngineFilm {
         [4.6, { nod: -0.16, turn: 0.5, glance: 0.25, browUp: 0.8, fear: 0.3, open: 0.12 }],
         [5.4, { nod: -0.16, turn: 0.5, glance: 0.25, browUp: 0.8, fear: 0.35, open: 0.12 }],
         [6.4, { nod: -0.2, browUp: 0.6, fear: 0.35, press: 0.3 }],
-        [8, { nod: -0.2, turn: -0.06, browUp: 0.7, fear: 0.5, press: 0.2 }],
-        [9, { nod: -0.14, turn: -0.06, browDown: 0.4, press: 0.8 }],
+        [7.4, { nod: -0.16, turn: 0.12, glance: 0.2, browUp: 0.5, fear: 0.6, frown: 0.55, press: 0.35, smile: 0 }],
+        [8.6, { nod: -0.12, turn: 0.31, glance: 0.24, browUp: 0.35, fear: 0.7, frown: 0.85, press: 0.45, smile: 0 }],
+        [9.6, { nod: -0.1, turn: 0.23, glance: 0.14, browDown: 0.42, fear: 0.55, frown: 0.9, press: 0.65, smile: 0 }],
       ]),
     );
     cast.set(driver, part(t, [[4.4, { browDown: 0.4, press: 0.4 }], [5.4, { turn: -0.12, glance: -0.2, browDown: 0.3, press: 0.6 }], [6.3, { browDown: 0.6, press: 0.8 }]]));
