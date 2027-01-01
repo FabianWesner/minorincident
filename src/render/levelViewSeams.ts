@@ -1,6 +1,6 @@
 /** Declared one-level presentation seams. Keep the owner and reason beside the view contract they justify. */
 export const levelViewSeams = {
-  'src/presentation/levelViewConfig.ts:CrowdViewConfig.distantAlpha': { dispatch: 'level', levels: ['L4'], reason: 'The breach Alphas are visible down the street before reaching the usual crowd range.' },
+  'presentation.config.crowd.distantAlpha': { dispatch: 'level', levels: ['L4'], reason: 'The breach Alphas are visible down the street before reaching the usual crowd range.' },
   'src/presentation/levelViewConfig.ts:CrowdViewConfig.civilianAlarm': { dispatch: 'level', levels: ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'], reason: 'Scripted evacuation phases signal danger even for calm followers.' },
   'src/presentation/levelViewConfig.ts:CrowdViewConfig.fullRateCastLimit': { dispatch: 'level', levels: ['L7', 'L8'], reason: 'In a packed escort preserve full detail near the player and bound secondary gait solves and shadow submissions.' },
   'src/presentation/levelViewConfig.ts:DistrictViewConfig.vehiclesOnSide': { dispatch: 'level', levels: ['L3'], reason: 'Wrecks lie on their sides at the pile-ups while retaining the authored roadblock footprints.' },
