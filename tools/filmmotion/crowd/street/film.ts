@@ -788,6 +788,10 @@ export class Film {
     const incoming = this.touches.recent(1);
     for (const [id, o] of this.all) if (!o.laid && !(id === 1 && eyes.tooNear && !first)) {
       const t = o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha;
+      // The first worker poses still interpolate from the street. Let them
+      // settle behind the closed leaf for the first tenth of a second.
+      const passenger = o.e.civilian;
+      if (passenger?.walkOut?.floor && passenger.survivor && world.tick - passenger.survivor.foundAt < 6) continue;
       // A late crowd pose can still cross the lens after the boom tested
       // the simulation. Check the interpolated actor, including hats.
       if (view.streetLevel && id !== 1 && !first && !this.stage.roles.has(id)) {
