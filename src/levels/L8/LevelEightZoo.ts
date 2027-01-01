@@ -105,6 +105,8 @@ export interface L8ZooState {
   legWaves: number;
   /** Next try for a leg cohort that found no entry point. */
   legRetryAt?: number;
+  /** So many of the cohort of this region or leg are there already. */
+  legCame?: { bit: number; count: number };
   plazaWaveAt: number;
   plazaBursts: number;
   driverAt?: number;

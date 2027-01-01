@@ -13,7 +13,7 @@ import { l8LegWaves } from '../data/legWaves';
 import { readyCarriedAlly } from '../../../sim/outbreak/Allies';
 import { dist as distance } from '../../../core/maths';
 import { type LevelEightZoo, entranceGate, perimeterGates } from '../LevelEightZoo';
-import { reachable, moveAnchor, boardingRing, releaseGate } from './gates';
+import { reachable, moveAnchor, boardingRing, comeRound, releaseGate } from './gates';
 import { apcBoarding, standOff } from './boarding';
 
 /** Seconds after the breach within which the first attackers reach her. */
@@ -253,8 +253,14 @@ export function tunnelPressure(controller: LevelEightZoo): void {
   if (here && here !== 8 && !(s.legWaves & here) && t >= (s.legRetryAt ?? 0)) {
     const leg = l8LegWaves.find(row => row.bit === here);
     const gate = leg ? leg.gate : here === 1 ? 0 : here === 2 ? 1 : here === 4 ? 3 : 2;
-    // At once, while she is still in this region; without an entry point out of view it tries again every half second.
-    if (releaseGate(controller, gate, leg?.count ?? 4).length) s.legWaves |= here;
+    // At once, while she is still in this region; whoever finds no entry point out of view tries again every half second, at
+    // the fence or round by the lanes, until the whole cohort is there.
+    const size = leg?.count ?? 4,
+      came = s.legCame?.bit === here ? s.legCame.count : 0;
+    let come = came + releaseGate(controller, gate, size - came).length;
+    if (leg) come += comeRound(controller, leg, size - come).length;
+    s.legCame = { bit: here, count: come };
+    if (come >= size || (come && !leg)) s.legWaves |= here;
     else s.legRetryAt = t + 30;
   }
   for (const arrival of s.arrivals) {

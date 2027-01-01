@@ -819,6 +819,8 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Apply:** a place for an arrival comes from `hiddenNear` (`src/sim/missions/kit/hiddenWays.ts`): the door itself if nobody sees it, otherwise the nearest ground along the streets that is hidden from her.
 - **Found:** hiding the corners took a fifth of L2's ambush attacks away, because two streets ended up at one corner and everybody walked further. Each street now has its own corner (`ambushCorner`) and leaves earlier by its longer way (`ambushLeadS`). Measure attacks per phase over ten or more seeds before and after, from a passive player and from the bot; three seeds say nothing.
 - **Found:** people running out of the market got stuck in the door for good: two who touch stand 0.70 m apart, and the one behind only counted as waiting below 0.70 m, so he never squeezed past.
+- **Found:** the L8 leg between lions and primates had sent nobody since arrivals must be hidden, and one of its four later on; the leg counted as done after the first. A cohort counts only when all of it is there (`legCame`), and a test counts heads per leg.
+- **Found:** an infected set down right behind the end of a wall is in the open after his first step, or when a second one on the same spot pushes him. Ask for the spots round him too.
 - **Apply:** hidden ground is further away, so the first attack comes later. Do not buy the seconds back with speed or with a nearer place: let the first of them set out before the signal (`l3.attack.approachS`), or use those who are on the scene already (the two far figures of L2).
 
 ### 2027-01-01 — L6 from above (lane/l67-story)
