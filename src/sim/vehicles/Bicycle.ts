@@ -633,6 +633,8 @@ export class Bicycle {
       RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
       undefined,
       this.world.physics.playerCollider!,
+      undefined,
+      collider => !this.world.systems.props?.rammed(collider),
     );
   }
   /** Search outward for a level, clear frame; wider rings reach pavement when dismounting in the street. */

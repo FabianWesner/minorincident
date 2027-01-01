@@ -1,4 +1,5 @@
 import { dAtan2, dCos, dHypot, dSin } from '../../core/deterministicMath';
+import { bicycleGeometry } from '../../data/bicycleGeometry';
 import { survivor } from '../../data/survivor';
 import { boxContact, type Contact, type SolidBox } from '../world/SolidGeometry';
 import type { EntitySnapshot } from '../world/types';
@@ -27,6 +28,14 @@ const turns = 0.7;
 const knockTicks = 45;
 /** How it goes when she runs into it: more to the side than ahead (m/s), and tipping over (rad/s). */
 const knock = { ahead: 1.7, aside: 3, up: 0.6, tips: 4.5 };
+
+/** What a bicycle runs into: thrown off to the side the more the faster it goes (m/s per m/s), and what that costs the rider.
+ * Lighter than this (kg) it goes without a stop. */
+const ram = { aside: 0.75, least: 2.6, ahead: 0.6, up: 1.4, tips: 3, lightKg: 15, keeps: 0.7, radius: 0.45 };
+/** The front wheel, from her middle: its round end reaches just past the frame's own nose. */
+const noseM = bicycleGeometry.maxX + bicycleGeometry.mountOffset - ram.radius + 0.06;
+/** Ticks for which the frame is not held up by what it has just thrown aside. */
+export const rammedTicks = 24;
 
 /** The thing where it stands on the ground, turned as it is; lying, by the room it takes there. */
 export function standingBox(item: PushProp): SolidBox & { y: number; halfY: number } {
@@ -80,4 +89,25 @@ export function pushLoose(courier: EntitySnapshot, item: PushProp, mx: number, m
   body.applyImpulseAtPoint({ x: -nx * impulse, y: 0, z: -nz * impulse }, hands, true);
   const weight = Math.min(1, (pressing - grazing) / (square - grazing));
   return { scale: 1 - weight * (1 - pace), nx: -nx, nz: -nz };
+}
+
+/** A ridden bicycle against something that stands loose: it is thrown out of the way to the side it stands on. `speed` along
+ * (dx, dz), the way the bicycle goes. Returns the share of the speed that is left, or nothing if it does not touch. */
+export function ramLoose(at: { x: number; y: number; z: number }, item: PushProp, dx: number, dz: number, speed: number, tick: number, contact: Contact): number | undefined {
+  const box = standingBox(item);
+  if (at.y - survivor.height / 2 > box.y + box.halfY - 0.1 || at.y + survivor.height / 2 < box.y - box.halfY) return undefined;
+  const { depth, nx, nz } = boxContact(box, at.x + dx * noseM, at.z + dz * noseM, ram.radius + reachM, contact);
+  if (depth <= 0 || -(dx * nx + dz * nz) < 0.2) return undefined;
+  const kept = item.mass < ram.lightKg ? 1 : ram.keeps;
+  if (item.knockedAt !== undefined && tick - item.knockedAt < rammedTicks && tick >= item.knockedAt) return kept;
+  item.knockedAt = tick;
+  const off = dx * (box.z - at.z) - dz * (box.x - at.x),
+    side = off < 0 ? -1 : 1,
+    away = Math.max(ram.least, speed * ram.aside),
+    x = dx * speed * ram.ahead - dz * side * away,
+    z = dz * speed * ram.ahead + dx * side * away,
+    all = dHypot(x, z);
+  item.body.setLinvel({ x, y: ram.up, z }, true);
+  item.body.setAngvel({ x: (z / all) * ram.tips, y: side * ram.tips, z: (-x / all) * ram.tips }, true);
+  return kept;
 }
