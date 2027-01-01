@@ -1,3 +1,6 @@
+import { Group } from 'three/webgpu';
+import { isHealthySurvivor } from '../../../sim/npc/types';
+import { Stain } from './stain';
 import { clearing } from '../../../render/FilmScene';
 import type { LevelView, LevelViewHost } from '../../../render/levelView';
 import { PausedFilm } from '../../../render/pausedFilm';
@@ -7,14 +10,21 @@ import { l8Of } from '../access';
 import { Farewell, farewellAt } from './farewell';
 import { Keys } from './keys';
 
+/** Whoever stands this near turns to him. */
+const witnessM = 14;
 /** Plays Major Hale's farewell while the simulation holds its story shot. */
 export class FarewellView implements LevelView {
-  readonly object: Keys;
+  readonly object = new Group();
+  private readonly keys: Keys;
+  private readonly stain: Stain;
   private readonly film: PausedFilm;
   private play?: Farewell;
+  private witnesses: { id: number; x: number; z: number; yaw: number }[] = [];
   constructor(private readonly host: LevelViewHost) {
     this.film = new PausedFilm(host, 'l8-hale');
-    this.object = new Keys(host.materials!);
+    this.keys = new Keys(host.materials!);
+    this.stain = new Stain(host.materials!);
+    this.object.add(this.keys, this.stain);
   }
   camera(): void {
     const { world, view } = this.host,
@@ -23,28 +33,43 @@ export class FarewellView implements LevelView {
       her = world.entities.get(1);
     const t = this.film.step(({ shots }) => {
       if (!zoo || !hale || !her) return undefined;
-      shots.players = new Set([1, hale.id]);
-      const at = clearing(world, hale.transform, 1.9, shots.players),
+      const both = (shots.players = new Set([1, hale.id])),
+        at = clearing(world, hale.transform, 1.9, both),
         elephant = world.entities.get(zoo.animals[2]);
       this.play = new Farewell(at, Math.max(0, hale.transform.y - feetOffset), elephant?.transform ?? her.transform);
+      this.witnesses = [...world.entities.iterate()]
+        .filter(e => isHealthySurvivor(e) && !!e.civilian && !e.companion && !e.hidden && !both.has(e.id) && e.passengerOf === undefined)
+        .map(({ id, transform: { x, z, yaw } }) => ({ id, x, z, yaw, off: Math.hypot(x - at.x, z - at.z) }))
+        .filter(e => e.off < witnessM)
+        .sort((a, b) => a.off - b.off);
       return this.play.cuts;
     });
     const { play, film } = this;
-    this.object.visible = false;
+    this.keys.visible = this.stain.visible = false;
     if (t === undefined || !play || !hale) return;
     film.scene.stage.play(hale.id, play.hale(t, film.began, 1));
     film.scene.stage.play(1, play.her(t, film.began, hale.id));
+    for (const [n, who] of this.witnesses.entries()) film.scene.stage.play(who.id, play.witness(t, film.began, hale.id, who, n));
     if (t < farewellAt.push) view.shake(0.16);
     else if (Math.abs(t - farewellAt.down) < 0.02) view.shake(1);
-    if (t > farewellAt.face + 0.3) view.filmLine.say({ text: dialogue['L8.hale-dying'], at: world.tick, until: world.tick + 1 }, world.tick);
+    if (t > farewellAt.face + 0.3)
+      view.filmLine.say({ text: dialogue['L8.hale-dying'], at: world.tick, until: world.tick + 1 }, world.tick);
+    const wound = play.wound(t);
+    if (wound) {
+      this.stain.visible = true;
+      this.stain.position.fromArray(wound.at);
+      this.stain.rotation.y = wound.yaw;
+    }
     const keys = play.keys(t);
     if (!keys) return;
-    this.object.visible = true;
-    this.object.position.fromArray(keys.at);
-    this.object.rotation.set(0, 0.6, keys.swing);
+    this.keys.visible = true;
+    this.keys.position.fromArray(keys.at);
+    this.keys.rotation.set(0, 0.6, keys.swing);
   }
   dispose(): void {
     this.film.stop();
-    this.object.dispose();
+    this.object.removeFromParent();
+    this.keys.dispose();
+    this.stain.dispose();
   }
 }
