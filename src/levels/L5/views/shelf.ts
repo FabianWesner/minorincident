@@ -21,7 +21,7 @@ export function shotgunShelf(host: LevelViewHost): LevelView {
   const rack = new Mesh(wood.geometry(), host.materials!.fromVertexColors('gun-shelf'));
   object.position.set(x, 0, z);
   object.add(rack, gun);
-  gun.rotation.y = Math.PI / 2;
+  gun.rotation.y = -Math.PI / 2;
   let present = false, lifted: number | undefined, staged = false;
   return {
     object,
@@ -30,6 +30,7 @@ export function shotgunShelf(host: LevelViewHost): LevelView {
       const mission = world.systems.missions!,
         player = world.entities.get(1)!,
         p = player.transform;
+      if (!staged && mission.state.l5?.phase !== 'cellar') return;
       const item = [...world.entities.iterate()].find(e => e.pickup && 'actionId' in e.pickup &&
         e.pickup.actionId === l5WeaponPickup && Math.hypot(e.transform.x - anchor.x, e.transform.z - anchor.z) < 0.1);
       if (item) {
@@ -43,7 +44,7 @@ export function shotgunShelf(host: LevelViewHost): LevelView {
       } else if (present) lifted = world.tick;
       present = !!item;
       const t = lifted === undefined ? -1 : world.tick - lifted;
-      gun.position.set(0, 1.015, 0.19);
+      gun.position.set(0, 1.015, -0.19);
       gun.visible = present;
       if (t < 0 || t >= 46 || mission.state.l5?.phase !== 'cellar' || mission.state.steps.emerge?.interaction ||
         player.health.current <= 0 || player.survivor?.attack || Math.hypot(p.x - x, p.z - z) > 2.7) {
@@ -56,14 +57,14 @@ export function shotgunShelf(host: LevelViewHost): LevelView {
         weight = between(6, 18, t) * (1 - between(33, 45, t)),
         pull = between(23, 33, t);
       gun.visible = t < 37;
-      gun.position.set(0.19 * pull, 1.015 + 0.14 * between(18, 24, t) - 0.16 * pull, 0.19);
-      const hand = (along: number) => ({ x: x + gun.position.x, y: gun.position.y + 0.025, z: z + gun.position.z - along });
+      gun.position.set(0.12 * pull, 1.015 + 0.14 * between(18, 24, t) - 0.16 * pull, -0.19);
+      const hand = (along: number) => ({ x: x + gun.position.x, y: gun.position.y + 0.025, z: z + gun.position.z + along });
       host.presentCourierStage({
         pose: player.survivor!,
         stowed: true,
         facingYaw: Math.PI,
-        exchange: { step: { x: (x + 0.52 - p.x) * step, z: (z - p.z) * step, weight: step } },
-        hold: { left: hand(0.35), right: hand(0.025), weight, lean: 0.24 * step },
+        exchange: { step: { x: (x + 0.7 - p.x) * step, z: (z - p.z) * step, weight: step } },
+        hold: { left: hand(0.35), right: hand(0.025), weight, lean: 0.35 * step },
       });
     },
     dispose() {
