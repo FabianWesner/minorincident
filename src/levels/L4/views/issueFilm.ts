@@ -25,7 +25,7 @@ const desk = { x: -25.42, z: 0.24, y: 0.99 },
   hers = { ahead: 0.27, y: 1.03 },
   scale = longGunHolds['wpn.machine-gun'].scale;
 /** Where he stands behind the desk, on his step, and how far he bends over it. */
-const his = { x: -25.86, z: 0.39 },
+const his = { x: -25.81, z: 0.39 },
   bend = 0.42;
 /** She comes right up to the desk, metres; with the gun she turns away from it, radians. */
 const closer = 0.2,
