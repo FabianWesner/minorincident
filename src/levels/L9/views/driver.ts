@@ -54,16 +54,17 @@ export class RoadLens {
     view.rideEyes = view.simPointer = false;
     this.ease = 0;
     this.lead.set(0, 0, 0);
-    this.leaveCab(host);
-  }
-  private leaveCab(host: LevelViewHost) {
     if (host.view.playLens === this) host.view.playLens = undefined;
-    if (this.far !== undefined) {
-      host.camera.far = this.far;
-      host.camera.updateProjectionMatrix();
-      this.far = undefined;
-    }
+    this.shorten(host, false);
     this.heading = undefined;
+  }
+  /** From the cab and from behind, what is farther away is a few pixels before the painted horizon: it is not drawn. */
+  private shorten({ camera }: LevelViewHost, on: boolean) {
+    if (on === (this.far !== undefined)) return;
+    const far = this.far;
+    this.far = on ? camera.far : undefined;
+    camera.far = on ? roadFarPlaneM : far!;
+    camera.updateProjectionMatrix();
   }
   /** From above: the same rig as in every level, farther away and ahead of the vehicle. Only the display; the director keeps the follow pose. */
   private overTheRoad(view: View, car: { x: number; z: number; yaw: number }, speed: number, seconds: number) {
@@ -98,7 +99,9 @@ export class RoadLens {
     // button to shoot"); at her height the follow-rig plane only serves hold-LMB steering, which a gun vehicle no longer uses.
     view.simPointer = mode !== 'game' && !world.systems.vehicleGun?.manned();
     if (mode !== 'eyes') {
-      this.leaveCab(host);
+      if (host.view.playLens === this) host.view.playLens = undefined;
+      this.heading = undefined;
+      this.shorten(host, mode === 'behind' && view.heroLevel);
       return;
     }
     this.available = true;
@@ -106,11 +109,7 @@ export class RoadLens {
     this.origin.set(x, y, z);
     this.heading = yaw;
     this.jolt(host, car.entity.id);
-    if (this.far === undefined) {
-      this.far = host.camera.far;
-      host.camera.far = roadFarPlaneM;
-      host.camera.updateProjectionMatrix();
-    }
+    this.shorten(host, true);
     view.playLens = this;
   }
   /** Presentation-only: the cab eye rides the same hit/run-over bump as the drawn hull, honouring the camera-shake setting. */

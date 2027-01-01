@@ -121,7 +121,7 @@ export class View {
   /** A playable level lens changes only the display. The director keeps the
    * original follow pose and projection, even while the player changes views. */
   cycleCamera?: () => void;
-  /** A first-person driving lens: the pointer steers on the follow rig's ground plane, not through the cab camera. */
+  /** From the cab and from behind the vehicle the pointer steers on the follow rig's ground plane, not through the cab camera. */
   simPointer = false;
   /** She drives and the level has its own lens for her eyes at the wheel. The camera key works there as well, and the cursor aims in the picture that is shown. */
   rideEyes = false;
