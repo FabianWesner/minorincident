@@ -227,8 +227,9 @@ export function moat(low: boolean) {
   }
   for (const z of [-3.23, 3.23])
     for (const x of [-3.717, 3.717]) {
-      s.rod(teak, [x, 0.063, z], [x, 0.847, z], 0.163, 0.125, 7);
-      lantern(s, x, 0.819, z);
+      // Mount the lantern at deck height, below the sightline of someone crossing beside it.
+      s.rod(teak, [x, 0.063, z], [x, 0.198, z], 0.163, 0.125, 7);
+      lantern(s, x, 0.17, z);
     }
   return s;
 }
