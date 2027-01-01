@@ -108,6 +108,19 @@ export const buildingDoors: Record<string, BuildingDoor> = {
       ],
     },
   },
+  // The yard door in the station's flank (assets/bld.police-station: col:lintel between col:entryL and col:entryR). Its leaf
+  // rests wide open, flat against the way out: nothing swings, whoever comes steps out of the dark hall.
+  'bld.police-station': {
+    x: 2.85,
+    z: 3,
+    width: 2,
+    lane: 3,
+    inside: 1.2,
+    apron: 4.5,
+    onCue: true,
+    leaves: [],
+    emerge: { floor: [] },
+  },
   // L8 zoo service-tunnel mouth (assets/kit.zoo-tunnel-mouth, tools/blender/sslib/zoo_tunnel.py): closed steel double door
   // on a street-level masonry bunker, footprint centred on the origin, hinge joints at x 3.05, 1.8 m opening, outward
   // leaves like the clinic annex. The infected wait 1.15 m behind the door in an L-shaped vestibule (partition wall

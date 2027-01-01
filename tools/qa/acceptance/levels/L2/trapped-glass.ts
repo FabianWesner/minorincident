@@ -13,13 +13,13 @@ const probeOnly = process.argv.includes('--probe');
 const session = new SceneSession();
 const atGlass = l2.rescue.atGlass, glassEastX = GLASS_EAST_X, glassSouthZ = GLASS_SOUTH_Z, handMarginM = HAND_MARGIN_M, roleClips = ROLE_CLIPS;
 mkdirSync(out, { recursive: true });
-const actors: ActorSpec[] = atGlass.map(([, , yaw, role], i) => ({
+const actors: ActorSpec[] = atGlass.map(([, , yaw], i) => ({
   id: `g${i}`,
   kind: 'pedestrian',
   at: [-46 + (i % 2) * 4, -48 + Math.floor(i / 2) * 1.2],
   yaw: -yaw,
   state: 'idle',
-  look: { model: role === 'child' ? 'npc.civilian-kid' : i % 2 ? 'npc.civilian-woman-a' : 'npc.civilian-man-a', handProp: null },
+  look: { model: i % 2 ? 'npc.civilian-woman-a' : 'npc.civilian-man-a', handProp: null },
 }));
 const arms = ['upperArmL', 'upperArmR', 'armL', 'armR', 'foreArmL', 'foreArmR', 'handL', 'handR'];
 const report: Record<string, { role: string; clip: string; maxX: number; maxZ: number; side: 'east' | 'south'; root: number[] }> = {};

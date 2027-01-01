@@ -9,6 +9,7 @@ import type { Point } from '../../../sim/npc/types';
 import { dist, ticks } from '../../../core/maths';
 import { dHypot } from '../../../core/deterministicMath';
 import type { LevelThreeCollapse, Dir, Pending } from '../LevelThreeCollapse';
+import type { L3State } from '../state';
 import { mercyFraction, easePending } from './mercy';
 
 /** Emergence points of one attack direction: the river-path end, or building doors on the avenue east of the yard. */
@@ -20,12 +21,44 @@ export function emergenceSources(dir: Dir, source?: string): Point[] {
       { x: -159, z: -33 },
       { x: -155, z: -33 },
     ];
-  // The station door behind the line (police zombies) and the street beyond the east gate.
-  if (dir === 'station') return [-144.2, -145.6].flatMap(x => [-8.7, -7.5, -6.3].map(z => ({ x, z })));
+  // The police zombies out of the station itself: through its door (stationDoor.ts).
+  if (dir === 'station') return [];
   if (dir === 'commerce') return [{ x: -121, z: 4.8 }, { x: -119.5, z: 1.6 }, { x: -119.5, z: -1.6 }, ...[-118, -116, -114, -112, -110, -108].flatMap(x => [-3, 0, 3].map(z => ({ x, z })))];
   // The Boulevard stream uses the north-east gate and crosses the open forecourt; Oak's crowd joins the one at the street gate.
   if (dir === 'blvd') return [-136, -133.5, -131, -128.5].flatMap(x => [-32, -30, -28].map(z => ({ x, z })));
   return [-122, -124, -126].flatMap(x => [13, 15, 17].map(z => ({ x, z })));
+}
+/** One member of a wave at the nearest place of its direction that nobody sees: its id, or 0 while there is none. */
+export function emergeWaveMember(controller: LevelThreeCollapse, q: L3State['waves'][number], doors: Point[], retreating: boolean): number {
+  const { world } = controller,
+    tick = world.tick,
+    ai = world.systems.infected!,
+    player = world.entities.get(1)!.transform,
+    cover = q.source === 'yard-cover';
+  const sources = doors.length ? doors : cover && !retreating ? controller.alarmCoverSources : emergenceSources(q.dir, q.source);
+  const usable = (list: Point[], covered: boolean) =>
+    list
+      .filter(
+        p =>
+          (ai.director.offscreen(p) || (!retreating && ai.director.occluded(p, covered ? controller.alarmCoverWalls : []))) &&
+          !ai.active.some(e => e.health.current > 0 && dist(e.transform, p) < 0.85),
+      )
+      .sort((a, b) => dist(a, player) - dist(b, player));
+  let pts = usable(sources, cover),
+    coverEntry = cover;
+  // The six cover points sit a few metres from a courier who holds the yard. Once the horde around her
+  // stands on all of them, the remaining cover share of the wave never entered (high stationary: 90/100). After the
+  // 2 s in-frame window the member uses its own street direction instead, still off screen.
+  if (!pts.length && cover && !retreating && !doors.length && tick - q.at >= ticks(2)) {
+    pts = usable(emergenceSources(q.dir), false);
+    coverEntry = false;
+  }
+  // Nearest usable source first, then its neighbours: emerge() re-checks the crowd at the wall-snapped point (L3-02).
+  for (const pt of pts) {
+    const id = controller.emerge(pt, undefined, true, q.dir === 'station', true, false, coverEntry, true);
+    if (id) return id;
+  }
+  return 0;
 }
 
 /** Returning bodies hold S1 arrival slots too; later streets retain the E18 cap. */

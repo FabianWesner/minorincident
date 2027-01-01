@@ -6,6 +6,7 @@ import { snapToClear } from '../../../core/findClear';
 import { ordinalOf } from '../../../sim/world/AgentKeys';
 import { l2 } from '../data';
 import type { Point } from '../../../sim/npc/types';
+import { beyondPicture } from '../../../sim/missions/kit/emergence';
 import { ticks } from '../../../core/maths';
 import { dHypot } from '../../../core/deterministicMath';
 import { type LevelTwoRescue, hash } from '../LevelTwoRescue';
@@ -22,6 +23,27 @@ export function spawnRoute(controller: LevelTwoRescue): void {
   controller.emergePending(true);
 }
 
+/**
+ * Where the next one of a street comes from: its own corner while the picture does not reach there, else further back up that
+ * street, else another street of the ambush. Undefined: everything lies in the picture, so he waits.
+ */
+function unseen(controller: LevelTwoRescue, door: string, goal: Point): Point | undefined {
+  const { world } = controller.mission,
+    { nav, director } = world.systems.infected!;
+  if (world.tick % 6) return;
+  // Where somebody stands already the two would push each other apart, into the picture.
+  const hidden = ({ x, z }: Point) =>
+    director.offscreen({ x, z }) && world.solids.clear({ x, y: 0.7 + (world.systems.districts?.groundHeight(x, z) ?? 0), z }, 0.4, 0);
+  const corners = [door, ...l2.rescue.ambushDoors.map(([name]) => name).filter(name => name !== door)].map(name =>
+    snapToClear(nav, controller.anchor(name), 0.45),
+  );
+  for (const corner of corners) {
+    if (hidden(corner)) return corner;
+    const [back] = beyondPicture(world, [corner], goal, 0.45);
+    if (hidden(back)) return back;
+  }
+}
+
 export function emergeAmbush(controller: LevelTwoRescue, tick: number): void {
   const s = controller.s;
   for (const a of s.ambush)
@@ -32,7 +54,8 @@ export function emergeAmbush(controller: LevelTwoRescue, tick: number): void {
       if (!population.admits(1, 'reserved', { cap: population.cap - controller.firefighterTurnReserve() })) continue;
       // Each street runs at the exit nearest to it (the crowd streaming out), not at the courier.
       const [x, z] = l2.rescue.ambushRush[a.door] ?? [-46.5, -38],
-        id = emerge(controller, a.door, { x, z });
+        from = unseen(controller, a.door, { x, z }),
+        id = from && emerge(controller, a.door, { x, z }, undefined, from);
       // Cap/admission pressure defers this identity; it must not cancel an authored arrival.
       if (id) {
         a.id = id;
@@ -44,9 +67,10 @@ export function emergeAmbush(controller: LevelTwoRescue, tick: number): void {
 
 /**
  * An infected comes out of a building door: a pedestrian turned in place (same pipeline as L1), stumbling out two metres
- * and joining the ordinary AI toward `toward` (an event position, never a tracked target). Returns the id or 0 at the cap.
+ * and joining the ordinary AI toward `toward` (an event position, never a tracked target). `from`: not at the door but there.
+ * Returns the id or 0 at the cap.
  */
-export function emerge(controller: LevelTwoRescue, door: string, toward: Point, home?: Point): number {
+export function emerge(controller: LevelTwoRescue, door: string, toward: Point, home?: Point, from?: Point): number {
   const { world } = controller.mission,
     ai = world.systems.infected!,
     o = controller.outbreak(),
@@ -54,7 +78,7 @@ export function emerge(controller: LevelTwoRescue, door: string, toward: Point, 
   // Later street batches share the cap, but cannot consume the still-staggered market alarm's quota.
   const alarmSlots = home && !controller.s.radioAt ? controller.s.ambush.filter(a => !a.id).length : 0;
   if (!a || !ai.population.admits(1, 'reserved', { cap: ai.population.cap - alarmSlots })) return 0;
-  const out = snapToClear(controller.world.systems.infected!.nav, { x: a.x, z: a.z }, 0.45);
+  const out = from ?? snapToClear(controller.world.systems.infected!.nav, { x: a.x, z: a.z }, 0.45);
   const id = o.spawnPedestrian(out),
     e = world.entities.get(id)!;
   o.turnNow(e);

@@ -58,7 +58,7 @@ export class SceneReveal {
   threatDistance(at: { x: number; z: number }): number {
     return presentationOf(this.world).actor?.threatDistance?.(this.world, at) ?? Infinity;
   }
-  /** Camera-facing pin over the courier when bodies or a story shot would hide her. */
+  /** Camera-facing pin over the courier when bodies would hide her. Never in a film. */
   updateCourierMark(alpha: number, carPose: ReturnType<typeof carTransitionPose>): void {
     const current = this.world.entities.get(1)?.transform,
       previous = this.world.previousPlayer;
@@ -75,7 +75,7 @@ export class SceneReveal {
       courierPinWanted(
         walking,
         !this.world.entities.get(1)?.hidden,
-        !this.view.storyShot || this.view.spot === 'scene-lab',
+        !this.view.showingFilm && (!this.view.storyShot || this.view.spot === 'scene-lab'),
         !eye && (nearbyBodies || bodyBoss),
       );
     const x = lerp(previous?.x ?? current.x, current.x, alpha),

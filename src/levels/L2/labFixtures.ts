@@ -24,7 +24,7 @@ export function setupFixture(world: SimWorld, spec: LabFixtureSpec, host: LabFix
       for (let i = 0; i < 60 && !mission.state.l2!.gateClosedAt; i++) world.update();
       if (!mission.state.l2!.gateClosedAt) throw new Error('L2 checkpoint fixture did not close its gates');
       // Hold the completed physical closure for inspection, before the normal
-      // two-second handover ends this scene. Combat and contact keep running.
+      // handover (`l2.checkpoint.holdS`) ends this scene. Combat and contact keep running.
       mission.state.l2!.phase = 'done';
       // Reuse production pursuers: the rescue has already filled its cap.
       // Fixture placement must retain identities/counts rather than add extras.

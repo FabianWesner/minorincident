@@ -20,7 +20,7 @@ import { dHypot } from '../../core/deterministicMath';
 import { spawnOfficers, spawnSoldiers, spawnWaitingSurvivors, spawnCorpses, spawnFires, takeHandgun } from './collapse/spawn';
 import { bitten, turned, squadUpdate, gunshot, livingSquadSpeaker } from './collapse/squad';
 import {
-  emergenceSources,
+  emergeWaveMember,
   emergenceCap,
   insideYard,
   populate,
@@ -31,6 +31,7 @@ import {
   retire,
 } from './collapse/horde';
 import { barrier, finale, zone } from './collapse/finale';
+import { outOfStation, stationWalk } from './collapse/stationDoor';
 import { planWaves } from './collapse/attack';
 import { burstGate, gateUpdate, placeGate } from './collapse/gate';
 import { mercyFraction, delayRetryPursuit, mercy } from './collapse/mercy';
@@ -113,8 +114,8 @@ export function l3CourierFight(world: SimWorld, e: EntitySnapshot): boolean {
 }
 export class LevelThreeCollapse {
   private readonly walls = new Map<string, number>();
-  private readonly alarmCoverWalls: CoverWall[] = [];
-  private readonly alarmCoverSources: Point[] = [];
+  readonly alarmCoverWalls: CoverWall[] = [];
+  readonly alarmCoverSources: Point[] = [];
   constructor(readonly mission: Mission) {}
   /** Keep the announced cohorts' slots while systemic bites use the remaining headroom. */
   private reserveWaves(): void {
@@ -296,28 +297,7 @@ export class LevelThreeCollapse {
         const doors = retreating
           ? this.doors().filter(p => dist(p, player) <= 30 && (p.x - player.x) * velocity.x + (p.z - player.z) * velocity.z >= 0)
           : [];
-        const sources = doors.length ? doors : cover && !retreating ? this.alarmCoverSources : emergenceSources(q.dir, q.source);
-        const usable = (list: Point[], covered: boolean) =>
-          list
-            .filter(
-              p =>
-                (ai.director.offscreen(p) || (!retreating && ai.director.occluded(p, covered ? this.alarmCoverWalls : []))) &&
-                !ai.active.some(e => e.health.current > 0 && dist(e.transform, p) < 0.85),
-            )
-            .sort((a, b) => dist(a, player) - dist(b, player));
-        let pts = usable(sources, cover),
-          coverEntry = cover;
-        // The six cover points sit a few metres from a courier who holds the yard. Once the horde around her
-        // stands on all of them, the remaining cover share of the wave never entered (high stationary: 90/100). After the
-        // 2 s in-frame window the member uses its own street direction instead, still off screen.
-        if (!pts.length && cover && !retreating && !doors.length && tick - q.at >= ticks(2)) {
-          pts = usable(emergenceSources(q.dir), false);
-          coverEntry = false;
-        }
-        if (!pts.length) continue;
-        // Nearest usable source first, then its neighbours: emerge() re-checks the crowd at the wall-snapped point (L3-02).
-        let id = 0;
-        for (const pt of pts) if ((id = this.emerge(pt, undefined, true, q.dir === 'station', true, false, coverEntry, true))) break;
+        const id = q.dir === 'station' && !doors.length ? outOfStation(this) : emergeWaveMember(this, q, doors, retreating);
         if (!id) {
           if (!ai.population.admits(1, 'reserved')) break;
           continue;
@@ -626,6 +606,7 @@ export class LevelThreeCollapse {
     }
     // Pressure routing during the station attack only: the waves press the police line (the corridor keeps E21-AC05 ranges).
     world.systems.infected!.setPlayerHearingBias(s.phase === 'attack' ? l3.density.playerBiasM : 0);
+    stationWalk(this);
     if (s.phase === 'attack') {
       this.emergeWaves();
       gateUpdate(this);
