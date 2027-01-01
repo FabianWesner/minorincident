@@ -46,7 +46,7 @@ export class BlastShaders {
       progress = age.div(prm.y.max(0.001)).clamp(0, 1);
     const alive = age.greaterThanEqual(0).and(age.lessThan(prm.y)).select(1, 0);
     const seed = vec3(o.x.mul(1.7), o.z.mul(1.3), o.w.mul(5.1).fract().mul(10));
-    return { o, prm, st, soot, flashKind, progress, alive, seed };
+    return { o, prm, st, soot, flashKind, age, progress, alive, seed };
   }
   shadeFireballs(fbMaterial: MeshBasicNodeMaterial): void {
     const clock = this.state.clock,
@@ -78,7 +78,7 @@ export class BlastShaders {
     })();
     fbMaterial.outputNode = Fn(() => this.fireballColor(f))();
   }
-  fireballColor({ st, soot, flashKind, progress, alive, seed }: ReturnType<BlastShaders['fireballNodes']>) {
+  fireballColor({ prm, st, soot, flashKind, age, progress, alive, seed }: ReturnType<BlastShaders['fireballNodes']>) {
     const clock = this.state.clock,
       heat = this.state.heat,
       host = this.state.host;
@@ -141,7 +141,26 @@ export class BlastShaders {
       .mul(float(1).sub(progress).mul(1.6).add(1.2))
       .mul(heat)
       .mul(near);
-    return vec4(mix(mix(fire, sootColor, soot), flashColor, flashKind), 1);
+    const color = mix(mix(fire, sootColor, soot), flashColor, flashKind);
+    // Premultiplied: fire covers little and adds its light, soot covers what is behind it.
+    const cover = this.lobeCover(n.sub(erode), age, prm.z, soot, flashKind, st.w);
+    return vec4(color.mul(cover), cover.mul(mix(0.82, 1, soot)));
+  }
+  /** How much of a lobe stands in front of what is behind it: soft towards its rim and its breaks. Near the lens the fire is gone within
+   * a quarter of a second and the soot is thin, so one looks through it; at a distance it stays a dense ball. */
+  private lobeCover(left: Node<'float'>, age: Node<'float'>, delay: Node<'float'>, soot: Node<'float'>, flash: Node<'float'>, close: Node<'float'>) {
+    const rim = smoothstep(0.02, mix(0.5, 0.75, soot), normalView.z.abs());
+    const body = smoothstep(0, mix(0.16, 0.24, soot), left);
+    const away = positionWorld.sub(cameraPosition).length();
+    const near = smoothstep(5, 13, away).oneMinus().max(close.mul(0.35));
+    const burnt = smoothstep(0.08, 0.25, age.add(delay)).mul(0.95).oneMinus();
+    const thin = mix(burnt, smoothstep(0, 0.3, age).mul(0.1).add(0.14), soot);
+    // From further off the soot closes over the fire, it does not hide it from the start.
+    const dense = mix(1, smoothstep(0.1, 0.6, age).mul(0.8).add(0.2), soot);
+    return rim
+      .mul(body)
+      .mul(mix(dense, mix(thin, 1, flash), near))
+      .mul(smoothstep(0.5, 2.2, away));
   }
   puffNodes() {
     const clock = this.state.clock;
@@ -434,7 +453,9 @@ export class BlastShaders {
       const scale = vec3(h.mul(0.8).add(0.6), h.mul(0.5).add(0.38), float(1.3).sub(h.mul(0.6)))
         .mul(prm.x)
         .mul(alive)
-        .mul(float(1).sub(smoothstep(v.w.sub(0.6), v.w, age)));
+        .mul(float(1).sub(smoothstep(v.w.sub(0.6), v.w, age)))
+        // One that flies at the lens does not fill the picture.
+        .mul(smoothstep(0.8, 3, o.xyz.add(v.xyz.mul(flight)).sub(cameraPosition).length()));
       const local = positionGeometry.mul(scale),
         theta = sp.w.mul(flight.add(after.min(0.25).mul(0.4))),
         c = cos(theta),
@@ -454,10 +475,12 @@ export class BlastShaders {
         .add(turned);
     })();
     debrisMaterial.colorNode = attribute('dColor', 'vec3');
-    (debrisMaterial as unknown as { emissiveNode: Node }).emissiveNode = vec3(1, 0.38, 0.07)
+    // Each side glows on its own: an even light made a flat plate of the stone.
+    const sides = normalView.z.abs().pow(3).mul(0.9).add(0.1);
+    (debrisMaterial as unknown as { emissiveNode: Node }).emissiveNode = vec3(1, 0.3, 0.05)
       .mul(prm.w)
-      .mul(float(1).sub(age.div(1.3)).clamp(0, 1).pow(2))
-      .mul(2.4)
+      .mul(float(1).sub(age.div(1.1)).clamp(0, 1).pow(2))
+      .mul(sides.mul(1.7))
       .mul(heat);
   }
   /** Ground shadow strips under smoke columns, tinted by the scene ambient. */
