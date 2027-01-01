@@ -186,6 +186,22 @@ test.each(['behind', 'eyes'] as const)('she falls before the same camera: %s sta
   expect(!!view.eye).toBe(mode === 'eyes');
 });
 
+test.each(['behind', 'eyes'] as const)('the %s fall follows the last metres of knockback', mode => {
+  const { view, player, tick, allow } = stage();
+  view.streetPreview = true;
+  allow(mode);
+  tick(40);
+  player.survivor!.diedAt = 7;
+  for (let i = 0; i < 30; i++) {
+    player.transform.x += 0.09;
+    tick();
+  }
+  tick(65);
+  const { x, y, z } = player.transform;
+  const body = new Vector3(x, y - 0.47, z).project(view.camera);
+  expect(Math.hypot(body.x, body.y)).toBeLessThan(0.15);
+});
+
 test('the lens over a fallen heroine stays on her side of a wall', () => {
   const wall = (at: { x: number }) => at.x > 3.4;
   const { view, player, tick, allow } = stage(wall);

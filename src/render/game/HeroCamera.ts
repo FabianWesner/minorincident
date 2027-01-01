@@ -258,15 +258,15 @@ export class HeroCamera {
       }
       return (fall.active = false);
     }
+    this.feet.set(focus.x, focus.y - feetOffset, focus.z);
     if (!fall.active) {
-      this.feet.set(focus.x, focus.y - feetOffset, focus.z);
       this.cover = fallCover(this.levels, scenery, this.feet);
       const roof = this.cover.occludesSegment(this.eye.copy(this.feet).addScaledVector(up, 1.35), this.probe.copy(this.feet).addScaledVector(up, 4));
       fall.begin(world, this.cover, shown, this.feet, this.heading, view.streetRoom > 0 || roof, view.streetTrim);
       this.mode = 'behind';
       this.glide = 1;
     }
-    fall.step(world, this.cover, shown, behindFraming.foot.fov + portraitWiden(view.camera.aspect), seconds, view.streetTrim);
+    fall.step(world, this.cover, shown, this.feet, behindFraming.foot.fov + portraitWiden(view.camera.aspect), seconds, view.streetTrim);
     this.present('foot');
     // So close to her she has no body, as before her own eyes. Hidden altogether a fallen figure would not come back.
     if (view.hideBody) {
