@@ -1,7 +1,7 @@
 import type { Node } from 'three/webgpu';
 import { bool, frontFacing, positionWorld, vec4 } from 'three/tsl';
 import type { SectionPlan } from '../presentation/levelViewConfig';
-import { seeThrough, seeThroughKeep } from './SeeThrough';
+import { keepBehind, seeThrough, seeThroughKeep } from './SeeThrough';
 
 /** Seen from above, rooms under a roof are drawn like a model that somebody has sawn open: nothing above `over`, and the walls on the
  * lens's side only as high as `nearOver`. Each wall keeps its height wherever she walks, so nothing rises or flickers. */
@@ -31,7 +31,10 @@ export function sectionKeep(plan: SectionPlan, open: boolean, closed: boolean): 
   const below = positionWorld.y.lessThan(height(plan));
   const shown = open ? below.and(positionWorld.y.lessThan(seeThrough.floor.add(counterM)).or(seeThroughKeep())) : below;
   // The far side of its faces is drawn only as the surface of the cut.
-  return on().select(shown, closed ? frontFacing : bool(true));
+  // The cut from above is off in the street. Open only foreground detail
+  // between the shoulder lens and her, never the wall she is facing.
+  const face = closed ? frontFacing : bool(true);
+  return on().select(shown, open ? face.and(keepBehind()) : face);
 }
 /** The sawn surface: the inside of a hollow model, in one quiet tone. */
 export function sectionFill(lit: Node<'vec4'>): Node<'vec4'> {

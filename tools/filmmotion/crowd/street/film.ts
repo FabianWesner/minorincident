@@ -44,6 +44,7 @@ import { guns, Hands } from './guns';
 import { Moods } from './moods';
 import { boards, Rests } from './rest';
 import { Held } from './things';
+import { ease } from '../../core/math';
 import { LensVeil } from './lensVeil';
 import type { RoutineProps } from '../../../../src/render/npc/RoutineProps';
 import { levelConfig } from '../../../../src/presentation/levelPresentation';
@@ -808,7 +809,8 @@ export class Film {
     // Keep the Behind history separate: on a cut there is no previous picture to fade from.
     if (!path || view.filmShot?.cut) this.pathVeils.length = 0;
     path?.forEach((point, i) => (this.pathVeils[i] ??= new LensVeil()).begin(camera, time, point));
-    this.veil.begin(camera, time, player && view.streetLevel && view.behind && !view.filmShot && !player.e.hidden && !eyes.courier?.passenger && !first ?
+    const behind = player && view.streetLevel && view.behind && !view.filmShot && !player.e.hidden && !eyes.courier?.passenger && !first;
+    this.veil.begin(camera, time, behind ?
       { x: player.d.at(0, alpha), y: player.d.at(1, alpha), z: player.d.at(2, alpha), height: player.d.model.height } : undefined);
     for (const [id, o] of this.all) if (!o.laid && !(id === 1 && eyes.tooNear && !first)) {
       const t = o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha;
@@ -827,7 +829,14 @@ export class Film {
           const hip = [o.d.at(0, t), o.d.at(1, t), o.d.at(2, t)];
           if (path) {
             for (const veil of this.pathVeils) crowd.veil = Math.min(crowd.veil, veil.figure(id, o.d, hip));
-          } else crowd.veil = this.veil.figure(id, o.d, hip, !!o.e.infected && assaultOf(world, o.e)?.on === 1);
+          } else {
+            const threat = !!o.e.infected && assaultOf(world, o.e)?.on === 1;
+            crowd.veil = this.veil.figure(id, o.d, hip, threat);
+            // Right beside the eye the projected torso can be outside the
+            // picture while a head or outstretched arm still crosses it.
+            if (behind && !threat && dx * dx + dz * dz < 4 && this.head(id, v3))
+              crowd.veil = Math.min(crowd.veil, ease(0.52, 0.9, v3.distanceTo(eye)));
+          }
         }
       }
       this.direct(id, o, view);

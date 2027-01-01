@@ -2,6 +2,7 @@ import { MathUtils, Vector3 } from 'three';
 import { positionWorld, renderGroup, screenCoordinate, uniform, vec2 } from 'three/tsl';
 import type { LevelViewHost } from '../levelView';
 import type { LookUniforms } from '../LookUniforms';
+import { keepBehind } from '../SeeThrough';
 import type { PaletteMaterial } from '../PaletteMaterial';
 
 export const armYaw = 0.77;
@@ -44,7 +45,9 @@ class LanternReveal {
   constructor() {
     const fade = (lamp: ReturnType<typeof slot>) => positionWorld.xz.sub(lamp.xy).length().lessThan(1.37).select(lamp.z, 0);
     const noise = screenCoordinate.xy.floor().dot(vec2(0.06711056, 0.00583715)).fract().mul(52.9829189).fract();
-    this.mask = noise.greaterThanEqual(fade(this.first).max(fade(this.second)));
+    // Burnt streets have no baskets and no list of planted posts. Behind her
+    // use the same foreground test for the post, glass and any basket.
+    this.mask = keepBehind(noise.greaterThanEqual(fade(this.first).max(fade(this.second))));
   }
   fitting(source: PaletteMaterial) {
     let owned = this.copies.get(source);

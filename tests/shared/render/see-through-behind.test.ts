@@ -1,4 +1,5 @@
-import { Box3, Matrix4, Object3D, PerspectiveCamera, Vector3 } from 'three/webgpu';
+import { Box3, Matrix4, Object3D, PerspectiveCamera, type Raycaster, Vector3 } from 'three/webgpu';
+import { drawnBetween } from '../../../src/render/district/drawnBetween';
 import { afterEach, expect, test } from 'vitest';
 import { RevealSubject } from '../../../src/render/game/RevealSubject';
 import { DistrictOcclusion } from '../../../src/render/district/DistrictOcclusion';
@@ -195,4 +196,20 @@ test('ends no prop at eye level while it is still large in the picture', () => {
   for (const radius of [1.2, 1.6, 2.5, 4]) for (const look of [true, false]) expect(pixels(radius, look)).toBeLessThan(40);
   // Small dressing still ends early.
   expect(streetPropRange(0.3, true)).toBeLessThan(20);
+});
+
+test('a narrow upright between the lens and either shoulder opens, one outside her body stays', () => {
+  const lens = new Vector3(0, 1.7, 3);
+  const post = (x: number) => {
+    const batch = {
+      occludesReference: (probe: Raycaster) => {
+        const d = -1.5 / probe.ray.direction.z;
+        return d <= probe.far && Math.abs(probe.ray.direction.x * d - x) < 0.05;
+      },
+    };
+    return drawnBetween(lens, her, { batch } as unknown as Parameters<typeof drawnBetween>[2], new Object3D());
+  };
+  expect(post(0.13)).toBe(true);
+  expect(post(-0.13)).toBe(true);
+  expect(post(0.5)).toBe(false);
 });

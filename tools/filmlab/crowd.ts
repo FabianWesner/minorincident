@@ -2,7 +2,7 @@
 // each figure, written once and read by the shadows, the corners and the picture alike. In that row also stand the shapes of its face.
 import {
   BufferAttribute, BufferGeometry, Color, DataTexture, DataUtils, DynamicDrawUsage, FloatType, Group, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, InterleavedBuffer,
-  InterleavedBufferAttribute, Matrix4, Mesh, NearestFilter, RGBAFormat, SkinnedMesh, Sphere, Vector3, Frustum, type Camera, type Material,
+  InterleavedBufferAttribute, Matrix4, Mesh, Plane, NearestFilter, RGBAFormat, SkinnedMesh, Sphere, Vector3, Frustum, type Camera, type Material,
 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 // @ts-expect-error It comes without types.
@@ -314,7 +314,7 @@ export class Crowd {
 
   readonly view = new Frustum();
   private readonly ball = new Sphere();
-  private readonly eye = new Vector3();
+  private readonly depth = new Plane();
   private scale = 1;
   /** Heights in the picture from which on a figure is drawn whole; a little less is needed to stay so. */
   whole = 300;
@@ -336,14 +336,17 @@ export class Crowd {
     if (!this.view.intersectsSphere(this.ball)) return 0;
     this.ball.radius = height * 0.8;
     this.inside = this.view.intersectsSphere(this.ball);
-    const tall = (this.tall = ((height < 2 ? 1 : this.giants) * height * this.scale) / this.eye.distanceTo(this.ball.center));
+    const tall = (this.tall = ((height < 2 ? 1 : this.giants) * height * this.scale) / Math.max(0.2, this.depth.distanceToPoint(this.ball.center)));
     if (tall < this.whole * (before > 1 ? 0.95 : 1) || !this.inside) return (tall < this.speck * (before < 1 ? 1 : 0.95) && height < 2) || !this.inside ? 0.5 : 1;
     return tall < this.near * (before > 2 ? 0.95 : 1) ? 2 : 3;
   }
   /** A new picture: nobody is in it yet. */
   begin(camera: Camera, rows: number) {
     this.view.setFromProjectionMatrix(m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem);
-    this.eye.setFromMatrixPosition(camera.matrixWorld);
+    // Projected size depends on forward depth. A face at the edge can be very
+    // close to the lens even while its hips are a metre to the side and below.
+    const m = camera.matrixWorldInverse.elements;
+    this.depth.setComponents(-m[2], -m[6], -m[10], -m[14]);
     this.scale = (camera.projectionMatrix.elements[5] * rows) / 2;
     for (const all of Object.values(this.batches)) for (const b of all.values()) b.n = 0;
     this.loose.n = 0;

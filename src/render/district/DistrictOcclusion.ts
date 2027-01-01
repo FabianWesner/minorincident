@@ -613,7 +613,11 @@ export class DistrictOcclusion {
         )
           continue;
         // Behind her the lens stands close to everything she passes, often within its box. Only what is drawn between the two opens.
-        if (view.heroLevel && courier && !drawnBetween(o, { x: courier.x, y: courier.y ?? player.y, z: courier.z }, entry, ref)) continue;
+        // Wind moves branches away from their CPU geometry. Inside a tree's
+        // projected bounds let the shader test the actual foreground pixels.
+        if (view.heroLevel && courier && !worldAssets[entry.id]?.foliage) {
+          if (!drawnBetween(o, { x: courier.x, y: courier.y ?? player.y, z: courier.z }, entry, ref)) continue;
+        }
         if (this.vehicleSilhouette && entry.id.startsWith('veh.')) this.courierOccluded = true;
         // Static wrecks need the same cut eligibility as other foreground
         // solids. Keep the courier behind the hull while opening its surface.

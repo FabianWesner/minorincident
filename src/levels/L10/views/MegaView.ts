@@ -11,6 +11,11 @@ const towers: Shot = { size: 'shoulder', frame: [0.9, 1.7, 158, 4.6, 0.35, 42, -
 /** It has the console in its hands. */
 const tears: Shot = { size: 'two', frame: [1.1, 1.5, 68, 7, 0.5, 40, -0.8, 0.5] };
 
+/** Above the floor: the middle of somebody who walks. */
+const walkingM = 0.9;
+/** So near before the lens even something thin takes up much of the picture. */
+const closeM = 6;
+
 /** Shows the Mega whenever the story says that it is there. A key gives the camera back, and the game goes on. */
 export class MegaView implements LevelView {
   private readonly scene: FilmScene;
@@ -40,8 +45,19 @@ export class MegaView implements LevelView {
       floor = () => mega.transform.y - 0.7,
       // No tree and no wall close by the lens on its way, and nothing before the head and the two sides of it.
       open = (x: number, y: number, z: number, m: number) => world.solids.clear({ x, y, z }, m, 1, false),
-      roomy: Sees['free'] = p => open(p.x, p.y, p.z, 1.1),
-      hidden: Sees['covered'] = (p, q) => walled(world, p, q, { y: p.y, radius: 0.2, step: 0.3, near: 1, short: 0.8 }),
+      // A mast or a trunk is solid only as high as somebody walks into it, and goes on above that. Close by the lens it fills the
+      // picture, so there the ground below counts too; farther off a hedge or a crate may stand under the line of sight.
+      below = (y: number) => Math.min(y, floor() + walkingM),
+      roomy: Sees['free'] = p => open(p.x, p.y, p.z, 1.1) && open(p.x, below(p.y), p.z, 0.7),
+      hidden: Sees['covered'] = (p, q) =>
+        walled(world, p, q, { y: p.y, radius: 0.2, step: 0.3, near: 1, short: 0.8 }) ||
+        walled(world, p, q, {
+          y: below(p.y),
+          radius: 0.2,
+          step: 0.3,
+          near: 0.6,
+          short: Math.max(0.8, Math.hypot(q.x - p.x, q.z - p.z) - closeM),
+        }),
       whole: Sees = {
         at: () => {
           const { x, z } = began.it,

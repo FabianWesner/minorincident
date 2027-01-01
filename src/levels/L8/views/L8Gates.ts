@@ -1,4 +1,4 @@
-import { positionView, uniform } from 'three/tsl';
+import { normalWorldGeometry, positionView, uniform } from 'three/tsl';
 import { screenNoise, seeThroughKeep } from '../../../render/SeeThrough';
 import { palette } from '../../../data/palette';
 import { Sculpt } from '../../../render/props/Sculpt';
@@ -118,7 +118,7 @@ export class L8Gates extends Group {
       // These instanced bars are outside the district's cutaway batches.
       // Dissolve the foreground at the lens, then only the disc over her.
       const keep = positionView.z.negate().smoothstep(0.72, 1.65).greaterThan(screenNoise());
-      material.maskNode = this.behind.lessThan(0.5).or(keep.and(seeThroughKeep()));
+      material.maskNode = this.behind.lessThan(0.5).or(keep.and(seeThroughKeep(undefined, false, normalWorldGeometry)));
     }
     this.mesh = new InstancedMesh(this.geometry, material, this.bays.length);
     this.mesh.userData.scenery = 'metal';

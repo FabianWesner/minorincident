@@ -275,6 +275,9 @@ export class DistrictView extends Group {
     this.foliage.update(view, view.heroLevel ? undefined : player, target);
     const time = this.frameSeconds ? this.phase.value : undefined;
     this.occlusion.update(view, this.foliage.reveal, player, subject, vehicleSilhouette, companion, time, members);
+    // At shoulder height the crown shares the freshly projected body, not the
+    // wider Game group. Foliage.update cleared its radius for the street lens.
+    if (view.streetLevel && view.behind && seeThrough.strength.value) seeThrough.radius.value = seeThrough.solidRadius.value;
   }
   private frameSeconds = 0;
   /** Enemy bars test drawn solid geometry: navigation boxes intentionally omit roofs and upper walls. */
@@ -689,7 +692,7 @@ export class DistrictView extends Group {
     }
     return this.wreckSupport;
   }
-  private readonly support = (x: number, z: number) => this.vehicleSupportAt(x, z);
+  readonly support = (x: number, z: number) => this.vehicleSupportAt(x, z);
   private vehicleSupportAt(x: number, z: number): number | null {
     return this.vehicleField().height(x, z, this.world.pavingHeight(x, z) + 0.1) ?? this.groundAt(x, z);
   }
