@@ -11,7 +11,8 @@ import { dist } from '../../../core/maths';
 import { dHypot } from '../../../core/deterministicMath';
 import type { L8BossArenas, BossTick } from '../L8BossArenas';
 import { gorillaCover, predict, beginCycle, traverse, traverseStep, unwedge, scavenge } from './tactics';
-import { start, advanceMove, recover, orbit, walk, leashed, zebraStampede, elephantWindup } from './moves';
+import { start, advanceMove, recover, orbit, walk, leashed, elephantWindup } from './moves';
+import { herdPlace, stampede } from './herd';
 import { recentlyHit } from './awareness';
 
 /** From the engaged flag on: the fight steps in order; the first one that decides ends the tick. */
@@ -537,7 +538,7 @@ export function controlLead(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick
       arena.nextAt = w.tick + (arena.phase === 2 ? 360 : 480);
       // PO UAT 6 ('All Zebras are attacking to the left, although I am standing right of them'): the herd charged along the
       // lane axis from wherever it stood, so a zebra that had not reached the line ran past her. Each now charges at her.
-      for (const member of members) zebraStampede(arenas, member);
+      stampede(arenas, members);
     }
     return true;
   }
@@ -608,7 +609,7 @@ export function controlLead(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick
       orbit(arenas, e, arena, def.centre, 6);
     // PO UAT 7: a flock that noticed her outside the pond comes for her (it used to circle the pond while she shot it).
     else walk(arenas, e, p.transform, 6);
-  } else if (arena.id === 'zebra') walk(arenas, e, p.transform, 7);
+  } else if (arena.id === 'zebra') walk(arenas, e, herdPlace(arenas, e, arena), 7);
   // Monkeys circle her at a run (g-l8-uat: agile pack; the old 4 m/s walk let her pick them off one by one).
   else orbit(arenas, e, arena, p.transform, arena.id === 'monkey' ? 7 : 4);
   return true;
@@ -690,7 +691,7 @@ function stallCharge(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick): bool
       return true;
     }
     if (arena.id === 'elephant') start(arenas, e, 'elephant.charge', 60, 44, 1.75);
-    else zebraStampede(arenas, e);
+    else stampede(arenas, [e]);
     editBossDetails(e).motionProgress = { ...e.transform, at: w.tick };
     return true;
   }
