@@ -90,6 +90,7 @@ export class IssueFilm {
       up = between(at.his, at.out, t),
       takes = between(at.gone, at.down, t),
       weight = between(at.out - 0.1, at.hers, t),
+      dip = 0.21 * between(at.gone, 2.26, t) - 0.14 * between(2.26, 2.72, t),
       step = closer * weight * (1 - takes),
       facing = Math.PI - away * takes,
       ahead = { x: Math.cos(facing), z: -Math.sin(facing) },
@@ -97,14 +98,18 @@ export class IssueFilm {
       along = { x: ahead.z, z: -ahead.x },
       p = gun.position,
       to = (from: number, over: number, end: number) => from + (over - from) * up + (end - over) * takes;
-    gun.rotation.y = facing + Math.PI / 2;
+    gun.rotation.set(0, facing + Math.PI / 2, -dip);
     p.set(
       to(desk.x, out.x, she.x - step + ahead.x * hers.ahead - along.x * grips.middle),
       to(desk.y, out.y, hers.y),
       to(desk.z, desk.z, she.z + ahead.z * hers.ahead - along.z * grips.middle),
     );
     // `near`: the wrist is this far on her side of it.
-    const on = (far: number, near: number) => ({ x: p.x + along.x * far - ahead.x * near, y: p.y + 0.02, z: p.z + along.z * far - ahead.z * near }),
+    const on = (far: number, near: number) => ({
+        x: p.x + along.x * far * Math.cos(dip) - ahead.x * near,
+        y: p.y + 0.02 - far * Math.sin(dip),
+        z: p.z + along.z * far * Math.cos(dip) - ahead.z * near,
+      }),
       left = on(grips.stock, -0.03),
       right = on(grips.front, -0.04);
     film.shots.players = new Set([1, s.qmId]);
@@ -126,7 +131,13 @@ export class IssueFilm {
       ...(weight ? { hold: { left: on(grips.support, 0.01), right: on(grips.grip, 0.01), weight, lean: 0.7 * weight * (1 - takes) } } : {}),
     });
     film.shots.cast.set(s.qmId, part(t, [[0, { nod: 0.2 }], [1.2, { nod: 0, press: 0.4, browUp: 0.3 }], [2.4, { nod: 0.12, press: 0.5, browUp: 0.45, frown: 0.2 }]]));
-    film.shots.cast.set(1, part(t, [[0, { nod: 0.05 }], [1, { nod: 0.1, browUp: 0.5 }], [2.1, { nod: 0.24, browUp: 0.75, open: 0.15 }], [2.8, { nod: -0.1, browDown: 0.35, press: 0.55 }]]));
+    film.shots.cast.set(1, part(t, [
+      [0, { nod: 0.05 }],
+      [1, { nod: 0.1, browUp: 0.5 }],
+      [2.24, { nod: 0.28, browUp: 0.75, frown: 0.55, open: 0.12 }],
+      [2.78, { nod: -0.16, turn: 0.56, glance: 0.45, browUp: 0.55, press: 0.6, frown: 0.75 }],
+      [3.18, { nod: -0.12, turn: 0.47, glance: 0.4, browDown: 0.3, press: 0.7, frown: 0.65 }],
+    ]));
   }
   private release(): void {
     if (this.staged === undefined) return;

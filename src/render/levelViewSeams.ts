@@ -632,11 +632,11 @@ export const levelViewSeams = {
     reason: 'L9 supplies its authored StagedCourier.downed through this shared contract.',
   },
   'src/render/levelView.ts:StagedCourier.exchange': {
-    dispatch: 'level', levels: ['L2', 'L4'],
-    reason: 'She reaches the axe rack, gun counter or siren before taking hold.',
+    dispatch: 'level', levels: ['L2', 'L4', 'L5'],
+    reason: 'She reaches the axe rack, gun counter, siren, key or shotgun shelf before taking hold.',
   },
   'src/render/levelView.ts:StagedCourier.exchange.step': {
-    dispatch: 'level', levels: ['L2', 'L4'],
+    dispatch: 'level', levels: ['L2', 'L4', 'L5'],
     reason: 'The last step puts the grips within reach of both hands.',
   },
   'src/render/levelView.ts:StagedCourier.seat': {
@@ -705,6 +705,7 @@ export const levelViewSeams = {
   'NpcView.setSpokenStoryClips': { dispatch: 'level', levels: ['L8'], reason: 'The zoo supplies clips timed to its spoken story.' },
   'NpcView.setStagedMotions': { dispatch: 'level', levels: ['L10'], reason: 'The finale supplies staged motion for its actors.' },
   'NpcView.setTalkGestures': { dispatch: 'level', levels: ['L10'], reason: 'The finale supplies gestures for its conversations.' },
+  'ActionView.restingWeapon': { dispatch: 'level', levels: ['L5'], reason: 'The cellar shelf stages its own gun while the pickup ring remains visible.' },
   'ActionView.showRifleTorch': { dispatch: 'level', levels: ['L10'], reason: 'The finale controls its staged rifle light.' },
   'CharacterView.showStoryProp': { dispatch: 'level', levels: ['L10'], reason: 'The finale presents the cure story prop.' },
   'DistrictView.updateBoomGates': { dispatch: 'level', levels: ['L3'], reason: 'The rendezvous raises the checkpoint boom gate.' },

@@ -11,7 +11,7 @@ import type { Mission } from '../../sim/missions/Mission';
 import { derivePopulationPolicy, deriveStoryLock, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { emitBlocker } from '../../sim/missions/kit/blockers';
 import { blockerIds, gunfireEventBase } from './ids';
-import { snapToClear } from '../../core/findClear';
+import { findClear, snapToClear } from '../../core/findClear';
 import type { L5State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';
@@ -333,17 +333,27 @@ export class LevelFiveAftermath {
       s = this.s,
       ai = world.systems.infected;
     if (!ai || s.searchRunnerId) return;
-    const at = snapToClear(this.world.systems.infected!.nav, { x: l5SearchRunner.at[0], z: l5SearchRunner.at[1] }, 0.45);
-    if (this.inFirstRescueQuiet(at)) return;
+    const home = snapToClear(ai.nav, { x: l5SearchRunner.at[0], z: l5SearchRunner.at[1] }, 0.45),
+      reachable = ai.nav.reachableFrom(ai.nav.startCell(home, 0.45)),
+      at = findClear(home, { from: 0, to: 42, step: 1, rays: 32 }, p =>
+        ai.nav.clear(p.x, p.z, 0.45) && !!reachable[ai.nav.startCell(p, 0.45)] &&
+        !this.inFirstRescueQuiet(p) && ai.director.covered(p),
+      );
+    if (!at) return;
     const id = ai.spawn('infected.runner', at),
       e = this.entity(id);
     if (!e?.infected) return;
+    if (!ai.director.covered(e.transform) || this.inFirstRescueQuiet(e.transform)) {
+      ai.release(e);
+      return;
+    }
     const brain = e.infected.human;
     if (brain) {
-      brain.homeX = e.transform.x;
-      brain.homeZ = e.transform.z;
+      brain.homeX = home.x;
+      brain.homeZ = home.z;
       brain.leashM = l5.infected.leashM;
     }
+    if (dist(home, at) > 0) ai.rush(id, home, world.tick + ticks(12));
     s.searchRunnerId = id;
     s.infectedIds.push(id);
   }
@@ -570,6 +580,7 @@ export class LevelFiveAftermath {
     const group = this.following(),
       inside = group.filter(({ e }) => this.sheltering(e)).length;
     if (!s.metroAt) return group.length ? `Survivors in ${inside}/${group.length}` : 'Go down the stairs';
+    if (this.intruder()) return 'Clear the stairs';
     // l5-finale: no countdown ("Stay on the stairs · 3 s" read as an order to wait for nothing); the group is the wait.
     if (inside < group.length) return `Wait for the survivors · ${inside}/${group.length} in`;
     for (const e of this.world.entities.iterate())
@@ -621,6 +632,7 @@ export class LevelFiveAftermath {
     if (tick >= s.metroAt + ticks(l5.metro.waitS)) {
       for (const { e } of this.following()) if (!this.insideStation(e.transform)) e.civilian!.survivor!.mode = 'follow';
     }
+    if (this.intruder()) s.lastIntruderAt = tick;
     // Leave room for the final contact pass to settle the crowd behind the closed leaf (followers 1 m past the leaf).
     if (
       tick >= s.metroAt + ticks(l5.metro.occupantViewS) &&
@@ -634,8 +646,8 @@ export class LevelFiveAftermath {
       s = this.s,
       tick = world.tick;
     const door = this.anchor('l5-metro-shutter');
-    if (s.shutterAt) return;
-    this.sweepIntruders();
+    // Let the last attacker finish falling before the cut. Bodies remain on the steps.
+    if (s.shutterAt || this.intruder() || (s.lastIntruderAt && tick - s.lastIntruderAt < ticks(1))) return;
     if (!world.systems.npcs!.companion.insideBeforeClosing(door, { x: door.x, z: door.z - 2 })) return;
     s.shutterAt = tick;
     s.phase = 'shelter';
@@ -646,26 +658,18 @@ export class LevelFiveAftermath {
     this.mission.radio('L5.shutter');
     world.events.emit({ type: 'l5.shutter', tick });
   }
-  /** The descending shutter already blocks infected; sweep any intruder back onto the street. */
-  private sweepIntruders(): void {
+  /** Leave the fight live until the whole stairwell and the path of the leaf are clear. */
+  private intruder(): boolean {
     const door = this.anchor('l5-metro-shutter');
-    for (const e of this.world.systems.infected!.active) {
-      const radius = e.combat?.radius ?? 0.4;
-      if (Math.abs(e.transform.x - door.x) > door.radius + radius || e.transform.z < door.z - 5 || e.transform.z > door.z + 0.2 + radius)
-        continue;
-      this.world.systems.infected!.cancelSpecial(e.id);
-      e.transform.z = door.z + 0.2 + radius + 0.05;
-      e.infected!.path.length = 0;
-      e.infected!.goal = -1;
-      e.combat!.attacking = false;
-      if (e.locomotion) {
-        e.locomotion.vx = e.locomotion.vz = e.locomotion.ax = e.locomotion.az = 0;
-      }
-      this.world.spatial.set(e.id, e.transform.x, e.transform.z);
-    }
+    return this.world.systems.infected!.active.some(e => {
+      if (e.hidden || e.health.current <= 0) return false;
+      const radius = e.combat?.radius ?? 0.4,
+        dx = Math.abs(e.transform.x - door.x),
+        depth = door.z - e.transform.z;
+      return depth >= -0.2 - radius && depth <= 5.63 && dx <= door.radius + radius;
+    });
   }
   private sealEntrance(): void {
-    this.sweepIntruders();
     this.shutterNavigation(true);
   }
   /** Cheat/test completion of the last step: everybody who still follows is carried in, the shutter closes now. */

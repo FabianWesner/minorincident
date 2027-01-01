@@ -31,6 +31,8 @@ export const levelSeams = {
     'infected.recoverAt': { levels: ['L10'], reason: 'L10 restores the persistent pursuer as permanently dead after a retained kill.' },
     'infected.retry': { levels: ['L10'], reason: 'L10 resets the pursuit route retry state after navigation changes.' },
     'infected.speed': { levels: ['L10'], reason: 'L10 supplies the pursuer cruise speed to ordinary Alpha movement.' },
+    'locomotion.ax': { levels: ['L10'], reason: 'Coarse pursuit hands off with no residual acceleration along X.' },
+    'locomotion.az': { levels: ['L10'], reason: 'Coarse pursuit hands off with no residual acceleration along Z.' },
     'locomotion.updatedAt': { levels: ['L10'], reason: 'L10 initializes the detailed movement response after coarse pursuit travel.' },
 
     'entity.droppedProp': {

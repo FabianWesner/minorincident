@@ -123,3 +123,19 @@ test('a level-drawn canvas with no district mesh or collider keeps the death len
   expect(view.freeLine).toBe(true);
   expect(death.update(view, player, district, undefined, [{ object }])).toBe(false);
 });
+
+test('a wreck can hide a shoulder even when the centre ray is clear', () => {
+  const view = new View(),
+    player = courier(),
+    death = new DeathCamera();
+  view.reset(player.transform);
+  const { x, y, z } = player.transform,
+    onUsualSide = (p: Vector3) => (p.x - x) * Math.sin(view.azimuth) + (p.z - z) * Math.cos(view.azimuth) > 0.5;
+  const cut = death.update(view, player, {
+    occludesSegment: (from, to) => from.y > y + 5 || (onUsualSide(from) && to.y < y - 0.4),
+  });
+  view.update(player.transform, 1 / 60, cut);
+  expect(cut).toBe(true);
+  expect(onUsualSide(view.camera.position)).toBe(false);
+  expect(view.freeLine).toBe(true);
+});

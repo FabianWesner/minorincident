@@ -1,5 +1,5 @@
 import { cellarGrade, cellarRig } from './cellarLight';
-import { Mesh, SphereGeometry } from 'three/webgpu';
+import { Box3, Mesh, SphereGeometry, Vector3 } from 'three/webgpu';
 import { Rng } from '../../core/Rng';
 import { palette } from '../../data/palette';
 import { stockShelf, wool } from './StoreRoom';
@@ -58,9 +58,13 @@ function workbench(s: Sculpt) {
 export class ShopFloor extends DistrictDressing {
   private readonly pendantLight;
   private readonly benchLight;
+  private readonly bench: Box3;
   constructor(private readonly view: LevelViewHost) {
     const [x, , z] = view.districts()!.world.districts[0].layout.anchors['cellar-interior'].position;
     super(view, 'cellar');
+    // The bench, tool board and tins are dressing, outside the district camera colliders.
+    this.bench = new Box3(new Vector3(x - 0.42, 0, z - 3.65), new Vector3(x + 1.84, 2.44, z - 2.91));
+    view.view.streetTrim = this.bench;
     const bulb: [number, number, number] = [x - 1.666, 2.21, z + 0.68];
     this.pendantLight = footprint({
       type: 'point',
@@ -147,6 +151,11 @@ export class ShopFloor extends DistrictDressing {
     this.sign(paint(900, 170, hardwareName), x + 0.71, 1.749, z - 3.401, 1.92, 0.364, 0, 'whole');
     this.model(s, x, z, 0, 'whole');
     this.object.visible = false;
+  }
+
+  override dispose() {
+    if (this.view.view.streetTrim === this.bench) this.view.view.streetTrim = undefined;
+    super.dispose();
   }
 
   fieldLights() {

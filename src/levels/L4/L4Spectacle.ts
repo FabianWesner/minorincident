@@ -1,3 +1,6 @@
+import { findClear } from '../../core/findClear';
+import { overlapsClearanceVolume } from '../../sim/world/ClearanceVolumes';
+import { convoyFootprint } from './L4ConvoyClearance';
 import { allyOnScreen } from '../../sim/outbreak/AllyTactics';
 import { Rng } from '../../core/Rng';
 import { l4, l4FireSpots, l4FuelCrater, l4Edges, l4Emergence, l4Glass } from './data';
@@ -105,13 +108,38 @@ export class L4Spectacle {
       f = (d - r.cum[i - 1]) / (r.cum[i] - r.cum[i - 1] || 1);
     return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f, yaw: -dAtan2(b.z - a.z, b.x - a.x) };
   }
+  /** Send pedestrians to the kerb before the glacis catches them. Include the turn into the garden. */
+  private clearTankPath(distance: number): boolean {
+    const hull = { length: 7.46, width: 3.35, marginM: 0.15 },
+      path = [0, 2, 4, 6, 8, 10, 12, 14].map(ahead => this.tankPose(distance + ahead)),
+      nav = this.ai.nav;
+    let clear = true;
+    for (const e of this.world.entities.iterate()) {
+      const c = e.civilian;
+      if (!c || !c.adult || e.hidden || e.infected || e.health.current <= 0 || !['calm', 'hide', 'alarmed', 'flee'].includes(c.state)) continue;
+      const radius = convoyFootprint(e),
+        swept = (p: Point, margin = 0.6) => path.some(pose => overlapsClearanceVolume(pose, hull, p, radius + margin));
+      if (!swept(e.transform)) continue;
+      if (overlapsClearanceVolume(path[0], hull, e.transform, radius)) clear = false;
+      if (c.vehicleYield && c.vehicleYield.until > this.world.tick && !swept(c.vehicleYield.target)) continue;
+      const target = findClear(e.transform, { from: 0.5, to: 8, step: 0.5 }, p =>
+        !swept(p, 1) && nav.clear(p.x, p.z, 0.4) && nav.visible(e.transform, p, 0.35),
+      );
+      if (target) c.vehicleYield = { target, until: this.world.tick + ticks(5), speed: 2.8 };
+    }
+    return clear;
+  }
   updateTank(): void {
     const s = this.s(),
       tank = this.world.entities.get(s.tankId);
+    if (s.tankPhase === 'off' && s.phase === 'war' && this.world.tick >= s.warAt + ticks(l4.tank.enterAfterS - 2))
+      this.clearTankPath(0);
     if (!tank || s.tankPhase === 'off' || s.tankPhase === 'gone' || s.tankPhase === 'silent') return;
     const tick = this.world.tick;
     if (s.tankPhase === 'enter') {
-      s.tankS += l4.tank.speedMs / 60;
+      const next = s.tankS + l4.tank.speedMs / 60;
+      if (!this.clearTankPath(next)) return;
+      s.tankS = next;
       const p = this.tankPose(s.tankS);
       Object.assign(tank.transform, { x: p.x, z: p.z, yaw: p.yaw });
       if (s.tankS >= this.tankRoute().length) {

@@ -1,3 +1,4 @@
+import { shotgunShelf } from './shelf';
 import { barOut, DaylightFilm } from './daylightFilm';
 import { shutterDown, ShutterFilm } from './shutterFilm';
 import { cellarBar } from '../../../render/district/cellarBar';
@@ -151,7 +152,7 @@ export const levelFiveViews = (square: (c: CanvasRenderingContext2D) => void): L
           cellarBar(host, 'int.basement-cellar', () => barOut(host.world)),
         );
       if (host.materials && host.districts())
-        views.push(new Street(host, undefined, 'ash'), new ShopFloor(host), new Aftermath(host, square), streetDebris(host), wreckDoors(host));
+        views.push(new Street(host, undefined, 'ash'), new ShopFloor(host), new Aftermath(host, square), streetDebris(host), wreckDoors(host), shotgunShelf(host));
     }
     return views;
   },
