@@ -36,6 +36,7 @@ export const accentDims = new Map(
   (manifest as { id: string; dimensions?: { x: number; y: number; z: number } }[]).map(a => [a.id, a.dimensions]),
 );
 const cache = new WeakMap<DistrictWorld, AccentSet>();
+const pools = new WeakMap<Accent, FieldLight>();
 export const emptyAccents: AccentSet = { points: [], fires: [] };
 const empty = emptyAccents;
 
@@ -89,6 +90,7 @@ export function accentLights(world: DistrictWorld | null | undefined): FieldLigh
       );
       // No id: LightPower.syncPower would switch an unknown lamp off; accents are always lit.
       light.on = true;
+      pools.set(a, light);
       return light;
     });
 }
@@ -196,6 +198,25 @@ export class NightAccents extends Group {
         if (accent.flicker || accent.strobe) this.animated.push({ index, accent });
       });
     }
+  }
+  /** Puts a lamp out and away when what it stood on is gone, or back at a checkpoint. */
+  stand(accent: Accent, standing: boolean): void {
+    const put = (mesh: InstancedMesh | undefined, kinds: (a: Accent) => boolean) => {
+      const all = this.set.points.filter(kinds),
+        at = all.indexOf(accent);
+      if (!mesh || at < 0) return;
+      const parts = mesh.count / all.length;
+      const kept = (mesh.userData.standing ??= mesh.instanceMatrix.array.slice()) as Float32Array;
+      const from = at * parts * 16,
+        to = from + parts * 16;
+      if (standing) mesh.instanceMatrix.array.set(kept.subarray(from, to), from);
+      else mesh.instanceMatrix.array.fill(0, from, to);
+      mesh.instanceMatrix.needsUpdate = true;
+    };
+    put(this.lamps, a => a.kind !== 'stud');
+    put(this.lanternFrame, a => a.kind === 'storm-lantern');
+    const pool = pools.get(accent);
+    if (pool) pool.on = standing;
   }
   /** Pulse the self-lit lamps in step with their light-field pools (`time` = sim seconds, as LightField). */
   update(time: number): void {

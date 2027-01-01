@@ -212,3 +212,25 @@ test('drift leaf callbacks update their own visible slot', () => {
     geometry.dispose();
   }
 });
+
+test('planting that hung on something falls with it, is never brought back by a later blast, and returns at a checkpoint', () => {
+  const foliage = new Foliage({} as Materials, windPhase());
+  const box = new BoxGeometry(0.2, 0.2, 1);
+  box.computeBoundingSphere();
+  const at = (x: number, y: number) => new Matrix4().makeRotationY(Math.PI / 2).setPosition(x, y, 0);
+  const roses = [at(0, 1.6), at(3, 1.6)],
+    planters = [at(0, 0)];
+  foliage.addGroundCover(box, new MeshBasicMaterial(), roses, true, undefined, 'vine');
+  foliage.addGroundCover(box, new MeshBasicMaterial(), planters, true, undefined, 'planter');
+  const before = roses[0].elements.slice();
+  const fall = () => foliage.dropCover((_kind, x, _y, _z, dx) => x === 0 && Math.abs(dx) > 0.9);
+  expect(fall()).toEqual([[0, 0], [0, 0]]);
+  expect(fall()).toEqual([]);
+  expect(roses[0].getMaxScaleOnAxis()).toBe(0);
+  expect(roses[1].getMaxScaleOnAxis()).toBeCloseTo(1);
+  foliage.wear(0, 0, 2, true);
+  expect(planters[0].getMaxScaleOnAxis()).toBe(0);
+  foliage.resetWear();
+  roses[0].elements.forEach((v, i) => expect(v).toBeCloseTo(before[i], 5));
+  foliage.dispose();
+});

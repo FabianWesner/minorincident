@@ -37,6 +37,7 @@ interface Track {
 const ash = new Color('#635144');
 const intact = new Color(0xffffff);
 const leafInks = ['#628b39', '#94b84a', '#3f6a33', '#cfe86c'];
+const blossomInks = ['#628b39', '#ff7b78', '#476332', '#fff3c2', '#94b84a'];
 const splinterInks = ['#b37337', '#ffdc92', '#804132', '#d78441'];
 const bedInks = ['#a55a34', '#d78441', '#b45939', '#4a3526', '#ff8294', '#fff3bb', '#628b39'];
 
@@ -254,6 +255,9 @@ export class WearView extends Group {
       const [x, z] = this.at(t, at[2]);
       this.bits.add(x, z, 10, t.reach + 0.15, bedInks, this.ground);
     }
+  }
+  scatterLeaves(x: number, z: number) {
+    this.bits.add(x, z, 7, 0.55, blossomInks, this.ground);
   }
   private flatten(t: Target) {
     if (t.piece.kind === 'hedge') {
