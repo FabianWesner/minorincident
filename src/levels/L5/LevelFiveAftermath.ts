@@ -335,15 +335,17 @@ export class LevelFiveAftermath {
     if (!ai || s.searchRunnerId) return;
     const home = snapToClear(ai.nav, { x: l5SearchRunner.at[0], z: l5SearchRunner.at[1] }, 0.45),
       reachable = ai.nav.reachableFrom(ai.nav.startCell(home, 0.45)),
+      // This scripted runner can start around the next corner. Check the actual wide camera too.
+      hidden = (p: Point) => ai.director.hiddenFromHer(p) && (!ai.director.inFrame(p, 1.3, true) || ai.director.occluded(p)),
       at = findClear(home, { from: 0, to: 42, step: 1, rays: 32 }, p =>
         ai.nav.clear(p.x, p.z, 0.45) && !!reachable[ai.nav.startCell(p, 0.45)] &&
-        !this.inFirstRescueQuiet(p) && ai.director.unseen('infected.runner', p),
+        !this.inFirstRescueQuiet(p) && hidden(p),
       );
     if (!at) return;
     const id = ai.spawn('infected.runner', at),
       e = this.entity(id);
     if (!e?.infected) return;
-    if (!ai.director.unseen('infected.runner', e.transform) || this.inFirstRescueQuiet(e.transform)) {
+    if (!hidden(e.transform) || this.inFirstRescueQuiet(e.transform)) {
       ai.release(e);
       return;
     }
