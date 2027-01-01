@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
 import { loadMission } from '../../tools/sim-runner/load';
 
-// Reviews load checkpoints through the graph walk (`?checkpoint=`, headless --checkpoint). L6's tunnel checkpoints and L9's drive
+// Reviews load checkpoints through the graph walk (`?checkpoint=`, headless --checkpoint). L6's tunnel, L7's street and L9's drive
 // checkpoints are taken from positions, not objectives: they answered "Unknown checkpoint" / "No active objective" (scale-unify).
-test.each(['L6', 'L9'] as const)(
+test.each(['L6', 'L7', 'L9'] as const)(
   '%s: every authored checkpoint loads through Mission.loadCheckpoint',
   async level => {
     const ids = (await loadMission(level, 1)).mission.def.checkpoints;
