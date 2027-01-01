@@ -454,7 +454,8 @@ export class HeroCamera {
     if (this.reach < Infinity) limit = Math.max(limit, Math.min(wanted, this.reach - passingSpeed * seconds));
     const free = Math.max(least, Math.min(limit, freeReach(this.world, scenery, this.pivot, position, limit, trim)));
     // In at once, so a wall is never between; out again slowly, so a row of posts does not pump the picture.
-    this.reach = free < this.reach || this.glide === 0 ? free : this.reach + (free - this.reach) * (1 - Math.exp(-5 * seconds));
+    // Where the way from her shoulder swings past her head it has to be longer at once, or the lens would stand in her.
+    this.reach = Math.max(least, free < this.reach || this.glide === 0 ? free : this.reach + (free - this.reach) * (1 - Math.exp(-5 * seconds)));
     this.eye.copy(this.pivot).addScaledVector(forward, this.boom.ahead());
     position.multiplyScalar(this.reach).add(this.pivot);
     if (round && carrier === 'foot') this.vehicles?.clearLens(this.feet, position);

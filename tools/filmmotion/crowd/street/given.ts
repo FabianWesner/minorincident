@@ -16,6 +16,8 @@ export const facing = (e: EntitySnapshot) => casting?.facing?.(e) ?? e.transform
 /** `through`: the game draws its own courier and weapon, including first-person and staged poses. */
 export const eyes: {
   through: boolean;
+  /** The lens is at her head. Her figure goes on moving, it is only not drawn: a new one would begin with a pose of rest. */
+  tooNear?: boolean;
   stage?: import('../../../../src/render/levelView').StagedCourier;
   courier?: import('./CharacterView').CharacterView;
 } = { through: false };

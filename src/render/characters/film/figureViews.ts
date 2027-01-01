@@ -16,6 +16,8 @@ export interface CourierFrame {
   camera: import('three').PerspectiveCamera;
   alpha: number;
   streetEyes?: boolean;
+  /** The lens is at her head: she goes on as she is, only this picture leaves her out. */
+  tooNear?: boolean;
   /** In a seat: how far she has turned her head, to the right and down. */
   glance?: { turn: number; down: number };
   /** How much of her own steps the lens takes on: 1 in her eyes, a trace behind her, 0 without camera shake. */

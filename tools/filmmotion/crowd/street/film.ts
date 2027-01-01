@@ -785,7 +785,7 @@ export class Film {
     if (first) this.rehearse(mid); else if (this.pictures === 4 && this.extras.length) for (const d of this.extras.splice(0)) d.dispose();
     for (const d of this.extras) d.crowd(1, crowd);
     const incoming = this.touches.recent(1);
-    for (const [id, o] of this.all) if (!o.laid) {
+    for (const [id, o] of this.all) if (!o.laid && !(id === 1 && eyes.tooNear && !first)) {
       const t = o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha;
       // A late crowd pose can still cross the lens after the boom tested
       // the simulation. Check the interpolated actor, including hats.
