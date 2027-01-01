@@ -1,31 +1,31 @@
 {
   "id": "prop.l10-warning-effigy",
   "errors": [],
-  "triangles": 1896,
+  "triangles": 2064,
   "materials": 1,
   "drawCalls": 1,
   "animatedDrawCalls": 1,
-  "fileKB": 74.4609375,
+  "fileKB": 84.8203125,
   "dimensions": [
     1.2179999947547913,
     2.5320000648498535,
     1.106073796749115
   ],
-  "hash": "8bb99c0f1b0f03662c9aa0ec8f0086046f591d9244aaf742235c639425eca260",
+  "hash": "3dcd1d9ed9c3b48a49681d2a6310083abe454903780968b22bbb1173f7be2c2b",
   "runtime": {
     "id": "prop.l10-warning-effigy",
     "errors": [],
-    "triangles": 1896,
+    "triangles": 2064,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 1,
-    "fileKB": 14.81640625,
+    "fileKB": 16.08984375,
     "dimensions": [
       1.2179749449801138,
       2.5320000648498535,
       1.1060838321561572
     ],
-    "hash": "a8a1e2fc44fd101c1c1fd14079d2fc90a161a8cbe110870aeb348e05e8dd9f03"
+    "hash": "3f23f4c913675e1b32b076977ef7e7eb36328c801e480770cf33daf1908f3e5f"
   },
   "nodes": [
     {

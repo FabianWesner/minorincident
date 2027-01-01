@@ -9,6 +9,7 @@ from mathutils import Matrix
 from .farm_assets import box, rod, mesh, bulb, fold_palette, SIDES
 from .palette import mat
 from .export import glb
+from .ring import ring
 
 
 def joint(name, parent=None, centre=(0, 0, 0)):
@@ -54,9 +55,10 @@ def deliver(filename, build):
             shutil.copyfile(folder / "model.glb", output)
 
 
-def cross(body, x, y, z, size):
-    for w, h in ((1, 0.323), (0.327, 1)):
-        box(body, "cross", (x, y, z), (0.041, w * size, h * size), "survivorRed")
+def mark(body, x, y, z, size, token, lod):
+    """A plain ring, the sign of the field hospital (no cross of any colour). `x` is the middle of its thickness."""
+    verts, faces = ring(size / 2, 0.041, (24, 16, 12)[lod])
+    mesh(body, "mark", [(x + a, y + b, z + c) for a, b, c in verts], faces, token)
 
 
 def stretcher(root, body, lod):
@@ -79,7 +81,7 @@ def stretcher(root, body, lod):
     rod(body, "stem", (0.787, 0.673, 0.038), (0.787, 0.673, 1.651), 0.033, "silver", n)
     rod(body, "hanger", (0.531, 0.673, 1.651), (0.787, 0.673, 1.651), 0.039, "navy", n)
     bulb(body, (0.538, 0.673, 1.468), (0.123, 0.091, 0.168), "shirt", n)
-    cross(body, 0.653, 0.673, 1.47, 0.112)
+    mark(body, 0.653, 0.673, 1.47, 0.112, "foliageDark", lod)
     for side in SIDES:
         rod(
             body,
@@ -131,7 +133,7 @@ def tent(root, body, lod):
                 x = -0.044 if i % 2 else 0.039
                 box(hinge, "pleat", (x, -side * (0.248 + i * 0.302), 1.227), (0.039, 0.099, 1.34), "canvasTan")
     box(body, "lintel", (2.122, 0, 1.996), (0.142, 5.263, 0.132), "navy")
-    cross(body, 2.144, 0, 2.557, 0.772)
+    mark(body, 2.144, 0, 2.557, 0.772, "foliageDark", lod)
 
 
 def warning(root, body, lod):
@@ -173,7 +175,7 @@ def warning(root, body, lod):
             bulb(swing, (0.15, side * 0.235, -1.093), (0.114, 0.071, 0.089), "denim", n)
     if not lod:
         box(swing, "chest", (0.238, 0, -1.478), (0.043, 0.283, 0.221), "navySeam")
-        cross(swing, 0.265, 0, -1.47, 0.155)
+        mark(swing, 0.265, 0, -1.47, 0.155, "picketWhite", lod)
         bulb(swing, (0.335, -0.108, -0.888), (0.009, 0.058, 0.02), "poloLight", 8)
 
 

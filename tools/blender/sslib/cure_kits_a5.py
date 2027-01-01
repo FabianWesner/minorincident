@@ -9,6 +9,7 @@ Same recipe machinery as `cure_kits` (closed solids at every tier, <= 4 palette 
 import math
 from . import colliders, lodbox
 from . import cure_kits
+from .ring import ring
 from .cure_kits import CREAM, SLATE, WARM, sash, condenser, cornice
 
 ASSETS = (
@@ -267,7 +268,6 @@ def lab_annex(s):
 
 def iso_tent(s):
     """Segmented inflatable ward with a capped, offset decontamination porch."""
-    red = "survivorRed"
     arc = [(2.174 * math.cos(i * math.pi / 8), 1.552 + 1.462 * math.sin(i * math.pi / 8)) for i in range(9)]
     s.prism("ward", [(-2.218, 0.06), (2.218, 0.06), *arc], "y", -3.74, 3.74, "apronSage")
     s.plain("skirt", (0, 0, 0.189), (4.466, 7.559, 0.378), TILE, bevel=False)
@@ -279,14 +279,15 @@ def iso_tent(s):
     for k in (-1, 1):
         for j in (-1, 1):
             s.plain("port", (k * 2.174, j * 2.648, 1.115), (0.143, 1.062, 0.653), SLATE, bevel=False)
-        s.plain("patch", (0, k * 3.735, 1.535), (0.416, 0.096, 1.603), red, bevel=False)
-        s.plain("patch", (0, k * 3.742, 1.536), (1.605, 0.102, 0.456), red, bevel=False)
+        # A plain white ring: no cross of any colour stands in the game.
+        verts, faces = ring(0.8, 0.1, (24, 16, 12)[s.lod])
+        s.solid("patch", [(-k * b, k * (3.74 + a), 1.536 + c) for a, b, c in verts], faces, CREAM)
     s.plain("annex", (2.98, 0, 1.089), (2.088, 2.873, 2.164), TILE, bevel=False)
     s.plain("flap", (4.011, 0, 1.063), (0.102, 2.16, 1.977), SLATE, bevel=False)
     if s.lod < 2:
         for i in (-1, 1):
             s.plain("curtain", (4.052, i * 0.493, 1.037), (0.091, 0.924, 1.867), "apronSage", bevel=False)
-            s.plain("stripe", (4.102, i * 0.493, 1.277), (0.044, 0.841, 0.239), red, bevel=False)
+            s.plain("stripe", (4.102, i * 0.493, 1.277), (0.044, 0.841, 0.239), CREAM, bevel=False)
             for x in (-1.446, 1.446):
                 s.beam("tension", (x, i * 3.723, 0.41), (0, i * 3.717, 2.755), 0.073, TILE)
     colliders.cuboid("body", (4.6, 7.4, 3.2), (0, 0, 1.6), s.root)
