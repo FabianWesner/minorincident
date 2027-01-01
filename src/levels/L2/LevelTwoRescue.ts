@@ -436,7 +436,7 @@ export class LevelTwoRescue {
     // first firefighters reach infected before the wave consumes every live
     // slot. Later admissions wait behind bites during the turn window.
     for (const [door, count] of l2.rescue.ambushDoors)
-      for (let i = 0; i < count; i++) s.ambush.push({ id: 0, door, at: tick + ticks(0.05 + i * 0.45 + (k++ % 3) * 0.1) });
+      for (let i = 0; i < count; i++) s.ambush.push({ id: 0, door, at: tick + ticks(Math.max(0.05, 0.05 + i * 0.45 + (k++ % 3) * 0.1 - l2.rescue.ambushLeadS[door])) });
     lurkersAttack(this);
     emergeAmbush(this, tick);
     if (!this.mission.state.states['doors-open']) this.mission.setState('doors-open', true);

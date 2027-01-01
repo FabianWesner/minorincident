@@ -71,8 +71,12 @@ export const l2 = {
       ['refuge-door-17', 8],
       ['refuge-door-9', 8],
     ] as readonly (readonly [string, number])[],
+    /** Round which corner the people of each street are when the doors open: Cedar, Juniper, the lane between the houses opposite the market. */
+    ambushCorner: { 'refuge-door-1': [-62, -18], 'refuge-door-17': [-33, -41], 'refuge-door-9': [-33, -18] } as Record<string, P>,
+    /** So much longer (s) is the way from that corner than from the street's first house: they set out earlier by as much, at the soonest with the doors. */
+    ambushLeadS: { 'refuge-door-1': 0, 'refuge-door-17': 2, 'refuge-door-9': 3 } as Record<string, number>,
     /** Where each ambush street runs: the loading door, the forecourt, Main Row in front of the market. */
-    ambushRush: { 'refuge-door-1': [-50, -36], 'refuge-door-17': [-46, -38], 'refuge-door-9': [-48, -34] } as Record<string, P>,
+    ambushRush: { 'refuge-door-1': [-46, -33], 'refuge-door-17': [-43, -35], 'refuge-door-9': [-46, -35] } as Record<string, P>,
     /** Fleeing people run for the north and east town edges (the nearby houses are locked); the south stays the courier's way out. */
     refuges: ['edge-in-3', 'edge-in-4'] as readonly string[],
     /**

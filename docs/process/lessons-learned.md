@@ -817,6 +817,8 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 ### 2027-01-01 — nobody appears in plain sight: L2, L3, L1 (lane/l8-story)
 - **Found:** 40 of 44 arrivals at the station and 24 of 57 in the street rescue came into being in sight of the Behind or Eyes view, the nearest ten metres away; every test asked the Game lens only. `tests/helpers/arrivals.ts` watches a whole run and lists who came or went in her sight.
 - **Apply:** a place for an arrival comes from `hiddenNear` (`src/sim/missions/kit/hiddenWays.ts`): the door itself if nobody sees it, otherwise the nearest ground along the streets that is hidden from her.
+- **Found:** hiding the corners took a fifth of L2's ambush attacks away, because two streets ended up at one corner and everybody walked further. Each street now has its own corner (`ambushCorner`) and leaves earlier by its longer way (`ambushLeadS`). Measure attacks per phase over ten or more seeds before and after, from a passive player and from the bot; three seeds say nothing.
+- **Found:** people running out of the market got stuck in the door for good: two who touch stand 0.70 m apart, and the one behind only counted as waiting below 0.70 m, so he never squeezed past.
 - **Apply:** hidden ground is further away, so the first attack comes later. Do not buy the seconds back with speed or with a nearer place: let the first of them set out before the signal (`l3.attack.approachS`), or use those who are on the scene already (the two far figures of L2).
 
 ### 2027-01-01 — L6 from above (lane/l67-story)

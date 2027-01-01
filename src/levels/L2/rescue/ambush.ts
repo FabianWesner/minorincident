@@ -24,16 +24,18 @@ export function spawnRoute(controller: LevelTwoRescue): void {
 }
 
 /**
- * Where the next one of a street comes from: its own corner while that is behind a house from where she stands, else the nearest
- * ground round it that is, else another street of the ambush. Undefined: nowhere just now, so he waits.
+ * Where the next one of a street comes from: round its own corner while that is out of sight from where she stands, else round the
+ * corner of another street of the ambush, else from near one of its houses. Undefined: nowhere just now, so he waits.
  */
 function unseen(controller: LevelTwoRescue, door: string): Point | undefined {
   const { world } = controller.mission,
     { nav } = world.systems.infected!,
     clearM = l2.rescue.emergence.ambushClearM;
   if (world.tick % 6) return;
-  for (const name of new Set([door, ...l2.rescue.ambushDoors.map(([name]) => name)])) {
-    const place = hiddenNear(world, snapToClear(nav, controller.anchor(name), 0.45), clearM);
+  const streets = [...new Set([door, ...l2.rescue.ambushDoors.map(([name]) => name)])],
+    corners = streets.map(name => l2.rescue.ambushCorner[name]).map(([x, z]) => ({ x, z }));
+  for (const at of [...corners, ...streets.map(name => controller.anchor(name))]) {
+    const place = hiddenNear(world, snapToClear(nav, at, 0.45), clearM);
     if (place) return place;
   }
 }
@@ -86,7 +88,8 @@ export function emerge(controller: LevelTwoRescue, door: string, toward: Point, 
     brain.homeX = home.x;
     brain.homeZ = home.z;
     brain.leashM = l2.escape.leashM;
-    if (door.startsWith('l2-street-edge-') || door.startsWith('l2-route-edge-')) {
+    const there = dHypot(e.transform.x - a.x, e.transform.z - a.z) < l2.escape.leashM;
+    if (there && (door.startsWith('l2-street-edge-') || door.startsWith('l2-route-edge-'))) {
       if (door.startsWith('l2-route-edge-')) brain.leashM = 1.5;
       // Singles watch their approach. A street group looks in different
       // directions instead of all four immediately facing the same courier.
@@ -99,7 +102,7 @@ export function emerge(controller: LevelTwoRescue, door: string, toward: Point, 
       brain.looking = true;
       brain.pauseUntil = world.tick + ticks(l2.escape.streetLookS);
     } else {
-      // Door exits walk onto their street instead of drifting behind the buildings.
+      // Door exits, and who was set down round the corner, walk onto their street instead of drifting behind the buildings.
       ai.rush(id, home, world.tick + ticks(18));
     }
   }
