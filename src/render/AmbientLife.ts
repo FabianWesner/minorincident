@@ -11,7 +11,7 @@ import {
   Vector4,
   type Node,
 } from 'three/webgpu';
-import { attribute, cameraPosition, mix, cos, fract, positionGeometry, positionView, positionViewDirection, sin, uniform, uniformArray, vec3 } from 'three/tsl';
+import { attribute, cameraPosition, cameraViewMatrix, float, mix, cos, fract, positionGeometry, positionView, positionViewDirection, sin, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
 import { airborne, tumble } from './vfx/windDebris';
 import { Rng } from '../core/Rng';
 import { worldLook } from '../data/worldLook';
@@ -93,14 +93,24 @@ export class AmbientLife extends Group {
                 .mul(0.6)
                 .add(kind === 'dust' ? 1.2 : 0.9);
       const flutter = sin(t.mul(kind === 'bird' ? 8 : 2).add(seed.y));
-      material.positionNode = folded
-        ? // Right before the eye a leaf is a brown lump that hangs in the picture.
-          vec3(x, y, z).add(tumble(t, seed).mul(cameraPosition.distance(vec3(x, y, z)).smoothstep(0.9, 2.2)))
-        : vec3(
-            positionGeometry.x.mul(cos(t.add(seed.y))).add(x),
-            positionGeometry.y.add(y).add(positionGeometry.x.abs().mul(flutter)),
-            positionGeometry.z.add(z),
-          );
+      const centre = vec3(x, y, z);
+      // Right before the eye a leaf is a brown lump that hangs in the picture, and a grain of dust a flat triangle.
+      let share = kind === 'bird' ? float(1) : cameraPosition.distance(centre).smoothstep(0.9, 2.2);
+      if (kind === 'dust' && counts.beamDust) {
+        // What the lamp does not reach is not there: unlit it was a black chip against the floor.
+        const seen = cameraViewMatrix.mul(vec4(centre, 1)).xyz;
+        share = share.mul(seen.normalize().z.negate().smoothstep(0.95, 0.975)).mul(materials.headlampOn).mul(seen.length().smoothstep(14, 11));
+      }
+      material.positionNode = centre.add(
+        (folded
+          ? tumble(t, seed)
+          : vec3(
+              positionGeometry.x.mul(cos(t.add(seed.y))),
+              positionGeometry.y.add(positionGeometry.x.abs().mul(flutter)),
+              positionGeometry.z,
+            )
+        ).mul(share),
+      );
       const mesh = new Mesh(geometry, material);
       if (folded) mesh.userData.lowVertices = 15 * (positions.length / (3 * count));
       mesh.frustumCulled = false;

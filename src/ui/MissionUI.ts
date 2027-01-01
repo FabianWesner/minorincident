@@ -203,7 +203,8 @@ export class MissionUI {
       if (this.active !== objective.id) {
         this.active = objective.id;
         objectiveChanged = true;
-        this.text(this.toast, `New objective: ${view.text}`);
+        // Only what is to be done: counts and clocks behind it stand in the line that keeps up with them.
+        this.text(this.toast, `New objective: ${view.text.split(' · ')[0]}`);
       }
       boundary = !!this.world.controls.blockedMove && this.world.controls.blockedMove.until > this.world.tick;
       if (boundary) this.text(this.toast, 'MILITARY ZONE · Stay inside the perimeter');
@@ -299,13 +300,13 @@ export class MissionUI {
       top = document.body.classList.contains('debug-ui') ? 78 : margin;
     let dx = this.point.x * cx,
       dy = -this.point.y * cy;
-    // Beyond the far plane is still in front of the camera. Reversing it
+    // Beyond the far plane is still in front of the camera, and on screen where it lies in the picture. Reversing it
     // like a behind-camera target sent long-range guidance into HUD panels.
     if (behind) {
       dx = -dx;
       dy = -dy;
     }
-    const offscreen = behind || this.point.z > 1 || this.point.z < -1 || Math.abs(dx) > cx - margin || dy < -cy + top || dy > cy - margin;
+    const offscreen = behind || this.point.z < -1 || Math.abs(dx) > cx - margin || dy < -cy + top || dy > cy - margin;
     if (offscreen && Math.abs(dx) + Math.abs(dy) < 1e-6) {
       dy = behind ? 1 : -1;
     }

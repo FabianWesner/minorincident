@@ -1,31 +1,31 @@
 {
   "id": "prop.l10-field-tent",
   "errors": [],
-  "triangles": 1522,
+  "triangles": 1690,
   "materials": 1,
   "drawCalls": 3,
   "animatedDrawCalls": 2,
-  "fileKB": 122.359375,
+  "fileKB": 132.71875,
   "dimensions": [
     4.375684022903442,
     3.1788318157196045,
     6.803999900817871
   ],
-  "hash": "594f10bc07cd625f2ed766dd11eb40a3d553037474dfd3fa652c50d3681756f5",
+  "hash": "04aa377d8cadc15576aa1341a8aa5d1ffc54aaa94add2730a19c5ceb3d43a82e",
   "runtime": {
     "id": "prop.l10-field-tent",
     "errors": [],
-    "triangles": 1522,
+    "triangles": 1690,
     "materials": 1,
     "drawCalls": 3,
     "animatedDrawCalls": 2,
-    "fileKB": 20.6015625,
+    "fileKB": 21.89453125,
     "dimensions": [
       4.375764943691366,
       3.17888224377028,
       6.803999900817871
     ],
-    "hash": "17a2de67eba56079dab6ebba469742aa3bba6efa0eb9b42a197109c19676453d"
+    "hash": "18d7dee402a44502b05b2161c265b61f32195ee5da8374e19875eba612285604"
   },
   "nodes": [
     {

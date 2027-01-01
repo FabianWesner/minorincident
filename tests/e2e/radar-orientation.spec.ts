@@ -11,7 +11,7 @@ const levels: { level: string; name: string; want: number }[] = [
   { level: 'L10', name: 'L10 river exit, three spots', want: 3 },
   { level: 'L1', name: 'L1', want: 2 },
   { level: 'L4', name: 'L4', want: 2 },
-  { level: 'L6', name: 'L6 first person', want: 3 },
+  { level: 'L6', name: 'L6', want: 3 },
   { level: 'L9', name: 'L9 cab', want: 1 },
 ];
 // Courier positions tried around the anchor (bearing, metres) until `want` of them show the anchor in front of the camera.

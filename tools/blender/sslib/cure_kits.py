@@ -45,6 +45,10 @@ class K(Scene):
         vs = [vert(p, a0) for p in pts] + [vert(p, a1) for p in pts]
         fs = [tuple(reversed(range(count))), tuple(range(count, 2 * count))]
         fs += [(i, (i + 1) % count, (i + 1) % count + count, i + count) for i in range(count)]
+        return self.solid(name, vs, fs, token, parent)
+
+    def solid(self, name, vs, fs, token, parent=None):
+        """A closed mesh from its own vertices and faces."""
         data = bpy.data.meshes.new(name)
         data.from_pydata(vs, [], fs)
         data.materials.append(palette.mat(token))

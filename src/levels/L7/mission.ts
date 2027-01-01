@@ -18,7 +18,7 @@ export function levelSevenMission(resolve: (district: DistrictId, name: string) 
     items: [],
     states: ['corridor-group'],
     counters: [],
-    checkpoints: ['night-exit', 'rocket', 'corridor'],
+    checkpoints: ['night-exit', 'rocket', 'town-edge', 'corridor'],
     onStart: [
       { kind: 'radio', id: 'L7.start' },
       { kind: 'checkpoint', id: 'night-exit' },

@@ -15,7 +15,7 @@ const skies = {
 type Hour = keyof typeof skies;
 
 /** The street as the film's lenses see it: the whole cast drawn before the first cut, clear air between the houses, and a sky
- * (night, day and dusk where the hours change) behind them. Without a sky it is the subway with its own air. */
+ * (night, day and dusk where the hours change) behind them. Without a sky the level keeps its own air. */
 export function streetStage(host: LevelViewHost, sky?: SkyPalette | [SkyPalette, SkyPalette, SkyPalette]): LevelView {
   const { view } = host;
   let backdrop: ReturnType<typeof horizon> | undefined;
@@ -44,13 +44,13 @@ export function streetStage(host: LevelViewHost, sky?: SkyPalette | [SkyPalette,
       backdrop?.dispose();
       view.streetRoom = 0;
       view.streetHour = 0;
-      view.streetPreview = view.ownEyes = false;
+      view.streetPreview = false;
     },
   };
 }
 
-/** Add the street backdrop only to a film preview with the extra lenses enabled. Without an hour it is the subway: its own air, and her eyes in place of the view from above. */
-export function streetViews(level: LevelViews, hour?: Hour | [Hour, Hour, Hour]): LevelViews {
+/** Add the street backdrop only to a film preview with the extra lenses enabled. `own`: the level brings its own air and sky (the crossing, the subway). */
+export function streetViews(level: LevelViews, hour: Hour | 'own' | [Hour, Hour, Hour]): LevelViews {
   if (!__QA_HOOKS__) return level;
   return {
     ...level,
@@ -58,8 +58,7 @@ export function streetViews(level: LevelViews, hour?: Hour | [Hour, Hour, Hour])
       const views = level.create?.(host, stage) ?? [];
       const { view } = host;
       if (stage !== 'actors' || !viewProbes.figures || !view.perspective) return views;
-      views.push(streetStage(host, !hour ? undefined : typeof hour === 'string' ? skies[hour] : [skies[hour[0]], skies[hour[1]], skies[hour[2]]]));
-      view.ownEyes = !hour;
+      views.push(streetStage(host, hour === 'own' ? undefined : typeof hour === 'string' ? skies[hour] : [skies[hour[0]], skies[hour[1]], skies[hour[2]]]));
       let border: ReturnType<typeof borderOverWater> | undefined;
       views.push({
         update() {

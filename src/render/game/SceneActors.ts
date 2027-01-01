@@ -1,3 +1,4 @@
+import { filmStage } from '../filmStage';
 import { action } from '../../data/actions/catalog';
 import { walkingSurface } from '../GroundField';
 import type { VfxSettings } from '../vfx/effects/shared';
@@ -416,7 +417,10 @@ export class SceneActors {
       this.host.occlusion.update(this.host.camera, this.host.playerPosition, 0, this.labView.playerMeshes);
     }
     if (this.character) {
-      this.character.visible = !this.host.hideCourier && !this.host.view.hideBody && (carPose ? carPose.visible : !this.host.world.entities.get(1)?.hidden);
+      const { world, view, hideCourier } = this.host,
+        // A passenger is out of the world, but not out of a film that gives her a part.
+        out = world.entities.get(1)?.hidden && !filmStage(world).roles.has(1);
+      this.character.visible = !hideCourier && !view.hideBody && (carPose ? carPose.visible : !out);
       if (viewProbes.figures) {
         this.filmCar = carPose;
         this.filmMark = rosaCourier;
@@ -448,7 +452,7 @@ export class SceneActors {
       ring = undefined,
     } = this.markerPresentation ?? {};
     this.marker?.update(markerShot, markerScale, { hidden: hideMarker || this.host.view.showingFilm, throughWalls, ring, street: this.host.view.streetLevel && !!this.host.view.look });
-    if (!this.host.missionHidden) this.host.missionUI?.update(this.host.camera, innerWidth, innerHeight, markerShot, this.host.view.filmOverlay, this.host.view.streetLevel, this.host.view.filmLine, this.host.view.talkLeft);
+    if (!this.host.missionHidden) this.host.missionUI?.update(this.host.camera, innerWidth, innerHeight, markerShot, this.host.view.filmOverlay, this.host.view.captionAside, this.host.view.filmLine, this.host.view.talkLeft);
     pickBodies.begin();
     this.accessories?.begin();
     // Sample moving coaches before the film crowd solves who sits in them.
@@ -469,6 +473,7 @@ export class SceneActors {
     this.syncMountedGun(alpha);
     this.syncVehicleGun();
     this.interactions?.update(this.host.camera);
+    if (this.npcs) this.npcs.filming = !!this.host.view.showingFilm;
     this.npcs?.update(this.host.camera, alpha, this.host.view.lodCamera);
     this.contactShadows?.update(alpha, this.npcs, this.character);
     this.accessories?.finish();

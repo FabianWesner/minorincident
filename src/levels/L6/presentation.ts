@@ -7,6 +7,8 @@ import { l6CastModels } from './data';
 import { pedestrianBodies } from '../../data/npcs';
 import { LevelSixSubway } from './LevelSixSubway';
 import { l6Of } from './access';
+import { lineRules } from './lineRules';
+import { retreatAt } from './subway/waves';
 import { dHypot } from '../../core/deterministicMath';
 
 const clock = (ticks: number) => {
@@ -24,12 +26,29 @@ export const levelSixPresentation: LevelPresentation = {
     },
     district: {
       tiledWalls: ['int.metro-station', 'int.metro-exit', 'kit.metro-tunnel', 'kit.maintenance-corridor'],
+      // PO 2027-01-01, the view from above: the station, the bore and the stairs to Northgate without their ceilings.
+      section: {
+        floor: 0.6,
+        stair: { x: [249.3, 255.5], rise: 3.3 },
+        over: 3.25,
+        nearOver: 0.85,
+        near: [
+          [-40, 246.5, 18.05, 40],
+          [246.4, 255.5, 18.05, 40],
+          [256.5, 258.2, 19, 40],
+          [14.3, 15.5, -20, 2.3],
+          [29.3, 31, -20, 11.5],
+          // The name boards that hang across the platform.
+          [-17.4, -16.6, 3.2, 8.8],
+          [16.6, 17.4, 3.2, 8.8],
+        ],
+        openX: 258.3,
+      },
       decayReferences: true,
       dressedPlacements: ['l6-25', 'l6-26', 'l6-30'],
       townInstancing: true,
     },
     courier: {
-      sleeveSkins: { female: 'survivor-female', male: 'survivor-male' },
       headAccessories: [{ id: 'acc.headlamp', name: 'courier-headlamp', materialKey: 'headlamp', fits: {
         texturedFemale: { position: [0.04, 0.14, 0], scale: [0.95, 0.85, 0.9] },
         female: { position: [0.08, 0.3, 0], scale: [1.3, 1, 1.2] },
@@ -41,6 +60,7 @@ export const levelSixPresentation: LevelPresentation = {
       checkpointNames: {
         start: 'the shelter',
         shelter: 'the shelter',
+        defence: 'the knocking at the doors',
         stop: 'the tunnel entrance',
         abandon: 'the tunnel entrance',
         retreat: 'the tunnel retreat',
@@ -69,6 +89,7 @@ export const levelSixPresentation: LevelPresentation = {
   },
   story: {
     bubble: world => world.systems.missions?.state.l6?.say,
+    line: (_world, id) => lineRules[id],
   },
   objective: {
     text: (mission, fallback) => {
@@ -79,7 +100,7 @@ export const levelSixPresentation: LevelPresentation = {
       if (!s.l6) return undefined;
       const l6 = s.l6;
       if (l6.phase === 'shelter') return `${fallback} · rest while you can`;
-      if (l6.phase === 'first' || l6.phase === 'fails') return `${fallback} · Retreat in ${clock(l6.breach2At + 900 - w.tick)}`;
+      if (l6.phase === 'first' || l6.phase === 'fails') return `${l6.overrunAt ? 'The hall is lost' : fallback} · Retreat in ${clock(retreatAt(l6) - w.tick)}`;
       if (l6.phase === 'retreat') {
         const p = w.entities.get(1)!.transform;
         const gate = l6.gates.find(

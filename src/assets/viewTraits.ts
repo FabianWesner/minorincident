@@ -69,7 +69,7 @@ export interface AssetViewTraits extends FigureViewTraits {
   readonly hydrantPalette?: true;
   /** Medical symbols on loose props and district batches. */
   readonly medicalLabel?: readonly [number, number];
-  readonly medicalPaint?: 'ward' | 'aid' | 'rescue' | 'mark' | 'case' | 'hospital' | 'flight' | 'camp' | 'pharmacy';
+  readonly medicalPaint?: 'aid' | 'rescue' | 'case' | 'hospital' | 'flight' | 'camp' | 'pharmacy';
   /** Its single light owns all emissive geometry (the packed mesh has no lantern name). */
   readonly singleLight?: true;
   /** Clear window panes kept as their own transparent mesh (an open cabin behind them). */
@@ -185,13 +185,11 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'prop.checkpoint-gate': { splitDoors: ['gateArm'] },
   'kit.evacuation-lane': { notTucked: true },
   'kit.observation-deck': { notTucked: true },
-  'prop.cure-iso-tent': { medicalPaint: 'ward' },
   'prop.cure-container-stack': { courierCut: true },
   'kit.reception-plaza': { courierCut: true, medicalPaint: 'aid' },
   'kit.aid-centre': { medicalPaint: 'aid' },
   'veh.ambulance': { medicalPaint: 'rescue' },
   'veh.rescue-unit': { medicalPaint: 'rescue' },
-  'prop.l10-field-stretcher': { medicalPaint: 'mark' },
   'kit.army-checkpoint': { splitDoors: ['gateArm'], mechanism: 'boom-gate' },
   'kit.market-doors': { openPanes: 'denimLight', splitDoors: ['marketLeafL', 'marketLeafR'], mechanism: 'swing-doors' },
   'int.metro-exit': { splitDoors: ['exitGate'], mechanism: 'gate-leaf' },
@@ -287,8 +285,8 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'kit.metro-tunnel': { embeddedTrack: { half: 1.3, bed: 0.27, top: 0.6, proud: 0.05 } },
   'kit.metro-track': { embeddedTrack: { half: 1.3, bed: 0.27, top: 0.6, proud: 0.05 } },
   'bld.metro-entrance': { splitDoors: ['shutter'] },
-  'prop.l10-warning-effigy': { medicalPaint: 'mark', splitDoors: ['swing'] },
-  'prop.l10-field-tent': { medicalPaint: 'mark', splitDoors: ['flapL', 'flapR'] },
+  'prop.l10-warning-effigy': { splitDoors: ['swing'] },
+  'prop.l10-field-tent': { splitDoors: ['flapL', 'flapR'] },
   'bld.joes-diner': { neonSign: true },
   'bld.garage-detached': { splitRoof: true },
   'bld.courier-depot': { splitRoof: true, parcelPanel: 'depot' },

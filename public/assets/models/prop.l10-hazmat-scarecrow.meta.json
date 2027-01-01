@@ -1,31 +1,31 @@
 {
   "id": "prop.l10-hazmat-scarecrow",
   "errors": [],
-  "triangles": 2016,
+  "triangles": 2184,
   "materials": 1,
   "drawCalls": 2,
   "animatedDrawCalls": 0,
-  "fileKB": 83.61328125,
+  "fileKB": 93.97265625,
   "dimensions": [
     1.2179999947547913,
     2.5500000715255737,
     1.106073796749115
   ],
-  "hash": "40224434b1ef46533aff5c31555fc5efbf8517f172824d9bc5f38967b4c3367b",
+  "hash": "f637c2bbf88d2369617d83f73236bad3ef1661c9e13195a21057284ddee32d30",
   "runtime": {
     "id": "prop.l10-hazmat-scarecrow",
     "errors": [],
-    "triangles": 2016,
+    "triangles": 2184,
     "materials": 1,
     "drawCalls": 2,
     "animatedDrawCalls": 0,
-    "fileKB": 16.4296875,
+    "fileKB": 17.703125,
     "dimensions": [
       1.2179750023236857,
       2.5500000715255737,
       1.106083884231775
     ],
-    "hash": "029d003f7f7f1e84b970cb8b0725c0390e027046425288fa27acd3c1d94a9337"
+    "hash": "adadf624143422b2906d77c4d72a8885f0a655361a2073dea3b00927d55c28e4"
   },
   "nodes": [
     {

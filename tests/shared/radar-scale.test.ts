@@ -53,7 +53,7 @@ test('the radar range keeps one ratio to the visible ground width on every level
   expect(offenders).toEqual([]);
 });
 
-// PO 2026-12-17 ("radar is the same everywhere"): a first-person lens (L6 platform view, L9 cab) keeps the fixed 30 m range, the
+// PO 2026-12-17 ("radar is the same everywhere"): a lens at her height (eyes, behind, L9 cab) keeps the fixed 30 m range, the
 // top-down levels' default-zoom range, however the follow rig under it widens (L9 ramp jumps and drive speed measured 41-46 m).
 test('first-person lenses keep the fixed 30 m radar range', () => {
   const view = new View();

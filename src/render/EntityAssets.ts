@@ -481,10 +481,13 @@ export class EntityAssets extends Group {
     for (const [id, record] of this.records) {
       if (!assetView(record.model.userData.assetId as string | undefined)?.coachRoster) continue;
       const rows = Math.max(6, Math.ceil(this.busRoster(id, true).length / 4));
+      const hers = id === this.presentedCourierVehicle ? this.courierSeatIndex(id) : undefined;
       for (const [index, actorId] of this.busRoster(id).entries()) {
         const entity = this.world.entities.get(actorId),
           copy = this.passengers.get(actorId);
         if (!copy || !entity?.hidden || entity.health.current <= 0) continue;
+        // Hers, and the one beside it for the dog.
+        if (hers !== undefined && index >= hers && (index - hers) % 2 === 0) continue;
         this.seatPassenger(record.model, copy, index, rows);
         copy.express(this.world.tick / 60, speakingNpc(this.world, actorId) || bubbleSpeaker(this.world, actorId), emotionField(this.world).voices.get(actorId));
       }
@@ -493,14 +496,19 @@ export class EntityAssets extends Group {
     // Keep disembarked passengers in the store, off the live scene graph.
     for (const copy of this.passengers.values()) if (!copy.visible && copy.parent) copy.removeFromParent();
   }
-  /** QA can show the courier beside the scripted roster, in the next free window seat. */
+  /** The next free window seat; in a full coach the one right behind the door, whose passengers stand further back. */
+  private courierSeatIndex(id: number): number | undefined {
+    const roster = this.busRoster(id, true);
+    return roster.includes(1) ? undefined : Math.min(20, Math.ceil(roster.length / 4) * 4);
+  }
+  /** The courier beside the scripted roster. */
   courierSeat() {
     const id = this.presentedCourierVehicle;
     if (id === undefined) return;
     const coach = this.records.get(id)?.model;
     if (!coach?.visible || !assetView(coach.userData.assetId)?.coachRoster) return;
-    const roster = this.busRoster(id, true), index = Math.ceil(roster.length / 4) * 4;
-    if (index >= 24 || roster.includes(1)) return;
+    const index = this.courierSeatIndex(id);
+    if (index === undefined) return;
     const seat = this.passengers.seat(1);
     this.placeSeat(coach, seat, index, 6);
     return seat;

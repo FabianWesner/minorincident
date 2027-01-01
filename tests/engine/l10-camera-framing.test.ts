@@ -5,7 +5,7 @@ import { decodeSave } from '../../src/sim/progression/Save';
 import { loadLevel } from '../../tools/sim-runner/load';
 import { emptyInput } from '../../src/core/InputFrame';
 import { readFixture } from '../../tools/qa/fixture-io';
-import { l10Closing, l10ClosingPose, l10ClosingPoses } from '../../src/levels/L10/closing';
+import { l10Closing, l10ClosingPoses } from '../../src/levels/L10/closing';
 
 import { cameraFraming } from '../../src/data/cameraFraming';
 import { l10Framing, l10RoadFraming, l10RoadWeight } from '../../src/levels/L10/cameraFraming';
@@ -345,15 +345,28 @@ async function releaseStaging(): Promise<void> {
   m.state.counters['epilogue-ticks'] = 46 * 60;
   expect(m.state.epilogue?.phase).toBe('playable');
   const staged = l10ClosingPoses(world);
-  for (const entity of world.entities.iterate()) expect(staged.get(entity.id)).toEqual(l10ClosingPose(world, entity));
   const seat = l10Closing.seat(world)!,
     mega = l10Closing.megaBody(world);
   for (const person of cured) {
-    const pose = l10ClosingPose(world, person);
+    const pose = staged.get(person.id);
     if (!pose) continue;
     if (mega) expect(Math.hypot(pose.x - mega.x, pose.z - mega.z)).toBeGreaterThanOrEqual(4.49);
     expect(Math.hypot(pose.x - seat.x, pose.z - seat.z)).toBeGreaterThan(3);
   }
+  // Nobody stands before the lens: on the way from it to her there is a free lane, and nobody stands in somebody else.
+  const { position } = l10Closing.camera(m.def.anchors['cure-console'], 16 / 9, seat),
+    dx = position[0] - seat.x,
+    dz = position[2] - seat.z,
+    far = Math.hypot(dx, dz),
+    people = [...world.entities.iterate()].filter(e => e.civilian && !e.companion && e.health.current > 0);
+  for (const person of people) {
+    const { x, z } = staged.get(person.id) ?? person.transform,
+      along = ((x - seat.x) * dx + (z - seat.z) * dz) / far,
+      aside = Math.abs((x - seat.x) * dz - (z - seat.z) * dx) / far;
+    if (along > 0 && along < far) expect(aside).toBeGreaterThan(1.7);
+  }
+  const placed = [...staged.values()];
+  for (const [i, a] of placed.entries()) for (const b of placed.slice(0, i)) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(0.75);
   world.dispose();
 }
 
