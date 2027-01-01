@@ -135,6 +135,7 @@ export const levelTwoViews: LevelViews = {
         object: props,
         update: () => {
           props.update();
+          host.presentCourierStage(props.pickup);
           station.update(host.world);
           const npcs = host.npcs();
           npcs?.setPreferredProps(station.props);
@@ -142,6 +143,7 @@ export const levelTwoViews: LevelViews = {
         },
         fieldLights: () => props.fieldLights(host.lighting()?.field),
         dispose: () => {
+          host.presentCourierStage(undefined);
           station.dispose();
           props.dispose();
         },

@@ -23,6 +23,7 @@ import type { Materials } from '../../../render/Materials';
 import { paint } from '../../../render/district/signCanvas';
 import { gatePanel } from './gatePanel';
 import { dutyBoard } from './rescuePaving';
+import type { StagedCourier } from '../../../render/levelView';
 import { axeEdge, axeHead, axeRackParts, axeRackX } from './axeRack';
 import { L2RescueProps } from './L2RescueProps';
 import { markerSurfaceY } from '../../../render/ObjectiveMarker';
@@ -94,6 +95,10 @@ export class L2Props extends Group {
   /** Per gate: open and closed offsets of its panel. */
   private readonly gates: { mesh: Mesh; open: [number, number]; closed: [number, number] }[] = [];
   private readonly axe = new Group();
+  private readonly tool = new Group();
+  private takingAt?: number;
+  private taken = false;
+  pickup?: StagedCourier;
   private readonly shopGlass = new MeshBasicNodeMaterial({ color: '#a9d4e6', transparent: true, opacity: 0.08, depthWrite: false });
   /** The optional rack keeps its item frame and ground ring while boarding owns the main objective marker. */
   private readonly glint = new Group();
@@ -197,7 +202,7 @@ export class L2Props extends Group {
     for (const beacon of this.beacons) if (beacon.root.visible) field.push(beacon.light);
   }
   // The fire axe on its rack, mounted on the station front facing the street: a dark board with a pale frame, a wooden
-  // haft and a big red head so it reads at game-camera size. Unlit colours (the bay is dark). Head and haft hide once taken.
+  // haft and a big red head so it reads at game-camera size. Unlit colours (the bay is dark). The whole tool lifts off together.
   // Built in the station frame (local +x out of the bays) at the stand-to-interact anchor, so it follows the station.
   // The ring sits on the authored anchor's ground (Scene Lab has no mission).
   private axeRack(world: SimWorld): void {
@@ -216,7 +221,7 @@ export class L2Props extends Group {
       const m = new Mesh(part === 'head' || part === 'edge' ? shapes[part] : this.box, materials[part]);
       m.scale.set(...size);
       m.position.set(...at);
-      this.axe.add(m);
+      (part === 'frame' || part === 'board' ? this.axe : this.tool).add(m);
     }
     // Only the border draws through foreground props, keeping the axe itself legible inside it.
     for (const [y, z, height, width] of [
@@ -232,6 +237,7 @@ export class L2Props extends Group {
       this.glint.add(glow);
     }
     this.add(this.glint);
+    this.axe.add(this.tool);
     this.add(this.axe);
   }
   // The shopfront batch owns the masonry and jambs. Only the glass needs
@@ -305,6 +311,56 @@ export class L2Props extends Group {
     });
     mesh.instanceMatrix.needsUpdate = true;
   }
+  /** The interaction may finish immediately on a key press. Give both paths
+   * the same reach and lift, without delaying the grant or locking input. */
+  private liftAxe(taken: boolean): void {
+    const { tick } = this.world,
+      step = this.world.systems.missions?.state.steps.axe,
+      player = this.world.entities.get(1)!;
+    const active = !!step?.interaction && (!taken || !this.taken);
+    if (active) this.takingAt ??= tick - step.interaction + 1;
+    this.taken = taken;
+    this.pickup = undefined;
+    this.tool.visible = !taken;
+    this.tool.position.set(0, 0, 0);
+    if (this.takingAt === undefined) return;
+    const t = tick - this.takingAt,
+      { x, z } = player.transform,
+      haft = this.axe.localToWorld(new Vector3(axeRackX + 0.16, 0, 0.38));
+    if (
+      (!taken && !active) || t < 0 || t >= 50 || !player.survivor || player.health.current <= 0 ||
+      Math.hypot(x - this.axe.position.x, z - this.axe.position.z) > 1.65
+    ) {
+      this.takingAt = undefined;
+      return;
+    }
+    const ease = (start: number, end: number) => {
+      const u = Math.max(0, Math.min(1, (t - start) / (end - start)));
+      return u * u * (3 - 2 * u);
+    };
+    const reach = ease(0, 18) * (1 - ease(34, 50)),
+      lift = ease(19, 27),
+      pull = ease(23, 35);
+    this.tool.position.set(0.25 * pull, 0.18 * lift - 0.1 * pull, 0);
+    this.tool.visible = !taken || t < 35;
+    const centre = this.tool.localToWorld(new Vector3(axeRackX + 0.16, 1.42, 0.38));
+    this.pickup = {
+      pose: player.survivor,
+      stowed: t < 35,
+      facingYaw: l2Station.yaw + Math.PI,
+      exchange: { step: {
+        x: (haft.x + 0.5 * Math.cos(l2Station.yaw) - x) * reach,
+        z: (haft.z - 0.5 * Math.sin(l2Station.yaw) - z) * reach,
+        weight: reach,
+      } },
+      hold: {
+        left: { x: centre.x, y: centre.y + 0.13, z: centre.z },
+        right: { x: centre.x, y: centre.y - 0.13, z: centre.z },
+        weight: ease(5, 18) * (1 - ease(33, 40)),
+        lean: 0.23 * reach * (1 - pull),
+      },
+    };
+  }
   update(): void {
     const s = this.world.systems.missions?.state.l2,
       tick = this.world.tick;
@@ -323,7 +379,7 @@ export class L2Props extends Group {
     const phase = Math.floor(tick / pulseTicks) % 2;
     this.bars[0].mesh.visible = phase === 0;
     this.bars[1].mesh.visible = phase === 1;
-    this.axe.children[2].visible = this.axe.children[3].visible = !s.axe;
+    this.liftAxe(s.axe);
     const hint = this.world.systems.missions?.state.steps.axe?.status === 'active' && !s.axe;
     this.glint.visible = hint;
     this.axeRing.visible =
@@ -337,7 +393,7 @@ export class L2Props extends Group {
   dispose(): void {
     for (const { mesh } of this.gates) mesh.geometry.dispose();
     for (const mesh of this.children) if (mesh instanceof InstancedMesh) mesh.dispose();
-    for (const part of this.axe.children) if (part instanceof Mesh && part.geometry !== this.box) part.geometry.dispose();
+    for (const part of this.tool.children) if (part instanceof Mesh && part.geometry !== this.box) part.geometry.dispose();
     this.rescue.dispose();
     this.axeRing.geometry.dispose();
     this.axeRing.material.dispose();
