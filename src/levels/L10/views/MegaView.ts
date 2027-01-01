@@ -1,6 +1,6 @@
 import { FilmScene, type Take } from '../../../render/FilmScene';
 import type { LevelView, LevelViewHost } from '../../../render/levelView';
-import type { Shot } from '../../../render/shots';
+import type { Sees, Shot } from '../../../render/shots';
 import { megaShowing, megaShowingOf } from '../mega/showing';
 import { l10PursuitOf } from '../services';
 
@@ -16,6 +16,8 @@ export class MegaView implements LevelView {
   private readonly scene: FilmScene;
   private name = '';
   private crowded = false;
+  /** Where the two were when the picture began: she takes another step or two, and the lens must not swing behind a tree with her. */
+  private began = { it: { x: 0, z: 0 }, her: { x: 0, z: 0 } };
   constructor(private readonly host: LevelViewHost) {
     this.scene = new FilmScene(host);
   }
@@ -29,10 +31,48 @@ export class MegaView implements LevelView {
     if (this.name !== name) {
       this.name = name;
       this.crowded = false;
+      const { x, z } = world.entities.get(1)!.transform;
+      this.began = { it: { x: mega.transform.x, z: mega.transform.z }, her: { x, z } };
     }
-    const it = () => mega.transform,
+    const { began } = this,
+      it = () => mega.transform,
       her = () => world.entities.get(1)!.transform,
       floor = () => mega.transform.y - 0.7,
+      // No tree and no wall close by the lens on its way, and nothing before the head and the two sides of it.
+      open = (x: number, y: number, z: number, m: number) => world.solids.clear({ x, y, z }, m, 1, false),
+      roomy: Sees['free'] = p => open(p.x, p.y, p.z, 1.1),
+      hidden: Sees['covered'] = (p, q) => {
+        const far = Math.hypot(q.x - p.x, q.z - p.z) - 0.8;
+        for (let m = 1; m < far; m += 0.3) {
+          const k = m / (far + 0.8);
+          if (!open(p.x + (q.x - p.x) * k, p.y, p.z + (q.z - p.z) * k, 0.2)) return true;
+        }
+        return false;
+      },
+      whole: Sees = {
+        at: () => {
+          const { x, z } = began.it,
+            away = Math.atan2(began.her.z - z, began.her.x - x) + Math.PI / 2,
+            dx = 0.75 * Math.cos(away),
+            dz = 0.75 * Math.sin(away),
+            y = floor();
+          return [
+            { x, y: y + 2.1, z },
+            { x: x + dx, y: y + 1.2, z: z + dz },
+            { x: x - dx, y: y + 1.2, z: z - dz },
+          ];
+        },
+        free: roomy,
+        covered: hidden,
+      },
+      both: Sees = {
+        at: () => [
+          { x: it().x, y: floor() + 2.1, z: it().z },
+          { x: her().x, y: floor() + 1.3, z: her().z },
+        ],
+        free: roomy,
+        covered: hidden,
+      },
       takes: Take[] =
         showing.scene === 'cable'
           ? [
@@ -43,11 +83,17 @@ export class MegaView implements LevelView {
               },
             ]
           : [
-              { shot: roars, seconds: megaShowing.roars[showing.scene] / 60, line: () => ({ a: it(), b: her(), floor: floor() }) },
+              {
+                shot: roars,
+                seconds: megaShowing.roars[showing.scene] / 60,
+                line: () => ({ a: began.it, b: began.her, floor: floor() }),
+                sees: whole,
+              },
               {
                 shot: towers,
                 seconds: (megaShowing[showing.scene] - megaShowing.roars[showing.scene]) / 60,
                 line: () => ({ a: it(), b: her(), floor: floor() }),
+                sees: both,
               },
             ];
     // Nobody else before the lens; where the crowd is too thick for that, it is enough that the Mega is seen.
@@ -57,8 +103,7 @@ export class MegaView implements LevelView {
       this.crowded = true;
       this.scene.shots.reset();
     }
-    const said = mission.state.subtitle;
-    if (said) view.filmLine.say({ lineId: said.id, text: said.text, at: world.tick, until: said.until }, world.tick);
+    this.scene.says();
   }
   private stop(): void {
     this.scene.stop();
