@@ -40,6 +40,7 @@ export class OwnBody {
   private readonly holds: EyeGrip;
   /** The weapon in the picture and how it lies in her hand; nothing: as the figure outside has it. */
   seen?: Seen;
+  reachAt = -Infinity;
   private tick = -1;
   private fell = false;
   private time = 0;
@@ -112,6 +113,7 @@ export class OwnBody {
     this.keep(f, tick);
     const { was, now } = this, time = tick + alpha, dt = clamp((time - this.time) / 60, 0, 0.1);
     const elsewhere = this.fell || time < this.time - 1 || time > this.time + 60;
+    if (time < this.time || take || f.actor.name) this.reachAt = -Infinity;
     this.time = time; this.fell = false;
     if (take) arms.take(f);
     else if (elsewhere) arms.begin(f, around);
@@ -180,11 +182,33 @@ export class OwnBody {
     // arms about the line of the shoulders so the hands stay on the handle.
     if (weapon && idle) this.sink(local, pitch);
     const curl = take ? ease(0.7, 1, w) : 0.9 * w;
-    skin.write(turns, hip, f.solved.collar, [0, 0], [curl, curl]);
+    const reach = this.reach(hip, eye, heading, pitch, slide);
+    skin.write(turns, hip, f.solved.collar, [0, 0], [mix(curl, 0.15, reach), curl]);
     this.fingers(alpha, w);
-    if (!weapon && !take) bareFist(skin, w);
+    if (!weapon && !take) bareFist(skin, w * (1 - reach));
     skin.slide = slide;
     return skin;
+  }
+  /** The left hand opens and comes up into the bottom of the picture. Keep the right grip and walking pose. */
+  private reach(hip: number[], eye: Vector3, heading: number, pitch: number, slide?: number[][]) {
+    const age = this.time - this.reachAt;
+    if (age < 0 || age >= 30) return 0;
+    const w = ease(0, 12, age) * (1 - ease(15, 30, age));
+    const { s, solve, turns } = this, arm = B.arm[0];
+    const look = qmul([], qaxis([], 0, 1, 0, Math.PI / 2 - heading), qaxis([], 1, 0, 0, pitch));
+    const shoulder = this.skin.place[s.joints.indexOf('armL')];
+    const target = qrot([], look, [0.12, -0.04, 0.44]).map((v, k) => v + eye.getComponent(k));
+    for (let k = 0; k < 3; k++) {
+      solve.at[arm][k] = shoulder[k] + hip[k];
+      if (slide) slide[0][k] *= 1 - w;
+    }
+    solve.reach(arm, target, s.upper, s.fore, qrot([], look, [1, -1, -0.3]), true, 1);
+    const palm = qmul([], look, qaxis([], 1, 0, 0, 1.4));
+    for (let b: number = arm; b <= B.hand[0]; b++) {
+      const q = turns.subarray(b * 4, b * 4 + 4);
+      qslerp(q, Array.from(q), b === B.hand[0] ? palm : solve.Q[b], w);
+    }
+    return w;
   }
   /** Toes as the figure has them, fingers between its own and those of the grip. */
   private fingers(alpha: number, w: number) {
@@ -213,7 +237,9 @@ export class OwnBody {
     if (lifted && (lifted.way += dt / (isBlow(f.actor.name) ? 0.08 : 0.36)) >= 1) this.lifted = undefined;
     const seen = out(lifted ? between(lifted.from, held, ease(0, 1, lifted.way)) : held);
     const { slide, inHand } = this.holds.pose(f, weapon, seen, w, arms, turns, place, local, out(freeHand));
-    skin.write(turns, hip, f.solved.collar, [0, 0], [weapon.kind === 'pistol' ? 0.75 : weapon.kind === 'long' ? 0.6 : 1, arms.open ? 0.1 : weapon.kind === 'thrown' ? 0.6 : 0.95]);
+    const reach = this.reach(hip, eye, heading, pitch, slide);
+    const curl = weapon.kind === 'pistol' ? 0.75 : weapon.kind === 'long' ? 0.6 : 1;
+    skin.write(turns, hip, f.solved.collar, [0, 0], [mix(curl, 0.15, reach), arms.open ? 0.1 : weapon.kind === 'thrown' ? 0.6 : 0.95]);
     this.fingers(alpha, w);
     skin.slide = slide;
     s.joints.forEach((_, j) => { const i = armOf(s.carrier[j]); if (i >= 0) for (let k = 0; k < 3; k++) skin.place[j][k] += slide[i][k]; });

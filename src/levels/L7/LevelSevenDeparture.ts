@@ -165,7 +165,7 @@ export class LevelSevenDeparture {
     const guards = [...w.entities.iterate()].filter(
       e =>
         !e.hidden &&
-        e.passengerOf !== s.busId &&
+        (e.passengerOf !== s.busId || s.phase === 'departing') &&
         (e.civilian?.ally?.role === 'soldier' ||
           (s.phase === 'departing' && e.civilian?.survivor) ||
           ((s.phase === 'departing' || proactive) && (e.infected || e.infection || e.corpse))),
@@ -174,6 +174,14 @@ export class LevelSevenDeparture {
     for (const e of guards) {
       const shoulderSide = Math.sign(e.transform.z - cfg.lane.z) || 1;
       const shoulderZ = cfg.lane.z + shoulderSide * (this.busHalfWidth + actorRadius(e) + 1.4);
+      // Seated passengers stay hidden. A casualty on the steps can reappear as an infected
+      // several ticks after departure, still marked aboard and at the height of the step.
+      if (e.passengerOf === s.busId) {
+        delete e.passengerOf;
+        delete e.civilian?.floorY;
+        if (this.clearance(e, currentX) < 0.5) this.placeOnShoulder(e, shoulderZ, shoulderSide);
+        e.transform.y = w.systems.districts!.groundHeight(e.transform.x, e.transform.z) + 0.7;
+      }
       if (this.evacuatedGuards.has(e.id) && Math.abs(e.transform.z - cfg.lane.z) >= this.busHalfWidth + actorRadius(e) + 1.35) continue;
       const clearance = this.clearance(e, currentX),
         nextClearance = this.clearance(e, nextX);

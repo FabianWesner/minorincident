@@ -56,6 +56,9 @@ const loadAt = { up: -0.2, back: 0.36 }, loadTurn = new Quaternion(0, Math.SQRT1
 const halfTurn = new Quaternion(0, 1, 0, 0), unit = new Vector3(1, 1, 1);
 
 export class CharacterView extends Live {
+  reach(tick: number) {
+    if (this.sight && this.own) this.own.reachAt = tick;
+  }
   private known = -1;
   private needsContacts = false;
   private weight = 0;

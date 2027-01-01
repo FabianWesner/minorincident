@@ -73,3 +73,30 @@ test('the group gets into the coach through its door one behind the other, and t
   // As long as before: one every quarter of a second, and the last few steps.
   expect(boarded).toBeLessThan(12 * 60);
 }, 200_000);
+
+test('a casualty on the steps stays on the street when the coach leaves', async () => {
+  const { world: w, mission } = await loadMission('L7', 1);
+  world = w;
+  mission.loadCheckpoint('corridor');
+  const dep = l7DepartureOf(w)!;
+  const row = l7EncountersOf(w)!.state.roster.find(r => r.status === 'following')!;
+  const body = w.entities.get(row.id)!;
+  body.health.current = 0;
+  body.passengerOf = dep.state.busId;
+  body.civilian!.floorY = 0.75;
+  Object.assign(body.transform, entry, { y: 1.45 });
+  dep.state.phase = 'departing';
+  const sweep = () => (dep as unknown as { clearGuards(x: number): void }).clearGuards(w.entities.get(dep.state.busId)!.transform.x);
+  body.hidden = true;
+  sweep();
+  expect(body.passengerOf).toBe(dep.state.busId);
+  body.hidden = false;
+  sweep();
+  expect(w.entities.get(row.id)).toBe(body);
+  expect(body.hidden).toBeFalsy();
+  expect(body.passengerOf).toBeUndefined();
+  expect(body.civilian!.floorY).toBeUndefined();
+  expect(body.transform.z).toBeLessThan(entry.z - 1);
+  expect(body.transform.y).toBeCloseTo(w.systems.districts!.groundHeight(body.transform.x, body.transform.z) + 0.7);
+  expect(body.health.current).toBe(0);
+});

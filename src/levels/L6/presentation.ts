@@ -34,7 +34,9 @@ export const levelSixPresentation: LevelPresentation = {
         nearOver: 0.85,
         near: [
           [-40, 246.5, 18.05, 40],
-          [246.4, 255.5, 18.05, 40],
+          // The near handrail, then the header and both faces of its sign at the landing.
+          [246.4, 255.6, 15.65, 40],
+          [255.55, 256.5, 13.7, 18.1],
           [256.5, 258.2, 19, 40],
           [14.3, 15.5, -20, 2.3],
           [29.3, 31, -20, 11.5],
@@ -101,6 +103,8 @@ export const levelSixPresentation: LevelPresentation = {
       const l6 = s.l6;
       if (l6.phase === 'shelter') return `${fallback} · rest while you can`;
       if (l6.phase === 'first' || l6.phase === 'fails') return `${l6.overrunAt ? 'The hall is lost' : fallback} · Retreat in ${clock(retreatAt(l6) - w.tick)}`;
+      if ((l6.phase === 'retreat' || l6.phase === 'exit') && !l6.survivors.some(r => r.status === 'following' || r.status === 'out'))
+        return 'Reach the street';
       if (l6.phase === 'retreat') {
         const p = w.entities.get(1)!.transform;
         const gate = l6.gates.find(
@@ -114,9 +118,11 @@ export const levelSixPresentation: LevelPresentation = {
       }
       return undefined;
     },
-    resultCard: () => ({
+    resultCard: mission => ({
       title: 'Night. Still alive.',
-      detail: 'The group is out of the tunnels. Above, Fairhaven burns.',
+      detail: mission.state.l6?.survivors.some(r => r.status === 'out')
+        ? 'The group is out of the tunnels. Above, Fairhaven burns.'
+        : 'Above, Fairhaven burns.',
       button: 'Continue',
       campaignEnd: true,
     }),

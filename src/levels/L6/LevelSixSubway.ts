@@ -563,7 +563,7 @@ export class LevelSixSubway {
     shelterPhase(this, k);
     if (s.phase !== 'retreat' && s.phase !== 'exit') return;
     const { live, healthy, tail, head, behind } = retreatPause(this, k);
-    if (!s.injuryLineAt && s.leaderX > 34) {
+    if (live.length && !s.injuryLineAt && s.leaderX > 34) {
       s.injuryLineAt = t;
       this.say(1, l6InjuryLines.retreat);
     }
@@ -697,6 +697,7 @@ export class LevelSixSubway {
   static text(mission: Mission | null | undefined): string | null {
     const s = mission?.state.l6;
     if (!s || (s.phase !== 'retreat' && s.phase !== 'exit')) return null;
+    if (!s.survivors.some(r => r.status === 'following')) return null;
     const target = LevelSixSubway.regroupTarget(mission);
     if (target) {
       return LevelSixSubway.regroupLine(target, mission.world.entities.get(1)!.transform);

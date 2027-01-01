@@ -66,6 +66,8 @@ export class Shots {
   players?: ReadonlySet<number>;
   /** Who acts in the running shot, by entity. */
   readonly cast = new Map<number, Acting>();
+  /** Standing room to keep clear in the picture, from the first frame of a crossing. */
+  clearPath?: readonly (Point3 & { height: number })[];
   private barred?: (from: Point, to: Point) => boolean;
 
   /** A picture whose lens a scene has placed itself. */

@@ -42,7 +42,7 @@ export interface InteractionObjectView {
   readonly assetId: string;
   create(entity: EntitySnapshot, lod: AssetQuality, registry: AssetRegistry): Promise<Object3D>;
   prepare?(object: Object3D, copies: MaterialCopies): void;
-  pose(entity: EntitySnapshot, object: Object3D): void;
+  pose(entity: EntitySnapshot, object: Object3D, world: SimWorld): void;
 }
 /** The single interaction-object extension point for a level's view registry. */
 export interface InteractionObjectFactory {

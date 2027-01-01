@@ -17,7 +17,11 @@ class DepartureLighting implements LevelView {
   private shadowTick = -Infinity;
   private shadowX = 0;
   private shadowZ = 0;
+  private readonly off: () => void;
   constructor(private readonly host: LevelViewHost) {
+    this.off = host.world.events.on('pickup.collected', e => {
+      if (e.type === 'pickup.collected' && 'kind' in e && e.kind === 'medkit') viewProbes.figures?.reach?.(e.tick);
+    });
     // The projecting lip of the Northgate canopy extends beyond the walk blockers.
     if (__QA_HOOKS__ && host.view.perspective) {
       host.view.streetTrim = new Box3(new Vector3(l7Mouth.x - 6, 5.34, 12.1), new Vector3(l7Mouth.x + 6, 6.21, 19.7));
@@ -76,6 +80,7 @@ class DepartureLighting implements LevelView {
     }
   }
   dispose(): void {
+    this.off();
     this.host.view.streetTrim = undefined;
     this.host.healthBars()?.setUnoccludedEntities([]);
     this.host.districts()?.occlusion.setTerrainHeight(0);

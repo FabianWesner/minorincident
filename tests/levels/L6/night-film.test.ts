@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { l6Of } from '../../../src/levels/L6/access';
+import { levelSixPresentation } from '../../../src/levels/L6/presentation';
 import { NightView } from '../../../src/levels/L6/views/NightView';
 import { emptyInput } from '../../../src/core/InputFrame';
 import { filmStage } from '../../../src/render/filmStage';
@@ -26,6 +27,15 @@ async function night(film: boolean, { skipAt = Infinity, alone = false } = {}) {
       row.status = 'out';
       put(row.id, 270 + Math.floor(n / 6) * 1.2, 12 + (n % 6) * 1.2);
     }
+  }
+  const objective = levelSixPresentation.objective!;
+  if (alone) {
+    state.strayed = true;
+    for (const phase of ['retreat', 'exit'] as const) {
+      state.phase = phase;
+      expect(objective.text!(mission, 'Cover the retreat')).toBe('Reach the street');
+    }
+    state.strayed = false;
   }
   put(1, 266, 16);
   const step = () => {
@@ -55,6 +65,7 @@ async function night(film: boolean, { skipAt = Infinity, alone = false } = {}) {
   expect(view.showingFilm).toBe(false);
   expect(waiting()).toBe(0);
   expect(filmStage(w).roles.size).toBe(0);
+  expect(objective.resultCard!(mission)?.detail.includes('group')).toBe(!alone);
   const result = { ticks, seen, counted, phase: mission.state.phase, hash: stateHash(w.getState()) };
   scene.dispose();
   w.dispose();

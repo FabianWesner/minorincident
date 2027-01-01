@@ -37,6 +37,8 @@ async function departure(film: boolean, { skipAt = Infinity, alone = false } = {
     if (film) {
       scene.camera();
       const size = (view.filmShot as unknown as { current: { size: string } } | undefined)?.current.size ?? 'game';
+      if (i === 0) expect(view.filmShot?.clearPath?.length).toBeGreaterThan(2);
+      if (size === 'close') expect(view.filmShot?.clearPath).toBeUndefined();
       if (seen.at(-1) !== size) seen.push(size);
       if (i === skipAt) press();
     }
