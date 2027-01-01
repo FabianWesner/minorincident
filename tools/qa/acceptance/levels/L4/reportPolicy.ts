@@ -27,5 +27,14 @@ export const reportPolicy: ReportPolicy = {
   scopedReviews: {},
   forceSubjective: [],
   expectedClause: [],
-  historical: null,
+  historical: {
+    match: /^L4-19$/,
+    value: {
+      level: 'L4',
+      status: 'NOT CHECKED',
+      value: 'New PO 2026-12-16 waypoint criterion; no historical qualification.',
+      evidence: [],
+      method: 'Measure the complete criterion on current source at both qualities; keep browser clauses open until reviewed.',
+    },
+  },
 };
