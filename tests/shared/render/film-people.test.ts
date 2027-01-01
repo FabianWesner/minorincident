@@ -20,7 +20,7 @@ function stockOf(files: string[]): given.Given {
 }
 
 function scene(presentation = levelEightPresentation) {
-  const actors = { nadia: 3, privateReyes: 4, majorHale: 5, 'hangar-sam': 6 };
+  const actors = { nadia: 3, privateReyes: 4, majorHale: 5, 'hangar-sam': 6, 'hangar-voss': 11, 'hangar-ruiz': 12 };
   const states = { 'sam-alive': false, 'twist-bravo': false };
   const missions = { state: { actors, states } };
   const world = { level: { presentation }, systems: { missions }, levelServices: {}, entities: { iterate: () => [] } };
@@ -204,4 +204,35 @@ it("gives the firefighters whose lines are recorded in a man's voice a man's fig
     expect(crew).toEqual(['firefighter', 'firefighter-c', 'firefighter', 'firefighter-c', 'firefighter-b']);
   }
   expect(identityOf(at(levelTwoPresentation, { l2: { crewIds: [] } }), actor(84))).toBeUndefined();
+});
+
+it('knows everybody with a name again: no number of the game changes his hair or clothes', () => {
+  const { world } = scene(levelTenPresentation);
+  const { film, casting } = given;
+  const made = { hair: '#5a3a24', top: '#f0f0f0', skin: '#e0b090' };
+  const survivors = ['dale', 'rosa', 'mr-okafor', 'mia', 'sam', 'marcus'].map(name => `npc.${name}.aftermath`);
+  const files = ['voss', 'soldier', ...survivors.map(look => figureTable[look].file)];
+  vi.stubGlobal('film', { live: { world } });
+  try {
+    given.give(stockOf(files.flatMap(file => [file, file + '-infected'])), { strict: true, table: figureTable });
+    for (const [id, file, model] of [[11, 'voss', 'npc.lab-tech-b'], [12, 'soldier', 'npc.national-guard']] as const) {
+      const e = actor(id);
+      e.civilian!.model = model;
+      expect(filmed(e)).toBe(file);
+      expect(worn(file, false, id, made, '', e)).toBeUndefined();
+    }
+    for (const look of survivors)
+      for (let id = 20; id < 40; id++) {
+        const e = actor(id);
+        e.civilian!.model = look;
+        const { file, turned } = figureTable[look];
+        expect(filmed(e)).toBe(file);
+        expect(worn(file, false, id, made, '', e), look).toBeUndefined();
+        // Mia is never ill.
+        if (turned) expect(worn(turned, true, id, made, '', e), look).toBeUndefined();
+      }
+  } finally {
+    given.give(film, casting);
+    vi.unstubAllGlobals();
+  }
 });

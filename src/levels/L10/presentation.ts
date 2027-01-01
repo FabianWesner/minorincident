@@ -74,6 +74,8 @@ export const levelTenPresentation: LevelPresentation = {
   cast: storyCast(
     [
       {
+      { look: 'person.voss', matches: (world, e) => world.systems.missions?.state.actors['hangar-voss'] === e.id },
+      { look: 'person.ruiz', matches: (world, e) => world.systems.missions?.state.actors['hangar-ruiz'] === e.id },
         look: 'person.reyes',
         matches(world, e) {
           const state = world.systems.missions?.state;
