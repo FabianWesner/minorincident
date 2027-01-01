@@ -632,6 +632,7 @@ export class LevelFiveAftermath {
     if (tick >= s.metroAt + ticks(l5.metro.waitS)) {
       for (const { e } of this.following()) if (!this.insideStation(e.transform)) e.civilian!.survivor!.mode = 'follow';
     }
+    if (this.intruder()) s.lastIntruderAt = tick;
     // Leave room for the final contact pass to settle the crowd behind the closed leaf (followers 1 m past the leaf).
     if (
       tick >= s.metroAt + ticks(l5.metro.occupantViewS) &&
@@ -645,7 +646,8 @@ export class LevelFiveAftermath {
       s = this.s,
       tick = world.tick;
     const door = this.anchor('l5-metro-shutter');
-    if (s.shutterAt || this.intruder()) return;
+    // Let the last attacker finish falling before the cut. Bodies remain on the steps.
+    if (s.shutterAt || this.intruder() || (s.lastIntruderAt && tick - s.lastIntruderAt < ticks(1))) return;
     if (!world.systems.npcs!.companion.insideBeforeClosing(door, { x: door.x, z: door.z - 2 })) return;
     s.shutterAt = tick;
     s.phase = 'shelter';
