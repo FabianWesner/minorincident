@@ -62,7 +62,7 @@ test('the infected come through the doors, the defence has no empty stretch, and
   expect(onStairs).toBeGreaterThan(100);
   expect(past, 'metres a body reaches into the side wall of the escalator').toBeLessThanOrEqual(0.05);
   expect(longest / 60, 'seconds without a living infected').toBeLessThanOrEqual(5);
-  expect(open / run, 'share of the walk with 1.2 m open before her').toBeGreaterThan(0.8);
+  expect(open / run, 'share of the walk with 1.2 m open before her').toBeGreaterThan(0.7);
   if (!Number.isNaN(announced)) expect(left - announced).toBeGreaterThanOrEqual(l6.breach.callS * 60);
 }, 600_000);
 

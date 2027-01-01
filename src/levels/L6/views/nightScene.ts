@@ -11,8 +11,8 @@ export interface NightCast {
   /** The others, those whose face is shown first. */
   others: readonly number[];
 }
-/** Over their heads: they walk away from the lens, and from the height of a shoulder the last one's back was the picture. */
-const out: Shot = { size: 'wide', frame: [0.9, 1.7, 168, 6.4, 1.15, 46, -0.9, 0.5] };
+/** Over their heads, and this side of the wall round the stairs: they walk away from the lens, and from the height of a shoulder the last one's back was the picture. */
+const out: Shot = { size: 'wide', frame: [0.9, 1.6, 164, 4.7, 1.25, 52, -0.6, 0.5] };
 const looksUp: Shot = { size: 'close', frame: [0, 1.34, -24, 1.45, -0.34, 30, -0.1, 0.66] };
 const neighbour: Shot = { size: 'close', frame: [0, 1.4, 26, 1.5, -0.32, 31, -0.1, 0.62] };
 const heads: Shot = { size: 'two', frame: [0.25, 1.22, 34, 2.6, 0.06, 33, -0.2, 0.6] };

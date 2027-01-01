@@ -31,6 +31,7 @@ function opening(controller: LevelSixSubway, door: number): Doorway {
     z = isHall(door) ? hall.face : l6.tunnel.z - side * hatch.face;
   const sz = z + side * outM;
   return (ways[door] = {
+    queuePendingResidents: true,
     door: 0,
     house: `l6-door-${door}`,
     x,

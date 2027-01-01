@@ -15,6 +15,7 @@ import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/wo
 import type { L6State } from './state';
 import { survivorName } from '../../sim/missions/survivorName';
 import { dist, ticks } from '../../core/maths';
+import { TickSlot } from '../../core/SimPhase';
 import { actorRadius } from '../../sim/world/actorContact';
 import { speechBubble } from '../../sim/missions/kit/speechBubble';
 import { dHypot } from '../../core/deterministicMath';
@@ -40,6 +41,15 @@ export class LevelSixSubway {
           },
         },
       { wait: 'Wait!', attack: 'Survivor under attack! Turn back!', lost: 'Survivor lost!' },
+    );
+    // Bodies push each other apart after everybody has walked: the walls of the escalator have the last word.
+    mission.world.events.on(
+      'sim.tick',
+      () => {
+        if (this.s?.phase !== 'retreat' && this.s?.phase !== 'exit') return;
+        for (const { id } of this.living()) this.holdOnStairs(this.w.entities.get(id)!);
+      },
+      TickSlot.motionPublish,
     );
   }
   alarm(e: EntitySnapshot, kind: 'attack' | 'lost'): void {
@@ -67,7 +77,7 @@ export class LevelSixSubway {
     prepareNav(this);
     // They come from the far wall of the hall now: the doors give way a little sooner, so that they reach her as they always did.
     const breach1 = start + ticks(Math.max(30, 30 - l6.breach.wayS + rng.next() * 10)),
-      breach2 = breach1 + ticks(20 + rng.next() * 10);
+      breach2 = breach1 + ticks(20 + rng.next() * l6.breach.secondSpreadS);
     this.mission.state.l6 = {
       entries: l6Entries.map(e => ({ door: e.door, warnedAt: 0, remaining: e.count, nextAt: 0 })),
       phase: 'shelter',
@@ -448,7 +458,7 @@ export class LevelSixSubway {
     if (this.w.entities.get(1)!.health.current <= 0)
       return { mode: 'hold', slot: { x: e.transform.x, z: e.transform.z, reachM: 0.4 }, pace: { baseMs: l6.follow.speed }, budget: 1600 };
     const goal = r.collected ? this.besideHer() : this.fileSlot(e);
-    const reach = r.collected ? 1.8 : 0.4;
+    const reach = r.collected ? 1.8 : l6.files.reachM;
     const p = this.w.entities.get(1)!;
     // The courier stands still in an open gate: a walker whose line to its slot crosses her steps round her.
     const opening =
@@ -490,7 +500,7 @@ export class LevelSixSubway {
    * draw in to the mouth of a gate, and on the escalator one goes behind the other between its side walls. */
   private fileSlot(e: EntitySnapshot): Point {
     const s = this.s,
-      { spacingM, sideM, gateSideM, gateNearM } = l6.files,
+      { spacingM, sideM, gateSideM, gateNearM, besideM, roomM, ledgeM } = l6.files,
       stairs = l6.escalator,
       fileOf = (id: number) => this.w.entities.get(id)!.civilian!.survivor!.slot % 2,
       file = fileOf(e.id),
@@ -504,7 +514,22 @@ export class LevelSixSubway {
     const x = s.leaderX - (rank + file / 2) * spacingM;
     if (x < 25) return { x, z: s.leaderZ + side * sideM };
     const atGate = s.gates.some(g => Math.min(Math.abs(x - g.x), Math.abs(e.transform.x - g.x)) < gateNearM);
-    if (x < l6.tunnel.end - 2) return { x, z: l6.tunnel.z + side * (atGate ? gateSideM : sideM) };
+    if (x < l6.tunnel.end - 2) {
+      if (atGate) return { x, z: l6.tunnel.z + side * gateSideM };
+      const her = this.w.entities.get(1)!.transform,
+        room = l6.tunnel.width / 2 - 0.8;
+      let z = l6.tunnel.z + side * sideM;
+      // While she walks on the ledge beside the track, the file on her side keeps off it from end to end.
+      if ((her.z - l6.tunnel.z) * side > 1.8) z = her.z - side * ledgeM;
+      // Her own file makes room where she is, and where she will be in a moment.
+      const before = e.transform.x - her.x;
+      if (before > -besideM && before < besideM * 2 && Math.abs(z - her.z) < roomM) {
+        const away = Math.abs(z - her.z) < 0.3 ? -Math.sign(her.z - l6.tunnel.z) || side : Math.sign(z - her.z);
+        z = Math.max(l6.tunnel.z - room, Math.min(l6.tunnel.z + room, her.z + away * roomM));
+      }
+      // First back into the file, then after the one in front: towards a place far ahead he would cross the middle for metres.
+      return { x: Math.abs(e.transform.z - z) > 0.3 ? Math.min(x, e.transform.x + 1.2) : x, z };
+    }
     // Nobody steps onto the escalator past the end of its side wall: first into line before its foot.
     const off = e.transform.x < stairs.from && Math.abs(e.transform.z - l6.tunnel.z) > stairs.half - actorRadius(e) + 0.1;
     return off ? { x: Math.min(x, stairs.from - 0.9), z: l6.tunnel.z } : { x, z: l6.tunnel.z + side * stairs.sideM };
@@ -513,12 +538,11 @@ export class LevelSixSubway {
   private holdOnStairs(e: EntitySnapshot): void {
     const at = e.transform,
       { from, to, half } = l6.escalator,
-      // A hand's breadth short of the wall: the others push him again before the picture.
-      over = Math.abs(at.z - l6.tunnel.z) - (half - actorRadius(e) - 0.04);
+      over = Math.abs(at.z - l6.tunnel.z) - (half - actorRadius(e));
     if (at.x < from || at.x > to || over <= 0) return;
     // Pushed against the end of the wall he stays before it; between the walls he slides along.
     if (over > 0.25) at.x = Math.min(at.x, from - 0.02);
-    else at.z -= Math.sign(at.z - l6.tunnel.z) * Math.min(over, 0.1);
+    else at.z -= Math.sign(at.z - l6.tunnel.z) * over;
     this.w.spatial.set(e.id, at.x, at.z);
     this.w.solids.wrote(e, 'l6.escalator');
   }
@@ -550,7 +574,6 @@ export class LevelSixSubway {
         r.rejoined = true;
         w.events.emit({ type: 'l6.rejoined', tick: t, id: r.id });
       }
-      this.holdOnStairs(e);
       if (e.transform.x >= 263) {
         r.status = 'out';
         w.spatial.delete(e.id);

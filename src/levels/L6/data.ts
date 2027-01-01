@@ -8,7 +8,9 @@ export const l6 = {
     firstCount: 4,
     secondCount: 5,
     /** The first wave after its opening pair: when the others come, as shares of the time until the second breach. */
-    followAt: [0.3, 0.63],
+    followAt: [0.33, 0.67],
+    /** The second breach comes 20 s after the first, or up to so much later: a longer wait leaves the hall empty for over 5 s. */
+    secondSpreadS: 1.5,
     /** Seconds between two of the second breach. */
     secondGapS: 2.2,
     /** So much longer is the way from the service doors. */
@@ -30,8 +32,10 @@ export const l6 = {
     gateGroupM: 8,
   },
   /** The retreating group in two files: distance behind each other, and of each file from the middle of the track; through a
-   * gate mouth of 2.2 m, and between the side walls of the escalator, whose steps are 1.35 m wide. */
-  files: { spacingM: 1, sideM: 1.1, gateSideM: 0.72, gateNearM: 2 },
+   * gate mouth of 2.2 m, and between the side walls of the escalator, whose steps are 1.35 m wide.
+   * Whoever is within `besideM` of her along the track keeps `roomM` to her side, and the file on her side `ledgeM` while she
+   * walks on the ledge. */
+  files: { spacingM: 1, sideM: 1.3, gateSideM: 0.72, gateNearM: 2, reachM: 0.25, besideM: 3, roomM: 1.45, ledgeM: 1.65 },
   /** The escalator: where its steps begin and end, half their width, and how far each file goes from the middle of them. */
   escalator: { from: 249.4, to: 257.6, half: 0.675, sideM: 0.25 },
   infected: 33,
