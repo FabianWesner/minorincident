@@ -174,11 +174,11 @@
     "clerk-infected": 2,
     "soldier": 2,
     "soldier-sergeant": 2,
-    "alpha-screamer": 848,
+    "alpha-screamer": 851,
     "builder-infected": 2,
-    "alpha-worker": 1648,
-    "soldier-infected": 3913,
-    "soldier-sergeant-infected": 4068
+    "alpha-worker": 1652,
+    "soldier-infected": 4000,
+    "soldier-sergeant-infected": 4069
   },
   "L8": {
     "neighbour-woman": 2,
