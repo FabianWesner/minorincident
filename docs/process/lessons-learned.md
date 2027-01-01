@@ -783,6 +783,8 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** the opening text came again after every death because the checkpoint "start" is taken after the first lines were said. `Mission.restore` now drops such a line on a retry, in all levels.
 - **Found:** the group walked through the side wall of the escalator because its three lanes were wider than the steps, and no solid stands there. A lane plan needs the width of the body in its test, not only the middle of the walker.
 - **Apply:** a slot with a reach of 0.4 m and a rule "not yet in line beyond 0.4 m" can wait for each other for ever. Aim at the middle, not at the edge of the rule, and run the bot to the end.
+- **Found:** some still came into being on the doorstep: whoever finds no room behind the door walks out hidden and appears outside. `queuePendingResidents` keeps him behind it until he can be seen.
+- **Found:** seventy infected alive and nobody at the bus: half were jammed behind the escort, half shot on the way. Count who is near her second by second before sending more.
 - **Apply:** before moving a spawn behind a door add the way to the clock: the doors burst 4 s earlier, and the first bite falls where it fell.
 
 ### 2027-01-01 — the story of L10 and L9 (lane/l10-story)
