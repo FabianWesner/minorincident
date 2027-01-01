@@ -199,7 +199,8 @@ export class MissionUI {
       if (this.active !== objective.id) {
         this.active = objective.id;
         objectiveChanged = true;
-        this.text(this.toast, `New objective: ${view.text}`);
+        // Only what is to be done: counts and clocks behind it stand in the line that keeps up with them.
+        this.text(this.toast, `New objective: ${view.text.split(' · ')[0]}`);
       }
       boundary = !!this.world.controls.blockedMove && this.world.controls.blockedMove.until > this.world.tick;
       if (boundary) this.text(this.toast, 'MILITARY ZONE · Stay inside the perimeter');

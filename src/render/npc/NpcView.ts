@@ -509,7 +509,7 @@ export class NpcView extends Group {
       if (hero.badge) this.escortBadge(e, hero, hero.badge, e.escort, camera);
       return;
     }
-    hero.root.visible = !e.hidden && e.companion?.state !== 'hide';
+    hero.root.visible = pinned || (!e.hidden && e.companion?.state !== 'hide');
     hero.root.position.set(presented.x, presented.y - rootOffset, presented.z);
     hero.root.rotation.set(0, presented.yaw, 0);
     if (e.companion?.riding && this.sidecarSeat?.(this.point)) hero.root.position.copy(this.point);

@@ -20,6 +20,7 @@ import { avenue } from './nightStreet';
 import { Lakeshore } from './Lakeshore';
 import { NightView } from './NightView';
 import { viewProbes } from '../../../presentation/ViewQa';
+import { ServiceDoors } from './serviceDoors';
 import { serviceGateObjects } from './serviceGateLeaf';
 
 class LevelSixHatches extends Group {
@@ -128,7 +129,7 @@ class LevelSixHatches extends Group {
     }
     for (const hatch of this.hatches) {
       const entry = state?.entries?.find(e => e.door === hatch.door);
-      const age = entry?.warnedAt ? tick - entry.warnedAt : -1,
+      const age = entry?.openAt ? 120 + tick - entry.openAt : entry?.warnedAt ? Math.min(119, tick - entry.warnedAt) : -1,
         hit = entry?.hitAt ? tick - entry.hitAt : 99;
       hatch.bar.visible = !!entry?.closedAt && !entry.brokenAt;
       hatch.leaf.rotation.x = entry?.brokenAt
@@ -141,7 +142,7 @@ class LevelSixHatches extends Group {
             ? 0
             : age < 120
               ? Math.sin(age * 0.65) * 0.045
-              : -1.2;
+              : -1.2 * Math.min(1, (age - 120) / 12);
     }
   }
   dispose(): void {
@@ -250,7 +251,7 @@ export const levelSixViews: LevelViews = {
     if (stage !== 'actors') return [];
     const views: LevelView[] = [new LevelSixPower(host)];
     if (host.world.systems.missions?.state.l6 && host.materials) {
-      views.push(new PlatformView(host));
+      views.push(new PlatformView(host), new ServiceDoors(host));
       if (host.districts()) views.push(new Lakeshore(host), new Street(host, undefined, 'summer', avenue));
       const hatches = new LevelSixHatches(host.world, host.materials, host.quality() === 'low');
       views.push({ object: hatches, update: () => hatches.update(), dispose: () => hatches.dispose() });

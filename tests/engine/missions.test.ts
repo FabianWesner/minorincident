@@ -555,7 +555,7 @@ async function shelterRecoveryIsShared(): Promise<void> {
       [old, 1],
       [hatch, 4],
     ] as const)
-      s.spawnLog.push({ id: e.id, wave, door: wave === 1 ? 0 : 2, tick: w.tick, x: e.transform.x, z: e.transform.z, offscreen: true });
+      s.spawnLog.push({ id: e.id, wave, door: wave === 1 ? 0 : 2, tick: w.tick, x: e.transform.x, z: e.transform.z });
     let attackId = 10000;
     const hit = (e: typeof old) =>
       w.systems.combat!.damage.apply({

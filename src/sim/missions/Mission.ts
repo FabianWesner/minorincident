@@ -741,6 +741,9 @@ export class Mission {
     this.state.phase = 'playing';
     this.state.cinematic = null;
     this.state.result = null;
+    // What the level opens with has been said: a retry does not tell it again.
+    const line = resume ? null : this.state.subtitle;
+    if (line && this.def.onStart.some(a => a.kind === 'radio' && a.id === line.id)) this.state.subtitle = null;
     this.controller?.patchRestoredState?.(retained);
     this.finishApplied = false;
     this.pendingCheckpoints.length = 0;

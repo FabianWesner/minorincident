@@ -7,6 +7,7 @@ import { footprint } from '../../../render/LightField';
 import type { LevelViewHost } from '../../../render/levelView';
 import { paint } from '../../../render/district/signCanvas';
 import { DistrictDressing } from '../../../render/district/DistrictDressing';
+import { l7Mouth } from '../data';
 import { l7DepartureOf } from '../services';
 import { l7StreetDamage } from '../layout';
 import { hotSpots } from './accents';
@@ -16,7 +17,8 @@ import { l7Bus } from '../corridor';
 import { approach, corridor, roadSkin } from './evacuationRoad';
 import { brokenGate, lookout, marker, serviceAnnex, shelter } from './watchPosts';
 
-const northgate = { x: 256.329, y: 5.977, z: 15.9, width: 4.212, height: 0.369 };
+/** The name over the way in, and the same on the back of the arch. */
+const northgate = { x: l7Mouth.x - 4.329, back: l7Mouth.x - 3.79, y: 5.977, z: 15.9, width: 4.212, height: 0.369 };
 const platform = { x: l7Bus.x, z: l7Bus.z - 5.8 };
 // Paired lamps on the relief coach fascia, travelling along the straight departure lane.
 const fascia = { x: 4.65, y: 1.014, halfSpan: 0.957 };
@@ -42,8 +44,8 @@ export class RuinedCity extends DistrictDressing {
   private readonly headlamp = lantern(l7Bus.x, l7Bus.z, 2.45);
   private readonly cabin = lantern(l7Bus.x, l7Bus.z, 3.2, 0, 'light_led_white');
   private readonly lamps = [
-    lantern(northgate.x + 0.9, northgate.z, 5.58, 3.9),
-    lantern(250.4, 15.9, 5.13, 3.9),
+    lantern(northgate.x - 0.9, northgate.z, 5.58, 3.9),
+    lantern(l7Mouth.x + 1.6, l7Mouth.z, 5.13, 3.9),
     lantern(-73.6, 45.46, 2.7, 0, 'light_neon_green'),
     lantern(-70.5, 48.5, 3.8, 0, 'light_spark'),
     lantern(88.5, 33.25, 4.1, 0, 'light_spark'),
@@ -68,7 +70,7 @@ export class RuinedCity extends DistrictDressing {
         ashSweep: float(0.92),
       },
     );
-    this.floor('concourse', paint(768, 384, shutter), 250.61, 15.9, 11.24, 5.24, 3.92, 0, { ashSweep: float(0.97) });
+    this.floor('concourse', paint(768, 384, shutter), l7Mouth.x + 1.39, l7Mouth.z, 11.24, 5.24, 3.92, 0, { ashSweep: float(0.97) });
     this.floor('civic', paint(low ? 896 : 1536, low ? 1356 : 2324, civicSquare), -17, 6.75, 38, 57.5, 0.058, 0, { ashSweep: float(0.78) });
     this.floor('collection', paint(512, 512, collectionYard), 75, -4, 10, 10, height(75, -4) + 0.063, 0);
     this.street('promenade', 0, 46, 170, 0, low, true);
@@ -78,16 +80,20 @@ export class RuinedCity extends DistrictDressing {
     for (const x of [-58, 14, 50]) this.street('link' + x, x, 3, 79, inland, low, false, 5);
     this.street('west', -79, -2, 76, inland, low, false, 5.8);
     this.street('quay', 0, 60.9, 170, 0, low, false, 7.99);
-    const { x, y, z, width, height: h } = northgate;
-    this.sign(
-      paint(960, 156, c => marker(c, 'NORTHGATE', 'N')),
-      x,
-      y,
-      z,
-      width,
-      h,
-      inland,
-    );
+    const { x, back, y, z, width, height: h } = northgate;
+    for (const [at, yaw] of [
+      [x, -inland],
+      [back, inland],
+    ])
+      this.sign(
+        paint(960, 156, c => marker(c, 'NORTHGATE', 'N')),
+        at,
+        y,
+        z,
+        width,
+        h,
+        yaw,
+      );
     this.model(shelter(low), platform.x, platform.z, 0);
     this.sign(
       paint(960, 156, c => marker(c, 'EVAC COACH', '7', true)),

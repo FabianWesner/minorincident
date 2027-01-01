@@ -7,6 +7,8 @@ import { l6CastModels } from './data';
 import { pedestrianBodies } from '../../data/npcs';
 import { LevelSixSubway } from './LevelSixSubway';
 import { l6Of } from './access';
+import { lineRules } from './lineRules';
+import { retreatAt } from './subway/waves';
 import { dHypot } from '../../core/deterministicMath';
 
 const clock = (ticks: number) => {
@@ -41,6 +43,7 @@ export const levelSixPresentation: LevelPresentation = {
       checkpointNames: {
         start: 'the shelter',
         shelter: 'the shelter',
+        defence: 'the knocking at the doors',
         stop: 'the tunnel entrance',
         abandon: 'the tunnel entrance',
         retreat: 'the tunnel retreat',
@@ -69,6 +72,7 @@ export const levelSixPresentation: LevelPresentation = {
   },
   story: {
     bubble: world => world.systems.missions?.state.l6?.say,
+    line: (_world, id) => lineRules[id],
   },
   objective: {
     text: (mission, fallback) => {
@@ -79,7 +83,7 @@ export const levelSixPresentation: LevelPresentation = {
       if (!s.l6) return undefined;
       const l6 = s.l6;
       if (l6.phase === 'shelter') return `${fallback} · rest while you can`;
-      if (l6.phase === 'first' || l6.phase === 'fails') return `${fallback} · Retreat in ${clock(l6.breach2At + 900 - w.tick)}`;
+      if (l6.phase === 'first' || l6.phase === 'fails') return `${l6.overrunAt ? 'The hall is lost' : fallback} · Retreat in ${clock(retreatAt(l6) - w.tick)}`;
       if (l6.phase === 'retreat') {
         const p = w.entities.get(1)!.transform;
         const gate = l6.gates.find(

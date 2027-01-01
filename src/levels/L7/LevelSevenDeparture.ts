@@ -10,7 +10,9 @@ import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
 import { emitEngine, stopEngine } from '../../sim/vehicles/EngineSound';
 import { TickSlot } from '../../core/SimPhase';
 import { maxPersonMs } from '../../sim/body/motion';
-import { dist as distance } from '../../core/maths';
+import { dist as distance, ticks } from '../../core/maths';
+import { vehicleDoorId } from '../../data/vehicleDoors';
+import { doorPlane } from '../../sim/vehicles/climbIn';
 import { l7EncountersOf } from './services';
 import { deriveStoryLock } from '../../sim/level/worldFlags';
 import { dAtan2, dHypot } from '../../core/deterministicMath';
@@ -35,7 +37,7 @@ const ease = (t: number) => 0.5 * t + 0.5 * t * t * (3 - 2 * t);
  * the L4 convoy) with a physics and navigation blocker while it waits. Boarding finishes only when every living follower has
  * stepped through the door. Boarding owns every follower, including distant stragglers. A stalled approach recovers
  * after 20 seconds: offscreen followers use a hidden transition, visible followers a continuous step-through; no living survivor is discarded and there is no fail timer.
- * The player boards last, the shot runs `cfg.seconds`, and `level.completed` carries the boarded roster for L8.
+ * The player boards last, the shot runs `cfg.boardS` at the door and `cfg.seconds` on the road, and `level.completed` carries the boarded roster for L8.
  */
 export class LevelSevenDeparture {
   state: L7DepartureState = { phase: 'waiting', busId: 0, startedAt: 0, readyAt: null };
@@ -240,7 +242,7 @@ export class LevelSevenDeparture {
     const { phase, startedAt } = this.state,
       { tick } = this.world;
     if (phase === 'done') return this.runOutTicks <= cfg.lastDarkSeconds * 60;
-    return phase === 'departing' && tick - startedAt >= cfg.fadeAtSeconds * 60;
+    return phase === 'departing' && tick - startedAt >= (cfg.boardS + cfg.fadeAtSeconds) * 60;
   }
   /** The bus is gone and the mission still runs on: for so many ticks. */
   get runOutTicks(): number {
@@ -354,6 +356,7 @@ export class LevelSevenDeparture {
       w.physics.removeBlocker(this.blocker);
       this.blocker = undefined;
     }
+    w.doors.open(vehicleDoorId(s.busId), doorPlane(l7Bus.asset, this.bus.transform));
     w.events.emit({ type: 'world.blocker.changed', tick: w.tick, id: NAV_BUS, blocked: false, wall: this.wall });
     emitEngine(w, s.busId, 0, true);
     w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l7.departing' });
@@ -361,8 +364,16 @@ export class LevelSevenDeparture {
   private drive(): void {
     const w = this.world,
       s = this.state,
-      t = Math.min(1, (w.tick - s.startedAt) / (cfg.seconds * 60));
-    const desiredX = cfg.lane.fromX + (cfg.lane.toX - cfg.lane.fromX) * ease(t),
+      since = w.tick - s.startedAt - ticks(cfg.boardS),
+      t = Math.min(1, since / (cfg.seconds * 60));
+    if (w.tick - s.startedAt >= ticks(cfg.doorS)) w.doors.close(vehicleDoorId(s.busId));
+    if (since <= 0) {
+      // The last ones in the way step aside while it still stands.
+      this.clearGuards(this.bus.transform.x);
+      if (since % 6 === 0) emitEngine(w, s.busId, 0, true);
+      return;
+    }
+    const desiredX = cfg.lane.fromX + (cfg.toX - cfg.lane.fromX) * ease(t),
       tr = this.bus.transform;
     // Support soldiers are not part of the boarding roster. They can still be
     // following the courier at the door when the shot begins, so clear them
