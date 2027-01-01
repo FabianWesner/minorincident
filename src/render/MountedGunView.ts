@@ -1,4 +1,6 @@
-import { Group, Vector3, type Object3D, type WebGPURenderer } from 'three/webgpu';
+import { Group, Mesh, Vector3, type Material, type Object3D, type WebGPURenderer } from 'three/webgpu';
+import { PaletteMaterial } from './PaletteMaterial';
+import { keepBehind } from './SeeThrough';
 import { AssetRegistry } from './assets/registry';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { Materials } from './Materials';
@@ -13,6 +15,7 @@ const wrap = (angle: number): number => Math.atan2(Math.sin(angle), Math.cos(ang
  * is hot or locked. A level that installs a mounted gun must not also place `wpn.minigun-mounted` as a static prop.
  */
 export class MountedGunView extends Group {
+  private readonly surfaces = new Map<PaletteMaterial, PaletteMaterial>();
   private readonly registry: AssetRegistry;
   private model: Object3D | null = null;
   private yawNode: Object3D | null = null;
@@ -46,6 +49,21 @@ export class MountedGunView extends Group {
       if (this.disposed) return;
       // Streaming may bring the gun into residency after the level's loading
       // warm-up. Keep it hidden until its gameplay HDR programs are ready too.
+      // The barrel can swing across the lens. Only its foreground pixels open,
+      // and only from Behind. Never change the palette shared with other props.
+      const surface = (source: Material) => {
+        if (!(source instanceof PaletteMaterial)) return source;
+        let copy = this.surfaces.get(source);
+        if (!copy) {
+          copy = source.frozenCopy();
+          copy.maskNode = keepBehind();
+          this.surfaces.set(source, copy);
+        }
+        return copy;
+      };
+      model.traverse(node => {
+        if (node instanceof Mesh) node.material = Array.isArray(node.material) ? node.material.map(surface) : surface(node.material);
+      });
       await this.warm?.(model);
       if (this.disposed) return;
       this.model = model;
@@ -100,6 +118,8 @@ export class MountedGunView extends Group {
   dispose(): void {
     this.disposed = true;
     this.removeFromParent();
+    for (const material of this.surfaces.values()) material.dispose();
+    this.surfaces.clear();
     void this.registry.dispose();
   }
 }
