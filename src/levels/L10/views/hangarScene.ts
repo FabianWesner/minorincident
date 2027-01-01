@@ -57,7 +57,8 @@ const pair: Shot = { size: 'two', frame: [0.8, 1.05, -90, 3.4, 0.26, 31, -0.3, 0
 const hands: Shot = { size: 'detail', frame: [0.73, 1.12, -90, 1.35, 0.16, 27, -0.12, 0.6] };
 const shoulder: Shot = { size: 'shoulder', frame: [1.1, 1.24, 149, 2.75, 0.36, 33, 0, 0.6] };
 const listens: Shot = { size: 'close', frame: [0.08, 1.31, 39, 1.32, 0.06, 32, -0.12, 0.72] };
-const pleads: Shot = { size: 'close', frame: [0.08, 1.27, -39, 1.42, 0.02, 28, -0.12, 0.65] };
+// Leave room for both faces when Voss turns back to the courier.
+const pleads: Shot = { size: 'two', frame: [0.4, 1.23, -78, 2.15, 0.12, 34, -0.16, 0.65] };
 const weapons: Shot = { size: 'two', frame: [0.8, 1.2, 84, 3.3, 0.14, 32, -0.2, 0.6] };
 const sergeant: Shot = { size: 'close', frame: [0.05, 1.34, 34, 1.5, 0, 28, -0.1, 0.62] };
 const rises: Shot = { size: 'two', frame: [0.55, 0.95, 66, 3, 0.08, 32, -0.15, 0.6] };

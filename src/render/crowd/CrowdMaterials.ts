@@ -1,3 +1,4 @@
+import { keepBehind } from '../SeeThrough';
 import { capBits, ownCap } from '../assets/crowdParts';
 import { alphaLooks } from '../../data/alphaLooks';
 import { crowdBakeId } from '../crowdModels';
@@ -217,6 +218,9 @@ export class CrowdMaterials {
       const glow = this.surfaceGlow(look, spec, color);
       material = this.surfaceMaterial(look, spec, color, glow);
       this.surfaceMask(material, spec, baked, glow, color, look.healthy);
+      // Long bodies reach past the contact circle even after the boom retracts.
+      // Keep attacks on her far side and all the pixels outside her silhouette.
+      if (look.def.enclosureAnimal) material.maskNode = (material.maskNode as TslNode<'bool'>).and(keepBehind());
       this.surfaceSkinning(material, spec, poses, color);
       if (materialKey && sharedPose && surfaceAtlas) {
         sharedSkin = { material, pose: sharedPose, atlas: surfaceAtlas };

@@ -275,6 +275,9 @@ export class DistrictView extends Group {
     this.foliage.update(view, view.heroLevel ? undefined : player, target);
     const time = this.frameSeconds ? this.phase.value : undefined;
     this.occlusion.update(view, this.foliage.reveal, player, subject, vehicleSilhouette, companion, time, members);
+    // At shoulder height the crown shares the freshly projected body, not the
+    // wider Game group. Foliage.update cleared its radius for the street lens.
+    if (view.streetLevel && view.behind && seeThrough.strength.value) seeThrough.radius.value = seeThrough.solidRadius.value;
   }
   private frameSeconds = 0;
   /** Enemy bars test drawn solid geometry: navigation boxes intentionally omit roofs and upper walls. */
