@@ -591,8 +591,8 @@ export class LevelTwoRescue {
       s.runKidAt = tick;
       this.mission.radio('L2.runKid');
     }
-    // One inside post calls her through. The other three keep covering the road.
-    const guide = world.entities.get(s.officerIds[2]);
+    // One forward post calls her through. The other three keep covering the road.
+    const guide = world.entities.get(s.officerIds[1]);
     const c = guide?.civilian;
     if (guide && c?.ally) {
       const signal = s.radioAt && !s.gateClosedAt && !c.ally.targetId &&
