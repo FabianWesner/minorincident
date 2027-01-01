@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 import { pryHeight, pryReach } from '../../../src/render/characters/motion/prying';
+import { Gunner, type Holder } from '../../../tools/filmmotion/crowd/street/guns';
 import { Signs } from '../../../tools/filmmotion/crowd/street/signs';
 import { moodOf, read, size, Words, write } from '../../../tools/filmmotion/crowd/street/letter';
 import { peace } from '../../../tools/filmmotion/life/moods';
@@ -94,4 +95,28 @@ test('whoever beckons goes on while his foe is far off, and stops when it is clo
     return f.actor.name === 'beckon';
   };
   expect([beckons(8), beckons(2)]).toEqual([true, false]);
+});
+
+test('the officer puts the pistol away before waving and draws it again for cover', () => {
+  const { f } = figure(), signs = new Signs(), held: string[] = [];
+  const d: Holder = {
+    figure: f,
+    hold(name) {
+      held.push(name);
+      f.wield(name === 'none' ? undefined : name);
+    },
+  };
+  const gun = new Gunner(d, 'pistol');
+  for (let tick = 0; tick < 60; tick++) {
+    const e = person('npc-wave-in');
+    signs.step(d, e, tick);
+    gun.step(e, tick, 0);
+    f.tick(1 / 60);
+    expect(held.at(-1)).toBe('none');
+  }
+  expect(f.actor.name).toBe('beckon');
+  const cover = person();
+  signs.step(d, cover, 60);
+  gun.step(cover, 60, 0);
+  expect(held.at(-1)).toBe('pistol');
 });
