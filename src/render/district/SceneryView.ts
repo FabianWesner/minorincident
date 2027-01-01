@@ -8,13 +8,13 @@ import { particleShape } from '../vfx/FxPool';
 import { ImpactSurface, finishes, type Contact } from './ImpactSurface';
 import { ImpactMarks } from './ImpactMarks';
 import { ImpactBits } from './ImpactBits';
+import { groundInks } from './groundInks';
 
 export type ImpactSound = (cue: string, position: Vector3) => void;
 
 const brickInks = ['#9d5337', '#b85f42', '#793c37', '#c1876a'];
 const plasterInks = ['#d9c6a5', '#b7a188', '#e7d8bd', '#a78d72'];
 const stoneInks = ['#a68f7e', '#726257', '#8f8174'];
-const earthInks = ['#d0a878', '#a9825a', '#8a6c4d', '#e0bd90'];
 
 /** Scars belong to the district. Chips, smoke and sparks borrow the existing particle budget. */
 export class SceneryView extends ImpactMarks {
@@ -42,7 +42,7 @@ export class SceneryView extends ImpactMarks {
     super.dispose();
   }
   /** Loose plaster, brick and earth clods settle at the foot of bullet, heavy blow and blast hits. */
-  private impact(hit: Contact, ray: SceneryRay): void {
+  private impact(hit: Contact, ray: SceneryRay, world: SimWorld): void {
     const def = actionTraits(ray.action),
       blast = ray.blast > 0,
       ground = hit.normal.y > 0.7,
@@ -50,7 +50,13 @@ export class SceneryView extends ImpactMarks {
     if (blast) {
       if (!ground && !hard) return;
       const radius = 0.9 + Math.min(1, ray.blast / 6) * 0.7,
-        inks = ground ? earthInks : hit.finish === 'brick' ? brickInks : hit.finish === 'plaster' ? plasterInks : stoneInks;
+        inks = ground
+          ? groundInks(world, hit.point.x, hit.point.z)
+          : hit.finish === 'brick'
+            ? brickInks
+            : hit.finish === 'plaster'
+              ? plasterInks
+              : stoneInks;
       this.bits.add(
         hit.point.x + hit.normal.x * (ground ? 0 : 0.22),
         hit.point.z + hit.normal.z * (ground ? 0 : 0.22),
@@ -88,7 +94,7 @@ export class SceneryView extends ImpactMarks {
       const aim = fx?.targets.sight?.() ? fx.sightLine.segment(ray, world.tick) : undefined;
       for (const [hit, direction] of this.contacts(ray, aim)) {
         this.stamp(hit, ray.action, ray.blast, direction, viewer);
-        this.impact(hit, ray);
+        this.impact(hit, ray, world);
         if (fx?.enabled) burst(fx, hit, ray);
         if (world.tick - this.lastSound >= 5) {
           const material = hit.finish;

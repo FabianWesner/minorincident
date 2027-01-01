@@ -1,5 +1,5 @@
 import { DamageCutaway, damageMaterial, damageModes } from './DamageCutaway';
-import { BufferGeometry, DoubleSide, Group, Matrix4, Mesh, MeshLambertNodeMaterial, Vector3, type Object3D } from 'three/webgpu';
+import { BufferGeometry, Color, DoubleSide, Group, Matrix4, Mesh, MeshLambertNodeMaterial, Vector3, type Object3D } from 'three/webgpu';
 import { attribute } from 'three/tsl';
 import { worldAssets } from '../../content/assets/worldDefinitions';
 import type { FacadeDamage, FacadeState, Fracture } from '../../sim/destruction/FacadeDamage';
@@ -10,7 +10,7 @@ import { particleShape } from '../vfx/FxPool';
 import type { VfxState } from '../vfx/effects/VfxState';
 import type { LodBatch } from './DistrictBuild';
 import { cutGeometry, cutMesh, placementBatch, type DamageBinding } from './damageSource';
-import type { ImpactMarks } from './ImpactMarks';
+import type { SceneryView } from './SceneryView';
 import type { DistrictWorld } from '../../sim/world/DistrictWorld';
 import { rubbleGround } from './rubbleGround';
 import { ruinDetails } from './RuinDetails';
@@ -57,6 +57,8 @@ interface Ruin extends DamageBinding {
   lastFx: number;
   since: number;
   drops: Drop[];
+  /** A small object came down just now, not in a saved game. */
+  fell: boolean;
 }
 
 /** Only nearby broken placements leave the shared LOD batches. At most one new
@@ -104,7 +106,7 @@ export class FacadeView extends Group {
     entries: LodBatch[],
     dirty: Set<LodBatch>,
     viewer: Vector3,
-    marks: ImpactMarks,
+    marks: SceneryView,
     fx?: VfxState | null,
   ): void {
     if (!damage || (!damage.revision && !this.active.size)) return;
@@ -141,6 +143,7 @@ export class FacadeView extends Group {
         if (ruin) this.release(ruin, dirty);
         ruin = this.build(binding, source, state, fx?.time ?? 0);
         if (changed) this.discardRemoved(ruin, marks);
+        if (ruin.fell) this.leaveTrace(ruin, marks);
         this.active.set(state.id, ruin);
         ref.userData.destructed = true;
         dirty.add(entry);
@@ -158,7 +161,7 @@ export class FacadeView extends Group {
     }
   }
   /** A hole in one panel must not erase the hits on its neighbour. */
-  private discardRemoved({ state, ref, batch }: Ruin, marks: ImpactMarks): void {
+  private discardRemoved({ state, ref, batch }: Ruin, marks: SceneryView): void {
     if (state.collapsed) return marks.discard(state.id);
     const removed = state.cuts.filter(c => !c.remaining && !shallow(state, c));
     if (!removed.length) return;
@@ -168,6 +171,20 @@ export class FacadeView extends Group {
       local.copy(point).applyMatrix4(inverse);
       return removed.some(({ bounds }) => bounds.min.every((v, i) => local.getComponent(i) >= v && local.getComponent(i) <= bounds.max[i]));
     });
+  }
+  /** A blast throws a light thing far away. Some splinters of it stay where it stood. */
+  private leaveTrace({ source, ref, entry }: Ruin, { bits, ground }: SceneryView): void {
+    const inks = extractDebrisColors(source.sourceModel).primary.slice(0, 3),
+      { x, z } = worldAssets[entry.id].dimensions;
+    bits.add(
+      ref.position.x + entry.origin[0],
+      ref.position.z + entry.origin[1],
+      10,
+      Math.min(1.3, 0.35 + Math.max(x, z) * 0.4),
+      inks.map(([r, g, b]) => new Color(r, g, b)),
+      ground,
+      2.1,
+    );
   }
   /** Tall sections accelerate down to independent landing heights. The last
    * frame releases the temporary vertical offsets. Rubble never enters Rapier. */
@@ -288,6 +305,7 @@ export class FacadeView extends Group {
       buffers,
       lastFx: -1,
       since: fresh ? time : -Infinity,
+      fell: small && fresh && state.collapsed,
       drops,
     };
   }

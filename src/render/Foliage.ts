@@ -50,6 +50,7 @@ import type { View } from './View';
 import type { windPhase } from './Grass';
 import { seeThrough } from './SeeThrough';
 import { submittedCardScreenArea } from './landscape/crownArea';
+import { gone, type GroundCoverBatch } from './landscape/coverBatch';
 
 /** Original leaf-cluster signed distance field, built from pointed oval leaves. No reference bitmap is shipped. */
 export function leafClusterSdf(size = 128): Uint8Array {
@@ -208,20 +209,6 @@ export function crownBite(base: BufferGeometry): { geometry: BufferGeometry; low
   geometry.computeBoundingSphere();
   return { geometry, lowKept, highKept: kept.length };
 }
-interface GroundCoverBatch {
-  geometry: BufferGeometry;
-  mesh: InstancedMesh;
-  placements: Matrix4[];
-  bounds: Sphere[];
-  visibleIndices: Int32Array;
-  slots: Int32Array;
-  kind: string;
-  worn: Uint8Array;
-  original?: Float32Array;
-  cells?: Map<number, number[]>;
-  wornCount?: number;
-  tall: boolean;
-}
 export class Foliage extends Group {
   private readonly cover: GroundCoverBatch[] = [];
   private coverCell = '';
@@ -330,6 +317,7 @@ export class Foliage extends Group {
           const list = cells.get(gx * 65536 + gz);
           if (!list) continue;
           for (const i of list) {
+            if (b.worn[i] === gone) continue;
             const e = b.placements[i].elements,
               dx = e[12] - x,
               dz = e[14] - z;
@@ -378,6 +366,24 @@ export class Foliage extends Group {
         }
     }
     return best;
+  }
+  /** Takes away overhead planting whose carrier is gone and returns where it hung. `loose` also gets the plant's own length axis. */
+  dropCover(loose: (kind: string, x: number, y: number, z: number, dx: number, dz: number) => boolean): [number, number][] {
+    const dropped: [number, number][] = [];
+    for (const b of this.cover) {
+      if (!b.tall) continue;
+      for (let i = 0; i < b.placements.length; i++) {
+        const e = b.placements[i].elements;
+        if (b.worn[i] === gone || !loose(b.kind, e[12], e[13], e[14], e[8], e[10])) continue;
+        this.wearOne(b, i, 0);
+        for (let n = 0; n < 11; n++) e[n] = 0;
+        b.bounds[i].copy(b.geometry.boundingSphere!).applyMatrix4(b.placements[i]);
+        b.worn[i] = gone;
+        this.writeWorn(b, i);
+        dropped.push([e[12], e[14]]);
+      }
+    }
+    return dropped;
   }
   /** A checkpoint or level reset puts every flattened plant back. */
   resetWear(): void {

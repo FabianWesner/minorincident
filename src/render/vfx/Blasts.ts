@@ -639,7 +639,7 @@ export class Blasts extends BlastState {
     this.services.particles.fireball(x, 1, z, 1, 0.5, 0, 0);
     this.services.particles.puff(x, 1, z, 0, 0, 0, 1, 1, 1, 0.5, 0.3);
     // Loading must not consume the live stream.
-    this.services.particles.chunk(x, 0, z, 1, 0, new Rng(this.world.seed, 'blasts-prewarm'));
+    this.services.particles.chunk(x, 0, z, 1, 0, undefined, new Rng(this.world.seed, 'blasts-prewarm'));
     this.fl.fOrigin.setXYZW(0, x, 0, z, 0);
     this.fl.fStyle.setXYZW(0, 1, 1, 1, 1);
     this.fl.fJet.setXYZW(0, 0, 0, 0, 0);
