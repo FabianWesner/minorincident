@@ -173,8 +173,13 @@ export class HeroCamera {
       return;
     }
     const foreign = !!view.playLens && view.playLens !== this.lens;
-    view.cycleCamera = view.perspective && !foreign ? this.cycle : undefined;
+    view.cycleCamera = view.perspective && (!foreign || view.rideEyes) ? this.cycle : undefined;
     if (!view.perspective || foreign || view.spot || view.inspectionPose) {
+      // Between the wheel and the outside nothing flies through the roof.
+      if (view.rideEyes) {
+        this.cut = !this.suspended;
+        this.suspended = true;
+      }
       this.mode = 'game';
       this.release();
       return;

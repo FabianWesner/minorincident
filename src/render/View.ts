@@ -47,7 +47,7 @@ export class View {
   readonly simCamera = new PerspectiveCamera(cameraFraming.fovDeg, 16 / 9, 0.1, 600);
   /** A driving lens never moves the steering plane above the horizon. */
   get pointerCamera(): PerspectiveCamera {
-    return this.returning || this.filmShot || (this.cycleCamera && this.playLens && !this.freeCursor) || this.simPointer ? this.simCamera : this.camera;
+    return this.returning || this.filmShot || (this.cycleCamera && this.playLens && !this.freeCursor && !this.rideEyes) || this.simPointer ? this.simCamera : this.camera;
   }
   private readonly simTarget = new Vector3();
   /** CSS pixels for projected-size LOD selection, independent of render DPR. */
@@ -123,6 +123,8 @@ export class View {
   cycleCamera?: () => void;
   /** A first-person driving lens: the pointer steers on the follow rig's ground plane, not through the cab camera. */
   simPointer = false;
+  /** She drives and the level has its own lens for her eyes at the wheel. The camera key works there as well, and the cursor aims in the picture that is shown. */
+  rideEyes = false;
   /** Behind her the cursor aims in the picture that is shown. */
   freeCursor = false;
   eye?: Look;
@@ -156,6 +158,8 @@ export class View {
     this.streetHour = hour;
   }
   get streetLevel(): boolean { return this.streetPreview && this.heroLevel; }
+  /** Captions stand at the side: in the middle they would lie on the ground before her, or on the road a driver sees from above. */
+  get captionAside(): boolean { return this.streetLevel || (this.rideEyes && !this.playLens); }
   /** The lens was put where it sees her free of everything: nothing is opened for it, neither wall nor floor. */
   freeLine = false;
   /** Her body would fill the picture. */
@@ -337,7 +341,7 @@ export class View {
     this.playLens = undefined;
     this.outlook = undefined;
     this.cycleCamera = undefined;
-    this.simPointer = this.freeCursor = false;
+    this.simPointer = this.freeCursor = this.rideEyes = false;
     this.maxZoom = zoomLimits[1];
     this.zoomReturn = 0;
     this.encounterScale = this.epilogueScale = 1;

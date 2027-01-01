@@ -4,13 +4,15 @@ import type { View } from '../../../../src/render/View';
 /** Keep the overhead admission and shadow margin. At street height a
  * long lens can still resolve someone outside that circle. Use the same
  * adult height and CSS pixel bands as CivilianBatch. */
-export function eyeRange(view: Pick<View, 'camera' | 'cameraTarget' | 'viewportHeight' | 'streetLevel' | 'playLens'>) {
+export function eyeRange(view: Pick<View, 'camera' | 'cameraTarget' | 'viewportHeight' | 'streetLevel' | 'playLens' | 'rideEyes'>) {
   if (!view.streetLevel && !view.playLens) return { mid: view.cameraTarget, near: 26, gone: 32 };
+  // At the wheel she covers sixteen metres in a second: whoever stands on the road is there three seconds before.
+  const wheel = view.rideEyes ? 24 : 0;
   const adult = 1.8 * view.viewportHeight * view.camera.projectionMatrix.elements[5] / 2;
   return {
     mid: view.camera.position,
-    near: Math.max(26, adult / residentLodPixels.enter),
-    gone: Math.max(32, adult / residentLodPixels.leave),
+    near: Math.max(26 + wheel, adult / residentLodPixels.enter),
+    gone: Math.max(32 + wheel, adult / residentLodPixels.leave),
   };
 }
 
