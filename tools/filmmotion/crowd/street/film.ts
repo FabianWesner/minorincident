@@ -297,6 +297,11 @@ const { bounds, top } = { bounds: pickBodies.bounds.bind(pickBodies), top: pickB
 pickBodies.bounds = (id: number, out: Box3, onto?: Matrix4) => now?.bounds(id, out, onto) ?? bounds(id, out, onto);
 export const finishCast = () => now?.finishCast();
 export const drawnByCrowd = (id: number) => now?.understudies.plays(id) ?? false;
+// Settle lets the feet leave the seat at this point, on the page or in the worker.
+export const seated = (id: number) => {
+  const o = now?.all.get(id);
+  return o?.seated ?? ((o?.d.figure.repose?.sits ?? 0) >= 0.03);
+};
 export const headOf = (id: number, out: Vector3) => now?.head(id, out) ?? false;
 pickBodies.top = (id: number, onto: Matrix4) => now?.bounds(id, box, onto)?.max.y ?? top(id, onto);
 

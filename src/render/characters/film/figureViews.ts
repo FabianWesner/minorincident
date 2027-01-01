@@ -51,6 +51,8 @@ export interface FigureViews {
   behind?(): { x: number; z: number } | undefined;
   /** She is on her way from a seat or a step to the ground: her feet have not landed yet. */
   leaving?(): boolean;
+  /** Still resting on a seat or cot in the last picture, including the rise. */
+  seated?(id: number): boolean;
   /** The middle of the head of a film figure as last drawn, in the world; false: the crowd draws this body. */
   head?(id: number, out: import('three').Vector3): boolean;
   /** A film figure draws this body, so the crowd leaves it out. */
