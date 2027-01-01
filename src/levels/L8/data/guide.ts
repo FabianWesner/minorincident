@@ -23,5 +23,5 @@ export const guideRemarks: { at: Point; radius: number; bit: number; line: strin
   { at: { x: 24, z: 32 }, radius: 18, bit: 8, line: 'L8.nadia-zebra-pass' },
   { at: { x: -24, z: 32 }, radius: 18, bit: 64, line: 'L8.nadia-elephant-pass' },
 ];
-/** From where she arrives towards the entrance gate. */
-export const entranceYaw = -1.33;
+/** From where she arrives towards the Major, past the corner of the ticket house. */
+export const entranceYaw = -0.78;

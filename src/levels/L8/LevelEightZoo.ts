@@ -340,9 +340,9 @@ export class LevelEightZoo {
       { x: -45, z: 0 },
       { x: 0, z: 0 },
     ];
-    // She comes in facing the gate, where the keeper, the Major and then the breach are.
+    // She comes in facing the keeper and the Major beside the ticket house: round its corner come the first through the gate.
     w.entities.get(1)!.transform.yaw = entranceYaw;
-    const keeper = this.point({ x: -3.5, z: 76.5 }),
+    const keeper = this.point({ x: 5.4, z: 73.4 }),
       staff = zooStaffLook(6);
     s.keeperId = outbreak.spawnPedestrian(keeper, {
       ...staff,
@@ -358,12 +358,12 @@ export class LevelEightZoo {
     // The keeper stands outside the pond's north fence, reachable by the
     // opening cohort and still rescuable through ordinary outbreak rules.
     w.entities.get(s.pondKeeperId)!.civilian!.panic!.haven = { ...pondPost, route: [], leg: 0 };
-    for (const [key, x] of [
-      ['majorHale', 8.3],
-      ['privateReyes', 10],
+    for (const [key, x, z] of [
+      ['majorHale', 7.8, 77.3],
+      ['privateReyes', 9, 78.6],
     ] as const) {
-      // They watch the gate, where the courier reports to him.
-      const at = this.point({ x, z: 79.9 });
+      // They watch the way in from the gate, where the courier reports to him.
+      const at = this.point({ x, z });
       const id = outbreak.spawnPedestrian(at, {
         role: 'soldier',
         model: 'npc.national-guard',

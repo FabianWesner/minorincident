@@ -40,7 +40,7 @@ export function levelEightMission(resolve: (district: DistrictId, name: string) 
     ].map(name => [name, resolve('D-ZOO', name)]),
   );
   // Beside the ticket house, in sight of the gate: the Major's post.
-  anchors['zoo-gate'] = { x: 7.5, z: 78.2, radius: 2 };
+  anchors['zoo-gate'] = { x: 7.1, z: 75.6, radius: 2 };
   anchors['central-plaza'] = { x: 0, z: 0, radius: 6 };
   anchors['l8-route'] = { x: 0, z: 0, radius: 6 };
   return {
