@@ -82,7 +82,7 @@ test('at the wheel the camera key goes game, behind, eyes, and the director neve
     // A caption in the middle would lie on the road ahead; the cab has its own place for it.
     expect(view.captionAside).toBe(view.playLens !== lens);
     // Near the ground the far distance is not drawn; from above nothing may end early.
-    expect(view.camera.far).toBe(view.heroLevel ? 100 : 1600);
+    expect(view.camera.far).toBe(view.playLens ? 100 : 1600);
     seen.push(view.playLens === lens ? 'eyes' : view.behind ? 'behind' : view.playLens ? 'gliding' : 'game');
     view.cycleCamera!();
   }
