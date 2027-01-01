@@ -173,7 +173,11 @@ export class MissionUI {
     this.text(this.subtitle, spoken ?? cinematic?.caption ?? (line ? captionText(this.world, line.id, line.text) : ''));
     attribute(this.subtitle, 'data-line-id', line?.id ?? '');
     this.root.classList.toggle('is-left', street && this.captionSide.of(this.world.tick, this.subtitle.hidden ? '' : this.subtitle.textContent, left));
-    if (this.captionPlace.update(this.world, camera, playing && !film && !street && !cinematic)) this.positionCaptions();
+    // A caption placed before the cut can cover the entire fall.
+    const falling = playing && !film && !cinematic && this.world.entities.get(1)?.survivor?.diedAt != null;
+    const moved = this.root.classList.contains('is-falling') !== falling;
+    this.root.classList.toggle('is-falling', falling);
+    if (this.captionPlace.update(this.world, camera, playing && !film && !street && !cinematic && !falling) || moved) this.positionCaptions();
     // A held result card shows in 'progression' too (levels that continue on their own); the sim phase is unchanged.
     const phase = resultCardVisible(this.world) ? 'result' : state.phase;
     setHidden(this.panel, playing || !!cinematic);
@@ -296,13 +300,13 @@ export class MissionUI {
       top = document.body.classList.contains('debug-ui') ? 78 : margin;
     let dx = this.point.x * cx,
       dy = -this.point.y * cy;
-    // Beyond the far plane is still in front of the camera. Reversing it
+    // Beyond the far plane is still in front of the camera, and on screen where it lies in the picture. Reversing it
     // like a behind-camera target sent long-range guidance into HUD panels.
     if (behind) {
       dx = -dx;
       dy = -dy;
     }
-    const offscreen = behind || this.point.z > 1 || this.point.z < -1 || Math.abs(dx) > cx - margin || dy < -cy + top || dy > cy - margin;
+    const offscreen = behind || this.point.z < -1 || Math.abs(dx) > cx - margin || dy < -cy + top || dy > cy - margin;
     if (offscreen && Math.abs(dx) + Math.abs(dy) < 1e-6) {
       dy = behind ? 1 : -1;
     }

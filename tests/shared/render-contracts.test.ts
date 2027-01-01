@@ -2452,38 +2452,42 @@ test('materials: palette program keys match Three through weather and node chang
     // A brighter overlapping lamp replaces a weaker one while still inside its
     // pool. Fade through zero before changing direction: only one map refreshes.
     const brighter = { ...moving, id: 'brighter', x: 8, z: -4, r: 8, g: 8, b: 8 };
+    lighting.setHeroLight(moving, focus, 10);
     for (const [time, fade] of [
       [10, 1],
-      [10.075, 0.5],
-      [10.15, 0],
-      [10.225, 0.5],
-      [10.3, 1],
+      [10.5, 0.5],
+      [11, 0],
+      [11.5, 0.5],
+      [12, 1],
     ]) {
       lighting.setHeroLight(brighter, focus, time);
       expect(lighting.getState().heroLight).toBe('brighter');
       expect(lighting.spot.shadow.intensity).toBeCloseTo(fade);
       expect(Number(lighting.sun.shadow.autoUpdate) + Number(lighting.spot.shadow.autoUpdate)).toBe(1);
-      if (time === 10) expect(lighting.spot.position.x).toBe(1);
+      if (time < 11) expect(lighting.spot.position.x).toBe(1);
     }
     expect(lighting.spot.position.x).toBe(8);
     expect(lighting.getState().promotionChanges).toBe(2);
-    lighting.setHeroLight(null, focus, 11);
-    lighting.setHeroLight(null, focus, 11.3);
+    lighting.setHeroLight(null, focus, 14);
+    lighting.setHeroLight(null, focus, 16);
     expect(lighting.sun.shadow.intensity).toBe(1);
     expect(lighting.spot.shadow.intensity).toBe(0);
     expect(lighting.sun.shadow.autoUpdate).toBe(true);
     expect(lighting.getState().fieldShadow).toBe(0);
     // Moon/local handoffs and power loss share the same promotion cooldown.
-    lighting.setHeroLight(brighter, focus, 11.4);
+    lighting.setHeroLight(brighter, focus, 17.9);
     expect(lighting.getState().heroLight).toBeNull();
-    lighting.setHeroLight(brighter, focus, 11.5);
+    lighting.setHeroLight(brighter, focus, 18);
+    lighting.setHeroLight(brighter, focus, 20);
+    expect(lighting.spot.shadow.intensity).toBe(1);
     const changes = lighting.getState().promotionChanges;
     brighter.on = false;
-    lighting.setHeroLight(moving, focus, 11.6);
+    lighting.setHeroLight(moving, focus, 20.5);
     expect(lighting.getState().promotionChanges).toBe(changes);
-    lighting.setHeroLight(moving, focus, 11.8);
+    expect(lighting.spot.shadow.intensity, 'a lamp that went out takes its shadows along within a second').toBeCloseTo(0.5);
+    lighting.setHeroLight(moving, focus, 21.5);
     expect(lighting.spot.shadow.intensity).toBe(0);
-    lighting.setHeroLight(moving, focus, 12);
+    lighting.setHeroLight(moving, focus, 22);
     expect(lighting.getState().promotionChanges).toBe(changes + 1);
     // Subway headlamps keep their forward target; the low underground tier
     // still has no spot shadow, while outdoor L6 practicals retain theirs.
@@ -2536,7 +2540,7 @@ test('materials: palette program keys match Three through weather and node chang
       const pool = field.heroAt(focus.x, focus.z);
       expect(pool?.id).toMatch(/^transient-/);
       lighting.setHeroLight(pool, focus, 2);
-      lighting.setHeroLight(pool, focus, 2.4);
+      lighting.setHeroLight(pool, focus, 6);
       expect(lighting.spot.position.y).toBeGreaterThan(terrace.groundY);
       expect(lighting.spot.target.position.toArray()).toEqual([terrace.x, terrace.groundY, terrace.z]);
       fire.remove();
@@ -2546,6 +2550,41 @@ test('materials: palette program keys match Three through weather and node chang
     }
   } finally {
     materials.dispose();
+    lighting.dispose();
+  }
+});
+
+// QA 2026-12-31: the gorilla yard went from bright to dark with hard stripes within 0.3 s, four times in 25 s.
+test('no lamp that takes over the shadows changes the light within a second, and none is back within three', () => {
+  const lighting = new Lighting(new Scene());
+  const lamp = (id: string, x: number): FieldLight => ({ x, z: 0, id, y: 3, radius: 9, aimX: 0, aimZ: 0, stretch: 1, r: 1, g: 1, b: 1, flicker: 0, strobe: false, seed: 0, on: true, hero: true });
+  const lamps = [lamp('west', -6), lamp('east', 6)];
+  try {
+    lighting.set('night');
+    lighting.field.strength.value = 1;
+    lighting.field.setStatic(lamps);
+    let shown = '',
+      shownAt = -10,
+      before = [0, 0],
+      changes = 0;
+    for (let tick = 0; tick < 60 * 60; tick++) {
+      const time = tick / 60,
+        focus = { x: 9 * Math.sin(time * 1.7), y: 0, z: 0 };
+      if (tick === 1800) lamps[0].on = false;
+      if (tick === 2100) lamps[0].on = true;
+      lighting.setHeroLight(lighting.field.heroAt(focus.x, focus.z), focus, time);
+      const now = [lighting.sun.shadow.intensity, lighting.spot.shadow.intensity];
+      if (tick) for (const i of [0, 1]) expect(Math.abs(now[i] - before[i])).toBeLessThan(1.01 / 60);
+      before = now;
+      const source = lighting.spot.shadow.intensity > 0 ? String(lighting.spot.position.x) : shown;
+      if (source === shown) continue;
+      expect(time - shownAt).toBeGreaterThan(3);
+      shown = source;
+      shownAt = time;
+      changes++;
+    }
+    expect(changes).toBeGreaterThan(3);
+  } finally {
     lighting.dispose();
   }
 });
@@ -2567,8 +2606,8 @@ test('promoted practicals never change the light list: stable presets keep it, o
       let time = 1;
       for (const light of [lamp, null, lamp, null]) {
         lighting.setHeroLight(light, focus, time);
-        lighting.setHeroLight(light, focus, (time += 0.6));
-        time += 0.6;
+        lighting.setHeroLight(light, focus, (time += 2));
+        time += 2;
         expect(lights()).toEqual([true, true]);
         expect(lighting.getState().stableLights).toBe(true);
         // Only one shadow map refreshes and the handed-back source carries no light.

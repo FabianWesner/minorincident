@@ -5,9 +5,12 @@
 import { lineVoices } from './lineVoices';
 import { waterHeight } from '../shallows';
 import { levelEightDialogue } from '../dialogue';
+import { l8Of } from '../access';
 import type { LevelAudio, LevelAudioLayer, LevelAudioLayerHost } from '../../../audio/levelAudio';
 
 const beats: Readonly<Record<string, number>> = { sanctuary: 0, breach: 0.25 };
+
+const alarmBell = { x: 7, y: 4, z: 84 };
 
 class SanctuaryAudio implements LevelAudioLayer {
   constructor(private readonly host: LevelAudioLayerHost) {}
@@ -16,6 +19,8 @@ class SanctuaryAudio implements LevelAudioLayer {
     const state = this.host.world.systems.missions?.state;
     if (state && !state.states.breached) this.host.loop('calm-bed', 'bed.zoo-animals', { position: player.transform, gain: 0.65 });
     else this.host.stopLoop('calm-bed');
+    // The alarm of the entrance house rings until the breach is sealed.
+    if (l8Of(this.host.world.systems.missions)?.protecting()) this.host.play('facility.alarm-bell', { position: alarmBell, gain: 1.6 });
   }
   dispose(): void {
     this.host.stopLoop('calm-bed');
@@ -36,6 +41,9 @@ export const levelEightAudio: LevelAudio = {
   ],
   surroundingsGapS: [2, 5],
   event(event, host) {
+    // The gates give way: heard at each of them, over the usual creak.
+    if (event.type === 'barricade.sound' && event.phase === 'break')
+      host.play('vehicle.crash', { position: event.position, gain: 2, rate: 0.7 }, event.sourceId);
     if (event.type === 'footstep' && event.actor !== 'infected' && host.world.scenario === 'L8') {
       const { x, z } = event.position;
       if (!waterHeight(x, z)) return false;

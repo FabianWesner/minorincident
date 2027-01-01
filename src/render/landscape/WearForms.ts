@@ -213,7 +213,9 @@ export class WearForms {
     if (index >= 0) this.tasks.splice(index, 1);
     this.queued.delete(task.key);
     const meshes = task.nodes.flatMap(n => n.outputs);
-    if (meshes.length) this.forms.set(task.key, { capacity: task.capacity, meshes });
+    // A short bush may have no triangles below the cut at this LOD.
+    // That is a finished cut too. Falling back would restore the whole bush.
+    if (meshes.length || task.form === 'hedge|flat') this.forms.set(task.key, { capacity: task.capacity, meshes });
   }
   /** Build every far (lod2) form during loading and list the closer forms to warm in quiet steps. */
   prewarm(entries: readonly LodBatch[]): void {

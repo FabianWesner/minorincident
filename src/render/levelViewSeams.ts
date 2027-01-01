@@ -43,9 +43,10 @@ export const levelViewSeams = {
   'src/render/LightField.ts:FieldLight.z': { dispatch: 'level', levels: ['L7'], reason: 'The evacuation searchlight sweeps its pool along the z axis.' },
   'src/render/View.ts:View.streetCutaway': { dispatch: 'level', levels: ['L5', 'L8', 'L10'], reason: 'The metro shutter, the zoo departure, the reveal of the Mega and the closing shot take the picture from the street cameras.' },
   'src/render/View.ts:View.returnsTo': { dispatch: 'level', levels: ['L10'], reason: 'The figures at the console stay drawn while the wave is filmed on its own stage far away.' },
-  'src/render/View.ts:View.simPointer': { dispatch: 'level', levels: ['L9'], reason: 'The first-person cab steers on the follow rig plane while the vehicle is controllable.' },
+  'src/render/View.ts:View.simPointer': { dispatch: 'level', levels: ['L9'], reason: 'From the cab and from behind the vehicle the pointer steers on the follow rig plane.' },
+  'src/render/View.ts:View.rideEyes': { dispatch: 'level', levels: ['L9'], reason: 'The crossing has its own lens for the eyes of whoever drives.' },
   'src/render/View.ts:View.eye': { dispatch: 'level', levels: ['L6'], reason: 'Eye direction aligns the display, controls and lamp.' },
-  'src/render/View.ts:View.outlook': { dispatch: 'level', levels: ['L10'], reason: 'The landmark at the first bend is taller than the follow framing shows.' },
+  'src/render/View.ts:View.outlook': { dispatch: 'level', levels: ['L9', 'L10'], reason: 'The road ahead of a fast vehicle, and a landmark at a bend, are outside the follow framing.' },
   'src/render/View.ts:View.playLens': { dispatch: 'level', levels: ['L6', 'L9'], reason: 'Eye and cab views can steer the display lens independently of the spawn director.' },
   'src/render/PaletteMaterial.ts:ShadingMasks.road': { dispatch: 'level', levels: ['L1'], reason: 'The residential gutter shader supplies the asphalt mask directly on its shaded material.' },
   'src/render/levelView.ts:LevelView.lighting': { dispatch: 'level', levels: ['L1', 'L10', 'L2', 'L3', 'L4', 'L5', 'L7', 'L8', 'L9'], reason: 'Morning bounce, rescue haze, the cure grade, lifting afternoon haze, siege light, dust, moonlight and driving haze follow the final weather write.' },
@@ -188,7 +189,7 @@ export const levelViewSeams = {
     reason: 'The rescue levels count their own group on the shared result card (saved [of total], lost).',
   },
   'src/presentation/resultStats.ts:LevelResultStats.lost': {
-    dispatch: 'level', levels: ['L5', 'L6'],
+    dispatch: 'level', levels: ['L5', 'L6', 'L7', 'L8'],
     reason: 'The rescue levels count their own named group on the shared result card (saved of total, lost).',
   },
   'src/presentation/resultStats.ts:LevelResultStats.savedOf': {
@@ -626,12 +627,12 @@ export const levelViewSeams = {
     reason: 'L9 supplies its authored StagedCourier.downed through this shared contract.',
   },
   'src/render/levelView.ts:StagedCourier.exchange': {
-    dispatch: 'level', levels: ['L4'],
-    reason: 'L4 brings her to the counter for the gun and to the crank of the siren.',
+    dispatch: 'level', levels: ['L2', 'L4'],
+    reason: 'She reaches the axe rack, gun counter or siren before taking hold.',
   },
   'src/render/levelView.ts:StagedCourier.exchange.step': {
-    dispatch: 'level', levels: ['L4'],
-    reason: 'L4 draws her last step up to the counter and to the crank of the siren.',
+    dispatch: 'level', levels: ['L2', 'L4'],
+    reason: 'The last step puts the grips within reach of both hands.',
   },
   'src/render/levelView.ts:StagedCourier.seat': {
     dispatch: 'level', levels: ['L4', 'L10'],
@@ -642,8 +643,8 @@ export const levelViewSeams = {
     reason: 'L4 keeps her pistol away in the peaceful camp while everything else she does goes on.',
   },
   'src/render/levelView.ts:StagedCourier.stowed': {
-    dispatch: 'level', levels: ['L4', 'L5', 'L7', 'L9'],
-    reason: 'L4, L5, L7 and L9 supply their authored StagedCourier.stowed through this shared contract.',
+    dispatch: 'level', levels: ['L2', 'L4', 'L5', 'L7', 'L9'],
+    reason: 'The courier puts her weapon away while her hands are occupied.',
   },
   'src/render/levelView.ts:StagedHero.headTarget': {
     dispatch: 'level', levels: ['L4', 'L7', 'L10'],

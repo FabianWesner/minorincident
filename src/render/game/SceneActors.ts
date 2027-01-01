@@ -452,7 +452,7 @@ export class SceneActors {
       ring = undefined,
     } = this.markerPresentation ?? {};
     this.marker?.update(markerShot, markerScale, { hidden: hideMarker || this.host.view.showingFilm, throughWalls, ring, street: this.host.view.streetLevel && !!this.host.view.look });
-    if (!this.host.missionHidden) this.host.missionUI?.update(this.host.camera, innerWidth, innerHeight, markerShot, this.host.view.filmOverlay, this.host.view.streetLevel, this.host.view.filmLine, this.host.view.talkLeft);
+    if (!this.host.missionHidden) this.host.missionUI?.update(this.host.camera, innerWidth, innerHeight, markerShot, this.host.view.filmOverlay, this.host.view.captionAside, this.host.view.filmLine, this.host.view.talkLeft);
     pickBodies.begin();
     this.accessories?.begin();
     // Sample moving coaches before the film crowd solves who sits in them.
@@ -462,9 +462,9 @@ export class SceneActors {
     if (figures && this.character) {
       const { world, view, hideCourier, courier } = this.host;
       this.mountedGunView?.update(alpha, view.streetLevel ? view.eye : undefined);
-      figures.presentCourier(this.character, hideCourier || view.hideBody,
+      figures.presentCourier(this.character, !!(hideCourier || view.hideBody),
         courier.stage, this.bicycle, {
-          world, alpha, streetEyes: view.streetLevel && !!view.eye, glance: view.eye?.glance, steps: view.streetLevel ? stepShare(view) : 0, camera: this.host.camera, gun: this.mountedGunView ?? undefined, vehicles: this.vehicles, car: this.filmCar, coach: coach?.courierSeat() ?? undefined, mark: this.filmMark,
+          world, alpha, tooNear: view.hideBody && !world.entities.get(1)?.hidden, streetEyes: view.streetLevel && !!view.eye, glance: view.eye?.glance, steps: view.streetLevel ? stepShare(view) : 0, camera: this.host.camera, gun: this.mountedGunView ?? undefined, vehicles: this.vehicles, car: this.filmCar, coach: coach?.courierSeat() ?? undefined, mark: this.filmMark,
         });
     }
     this.crowd?.update(this.host.view, alpha);

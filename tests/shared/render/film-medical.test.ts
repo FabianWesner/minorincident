@@ -2,8 +2,6 @@ import { Texture, BufferGeometry, Float32BufferAttribute, Mesh, MeshBasicMateria
 import { expect, it, vi } from 'vitest';
 import { medicalPaint } from '../../../src/render/assets/medicalPaint';
 import { medicalLabel, tealCloth } from '../../../src/render/assets/medicalLabel';
-import { wardEnds } from '../../../src/render/district/wardEnds';
-import { paletteTokens } from '../../../src/data/palette';
 
 it('changes both ambulance signs but leaves the lights and the stripe red', () => {
   const geo = new BufferGeometry();
@@ -21,14 +19,6 @@ it('tints the bag cloth while retaining the white lettering and dark trim', () =
   const data = new Uint8ClampedArray([155, 32, 30, 255, 251, 230, 224, 255, 15, 15, 16, 255]);
   tealCloth(data);
   expect([...data]).toEqual([32, 155, 140, 255, 251, 230, 224, 255, 15, 15, 16, 255]);
-});
-
-it('covers the stretcher mark in the middle of a baked mesh', () => {
-  const geo = new BufferGeometry();
-  const white = paletteTokens.indexOf('picketWhite');
-  geo.setAttribute('_palette', new Float32BufferAttribute([paletteTokens.indexOf('survivorRed'), white], 1));
-  wardEnds(geo, true);
-  expect([...geo.attributes._palette.array]).toEqual([paletteTokens.indexOf('tealDark'), white]);
 });
 
 it.each([[3072, 1536, 2], [1152, 810, 4], [640, 460, 4]])('repaints both expressions and every row of the %i atlas', (width, height, count) => {

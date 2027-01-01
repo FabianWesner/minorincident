@@ -21,6 +21,7 @@ import { companionGroundBelow } from '../world/grounding';
 import { yieldToInfected } from './companionInfectedYield';
 import { bittenByDog, endDogFight, fightDogs } from './companionDogFight';
 const doorSides = [0, 0.5, -0.5, 0.25, -0.25, ...Array.from({ length: 56 }, (_, i) => Math.ceil((i + 1) / 2) * 0.15 * (i % 2 ? -1 : 1))];
+const rejoinFarM = 45; // So far off a dog is a dot: there it may change places in the open.
 const approaching = new Set(['chase', 'attack', 'alerted', 'migration']);
 /** Immune hero: courage replaces HP, path seeking is shared with E07, with no player collider. */
 export class Companion {
@@ -656,7 +657,9 @@ export class Companion {
       delete c.rejoining;
       return;
     }
-    const unseen = ai.director.offscreen(e.transform, e.transform.y - 0.3);
+    // Nor may she see it go or come when she turns round: it changes places only behind something, or far away.
+    const hides = (at: { x: number; y: number; z: number }) => ai.director.unwatched(at, at.y - 0.3, 0.6, rejoinFarM),
+      unseen = hides(e.transform);
     if (gap <= 35 && !unseen) {
       this.rejoinProgress.delete(e);
       return;
@@ -687,7 +690,7 @@ export class Companion {
         const angle = heading + Math.PI + turn;
         const at = { x: player.transform.x + dCos(angle) * distance, z: player.transform.z + dSin(angle) * distance, y: 0.3 };
         at.y += w.systems.districts ? companionGroundBelow(w, at.x, at.z, player.transform.y - 0.7) : 0;
-        if (!ai.nav.clear(at.x, at.z, radius) || !ai.director.offscreen(at, at.y - 0.3)) continue;
+        if (!ai.nav.clear(at.x, at.z, radius) || !hides(at)) continue;
         const path: number[] = [],
           from = ai.nav.nearestCell(at.x, at.z, radius);
         const visibleRoute = ai.nav.visible(at, player.transform, radius);

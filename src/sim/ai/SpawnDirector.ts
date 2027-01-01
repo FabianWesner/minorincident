@@ -4,6 +4,7 @@ import type { InfectedSystem, InfectedSpawn } from './infected/InfectedSystem';
 import type { CoverWall } from '../combat/HitQuery';
 import { dHypot3, dCos, dSin, dHypot } from '../../core/deterministicMath';
 import { worldFlag } from '../level/worldFlags';
+import type { DistrictLayout } from '../../content/districts/types';
 /** Conservative ground camera footprint, authored with the gameplay camera. Expanded 10% at query time. */
 interface CameraEnvelope {
   x: number;
@@ -21,6 +22,59 @@ interface Request {
 const silhouetteOffsets = [-0.5, 0.5],
   silhouetteHeights = [0.1, 1.9];
 const silhouetteAxes = ['x', 'y', 'z'] as const;
+/** Her eyes, and a lens over her shoulder on any side of her: metres from her feet. */
+const lookouts = [
+  [0, 1.6, 0],
+  [2.5, 2, 0],
+  [-2.5, 2, 0],
+  [0, 2, 2.5],
+  [0, 2, -2.5],
+] as const;
+/** From here on (m) somebody is a few dots behind trees and railings. */
+const farM = 80;
+/** Fittings and railings one looks through or past. */
+const seenThrough = /^(prop|veh)\.|tower/;
+type District = { readonly origin: readonly number[]; readonly layout: DistrictLayout };
+const opaque = new WeakMap<DistrictLayout, CoverWall[]>();
+/** Everything of the districts that hides whoever stands behind it: houses and built walls. */
+function opaqueWalls(districts: readonly District[]): CoverWall[] {
+  return districts.flatMap(({ layout, origin: [x, z] }) => {
+    let walls = opaque.get(layout);
+    if (!walls) {
+      const boxes = [...layout.buildings, ...layout.colliders.filter(c => !seenThrough.test(c.id))];
+      walls = boxes.map(({ aabb: { min, max } }) => ({
+        x: x + (min[0] + max[0]) / 2,
+        y: (min[1] + max[1]) / 2,
+        z: z + (min[2] + max[2]) / 2,
+        halfX: (max[0] - min[0]) / 2,
+        halfY: (max[1] - min[1]) / 2,
+        halfZ: (max[2] - min[2]) / 2,
+      }));
+      opaque.set(layout, walls);
+    }
+    return walls;
+  });
+}
+type Place = Readonly<Record<'x' | 'y' | 'z', number>>;
+/** Whether the box lies on the straight line between two places. */
+function sightBlocked(from: Place, to: Place, wall: CoverWall): boolean {
+  const half = { x: wall.halfX, y: wall.halfY, z: wall.halfZ };
+  let near = 0,
+    far = 1;
+  for (const axis of silhouetteAxes) {
+    const delta = to[axis] - from[axis],
+      low = wall[axis] - half[axis] - from[axis],
+      high = wall[axis] + half[axis] - from[axis];
+    if (Math.abs(delta) < 1e-8) {
+      if (low > 0 || high < 0) return false;
+      continue;
+    }
+    near = Math.max(near, Math.min(low / delta, high / delta));
+    far = Math.min(far, Math.max(low / delta, high / delta));
+    if (near >= far) return false;
+  }
+  return true;
+}
 /** Level-owned director: admission against the population budget (`ai.population`); scripted requests remain queued until safe. */
 export class SpawnDirector {
   readonly queue: Request[] = [];
@@ -197,6 +251,42 @@ export class SpawnDirector {
           if (!blocked) return false;
         }
     return true;
+  }
+  /**
+   * Whether a body `tall` metres high at this place is hidden from somebody standing where she stands, whichever way she looks.
+   * Asks nothing about a picture, so it says the same in every view: from her eyes, and from a lens a few steps round her.
+   */
+  hiddenFromHer(position: { x: number; z: number }, tall = 1.9, floorY = 0): boolean {
+    const her = this.ai.world.entities.get(1)?.transform;
+    if (!her) return false;
+    const walls = opaqueWalls(this.ai.world.systems.districts?.districts ?? []);
+    for (const [dx, up, dz] of lookouts) {
+      const from = { x: her.x + dx, y: her.y - 0.7 + up, z: her.z + dz };
+      for (const ox of silhouetteOffsets)
+        for (const oz of silhouetteOffsets)
+          for (const y of [0.1, tall]) {
+            const to = { x: position.x + ox, y: floorY + y, z: position.z + oz };
+            if (!walls.some(wall => sightBlocked(from, to, wall))) return false;
+          }
+    }
+    return true;
+  }
+  /** Whether there is anything at all to stand behind. */
+  private get walled(): boolean {
+    return opaqueWalls(this.ai.world.systems.districts?.districts ?? []).length > 0;
+  }
+  /** `safe` in every view: nobody sees him come into being, neither in the picture of the game nor from where she stands. */
+  unseen(id: string, position: { x: number; z: number }): boolean {
+    return this.safe(id, position) && (this.hiddenFromHer(position) || this.fromHer(position) >= farM);
+  }
+  /** Nobody would see a body `tall` metres high at this place come or go: it is behind something, or `far` away. */
+  unwatched(position: { x: number; z: number }, floorY = 0, tall = 1.9, far = farM): boolean {
+    if (!this.offscreen(position, floorY)) return false;
+    return !this.walled || this.fromHer(position) >= far || this.hiddenFromHer(position, tall, floorY);
+  }
+  private fromHer({ x, z }: { x: number; z: number }): number {
+    const { transform } = this.ai.world.entities.get(1)!;
+    return dHypot(x - transform.x, z - transform.z);
   }
   safe(id: string, position: { x: number; z: number }): boolean {
     const target = position;

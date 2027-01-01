@@ -49,8 +49,8 @@ export function streetStage(host: LevelViewHost, sky?: SkyPalette | [SkyPalette,
   };
 }
 
-/** Add the street backdrop only to a film preview with the extra lenses enabled. Without an hour it is the subway: its own air, and her eyes in place of the view from above. */
-export function streetViews(level: LevelViews, hour?: Hour | [Hour, Hour, Hour]): LevelViews {
+/** Add the street backdrop only to a film preview with the extra lenses enabled. Without an hour it is the subway: its own air, and her eyes in place of the view from above. `own`: the level brings its own sky. */
+export function streetViews(level: LevelViews, hour?: Hour | 'own' | [Hour, Hour, Hour]): LevelViews {
   if (!__QA_HOOKS__) return level;
   return {
     ...level,
@@ -58,7 +58,7 @@ export function streetViews(level: LevelViews, hour?: Hour | [Hour, Hour, Hour])
       const views = level.create?.(host, stage) ?? [];
       const { view } = host;
       if (stage !== 'actors' || !viewProbes.figures || !view.perspective) return views;
-      views.push(streetStage(host, !hour ? undefined : typeof hour === 'string' ? skies[hour] : [skies[hour[0]], skies[hour[1]], skies[hour[2]]]));
+      views.push(streetStage(host, !hour || hour === 'own' ? undefined : typeof hour === 'string' ? skies[hour] : [skies[hour[0]], skies[hour[1]], skies[hour[2]]]));
       view.ownEyes = !hour;
       let border: ReturnType<typeof borderOverWater> | undefined;
       views.push({

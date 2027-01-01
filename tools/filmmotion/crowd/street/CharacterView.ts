@@ -1,6 +1,6 @@
 // Keep the live rig evaluating for prop transfers.
 import { actionTicks } from '../../../../src/data/survivor';
-import { Quaternion, Vector3, type Matrix4, type Mesh, type Object3D } from 'three/webgpu';
+import { Quaternion, Vector3, Matrix4, type Mesh, type Object3D } from 'three/webgpu';
 import { CharacterView as Live } from '../../../../src/render/characters/CharacterView';
 import type { StagedCourier } from '../../../../src/render/levelView';
 import { exchangeOffset } from '../../../../src/render/characters/motion/routines';
@@ -20,6 +20,8 @@ import { ease, qaxis } from '../../core/math';
 import type { Doll } from '../../page/doll';
 import { eyes, unseen } from './given';
 
+/** From the chest joint to the middle of what hangs on her bag, standing; its window looks back. */
+const loadAt = { up: -0.2, back: 0.36 }, loadTurn = new Quaternion(0, Math.SQRT1_2, 0, Math.SQRT1_2);
 const halfTurn = new Quaternion(0, 1, 0, 0), unit = new Vector3(1, 1, 1);
 
 export class CharacterView extends Live {
@@ -66,7 +68,7 @@ export class CharacterView extends Live {
     this.bike = args[0];
   }
 
-  get occupied() { return !!this.mark || this.rack < 0.3 || this.operating || !!eyes.stage?.stowed || !!this.passenger || this.leaving || !!eyes.stage?.seat || this.riding || this.rideWeight > 0 || this.weight > 0 || !!eyes.stage?.exchange || !!eyes.stage?.pose.greeting; }
+  get occupied() { return !!this.mark || this.rack < 0.3 || this.operating || !!eyes.stage?.stowed || !!this.passenger || this.leaving || !!eyes.stage?.seat || this.riding || this.rideWeight > 0 || this.weight > 0 || (!!eyes.stage?.exchange && !eyes.stage.hold?.tool) || !!eyes.stage?.pose.greeting; }
 
   /** The other actor owns the mesh up to pickup and after release. Bring that
    * same box to the solved hand position as ownership changes. Its tape and
@@ -128,7 +130,11 @@ export class CharacterView extends Live {
       const { world, alpha } = this.frame, { heading, pitch } = this.sight;
       if (this.own?.s !== f.s) this.own = new OwnBody(f.s);
       const up = this.fists.step(world);
-      if (f.mode === 'up' && !this.weight && !eyes.stage?.exchange) return this.own.draw(f, world.tick, alpha, this.frame.camera, this.steps.eye, heading, pitch, up);
+      const take = eyes.stage?.hold?.tool ? eyes.stage.hold : undefined;
+      // Hand over on the first frame that actually draws the weapon.
+      if (take?.tool) take.tool.visible = !!eyes.stage?.stowed || !f.weapon;
+      if (f.mode === 'up' && !this.weight && (!eyes.stage?.exchange || take))
+        return this.own.draw(f, world.tick, alpha, this.frame.camera, this.steps.eye, heading, pitch, up, take);
       if (f.mode !== 'up') return this.own.gone(f);
       if (!eyes.stage?.exchange) hip.splice(0, 3, ...this.own.under(f, this.steps.eye, heading, hip[1]));
     }
@@ -177,6 +183,23 @@ export class CharacterView extends Live {
     return skin;
   }
 
+  /** What the story has given her to carry hangs on the bag of this picture, as the game hangs it on the bag of its own figure. */
+  private load?: { box: Object3D; at: Vector3; turn: Quaternion };
+  shoulder(d: Doll) {
+    const { load } = this;
+    if (!load?.box.visible) return;
+    const s = d.skeleton, chest = s.joints.indexOf('chest');
+    d.joint(chest, this.centre, this.inverse);
+    this.inverse.multiply(this.boxTurn.fromArray(s.toStand[chest]).conjugate());
+    this.centre.add(this.direction.set(0, loadAt.up, -loadAt.back).applyQuaternion(this.inverse));
+    this.loaded.compose(this.centre, this.inverse.multiply(loadTurn), this.size.setScalar(0.8));
+    load.box.parent!.updateWorldMatrix(true, false);
+    this.loaded.premultiply(this.fromWorld.copy(load.box.parent!.matrixWorld).invert()).decompose(load.box.position, load.box.quaternion, load.box.scale);
+    load.box.updateMatrixWorld(true);
+  }
+  private readonly loaded = new Matrix4();
+  private readonly fromWorld = new Matrix4();
+
   present(blocked: boolean, stage: StagedCourier | undefined, bicycle: BicycleView | null, frame: CourierFrame) {
     this.frame = frame;
     if (this.riding && this.bike && this.sight && this.rides && !blocked && !this.needsContacts)
@@ -188,12 +211,29 @@ export class CharacterView extends Live {
     const inside = this.cab && !this.leaving && (!this.cab.driver || this.cab.weight === 1 || !!frame.world.storyLock || frame.world.systems.vehicles?.transition?.kind === 'exit');
     if (frame.streetEyes && inside) cabinLens(frame.camera, this.cab!, frame.glance);
     if (frame.streetEyes) this.out.lens(frame.camera, !!inside);
+    // A close prop pushes the street lens back from the hands. Follow the
+    // authored step to the grip after that clearance has been applied.
+    const step = stage?.exchange?.step;
+    if (frame.streetEyes && !blocked && stage?.hold && step) {
+      const { x, z } = frame.world.entities.get(1)!.transform;
+      const eye = frame.camera.position;
+      eye.x += (x - eye.x) * step.weight + step.x;
+      eye.z += (z - eye.z) * step.weight + step.z;
+      if (stage.hold.tool) eye.y -= 0.196 * step.weight;
+      else {
+        const yaw = stage.facingYaw ?? 0;
+        eye.x += 0.108 * Math.cos(yaw) * step.weight;
+        eye.z -= 0.108 * Math.sin(yaw) * step.weight;
+      }
+      frame.camera.updateMatrixWorld();
+    }
     this.steps.move(frame.camera, frame.world.tick + frame.alpha, blocked || this.cab || this.riding || this.rideWeight ? 0 : frame.steps);
     this.trim.update(this.cab);
     this.bicycle = bicycle;
     if (bicycle && this.bike && !this.needsContacts) this.rubber.mount(bicycle, handlebar(frame));
     if (!this.riding && this.rideWeight > 0) this.bike = bicycle?.riderContacts();
-    const through = this.needsContacts || (!this.visible && !this.cab) || blocked;
+    const through = this.needsContacts || (!this.visible && !this.cab && !frame.tooNear) || blocked;
+    eyes.tooNear = !through && !!frame.tooNear;
     eyes.stage = through ? undefined : stage;
     eyes.courier = through ? undefined : this;
     let n = 0;
@@ -203,5 +243,13 @@ export class CharacterView extends Live {
     eyes.through = through;
     this.traverse((o: Object3D) => unseen(o, !through));
     this.carriedParcel?.traverse(o => unseen(o, false));
+    const box = this.getObjectByName('backpack-story-prop');
+    if (!box) return;
+    if (this.load?.box !== box) this.load = { box, at: box.position.clone(), turn: box.quaternion.clone() };
+    box.traverse(o => unseen(o, false));
+    if (!through) return;
+    box.position.copy(this.load.at);
+    box.quaternion.copy(this.load.turn);
+    box.scale.setScalar(0.8);
   }
 }

@@ -23,6 +23,7 @@ import {
 import { Boom, clearOf, frameFeet, keepInPicture } from './Boom';
 import { aboveLength, abovePitch, OverHeads } from './overHeads';
 import { Reticle } from './Reticle';
+import { fallCover } from './DeathCamera';
 import { FallShot } from './fallShot';
 import { gunPitch, overGun } from './gunSight';
 
@@ -102,6 +103,8 @@ export class HeroCamera {
   private readonly heads = new HeadRoom();
   private readonly over = new OverHeads();
   private readonly fall = new FallShot();
+  levels: readonly Pick<import('../levelView').LevelView, 'object'>[] = [];
+  private cover?: ReturnType<typeof fallCover>;
   private readonly reticle = typeof document === 'undefined' ? undefined : new Reticle();
   private readonly lens = { position: this.shown.position, target: this.target, frame: () => this.shown.fov };
   /** This step went to another place at once: no picture may lie between the two. */
@@ -173,8 +176,13 @@ export class HeroCamera {
       return;
     }
     const foreign = !!view.playLens && view.playLens !== this.lens;
-    view.cycleCamera = view.perspective && !foreign ? this.cycle : undefined;
+    view.cycleCamera = view.perspective && (!foreign || view.rideEyes) ? this.cycle : undefined;
     if (!view.perspective || foreign || view.spot || view.inspectionPose) {
+      // Between the wheel and the outside nothing flies through the roof.
+      if (view.rideEyes) {
+        this.cut = !this.suspended;
+        this.suspended = true;
+      }
       this.mode = 'game';
       this.release();
       return;
@@ -243,6 +251,7 @@ export class HeroCamera {
     const lies = player.survivor?.diedAt != null && view.streetPreview && !view.streetCutaway && phase !== 'result' && !storyShot(world)?.camera;
     if (!lies || (!fall.active && (this.mode === 'game' || aboard || player.hidden))) {
       if (fall.active) {
+        this.cover = undefined;
         this.suspended = true;
         this.mode = 'game';
         this.release();
@@ -251,11 +260,13 @@ export class HeroCamera {
     }
     if (!fall.active) {
       this.feet.set(focus.x, focus.y - feetOffset, focus.z);
-      fall.begin(world, scenery, shown, this.feet, this.heading, view.streetRoom > 0, view.streetTrim);
+      this.cover = fallCover(this.levels, scenery);
+      const roof = this.cover.occludesSegment(this.eye.copy(this.feet).addScaledVector(up, 1.35), this.probe.copy(this.feet).addScaledVector(up, 4));
+      fall.begin(world, this.cover, shown, this.feet, this.heading, view.streetRoom > 0 || roof, view.streetTrim);
       this.mode = 'behind';
       this.glide = 1;
     }
-    fall.step(world, scenery, shown, behindFraming.foot.fov + portraitWiden(view.camera.aspect), seconds, view.streetTrim);
+    fall.step(world, this.cover, shown, behindFraming.foot.fov + portraitWiden(view.camera.aspect), seconds, view.streetTrim);
     this.present('foot');
     // So close to her she has no body, as before her own eyes. Hidden altogether a fallen figure would not come back.
     if (view.hideBody) {
@@ -458,7 +469,8 @@ export class HeroCamera {
     if (this.reach < Infinity) limit = Math.max(limit, Math.min(wanted, this.reach - passingSpeed * seconds));
     const free = Math.max(least, Math.min(limit, freeReach(this.world, scenery, this.pivot, position, limit, trim)));
     // In at once, so a wall is never between; out again slowly, so a row of posts does not pump the picture.
-    this.reach = free < this.reach || this.glide === 0 ? free : this.reach + (free - this.reach) * (1 - Math.exp(-5 * seconds));
+    // Where the way from her shoulder swings past her head it has to be longer at once, or the lens would stand in her.
+    this.reach = Math.max(least, free < this.reach || this.glide === 0 ? free : this.reach + (free - this.reach) * (1 - Math.exp(-5 * seconds)));
     this.eye.copy(this.pivot).addScaledVector(forward, this.boom.ahead());
     position.multiplyScalar(this.reach).add(this.pivot);
     if (round && carrier === 'foot') this.vehicles?.clearLens(this.feet, position);

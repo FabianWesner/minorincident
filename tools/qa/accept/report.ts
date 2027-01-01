@@ -72,7 +72,7 @@ export function sourceRows(): SourceRow[] {
     if (!old) throw new Error(`Missing historical criterion: ${id}`);
     rows.push({ id, level: old.level, expected: cells[id.startsWith('G-') ? 2 : 3], check: cells.at(-2)!, baseline: old });
   }
-  if (rows.length !== 178 || new Set(rows.map(row => row.id)).size !== 178)
+  if (rows.length !== 186 || new Set(rows.map(row => row.id)).size !== 186)
     throw new Error('Acceptance source inventory changed; reconcile all IDs');
   return rows;
 }

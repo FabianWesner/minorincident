@@ -11,6 +11,7 @@ import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
 import type { EntitySnapshot, Transform } from '../../sim/world/types';
 import type { NavGrid } from '../../sim/nav/NavGrid';
 import type { Point } from '../../sim/npc/types';
+import { arrivalCalmTicks, entranceYaw, guideMaxCalmTicks, guideRestTicks, guideRoute, haleGreetsS, safeLineS } from './data/guide';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { zooStaffLook } from './data/zooStaff';
 import { allyState, isHealthySurvivor } from '../../sim/npc/types';
@@ -96,6 +97,7 @@ export interface L8ZooState {
   perimeterGateReleased?: boolean[];
   perimeterGateSounded?: boolean[];
   gateBreachLineAt?: number;
+  safeLineAt?: number;
   /** Tick the plaza doors shut (0 = not yet), the route-marker leg/node, and the regions whose first walk-in wave has run (bit 1 north, 2 south, 4 east). */
   sealedAt: number;
   routeStage: number;
@@ -134,34 +136,19 @@ const l8ZooTicks = tickFields<L8ZooState>({
   lastJoinCue: 'tick',
   perimeterGateBreaks: { each: 'tick' },
   gateBreachLineAt: 'tick',
+  safeLineAt: 'tick',
   sealedAt: 'tick',
   plazaWaveAt: 'tick',
   driverAt: 'tick',
 });
-/** One-way perimeter loop on the public lanes, ending at the ticket-gate approach. */
-export const guideRoute: Point[] = [
-  { x: -24, z: 64 },
-  { x: -24, z: 0 },
-  { x: 24, z: 0 },
-  { x: 24, z: 64 },
-  { x: 0, z: 64 },
-  { x: 0, z: 70 },
-];
-export const guideIntroTicks = 4 * 60,
-  guideRestTicks = 15 * 60,
-  guideMaxCalmTicks = 180 * 60;
-/** PO 2026-11-26 ("This 'follow Nadia' doesn't lead to anywhere. Just skip these non-sense first 2 minutes"): no guided tour; the gates break this long after arrival. */
-export const arrivalCalmTicks = 20 * 60;
-export const guideRemarks: { at: Point; radius: number; bit: number; line: string }[] = [
-  { at: { x: 24, z: 32 }, radius: 18, bit: 8, line: 'L8.nadia-zebra-pass' },
-  { at: { x: -24, z: 32 }, radius: 18, bit: 64, line: 'L8.nadia-elephant-pass' },
-];
 export const perimeterGates = [
   { x: 0, z: -86, halfX: 2.7, halfZ: 0.4, spawn: { x: 0, z: -115 } },
   { x: 0, z: 86, halfX: 2.7, halfZ: 0.4, spawn: { x: 0, z: 108 } },
   { x: -116, z: 0, halfX: 0.4, halfZ: 2.7, spawn: { x: -126.8, z: 0 } },
   { x: 116, z: 80, halfX: 0.4, halfZ: 2.7, spawn: { x: 126.8, z: 80 } },
 ];
+/** Where they came in: the gate beside which they make their stand. */
+export const entranceGate = 1;
 /** The APC-approach retry point: only at the vehicle door (12 m) once every animal arena is cleared (phase 3). */
 export function escapeRouteCheckpointDue(arenas: readonly { phase: number }[], doorM: number): boolean {
   return doorM < 12 && arenas.every(arena => arena.phase === 3);
@@ -353,7 +340,9 @@ export class LevelEightZoo {
       { x: -45, z: 0 },
       { x: 0, z: 0 },
     ];
-    const keeper = this.point({ x: 3, z: 66 }),
+    // She comes in facing the keeper and the Major beside the ticket house: round its corner come the first through the gate.
+    w.entities.get(1)!.transform.yaw = entranceYaw;
+    const keeper = this.point({ x: 5.4, z: 73.4 }),
       staff = zooStaffLook(6);
     s.keeperId = outbreak.spawnPedestrian(keeper, {
       ...staff,
@@ -369,16 +358,17 @@ export class LevelEightZoo {
     // The keeper stands outside the pond's north fence, reachable by the
     // opening cohort and still rescuable through ordinary outbreak rules.
     w.entities.get(s.pondKeeperId)!.civilian!.panic!.haven = { ...pondPost, route: [], leg: 0 };
-    for (const [key, x] of [
-      ['majorHale', -4],
-      ['privateReyes', -2],
+    for (const [key, x, z] of [
+      ['majorHale', 7.8, 77.3],
+      ['privateReyes', 9, 78.6],
     ] as const) {
-      const at = this.point({ x, z: 64 });
+      // They watch the way in from the gate, where the courier reports to him.
+      const at = this.point({ x, z });
       const id = outbreak.spawnPedestrian(at, {
         role: 'soldier',
         model: 'npc.national-guard',
         handProp: 'rifle',
-        waypoints: [at, { x, z: 66 }],
+        waypoints: [at],
       });
       w.entities.get(id)!.civilian!.ally = { ...allyState('soldier', at), gun: { ...policeAllies.gun }, weapon: 'rifle' };
       this.mission.state.actors[key] = id;
@@ -414,9 +404,10 @@ export class LevelEightZoo {
       t = this.w.tick;
     s.startedAt = t;
     s.greetingAt = t + 9 * 60;
+    s.safeLineAt = t + safeLineS * 60;
     s.lionSpoken = false;
     s.broadcastAt = t + 20 * 60;
-    s.haleGreetingAt = t + 38 * 60;
+    s.haleGreetingAt = t + haleGreetsS * 60;
     // The guided tour is skipped; the opening objective points at the real breach gate.
     moveAnchor(this, 'l8-route', this.mission.def.anchors['zoo-gate']);
     // PO 2026-12-16: the gate takes the launcher at the very start (the briefing says why), before the sanctuary checkpoint.
@@ -511,7 +502,8 @@ export class LevelEightZoo {
             id = 8200 + i,
             position = { x: gate.x, y: 1.5, z: gate.z };
           w.events.emit({ type: 'barricade.sound', tick: t, sourceId: id, position, phase: 'break', hp: 0, maxHp: 100 });
-          w.events.emit({ type: 'vfx.effect', tick: t, kind: 'objective', position, radius: 2 });
+          w.events.emit({ type: 'vfx.effect', tick: t, kind: 'electric', position, radius: 2 });
+          w.events.emit({ type: 'vfx.effect', tick: t, kind: 'smoke', position, radius: 2 });
           s.perimeterGateSounded![i] = true;
         }
         const arrivals = s.perimeterGateReleased?.[i] ? [] : releaseGate(this, i, 6);
@@ -631,6 +623,11 @@ export class LevelEightZoo {
   roster(): number[] {
     refreshRoster(this);
     return [...this.rosterCache];
+  }
+  /** Those who came with her or joined her and are not alive any more; the Major's death is the story's. */
+  lostFromGroup(): number {
+    const living = new Set(this.roster());
+    return new Set(this.state.roster.filter(id => id !== this.state.haleId && !living.has(id))).size;
   }
   /** A zoo follower's plan (LevelFollowerHooks.plan): the authored stops (plaza gathering, wait spots outside the next
    * cage), the formation (the walked trail while the breached party moves, compressed rows otherwise, a short regroup

@@ -4418,16 +4418,6 @@
       "member": "story10-voss-intro.flac",
       "sha256": "de1aade301e341c1cf7f7ecebb8c90c28fd51866a23fbbf4307dd8f20e92d962"
     },
-    "generated-story10-voss-delivery": {
-      "title": "Codex Sound recordings, 2026-12-31: story10-voss-delivery",
-      "author": "Minor Incident contributors",
-      "license": "Generated with Codex Sound for this project on 2026-12-31",
-      "licenseUrl": "",
-      "url": "",
-      "file": "assets/audio/generated/story10-voss-delivery.flac",
-      "member": "story10-voss-delivery.flac",
-      "sha256": "7cf2b596b96a251e79670f984bc94fb3c280f47c98c26abe2880490e280e800b"
-    },
     "generated-story10-ruiz": {
       "title": "Codex Sound recordings, 2026-12-31: story10-ruiz",
       "author": "Minor Incident contributors",
@@ -6754,10 +6744,6 @@
     },
     "voice.L10.voss-intro": {
       "source": "generated-story10-voss-intro",
-      "start": 0
-    },
-    "voice.L10.voss-delivery": {
-      "source": "generated-story10-voss-delivery",
       "start": 0
     },
     "voice.L10.ruiz": {
