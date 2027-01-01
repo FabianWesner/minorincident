@@ -1,6 +1,6 @@
 import { targetChoice } from '../../sim/ai/infected/targetLock';
 import { missionControls } from '../../sim/missions/controls';
-import { clearOnNav, findClear, ringPoints } from '../../core/findClear';
+import { clearOnNav, findClear } from '../../core/findClear';
 import { balancedCrowdModel } from '../../data/crowdAppearance';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { Rng } from '../../core/Rng';
@@ -10,17 +10,19 @@ import { l6, l6Entries, l6BreachModels, l6Doors, l6InjuryLines, l6HatchAlphas, l
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';
 import type { FollowPlan } from '../../sim/followers/types';
-import { columnSlot } from '../../sim/followers/formations';
 import type { Mission } from '../../sim/missions/Mission';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import type { L6State } from './state';
 import { survivorName } from '../../sim/missions/survivorName';
 import { dist, ticks } from '../../core/maths';
+import { TickSlot } from '../../core/SimPhase';
+import { actorRadius } from '../../sim/world/actorContact';
 import { speechBubble } from '../../sim/missions/kit/speechBubble';
 import { dHypot } from '../../core/deterministicMath';
 import { installEscortAlarm } from '../../sim/npc/escortAlarm';
 import { prepareNav, shelterSurvivor, spawnHeadlamp } from './subway/survivors';
-import { spawnReservation, spawnSite, breach, abandon, startWalking } from './subway/waves';
+import { spawnReservation, breach, abandon, startWalking } from './subway/waves';
+import { doorstep, doorWalks, shutDoors, throughDoor } from './subway/doorways';
 import { shelterPhase, retreatPause, entryArrivals, retreatWave, retreatGates, retreatCheckpoints } from './subway/phases';
 
 /** Beat controller; all mutable state is checkpointed on the mission. Infection remains the shared outbreak system. */
@@ -40,6 +42,15 @@ export class LevelSixSubway {
         },
       { wait: 'Wait!', attack: 'Survivor under attack! Turn back!', lost: 'Survivor lost!' },
     );
+    // Bodies push each other apart after everybody has walked: the walls of the escalator have the last word.
+    mission.world.events.on(
+      'sim.tick',
+      () => {
+        if (this.s?.phase !== 'retreat' && this.s?.phase !== 'exit') return;
+        for (const { id } of this.living()) this.holdOnStairs(this.w.entities.get(id)!);
+      },
+      TickSlot.motionPublish,
+    );
   }
   alarm(e: EntitySnapshot, kind: 'attack' | 'lost'): void {
     this.escortAlarm(e, kind);
@@ -48,28 +59,11 @@ export class LevelSixSubway {
   get w() {
     return this.mission.world;
   }
-  /** Nearest clear crowd point; `toward` breaks ties within a ring (a tunnel entry opens on the courier's side of its pier). */
-  snap(p: Point, toward?: Point): Point {
-    const nav = this.w.systems.infected!.nav,
-      ring = { from: 0, to: 8, step: 0.5 };
-    if (!toward) {
-      const at = findClear(p, ring, clearOnNav(nav, 0.4));
-      if (at) return at;
-    } else {
-      // The clear point nearest `toward` on the first ring that has one.
-      let best: Point | null = null,
-        bestR = -1;
-      ringPoints(p, ring, (at, r) => {
-        if (best && r !== bestR) return true;
-        if (nav.clear(at.x, at.z, 0.4) && (!best || dist(at, toward) < dist(best, toward))) {
-          best = at;
-          bestR = r;
-        }
-        return false;
-      });
-      if (best) return best;
-    }
-    throw new Error(`No clear metro point ${p.x},${p.z}`);
+  /** Nearest clear crowd point. */
+  snap(p: Point): Point {
+    const at = findClear(p, { from: 0, to: 8, step: 0.5 }, clearOnNav(this.w.systems.infected!.nav, 0.4));
+    if (!at) throw new Error(`No clear metro point ${p.x},${p.z}`);
+    return at;
   }
   get s() {
     return this.mission.state.l6!;
@@ -81,8 +75,9 @@ export class LevelSixSubway {
     for (const door of this.hatchBlockers) w.systems.infected!.setInfectedBlocker(920_000 + door, this.hatchWall(door), false);
     this.hatchBlockers.clear();
     prepareNav(this);
-    const breach1 = start + ticks(30 + rng.next() * 10),
-      breach2 = breach1 + ticks(20 + rng.next() * 10);
+    // They come from the far wall of the hall now: the doors give way a little sooner, so that they reach her as they always did.
+    const breach1 = start + ticks(Math.max(30, 30 - l6.breach.wayS + rng.next() * 10)),
+      breach2 = breach1 + ticks(20 + rng.next() * l6.breach.secondSpreadS);
     this.mission.state.l6 = {
       entries: l6Entries.map(e => ({ door: e.door, warnedAt: 0, remaining: e.count, nextAt: 0 })),
       phase: 'shelter',
@@ -100,7 +95,7 @@ export class LevelSixSubway {
       gates: [],
       infectedIds: [],
       spawnLog: [],
-      spawnRefusals: { cap: 0, reserved: 0, offscreen: 0, snap: 0 },
+      spawnRefusals: { cap: 0, reserved: 0 },
       flashlight: false,
       mainPower: false,
       emergency: true,
@@ -232,7 +227,7 @@ export class LevelSixSubway {
       o = w.systems.npcs!.civilians.outbreak!;
     let spawned = 0;
     // Saves from before the hold telemetry do not contain this optional ledger.
-    this.s.spawnRefusals ??= { cap: 0, offscreen: 0, snap: 0 };
+    this.s.spawnRefusals ??= { cap: 0 };
     this.s.spawnRefusals.reserved ??= 0;
     for (let i = 0; i < n; i++) {
       const reservation = spawnReservation(this, n, i, doors, wave);
@@ -256,13 +251,8 @@ export class LevelSixSubway {
         this.s.spawnRefusals.hatch = (this.s.spawnRefusals.hatch ?? 0) + 1;
         continue;
       }
-      // Both tunnel walls emit inward. The old fixed -Z offset put north-side arrivals in the unbuilt void.
-      const { door, at, snapped } = spawnSite(this, wave, i, requested, candidates);
-      if (door === undefined || !at) {
-        if (snapped) this.s.spawnRefusals.offscreen++;
-        else this.s.spawnRefusals.snap++;
-        continue;
-      }
+      const [door] = candidates,
+        at = doorstep(this, door);
       const model = balancedCrowdModel(
         l6BreachModels,
         ai.active
@@ -333,12 +323,13 @@ export class LevelSixSubway {
               .sort((a, b) => dist(a.transform, e.transform) - dist(b.transform, e.transform))[0]
           : undefined;
       const target = nearestHuman ?? groupTarget ?? w.entities.get(1)!;
-      const until = w.tick + ticks(wave === 3 ? 120 : wave === 2 || wave === 4 ? 20 : courierApproach ? 12 : 2);
+      const until = w.tick + ticks(wave === 3 ? 120 : wave === 1 || wave === 2 || wave === 4 ? 20 : courierApproach ? 12 : 2);
       ai.press(id, target.id, until, nearestHuman ? targetChoice.switchM : 4);
       ai.rush(id, target.transform, until, true);
+      throughDoor(this, door, e);
       spawned++;
       this.s.infectedIds.push(id);
-      this.s.spawnLog.push({ id, door, x: e.transform.x, z: e.transform.z, tick: w.tick, wave, offscreen: ai.director.offscreen(at, 0.6) });
+      this.s.spawnLog.push({ id, door, x: e.transform.x, z: e.transform.z, tick: w.tick, wave });
     }
     return spawned;
   }
@@ -463,27 +454,11 @@ export class LevelSixSubway {
     // stationary ally post here made it leave formation to fight tunnel infected.
     if (r.status === 'shelter') return { mode: 'scripted' };
     if (r.status !== 'following') return undefined;
-    const live = this.living(),
-      lane = e.civilian!.survivor!.slot % 3;
-    // Keep each survivor in the same lane as people leave. Compact that lane's queue without sending the remaining walkers across it.
-    const rank = Math.max(
-      0,
-      live.filter(q => this.w.entities.get(q.id)!.civilian!.survivor!.slot % 3 === lane).findIndex(q => q.id === e.id),
-    );
-    const target = r.collected ? this.w.entities.get(1)!.transform : columnSlot({ x: s.leaderX, z: s.leaderZ }, lane, rank, 1.4, 1.2);
-    // Keep the authored tunnel approach until this walker reaches the platform; then align with the escalator. The
-    // escalator window keeps the column's three lanes (centres 14.275/15/15.725 are body-clear along the whole approach):
-    // folding every lane onto the courier's line ground three bodies against each other at each merge point. Only the
-    // platform-edge approach (walker still south of the escalator foot) keeps its authored single approach lane.
-    const goal =
-      target.x < 25
-        ? { x: target.x, z: target.z }
-        : {
-            x: target.x,
-            z: target.x >= 246 && target.x < 258 && e.transform.x < 246 ? l6.exit.approachZ : 15 + (r.collected ? 0 : (lane - 1) * 0.725),
-          };
-    // Three 0.7 m bodies share the 2.2 m mouth with 2.5 cm between bodies and each barrier.
-    const reach = r.collected ? 1.8 : 0.4;
+    // When she falls everybody stops where he is: nobody walks on over her.
+    if (this.w.entities.get(1)!.health.current <= 0)
+      return { mode: 'hold', slot: { x: e.transform.x, z: e.transform.z, reachM: 0.4 }, pace: { baseMs: l6.follow.speed }, budget: 1600 };
+    const goal = r.collected ? this.besideHer() : this.fileSlot(e);
+    const reach = r.collected ? 1.8 : l6.files.reachM;
     const p = this.w.entities.get(1)!;
     // The courier stands still in an open gate: a walker whose line to its slot crosses her steps round her.
     const opening =
@@ -517,12 +492,74 @@ export class LevelSixSubway {
           : undefined,
     };
   }
+  private besideHer(): Point {
+    const { x, z } = this.w.entities.get(1)!.transform;
+    return { x, z: x < 25 ? z : l6.tunnel.z };
+  }
+  /** Two files, one along each side of the track: the middle before her stays open to see, shoot and swing through. They
+   * draw in to the mouth of a gate, and on the escalator one goes behind the other between its side walls. */
+  private fileSlot(e: EntitySnapshot): Point {
+    const s = this.s,
+      { spacingM, sideM, gateSideM, gateNearM, besideM, roomM, ledgeM } = l6.files,
+      stairs = l6.escalator,
+      fileOf = (id: number) => this.w.entities.get(id)!.civilian!.survivor!.slot % 2,
+      file = fileOf(e.id),
+      side = file ? 1 : -1,
+      rank = Math.max(
+        0,
+        this.living()
+          .filter(q => fileOf(q.id) === file)
+          .findIndex(q => q.id === e.id),
+      );
+    const x = s.leaderX - (rank + file / 2) * spacingM;
+    if (x < 25) return { x, z: s.leaderZ + side * sideM };
+    const atGate = s.gates.some(g => Math.min(Math.abs(x - g.x), Math.abs(e.transform.x - g.x)) < gateNearM);
+    if (x < l6.tunnel.end - 2) {
+      if (atGate) return { x, z: l6.tunnel.z + side * gateSideM };
+      const her = this.w.entities.get(1)!.transform,
+        room = l6.tunnel.width / 2 - 0.8;
+      let z = l6.tunnel.z + side * sideM;
+      // While she walks on the ledge beside the track, the file on her side keeps off it from end to end.
+      if ((her.z - l6.tunnel.z) * side > 1.8) z = her.z - side * ledgeM;
+      // Her own file makes room where she is, and where she will be in a moment.
+      const before = e.transform.x - her.x;
+      if (before > -besideM && before < besideM * 2 && Math.abs(z - her.z) < roomM) {
+        const away = Math.abs(z - her.z) < 0.3 ? -Math.sign(her.z - l6.tunnel.z) || side : Math.sign(z - her.z);
+        z = Math.max(l6.tunnel.z - room, Math.min(l6.tunnel.z + room, her.z + away * roomM));
+      }
+      // First back into the file, then after the one in front: towards a place far ahead he would cross the middle for metres.
+      if (Math.abs(e.transform.z - z) <= 0.3) return { x, z };
+      const next = { x: Math.min(x, e.transform.x + 1.2), z };
+      return this.openWay(e, next) ? next : { x: next.x, z: l6.tunnel.z };
+    }
+    // Nobody steps onto the escalator past the end of its side wall: first into line before its foot.
+    const off = e.transform.x < stairs.from && Math.abs(e.transform.z - l6.tunnel.z) > stairs.half - actorRadius(e) + 0.1;
+    return off ? { x: Math.min(x, stairs.from - 0.9), z: l6.tunnel.z } : { x, z: l6.tunnel.z + side * stairs.sideM };
+  }
+  /** No crate stands between him and there: round one he goes by the middle of the track. */
+  private openWay(e: EntitySnapshot, to: Point): boolean {
+    const { x, z, y } = e.transform;
+    return [0.35, 0.7, 1].every(k => this.w.solids.clear({ x: x + (to.x - x) * k, z: z + (to.z - z) * k, y }, actorRadius(e), e.id, false));
+  }
+  /** The side walls of the escalator hold whoever the others push against them. */
+  private holdOnStairs(e: EntitySnapshot): void {
+    const at = e.transform,
+      { from, to, half } = l6.escalator,
+      over = Math.abs(at.z - l6.tunnel.z) - (half - actorRadius(e));
+    if (at.x < from || at.x > to || over <= 0) return;
+    // Pushed against the end of the wall he stays before it; between the walls he slides along.
+    if (over > 0.25) at.x = Math.min(at.x, from - 0.02);
+    else at.z -= Math.sign(at.z - l6.tunnel.z) * over;
+    this.w.spatial.set(e.id, at.x, at.z);
+    this.w.solids.wrote(e, 'l6.escalator');
+  }
   update(): void {
     const s = this.s,
       w = this.w,
       t = w.tick,
       p = w.entities.get(1)!.transform;
     const k: L6Tick = { s, w, t, p };
+    doorWalks(this);
     shelterPhase(this, k);
     if (s.phase !== 'retreat' && s.phase !== 'exit') return;
     const { live, healthy, tail, head, behind } = retreatPause(this, k);
@@ -582,6 +619,14 @@ export class LevelSixSubway {
    */
   seekCheckpoint(id: string): boolean {
     const s = this.s;
+    if (id === 'defence' && s.phase === 'shelter') {
+      const waited = s.breach1At - l6.breach.knockTicks - this.w.tick;
+      s.startAt -= waited;
+      s.breach1At -= waited;
+      s.breach2At -= waited;
+      this.mission.checkpoint(id);
+      return true;
+    }
     if (s.phase !== 'retreat') return false;
     const gate = /^gate-(\d+)$/.exec(id);
     const x = id === 'retreat-pressure' ? 60 : id === 'mid-tunnel' ? 150 : id === 'exit-platform' ? 240 : gate ? Number(gate[1]) : NaN;
@@ -630,7 +675,8 @@ export class LevelSixSubway {
     const p = mission.world.entities.get(1)!.transform;
     const platform = mission.def.anchors['exit-platform'];
     const destination = mission.def.anchors[s.phase === 'retreat' ? 'exit-platform' : 'night-exit'];
-    const atDestination = dist(p, destination) <= 3;
+    // Once there she stays there, also where she steps about in a fight: the line must not change with every step.
+    const atDestination = dist(p, destination) <= 3 || (p.x > destination.x - 3 && Math.abs(p.z - destination.z) < 8);
     if (!s.strayed && !atDestination) return;
     let nearest: EntitySnapshot | undefined;
     for (const r of s.survivors) {
@@ -643,13 +689,17 @@ export class LevelSixSubway {
     }
     return nearest;
   }
+  /** Whoever is on the last metres to her is waited for; she only goes back to somebody who is far off. */
+  static regroupLine(target: EntitySnapshot, p: Point): string {
+    const far = dist(target.transform, p);
+    return `${far > l6.follow.strayM ? 'Rejoin' : 'Wait for'} ${survivorName(target)} · ${Math.ceil(far)} m`;
+  }
   static text(mission: Mission | null | undefined): string | null {
     const s = mission?.state.l6;
     if (!s || (s.phase !== 'retreat' && s.phase !== 'exit')) return null;
     const target = LevelSixSubway.regroupTarget(mission);
     if (target) {
-      const p = mission.world.entities.get(1)!.transform;
-      return `Rejoin ${survivorName(target)} · ${Math.ceil(dist(target.transform, p))} m`;
+      return LevelSixSubway.regroupLine(target, mission.world.entities.get(1)!.transform);
     }
     if (s.strayed) return 'Stay with the group';
     const wait = s.phase === 'retreat' ? s.waitFor : undefined;
@@ -658,8 +708,10 @@ export class LevelSixSubway {
       : wait?.kind === 'bring'
         ? 'Bring the injured survivor back to the group'
         : wait?.kind === 'rear'
-          ? 'The group waits: cover the rear from the infected'
-          : null;
+          ? 'The group waits at the gate: help the last ones through'
+          : wait?.kind === 'lead'
+            ? 'The group waits for you: catch up'
+            : null;
   }
   /** Stand beyond and beside the 2.2 m opening, leaving both follower lanes clear. */
   static gateWait(x: number): Point {
@@ -674,7 +726,9 @@ export class LevelSixSubway {
       ? ''
       : through < live.length
         ? `Waiting for the group · ${through}/${live.length} through`
-        : `Everyone through · the gate closes behind you`;
+        : this.w.entities.get(1)!.transform.x > gate.x
+          ? 'Everyone through · the gate closes behind you'
+          : 'Everyone through · go after them';
   }
   /** Infected pressure cap; get-ups hold their living slot. */
   worldFlags(): LevelWorldFlags {
@@ -697,6 +751,7 @@ export class LevelSixSubway {
       const restored = s.entries?.find(e => e.door === entry.door);
       this.setHatchBlocked(entry.door, !!restored?.closedAt && !restored.brokenAt);
     }
+    shutDoors(this);
     this.power();
   }
 }

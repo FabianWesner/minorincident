@@ -778,6 +778,15 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Open:** with the door the audit's retreat probe hits nothing on seed 1 (seeds 2 to 4 pass; the old spawn had 2 hits there). Ten seeds of the yard against five of the probe, by start delay and pace: 0 s at 5.3 m/s: damage 43, army 3.1, probe red on seed 1. 1 s at 1.9 m/s: damage 40, army 2.5, probe green on all five. 0.5 s at 1.9 m/s: damage 75, army 2.8, probe green. The fight jumps with half a second of one door, so no single one of these numbers is stable.
 - **Apply:** `assets:build` packs the low-detail models from `model.lod1/2.glb` and does not build them: after a change in `build.py` run it with `--lod-only` first, and look at LOW.
 - **Apply:** a rider of a vehicle who is still on foot is drawn by other rules than a pedestrian. Whoever filters on `passengerOf` has to ask `onVehicleStep` as well.
+### 2027-01-01 — the story of L6 and L7 (lane/l67-story)
+- **Found:** the black triangles in the metro were grains of dust which the headlamp did not reach: they kept 8 % of their colour and stood opaque before the floor. **Apply:** what is only there in the light is shrunk to nothing outside it, not painted dark.
+- **Found:** the opening text came again after every death because the checkpoint "start" is taken after the first lines were said. `Mission.restore` now drops such a line on a retry, in all levels.
+- **Found:** the group walked through the side wall of the escalator because its three lanes were wider than the steps, and no solid stands there. A lane plan needs the width of the body in its test, not only the middle of the walker.
+- **Apply:** a slot with a reach of 0.4 m and a rule "not yet in line beyond 0.4 m" can wait for each other for ever. Aim at the middle, not at the edge of the rule, and run the bot to the end.
+- **Found:** some still came into being on the doorstep: whoever finds no room behind the door walks out hidden and appears outside. `queuePendingResidents` keeps him behind it until he can be seen.
+- **Found:** seventy infected alive and nobody at the bus: half were jammed behind the escort, half shot on the way. Count who is near her second by second before sending more.
+- **Apply:** before moving a spawn behind a door add the way to the clock: the doors burst 4 s earlier, and the first bite falls where it fell.
+
 ### 2027-01-01 — the story of L10 and L9 (lane/l10-story)
 - **Found:** the "hard dark sausage of smoke" in the L9 sunset was the barrel cluster of the roof gun's copy in the cab, black before the sky. A tester names what he takes a thing for; ask the picture what it is (hide objects one by one) before changing what he named.
 - **Found:** eyebrows became shards only with a feeling on the face: the shapes lift the skin up to 2.4 mm further than the brows lying half a millimetre above it. Judge a face in its strongest expressions, not at rest (`tools/filmlab/brows.ts`).

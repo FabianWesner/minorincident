@@ -3,9 +3,11 @@ import { alphaLooks } from '../../data/alphaLooks';
 import type { LevelPresentation } from '../../presentation/levelPresentation';
 import { survivorName } from '../../sim/missions/survivorName';
 import { l7DepartureOf, l7EncountersOf } from './services';
+import { lineRules } from './lineRules';
 import { dHypot } from '../../core/deterministicMath';
 
 export const levelSevenPresentation: LevelPresentation = {
+  story: { line: (_world, id) => lineRules[id] },
   cast: {
     // The column starts together. Both alternates need their turned twins too.
     looks: () => [
@@ -48,6 +50,7 @@ export const levelSevenPresentation: LevelPresentation = {
         start: 'the night exit',
         'night-exit': 'the night exit',
         rocket: 'the rocket launcher',
+        'town-edge': 'the edge of Fairhaven',
         corridor: 'the evacuation corridor',
       },
     },

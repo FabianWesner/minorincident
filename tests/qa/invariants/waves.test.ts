@@ -288,10 +288,7 @@ for (const tier of ['high', 'low'] as const)
           entry.closedAt = 0;
         }
         const before = w.systems.missions!.state.l6!.spawnLog.length;
-        // The shelter breaches come through watched doors once their announcement is 1.5 s old; this one is measured at that moment.
-        state.breach1At = state.breach2At = w.tick - 90;
         c.spawn(count, doors, wave);
-        state.breach1At = state.breach2At = Infinity;
         const ids = w.systems.missions!.state.l6!.spawnLog.slice(before).map(q => q.id);
         if (wave === 4) {
           // Q-327: admission beside the platform is insufficient. Put the courier

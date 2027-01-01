@@ -5,15 +5,9 @@
 import { allyState } from '../../../sim/npc/types';
 import { leaveSeat } from '../../../sim/npc/MorningRoutines';
 import { l6, l6Doors, l6InjuryLines } from '../data';
-import type { Point } from '../../../sim/npc/types';
 import type { L6State } from '../state';
 import { dist, ticks } from '../../../core/maths';
 import type { LevelSixSubway } from '../LevelSixSubway';
-
-/** Retry opening arrivals whose doorway was watched when the breach began. */
-export function holdWaveInterval(): number {
-  return ticks(2.5);
-}
 
 /** Announced L6 cohorts outrank distant, idle ambient fillers when the authored cap is full. */
 export function retireIdleFillers(controller: LevelSixSubway, capacity: number): void {
@@ -133,60 +127,6 @@ export function spawnReservation(controller: LevelSixSubway, n: number, i: numbe
   return { currentEntry, liveEntries };
 }
 
-/** The first off-screen snapped mouth among the candidate doors (shelter breaches enter in view after 1.5 s of refusals). */
-export function spawnSite(controller: LevelSixSubway, wave: number, i: number, requested: number, candidates: number[]) {
-  const w = controller.w,
-    ai = w.systems.infected!;
-  const mouth = (index: number, breachOffset = 20) => {
-    const original = l6Doors[index];
-    // Breach two enters through the watched shelter doors and approaches
-    // the corridor without appearing among the shelter residents.
-    const base = wave === 2 && index < 2 ? { ...original, z: -14 } : original;
-    const rank = wave === 4 ? controller.s.spawnLog.filter(entry => entry.wave === 4 && entry.door === requested).length % 2 : 0;
-    const inward = wave === 4 ? 1.4 + rank * 1.4 : wave === 3 ? 4.4 : 1.4;
-    return {
-      x: base.x + (wave === 4 ? [-3, 3][rank] : (i % 2) * 0.8),
-      z: base.z + (wave === 1 || wave === 2 ? breachOffset : index > 1 && base.z < l6.tunnel.z ? inward : -inward),
-    };
-  };
-  let door: number | undefined,
-    at: Point | undefined,
-    snapped = false,
-    watched: { door: number; at: Point } | undefined;
-  for (const index of candidates) {
-    // The first breach emerges on the corridor side of its service doors.
-    // The former 20 m offset placed it among the shelter crowd, turning
-    // residents before the retreat objective could begin. Both shelter
-    // breaches emerge on the corridor side of their service doors.
-    const offsets = wave === 1 ? [14, 20] : wave === 2 ? [14, 20] : [20];
-    for (const offset of offsets) {
-      let candidate: Point;
-      try {
-        candidate = controller.snap(mouth(index, offset), wave === 4 ? w.entities.get(1)!.transform : undefined);
-        snapped = true;
-      } catch {
-        continue;
-      }
-      if (ai.director.offscreen(candidate, 0.6)) {
-        door = index;
-        at = candidate;
-        break;
-      }
-      if ((wave === 1 || wave === 2) && !watched) watched = { door: index, at: candidate };
-    }
-    if (door !== undefined) break;
-  }
-  // PO-style real input (v3-l6l7 D1): a courier who stands and watches the
-  // shelter doors saw no breach at all, because every mouth was on screen.
-  // The shelter breaches come through those doors, so after 1.5 s of
-  // refusals they enter in view instead of never.
-  if ((door === undefined || !at) && watched && w.tick >= (wave === 1 ? controller.s.breach1At : controller.s.breach2At) + 90) {
-    door = watched.door;
-    at = watched.at;
-  }
-  return { door, at, snapped };
-}
-
 export function breach(controller: LevelSixSubway, second: boolean): void {
   const s = controller.s,
     w = controller.w;
@@ -200,17 +140,34 @@ export function breach(controller: LevelSixSubway, second: boolean): void {
     s.arrivals = { remaining: l6.breach.secondCount, door: 0, nextAt: w.tick };
   } else {
     s.phase = 'first';
-    controller.spawn(l6.breach.firstCount, [0, 1], 1);
-    s.nextWave = controller.w.tick + holdWaveInterval();
+    controller.spawn(l6.breach.firstCount - l6.breach.followAt.length, [0, 1], 1);
     controller.mission.setState('breached', true);
   }
   w.events.emit({ type: second ? 'l6.breach2' : 'l6.breach1', tick: w.tick });
+}
+
+/** The rest of the first wave, one by one until the second: somebody is always on the way to her. */
+export function firstWave(controller: LevelSixSubway): void {
+  const s = controller.s,
+    { tick } = controller.w,
+    came = s.spawnLog.filter(e => e.wave === 1).length,
+    next = came - (l6.breach.firstCount - l6.breach.followAt.length);
+  if (came >= l6.breach.firstCount || tick < s.nextWave) return;
+  const due = next < 0 ? 0 : s.breach1At + (s.breach2At - s.breach1At) * l6.breach.followAt[next];
+  if (tick >= due && !controller.spawn(1, [came % 2], 1)) s.nextWave = tick + 15;
+}
+
+/** When the hall is given up: after its time, or, with too many bitten, a moment after the doors give way again. */
+export function retreatAt(s: L6State): number {
+  const end = s.breach2At + ticks(l6.breach.holdS);
+  return s.overrunAt ? Math.min(end, Math.max(s.breach2At, s.overrunAt) + ticks(l6.breach.callS)) : end;
 }
 
 export function abandon(controller: LevelSixSubway): void {
   if (controller.s.abandonAt) return;
   const s = controller.s;
   s.abandonAt = controller.w.tick;
+  s.nextWave = s.abandonAt + ticks(1.25);
   s.phase = 'retreat';
   const residents = s.survivors.map(r => controller.w.entities.get(r.id)!);
   const existing = residents.slice(1).filter(e => !!e.civilian?.ally?.gun).length;

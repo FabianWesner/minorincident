@@ -487,7 +487,11 @@ test('checkpoints: death restores objectives, HP, charges and rebased weapon tim
     expect(restored.survivors.find(r => r.id === memberId)!.status).toBe('following');
     expect(w.entities.get(memberId)!.civilian!.survivor!.mode).toBe('follow');
     const leaderX = restored.leaderX;
-    for (let i = 0; i < 600; i++) w.update();
+    // She goes with them: with infected about the head of the column waits for her to cover it.
+    for (let i = 0; i < 600; i++) {
+      missionControls(w).teleport('player', { x: restored.leaderX + 1.5, z: restored.leaderZ + 1.5 });
+      w.update();
+    }
     expect(restored.leaderZ, 'the retreat column leaves the shelter approach after checkpoint retry').toBeGreaterThan(10);
     expect(restored.leaderX, 'the retreat leader advances after checkpoint retry').toBeGreaterThan(leaderX);
     expect(
@@ -555,7 +559,7 @@ async function shelterRecoveryIsShared(): Promise<void> {
       [old, 1],
       [hatch, 4],
     ] as const)
-      s.spawnLog.push({ id: e.id, wave, door: wave === 1 ? 0 : 2, tick: w.tick, x: e.transform.x, z: e.transform.z, offscreen: true });
+      s.spawnLog.push({ id: e.id, wave, door: wave === 1 ? 0 : 2, tick: w.tick, x: e.transform.x, z: e.transform.z });
     let attackId = 10000;
     const hit = (e: typeof old) =>
       w.systems.combat!.damage.apply({

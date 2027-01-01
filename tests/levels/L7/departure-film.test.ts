@@ -33,7 +33,7 @@ async function departure(film: boolean, { skipAt = Infinity, alone = false } = {
   const { host, view, press, waiting } = filmHost(w),
     scene = new DepartureView(host),
     seen: string[] = [];
-  for (let i = 0; i < 560; i++) {
+  for (let i = 0; i < 630; i++) {
     if (film) {
       scene.camera();
       const size = (view.filmShot as unknown as { current: { size: string } } | undefined)?.current.size ?? 'game';
@@ -61,6 +61,6 @@ test('watching, skipping or never having the film of the bus leaves the same end
   expect(plain.hash).toEqual(watched.hash);
 });
 
-test('with nobody else aboard there is only the bus on the road', async () => {
-  expect((await departure(true, { alone: true })).seen).toEqual(['wide']);
+test('she is seen climbing in and at the window also when nobody else came through', async () => {
+  expect((await departure(true, { alone: true })).seen).toEqual(['wide', 'close', 'wide']);
 });

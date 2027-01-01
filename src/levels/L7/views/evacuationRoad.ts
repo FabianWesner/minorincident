@@ -3,6 +3,7 @@ import type { DistrictLayout } from '../../../content/districts/types';
 import { Rng } from '../../../core/Rng';
 import { bone, box, disc, honey } from '../../../render/district/signCanvas';
 import { coachLane, runoff, wetTracks } from './roadSignals';
+import { l7Mouth } from '../data';
 import { l7StreetDamage } from '../layout';
 
 type Ink = CanvasRenderingContext2D;
@@ -15,6 +16,9 @@ const ramp = { start: 85, end: 290, pitch: 5, north: 2, south: 30, centre: 15 };
 const apronMinZ = -15,
   apronMaxZ = 45;
 const coatHeight = 0.022;
+
+/** Where the army's plate lies over the shaft of the metro instead of asphalt. */
+const plate = { from: l7Mouth.x - 4.2, to: l7Mouth.x + 6, north: 12.76, south: 19.04 };
 
 /** Stitch the real five-metre terraces. Leave the stairwell open in the deck. */
 export function roadSkin(height: (x: number, z: number) => number, surfaces: DistrictLayout['surfaces']) {
@@ -39,11 +43,13 @@ export function roadSkin(height: (x: number, z: number) => number, surfaces: Dis
   for (let x = start; x < end; x += pitch) {
     const y = height(x + pitch / 2, centre) + coatHeight;
     if (last && y > last) panel(x, x, north, south, last, y);
-    if (x >= 245 && x < 260) {
-      if (x === 245) panel(245, 246, 12.76, 19.04, y);
-      panel(x, x + pitch, north, 12.76, y);
-      panel(x, x + pitch, 19.04, south, y);
-      if (x === 255) panel(256.2, 260, 12.76, 19.04, y);
+    const a = Math.max(x, plate.from),
+      b = Math.min(x + pitch, plate.to);
+    if (a < b) {
+      panel(x, x + pitch, north, plate.north, y);
+      panel(x, x + pitch, plate.south, south, y);
+      if (x < a) panel(x, a, plate.north, plate.south, y);
+      if (b < x + pitch) panel(b, x + pitch, plate.north, plate.south, y);
     } else panel(x, x + pitch, north, south, y);
     last = y;
   }

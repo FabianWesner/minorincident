@@ -16,10 +16,14 @@ export const l7Rocket = {
   icon: 'icon.rocket-launcher',
   vehicle: 'veh.military-truck',
   decay: 'wrecked',
-  vehicleExitOffset: [3, -3],
+  vehicleExitOffset: [3, -4.3],
   exitOffset: [3, 0],
   interactTicks: 36,
 } as const;
+
+/** The metro mouth they came up through, at the end of the street behind them: its arch opens to the west, the way they
+ * run, and the army's plate lies over the shaft again. Nobody passes under its roof. */
+export const l7Mouth = { x: 283, z: 15.9, yaw: 0 } as const;
 
 /** Encounter anchors on the retained Northgate, Harbor and Lakeshore roads; E2 owns the bus. */
 export const l7Encounters = {
@@ -33,6 +37,18 @@ export const l7Encounters = {
   finalReadyAlphas: 2,
   horde: { x: -64, z: 46 },
   passage: { x: -76, z: 46 },
+  /** The checkpoint of the long run: taken from `x` on, at the latest at `lastX`. */
+  townEdge: { x: 94, z: 15, lastX: 40 },
+  /** From `fromX` on everybody between `nearM` and `reachM` of her is sent for her. The escort holds most of them in the
+   * corridor; so some of the street packs she has run past, each at least `lostM` behind, come by the rear yards instead: a row
+   * of `abreast` from behind the houses every `everyTicks`, as long as the group climbs in. */
+  siege: {
+    fromX: -38,
+    everyTicks: 60,
+    nearM: 8,
+    reachM: 90,
+    yards: { x: -71.5, z: 19, abreast: 2, gapM: 1.3, everyTicks: 100, count: 16, lostM: 45 },
+  },
   // The party forms east of the courier, behind the westbound escape heading.
   // Keep the opening pack close enough to engage at pickup; its east rank
   // still clears the nearest follower by 3 m including both body radii.
@@ -48,7 +64,8 @@ export const l7Encounters = {
       [0, 47],
       [65, 46],
       [-36, 41.7],
-      [-70.5, 47.5],
+      // Beside the place where she waits for the group, not in it.
+      [-67.8, 50.2],
     ],
   },
 } as const;
@@ -76,8 +93,13 @@ export const l7Departure = {
   stallTicks: 20 * 60,
   /** Bus lane: straight east along Lakeshore Drive. */
   lane: l7DepartureLane,
-  seconds: 9,
-  fadeAtSeconds: 8.6,
+  /** So long the bus still stands: she and the dog climb in, and its door shuts behind them (`doorS`: nobody holds it any more). */
+  boardS: 3.2,
+  doorS: 1.1,
+  seconds: 6.7,
+  fadeAtSeconds: 6.4,
+  /** So far it drives while one watches, of the lane that is kept clear. */
+  toX: 10,
   /** With infected still at her heels the mission lets the fight run on for some seconds (Mission.runOut): dark only for the last of them. */
   lastDarkSeconds: 0.6,
   /** Camera relative to the bus: ahead of it, high, looking back past the bus at the city behind. */
