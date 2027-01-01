@@ -214,7 +214,9 @@ export class LevelSixBot {
       return true;
     }
     const tail = friends.length ? Math.min(...friends.map(r => w.entities.get(r.id)!.transform.x)) : s.leaderX;
-    if (p.x > tail + (this.profile === 'newbie' ? 4 : 6)) return true;
+    // The escalator is as wide as two: whoever stops on it stops everybody behind her.
+    const onStairs = p.x > l6.escalator.from - 1 && p.x < l6.escalator.to + 2;
+    if (!onStairs && p.x > tail + (this.profile === 'newbie' ? 4 : 6)) return true;
     return false;
   }
   /** Close a cleared gate from its interaction spot, or cover a crossing from the authored waiting spot; true to stop. */

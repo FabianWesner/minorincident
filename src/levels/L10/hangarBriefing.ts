@@ -14,6 +14,17 @@ export function hangarBriefingRemainingTicks(line: number, ticksIntoLine: number
   return Math.max(0, total - (line < cureHangarConversation.length ? Math.max(0, ticksIntoLine) : 0));
 }
 
+/** Voss talks to the courier, who stands and listens (a press ends it: `LevelTenStory`). */
+export function hangarTalk(mission: Mission): boolean {
+  const { state, world } = mission;
+  return (
+    state.steps.research?.status === 'active' &&
+    !state.states['hangar-dialogue-done'] &&
+    !!(state.counters['hangar-line'] || state.counters['hangar-line-ticks']) &&
+    insideCureHangar(world.entities.get(1)!.transform)
+  );
+}
+
 /** The objective line during the hangar briefing, or null when no briefing is running for the courier. */
 export function hangarBriefingText(mission: Mission | null | undefined): string | null {
   if (!mission) return null;

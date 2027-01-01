@@ -7,7 +7,7 @@ import { below, blow, blowEnds, empty, isBlow, leaves, stance, toss, type Frame 
 /** Seconds: up and down with a fight, at once for a blow or a shot; one weapon down, the next one up, and both in haste. */
 const up = 0.25, down = 0.5, haste = 0.1, lower = 0.13, raise = 0.19, hurried = 0.05;
 /** Ticks it stays up after the last shot, blow or throw. */
-const lasts = 130;
+const lasts = 130, beat = 30;
 const names = new Map((Object.keys(weapons) as WeaponName[]).map(n => [weapons[n].model as string, n]));
 type Act = { name: 'forehand' | 'backhand' | 'overhead' | 'throw'; t: number; hit: number; from: Frame };
 
@@ -60,6 +60,15 @@ export class EyeArms {
     }
     this.kick(f, dt, fired);
     return this.weapon;
+  }
+  /** She lifts it off its place with both hands: it is in the picture at once, and stays for a beat. */
+  take(f: Figure) {
+    this.weapon = f.weapon;
+    this.level = f.weapon ? 1 : 0;
+    this.height = 1;
+    this.act = undefined;
+    this.since = lasts - beat;
+    Object.assign(this.known, { name: f.actor.name, t: f.actor.t, shots: f.shots });
   }
   private change(f: Figure, dt: number, fresh: boolean) {
     const next = f.weapon;

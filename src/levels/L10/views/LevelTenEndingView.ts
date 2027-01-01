@@ -7,6 +7,7 @@ import {
   Mesh,
   Object3D,
   PlaneGeometry,
+  Vector3,
   type BufferGeometry,
   type Material,
   type Scene,
@@ -27,6 +28,7 @@ import type { View } from '../../../render/View';
 import { groundTide } from '../../../render/GroundTide';
 import { cameraFraming } from '../../../data/cameraFraming';
 import { GlowPuffs } from './CureGlow';
+import { releasedFor } from './releaseScene';
 import { shots, type Item } from './montage';
 import { montageSet, skyline } from './montageSet';
 import { palette } from '../../../data/palette';
@@ -34,6 +36,10 @@ import { l10Closing } from '../closing';
 import { Shots } from '../../../render/shots';
 import { FilmedWave, type Walker } from './filmedWave';
 
+/** Seconds after the release when she sits on the steps. */
+const closingAt = 45;
+/** From this far away the valley is its map. */
+export const overviewFromM = 250;
 /** The montage sets stand this far south of the console, beyond the level and its lights, so showing them never
  * hides the level (run hitches: hiding scene children changed the light set and recompiled every program). */
 const away = 2600;
@@ -96,7 +102,10 @@ export class LevelTenEndingView extends Group {
   /** The pictures of the wave are a film: the narrow line below, and no bubble over a face. */
   private readonly lens = new Shots();
   private readonly people: FilmedWave;
-  /** How much of its light the wave has brought to the picture, 0 to 1; undefined outside the montage. */
+  private readonly ahead = new Vector3();
+  private readonly origin = new Vector3();
+  private readonly puffAt = new Vector3();
+  /** How much of its light the wave has brought to the picture, 0 to 1; undefined before the wave. It stays to the end. */
   light?: number;
   readonly errors: string[] = [];
   constructor(
@@ -227,13 +236,17 @@ export class LevelTenEndingView extends Group {
           }
         }
       if (i === 6)
-        for (const [id, x] of [
-          ['npc.lab-tech-b', -1.2],
-          ['npc.national-guard', 1.2],
-          [this.world.systems.missions!.state.states['sam-alive'] ? 'npc.sam.aftermath' : 'npc.national-guard', 0],
-        ] as const) {
+        for (const { id, x, look } of [
+          { id: 'npc.lab-tech-b', x: -1.2, look: 'person.voss' },
+          { id: 'npc.national-guard', x: 1.2, look: 'person.ruiz' },
+          this.world.systems.missions!.state.states['sam-alive']
+            ? { id: 'npc.sam.aftermath', x: 0, look: 'npc.sam.aftermath' }
+            : { id: 'npc.national-guard', x: 0, look: 'person.reyes' },
+        ]) {
           const actor = await this.figure(group, id, x, -8 + (x === 0 ? 0.4 : 0), 0, i);
-          if (actor) actor.walk = 0.55;
+          if (!actor) continue;
+          actor.walk = 0.55;
+          actor.look = look;
         }
       if (i === 7)
         for (let n = 0; n < townCast.length; n++) {
@@ -312,7 +325,7 @@ export class LevelTenEndingView extends Group {
       const back = this.montage;
       if (back) {
         this.montage = false;
-        view.returnsTo = this.light = undefined;
+        view.returnsTo = undefined;
         this.glow.offset.z = 0;
         this.people.clear();
         if (view.filmShot === this.lens) view.endShot(false);
@@ -320,8 +333,10 @@ export class LevelTenEndingView extends Group {
       }
       this.stage.visible = false;
       this.lastShot = -1;
+      this.light = front && seconds >= closingAt && phase !== 'done' ? 1 : undefined;
       if (front && phase !== 'done') this.release(seconds, front.radius, epiloguePull(ticks), phase === 'thanks');
       this.closingCamera(view, ticks, phase, back);
+      if (epiloguePull(ticks) > 0 && phase !== 'thanks') this.cloud(view);
     }
     this.glow.end();
   }
@@ -377,7 +392,9 @@ export class LevelTenEndingView extends Group {
     }
   }
   /** Release beat (0-8 s) and after: a glowing column from the console, the tide ring, settling motes. */
-  private release(seconds: number, radius: number, pull: number, thanks: boolean): void {
+  private release(since: number, radius: number, pull: number, thanks: boolean): void {
+    const seconds = releasedFor(since);
+    if (seconds < 0) return;
     const ramp = Math.min(1, seconds / 0.6),
       linger = seconds < 14 ? 1 : Math.max(0.45, 1 - (seconds - 14) / 12);
     const grow = 1 + pull * 16,
@@ -432,12 +449,24 @@ export class LevelTenEndingView extends Group {
       if (i % 3 === 0) this.glow.puff(Math.cos(angle + 1) * r, 0.35, Math.sin(angle + 1) * r, 4 + u * 3, 0.07 * ramp);
     }
   }
+  /** On the way up the view goes through a bank of the glowing dust; in it the streets give way to the map of the valley. */
+  private cloud(view: View): void {
+    const { position } = view.camera,
+      far = position.distanceTo(view.cameraTarget) / overviewFromM,
+      thick = Math.exp(-(((far - 1) / 0.45) ** 2));
+    this.ahead.subVectors(view.cameraTarget, position).normalize();
+    this.origin.setFromMatrixPosition(this.matrixWorld);
+    for (let i = 0; i < 5; i++) {
+      const at = this.puffAt.copy(position).addScaledVector(this.ahead, 60 + i * 14).sub(this.origin);
+      this.glow.puff(at.x + 34 * Math.sin(i * 2.4 + far * 3), at.y, at.z + 26 * Math.cos(i * 2.4), 190, 0.36 * thick);
+    }
+  }
   private closingCamera(view: View, ticks: number, phase: string | undefined, cut = false): void {
     const pull = epiloguePull(ticks),
       console = this.world.systems.missions?.def.anchors['cure-console'];
     if (!console) return;
     const shot = l10Closing.camera(console, view.camera.aspect, l10Closing.seat(this.world));
-    if (phase === 'thanks' || (ticks >= 45 * 60 && pull === 0)) {
+    if (phase === 'thanks' || (ticks >= closingAt * 60 && pull === 0)) {
       view.camera.near = 0.1;
       view.camera.far = 600;
       view.camera.updateProjectionMatrix();

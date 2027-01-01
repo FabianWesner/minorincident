@@ -209,6 +209,18 @@ export function emergeResident(
   const id = opts.archetype ? world.systems.infected!.spawn(opts.archetype, at) : outbreak!.spawnPedestrian(at, opts.look);
   const e = world.entities.get(id)!;
   if (!opts.archetype) outbreak!.turnNow(e, opts.tier);
+  comeThrough(world, house, e, tick, opts);
+  return id;
+}
+
+/** An infected that has just been made stands behind the door, and his scripted walk out of it begins (`startAt`: later). */
+export function comeThrough(
+  world: SimWorld,
+  house: HouseEmergence,
+  e: EntitySnapshot,
+  tick: number,
+  opts: { inside?: number; lateral?: number; startAt?: number } = {},
+): void {
   place(world, house, e, -(opts.inside ?? emergeInsideM), opts.lateral ?? 0);
   e.transform.yaw = -dAtan2(house.nz, house.nx);
   let walk = (opts.inside ?? emergeInsideM) + dHypot(house.sx - house.x, house.sz - house.z),
@@ -218,7 +230,8 @@ export function emergeResident(
     from = p;
   }
   walk /= house.speedMs ?? emergeSpeedMs;
-  const until = tick + ticksCeil(walk) + 60;
+  const startAt = opts.startAt && opts.startAt > tick ? opts.startAt : undefined,
+    until = tick + ticksCeil(walk) + 60;
   // Stunned = no AI at all (updateHuman in ai/infected/humanBrain.ts); `emerging` = no body separation (it would snap the body onto
   // the nearest nav cell and reset its height): the scripted walk owns the body until the doorstep.
   if (e.combat) e.combat.staggerUntil = tick + 2;
@@ -236,9 +249,8 @@ export function emergeResident(
   };
   world.solids.admit(e, 'house.emergence', 0, false);
   world.doors.open(doorId(house), { x: house.x, z: house.z, nx: house.nx, nz: house.nz }, tick);
-  (house.walking ??= []).push({ id, until, leg: -1, ...(opts.lateral ? { lane: opts.lateral } : {}) });
-  house.ids.push(id);
-  return id;
+  (house.walking ??= []).push({ id: e.id, until, leg: -1, ...(opts.lateral ? { lane: opts.lateral } : {}), ...(startAt ? { startAt } : {}) });
+  house.ids.push(e.id);
 }
 /** On the door line `s` metres past the threshold (`lateral` metres to the side, + = right of the outward normal). */
 function place(

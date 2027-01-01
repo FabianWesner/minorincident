@@ -434,12 +434,17 @@ export class VehicleView extends Group {
     const passenger = state.passengers?.find(p => p.phase !== 'seated');
     const elapsed =
       driverElapsed < carTransitionTicks ? driverElapsed : passenger ? this.world.tick + alpha - 1 - passenger.started : carTransitionTicks;
-    const side = holdCrewDoor(this.world, id, record, alpha) ? 1 : driverElapsed < carTransitionTicks ? transition!.side : (passenger?.side ?? transition?.side ?? 1),
+    // The crew follows the exiting passenger through the same leaf, including
+    // the closing swing after the last passenger has touched the ground.
+    const crewDoor = holdCrewDoor(this.world, id, record, alpha);
+    const unloading = this.presentedCrew?.id === id && transition?.carId === id && transition.kind === 'exit';
+    const side = unloading ? transition.side : crewDoor ? 1 : driverElapsed < carTransitionTicks ? transition!.side : (passenger?.side ?? transition?.side ?? 1),
       player = this.world.entities.get(1)!;
     const dx = player.transform.x - p.x,
       dz = player.transform.z - p.z;
     const along = dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw),
       out = side * (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw));
+    const inSweep = Math.abs(along - body.def.doorX) < 0.8 && out > body.def.width / 2 + 0.2 && out < body.def.width / 2 + 1.25;
     // An exiting courier stands in the door sweep: keep it open until she steps clear.
     if (
       transition?.carId === id &&
@@ -447,9 +452,7 @@ export class VehicleView extends Group {
       elapsed >= 12 &&
       !player.hidden &&
       player.health.current > 0 &&
-      Math.abs(along - body.def.doorX) < 0.8 &&
-      out > body.def.width / 2 + 0.2 &&
-      out < body.def.width / 2 + 1.25
+      (inSweep || (unloading && driverElapsed < carTransitionTicks))
     )
       record.doorHeldAt = this.world.tick + alpha - 1;
     const sinceHeld = (this.world.tick + alpha - 1 - record.doorHeldAt) / 18;
@@ -465,7 +468,7 @@ export class VehicleView extends Group {
       const leaf = record.model.getObjectByName(name);
       if (!leaf) continue;
       leaf.userData.closedYaw ??= leaf.rotation.y;
-      leaf.rotation.y = leaf.userData.closedYaw + (side === sign ? sign * open * 1.15 : 0);
+      leaf.rotation.y = leaf.userData.closedYaw + (side === sign ? sign * open * (unloading ? 1.5 : 1.15) : 0);
     }
   }
   /** Hero rim, brake/siren lamps, the entry ring, char and damage smoke/fire. */

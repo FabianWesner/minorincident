@@ -1,7 +1,8 @@
 // Her own body as she sees it: the whole figure as it stands, runs and strikes, hung under the lens by its neck.
 import { Matrix4, type PerspectiveCamera, Vector3 } from 'three/webgpu';
+import type { StagedCourier } from '../../../../src/render/levelView';
 import type { Figure } from '../../core/figure';
-import { clamp, ease, mix, qaxis, qbasis, qconj, qmul, qrot, qslerp, unit, wrap, type Vec } from '../../core/math';
+import { clamp, cross, ease, mix, qaxis, qbasis, qconj, qmul, qrot, qslerp, unit, wrap, type Vec } from '../../core/math';
 import { Solved } from '../../core/pose';
 import { B, type Skeleton } from '../../core/skeleton';
 import { fingerOf, Skinning } from '../../core/skinning';
@@ -9,7 +10,7 @@ import { bareFist } from '../../core/bareFist';
 import type { Seen } from '../../page/doll';
 import { EyeArms } from './eyeArms';
 import { EyeGrip } from './eyeGrip';
-import type { Frame } from './eyeStances';
+import { along, between, type Frame } from './eyeStances';
 import type { Weapon } from '../../core/weapons';
 import { above, ahead, tooNear } from './lensRoom';
 
@@ -20,7 +21,9 @@ const at = new Vector3();
 const nothing: Seen = { at: [0, 0, 0], turn: [0, 0, 0, 1] };
 /** The left fist up beside a weapon for the right hand, as when both are empty, and which arm a body belongs to. */
 const freeHand: Frame = { at: [0.19, -0.25, 0.46], turn: qbasis([0, 0, 0, 1], [0.9, 0.288, -0.327], [0, -0.75, -0.6614], [-0.436, 0.595, -0.675]) as number[] };
+const xyz = (p: { x: number; y: number; z: number }) => [p.x, p.y, p.z];
 const armOf = (body: number) => (body >= B.arm[0] && body <= B.hand[0] ? 0 : body >= B.arm[1] && body <= B.hand[1] ? 1 : -1);
+type Take = NonNullable<StagedCourier['hold']>;
 type Local = (x: number, y: number, z: number) => Vec;
 type Pose = { turns: Float64Array; local: Float64Array; hip: number[]; yaw: number };
 
@@ -97,13 +100,15 @@ export class OwnBody {
     return this.skin;
   }
 
-  /** `eye`: where the lens is without the sway of her steps. `fists`: how far she has her hands up, 0 to 1; `fights`: she needs what she holds. */
-  draw(f: Figure, tick: number, alpha: number, camera: PerspectiveCamera, eye: Vector3, heading: number, pitch: number, fists: number, fights = fists > 0) {
+  /** `eye`: where the lens is without the sway of her steps. `fists`: how far she has her hands up, 0 to 1; `fights`: she needs what she holds;
+   * `take`: a tool that she lifts off its place with both hands. */
+  draw(f: Figure, tick: number, alpha: number, camera: PerspectiveCamera, eye: Vector3, heading: number, pitch: number, fists: number, fights = fists > 0, take?: Take) {
     const { solve, s, skin, turns, hands, arms } = this;
     this.keep(f, tick);
     const { was, now } = this, time = tick + alpha, dt = clamp((time - this.time) / 60, 0, 0.1);
     this.time = time;
-    arms.step(f, dt, fights, (1 - alpha) / 60);
+    if (take) arms.take(f);
+    else arms.step(f, dt, fights, (1 - alpha) / 60);
     // Her hands hold it for the eye, or are empty for it; else it is the figure's own.
     const held = arms.level && arms.weapon, weapon = arms.level ? arms.weapon : f.weapon;
     skin.slide = undefined;
@@ -134,17 +139,23 @@ export class OwnBody {
     if (held) low *= 1 - arms.level;
     this.duck += (Math.min(0.24, low) - this.duck) * (1 - Math.exp(-dt * (low > this.duck ? 40 : 7)));
     hip[1] -= this.duck;
+    if (take) {
+      // As she reaches the handle her shoulders follow the hands.
+      const lean = local(0, 0.015, 0.046);
+      for (let k = 0; k < 3; k++) hip[k] += lean[k] * (take.weight ?? 1);
+    }
     const place = (j: number) => skin.place[j].map((x, k) => x + hip[k]);
-    if (held) return this.armed(f, held, camera, eye, heading, pitch, hip, alpha);
+    if (held) return this.armed(f, held, camera, eye, heading, pitch, hip, alpha, take);
     const idle = !f.actor.name;
     this.grip = clamp(this.grip + (!weapon && (idle || f.actor.bareStrike) ? dt / 0.16 : -dt / 0.07), 0, 1);
-    const up = weapon ? 0 : this.grip * fists * (1 - arms.lowered), w = up * up * (3 - 2 * up);
+    const up = weapon ? 0 : take ? take.weight ?? 1 : this.grip * fists * (1 - arms.lowered), w = up * up * (3 - 2 * up);
 
     const wrists = hands.map(place), shoulders = B.arm.map(b => place(s.joints.indexOf(b === B.arm[0] ? 'armL' : 'armR')));
     const palms = B.hand.map(b => Array.from(turns.subarray(b * 4, b * 4 + 4)));
-    if (w) this.guard(f, (1 - alpha) / 60, eye, hip, local, pitch, wrists, palms, w);
+    if (w && !take) this.guard(f, (1 - alpha) / 60, eye, hip, local, pitch, wrists, palms, w);
+    if (w && take) this.lift(take, eye, hip, local, pitch, wrists, palms, w);
     const slide = w ? [[0, 0, 0], [0, 0, 0]] : undefined;
-    this.clear(f, camera, wrists, shoulders, spin, place, local, w, dt);
+    if (!take) this.clear(f, camera, wrists, shoulders, spin, place, local, w, dt);
     for (const i of [0, 1]) {
       const arm = B.arm[i], from = place(hands[i]), way = wrists[i].map((x, k) => x - shoulders[i][k]), far = Math.hypot(...way), short = Math.max(0, far - straight * (s.upper + s.fore));
       if (Math.hypot(...from.map((x, k) => x - wrists[i][k])) < 1e-4) continue;
@@ -160,10 +171,10 @@ export class OwnBody {
     // At rest the complete grip hangs out of sight. Rotate both
     // arms about the line of the shoulders so the hands stay on the handle.
     if (weapon && idle) this.sink(local, pitch);
-    const curl = 0.9 * w;
+    const curl = take ? ease(0.7, 1, w) : 0.9 * w;
     skin.write(turns, hip, f.solved.collar, [0, 0], [curl, curl]);
     this.fingers(alpha, w);
-    if (!weapon) bareFist(skin, w);
+    if (!weapon && !take) bareFist(skin, w);
     skin.slide = slide;
     return skin;
   }
@@ -177,7 +188,7 @@ export class OwnBody {
     }
   }
   /** What she fights with, at its place in the picture, in her own hands. */
-  private armed(f: Figure, weapon: Weapon, camera: PerspectiveCamera, eye: Vector3, heading: number, pitch: number, hip: number[], alpha: number) {
+  private armed(f: Figure, weapon: Weapon, camera: PerspectiveCamera, eye: Vector3, heading: number, pitch: number, hip: number[], alpha: number, take?: Take) {
     const { skin, turns, s, arms } = this, frame = qaxis([], 0, 1, 0, Math.PI / 2 - heading), local = (x: number, y: number, z: number) => qrot([], frame, [x, y, z]);
     const look = qmul([], frame, qaxis([], 1, 0, 0, pitch)), narrow = clamp(camera.aspect / 1.4, 0.4, 1), w = ease(0, 1, arms.level);
     const out = (o: Frame): Frame => ({ at: qrot([], look, [o.at[0] * narrow, o.at[1], o.at[2]]).map((v, k) => v + eye.getComponent(k)) as number[], turn: Array.from(qmul([], look, o.turn)) });
@@ -185,7 +196,9 @@ export class OwnBody {
     if (w < 1 && !f.actor.name) { this.sink(local, pitch); skin.write(turns, [0, 0, 0], f.solved.collar, [0, 0], [0, 0]); }
     const place = (joint: string) => skin.place[s.joints.indexOf(joint)].map((x, k) => x + hip[k]);
     const held = arms.frame(f, mark), size = weapon.scale * f.sheet.tool;
-    const { slide, inHand } = this.holds.pose(f, weapon, out(held), w, arms, turns, place, local, out(freeHand));
+    // It comes from the place where it hung, blade up, its back towards her.
+    const ready = out(held), seen = take ? between(ready, along(xyz(take.right), xyz(take.right).map((v, k) => v - xyz(take.left)[k]), local(0, 0, -1)), take.weight ?? 1) : ready;
+    const { slide, inHand } = this.holds.pose(f, weapon, seen, w, arms, turns, place, local, out(freeHand));
     skin.write(turns, hip, f.solved.collar, [0, 0], [weapon.kind === 'pistol' ? 0.75 : weapon.kind === 'long' ? 0.6 : 1, arms.open ? 0.1 : weapon.kind === 'thrown' ? 0.6 : 0.95]);
     this.fingers(alpha, w);
     skin.slide = slide;
@@ -209,6 +222,17 @@ export class OwnBody {
     for (const arm of B.arm) for (let joint = arm; joint <= arm + 2; joint++) {
       const q = this.turns.subarray(joint * 4, joint * 4 + 4);
       qmul(q, lower, Array.from(q));
+    }
+  }
+  /** Both hands on the handle of a tool that hangs before her: from low in the picture to it, `w` of the way. */
+  private lift({ left, right, weight: contact = 1 }: Take, eye: Vector3, hip: number[], local: Local, pitch: number, wrists: number[][], palms: number[][], w: number) {
+    const shaft = xyz(right).map((v, k) => v - xyz(left)[k]), length = Math.hypot(...shaft), axis = unit(local(-0.49, 0.81, 0.32).map((v, k) => mix(v, shaft[k] / length, contact)));
+    const low = local(-0.103, 0.396 - Math.sin(pitch - 0.25) * 0.32, 0.39), from = [eye.x, hip[1], eye.z], grip = low.map((v, k) => mix(from[k] + v, xyz(right)[k], contact));
+    for (const i of [0, 1]) {
+      const z = axis.map(v => (i ? v : -v)), x = unit(cross([], local(0, -0.3, -1), z)), turn = qbasis([0, 0, 0, 1], x, cross([], z, x), z);
+      const pad = qrot([], turn, this.s.grip[i]);
+      for (let k = 0; k < 3; k++) wrists[i][k] = mix(wrists[i][k], grip[k] - (i ? 0 : axis[k] * length) - pad[k], w);
+      qslerp(palms[i], palms[i].slice(), turn, w);
     }
   }
   /** Her closed fists low in the picture. One that strikes goes out to who is hit, and comes back. `late`: seconds this picture is behind the figure. */

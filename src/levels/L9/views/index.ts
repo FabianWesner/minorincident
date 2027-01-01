@@ -60,7 +60,8 @@ class LevelNineCamera implements LevelView {
     nodes.gradeContrast.value = 1.15;
     nodes.gradeSaturation.value = 1.24;
     nodes.hazeAmount.value = 0.041;
-    const active = this.host.view.playLens === this.lens;
+    // Behind her the lens stands over the road as it does in the cab.
+    const active = !!this.host.view.playLens;
     light.backdropHaze.value = active ? 1 : 0;
     if (active) {
       light.fogNear.value = 46;
@@ -91,8 +92,8 @@ class LevelNineCamera implements LevelView {
     const id = l9Of(world.systems.missions)?.state.carId;
     if (id !== undefined) await this.host.prewarmVehicleWreck(id);
   }
-  camera({ steering }: LevelCameraFrame): void {
-    this.lens.update(this.host);
+  camera({ steering, seconds }: LevelCameraFrame): void {
+    this.lens.update(this.host, seconds);
     const { world, view } = this.host;
     const drive = l9Of(world.systems.missions)?.state.driving;
     view.airborne = steering && !!drive?.jump;

@@ -5,7 +5,7 @@
  * trunk 1.2 m inside the truck and the rear feet over the log barrier. These probes follow the model bounds (+X forward,
  * x -1.84..+2.41 m, half-width about 1.0 m). Contacts with bodies keep the shared spine rule (animalSpine).
  */
-import { dCos, dSin } from '../../../core/deterministicMath';
+import { dCos, dHypot, dSin } from '../../../core/deterministicMath';
 import { TickSlot } from '../../../core/SimPhase';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../sim/world/types';
@@ -77,6 +77,7 @@ export function installElephantBody(w: SimWorld, elephantIds: () => readonly num
     () => {
       for (const id of elephantIds()) {
         const e = w.entities.get(id);
+        if (e?.infected && e.health.current <= 0 && !e.hidden) goRound(w, e);
         if (!e || e.health.current <= 0 || e.hidden || e.corpse || e.attachedTo !== undefined || e.transform.y > 2) continue;
         keepElephantClear(w, e);
       }
@@ -84,3 +85,36 @@ export function installElephantBody(w: SimWorld, elephantIds: () => readonly num
     TickSlot.longBodyFootprint,
   );
 }
+
+/** The dead bull is as high as her eyes. He stays lying, and everybody on foot goes round him: whoever gets into his body is
+ * moved out of it at a walk, and along him towards his nearer end, so nobody is held at his flank. */
+function goRound(w: SimWorld, bull: EntitySnapshot): void {
+  const fx = dCos(bull.transform.yaw),
+    fz = -dSin(bull.transform.yaw);
+  for (const id of w.spatial.query({ x: bull.transform.x, z: bull.transform.z, r: lying.half + lying.radius })) {
+    const e = w.entities.get(id);
+    if (!e || id === bull.id || e.hidden || e.passengerOf !== undefined || e.health.current <= 0) continue;
+    if (!e.infected && !e.civilian && id !== 1) continue;
+    if (Math.abs(e.transform.y - bull.transform.y) > 2 || e.infected?.specialAttack) continue;
+    const dx = e.transform.x - bull.transform.x,
+      dz = e.transform.z - bull.transform.z,
+      along = dx * fx + dz * fz,
+      across = dz * fx - dx * fz,
+      near = Math.max(-lying.half, Math.min(lying.half, along)),
+      off = dHypot(along - near, across),
+      deep = lying.radius - off;
+    if (deep <= 0) continue;
+    const step = Math.min(deep, lying.step),
+      out = off > 1e-3 ? { a: (along - near) / off, c: across / off } : { a: 0, c: 1 },
+      slide = Math.abs(along) < lying.half ? (along < 0 ? -1 : 1) * lying.step * 0.5 : 0,
+      a = out.a * step + slide,
+      c = out.c * step,
+      at = { x: e.transform.x + a * fx - c * fz, y: e.transform.y, z: e.transform.z + a * fz + c * fx };
+    if (!w.solids.clear(at, e.combat?.radius ?? 0.3, e.id, false)) continue;
+    e.transform.x = at.x;
+    e.transform.z = at.z;
+    w.solids.wrote(e, 'l8.dead-bull');
+    w.spatial.set(id, at.x, at.z);
+  }
+}
+const lying = { half: 1.5, radius: 1.5, step: 0.09 };

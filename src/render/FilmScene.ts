@@ -3,7 +3,7 @@ import { storyShot } from '../sim/missions/story';
 import type { LevelViewHost } from './levelView';
 import type { SimWorld } from '../sim/root/SimWorld';
 import { filmStage, type FilmStage } from './filmStage';
-import { Shots, type Shot } from './shots';
+import { Shots, type Sees, type Shot } from './shots';
 
 type Point = { x: number; z: number };
 /** The line of action of a shot, from the one it is about towards the other one, or the way they look or drive. */
@@ -23,6 +23,8 @@ export interface Take {
   readonly shot: Shot;
   readonly seconds: number;
   readonly line: () => Line | undefined;
+  /** Whom the lens has to show from where it stands, if its own place does not. */
+  readonly sees?: Sees;
 }
 
 /** The line of someone or something along its own heading. */
@@ -113,6 +115,7 @@ export class FilmScene {
           line.floor,
           cut.shot,
           Number.isFinite(cut.seconds) ? (seconds - from) / cut.seconds : 0,
+          'sees' in cut ? cut.sees : undefined,
         ),
     );
     return i;
@@ -125,11 +128,16 @@ export class FilmScene {
     const seconds = (world.tick - (start ?? 0)) / 60;
     if (start === undefined || view.spot || view.inspectionPose) this.stop(glide);
     else if (this.play(String(start), seconds, takes, glide) !== undefined) {
-      const said = world.systems.missions?.state.subtitle;
-      if (said) view.filmLine.say({ lineId: said.id, text: said.text, at: world.tick, until: said.until }, world.tick);
+      this.says();
       return seconds;
     }
     return undefined;
+  }
+  /** What the mission says meanwhile is read under the picture. */
+  says(): void {
+    const { world, view } = this.host,
+      said = world.systems.missions?.state.subtitle;
+    if (said) view.filmLine.say({ lineId: said.id, text: said.text, at: world.tick, until: said.until }, world.tick);
   }
   private hurry(): void {
     const { world, view } = this.host,

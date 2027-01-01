@@ -395,7 +395,7 @@ function l10SetPieces(layout: DistrictLayout, kit: ReturnType<typeof l10Kit>): v
   for (const z of [93.25, 96.75]) beat(`gate-effigy-${z}`, 'prop.l10-warning-effigy', 1180, z, [0.46, 1.86, 0.39], 0, [0.7, 0.7, 0.7]);
   for (const z of [93.25, 96.75]) beatSolid(`gate-effigy-${z}`, 1180, z, 0.24, 0.24, 1.2);
   for (const z of [86, 104]) beat(`gate-wire-${z}`, 'prop.cure-mil-fence', 1169, z, [3.3, 1.4, 0.22], Math.PI / 2);
-  beat('gate-sandbags', 'prop.sandbag-pallet', 1160, 99, [1.4, 0.7, 0.8]);
+  beat('gate-sandbags', 'prop.sandbag-pallet', 1153, 103, [1.4, 0.7, 0.8]);
   beat('gate-tower', 'kit.guard-tower', 1170, 107, [1.6, 2.5, 1.5]);
   beat('gate-bus', 'veh.evac-bus', 1144, 126, [5, 1.6, 1.5], Math.PI / 2);
   // An abandoned public information board beside the objective crossing.

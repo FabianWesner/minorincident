@@ -2,6 +2,7 @@ import type { Vec2 } from '../../core/maths';
 import { FIXED_DT } from '../../core/Clock';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { bicycleGeometry as geometry } from '../../data/bicycleGeometry';
+import { frameFree } from './bicycleFrame';
 import { inside } from '../../content/districts/validate';
 import { campaignTuning } from '../../data/campaignTuning';
 import { survivor } from '../../data/survivor';
@@ -505,14 +506,14 @@ export class Bicycle {
     const at = body.translation();
     p.x = at.x;
     p.z = at.z;
-    if (this.frameFree(p.x, p.z, b.heading)) return;
+    if (frameFree(this.world, p.x, p.z, b.heading)) return;
     const fx = dCos(b.heading),
       fz = dSin(b.heading);
     for (const dir of [Math.sign(b.speed) || 1, -(Math.sign(b.speed) || 1)])
       for (let d = 0.03; d <= 1.2; d += 0.03) {
         const x = p.x - fx * d * dir,
           z = p.z - fz * d * dir;
-        if (!this.frameFree(x, z, b.heading)) continue;
+        if (!frameFree(this.world, x, z, b.heading)) continue;
         p.x = x;
         p.z = z;
         b.speed = 0;
@@ -617,23 +618,7 @@ export class Bicycle {
         samples.some(p => Math.abs(districts.pavingHeight(p.x, p.z) - ground) > 0.001))
     )
       return false;
-    return this.frameFree(x, z, heading, offset);
-  }
-  /** The toy-scale frame box (plus 3 cm) overlaps no Rapier solid. */
-  private frameFree(x: number, z: number, heading: number, offset = 0): boolean {
-    const fx = dCos(heading),
-      fz = dSin(heading),
-      ground = this.world.systems.districts?.pavingHeight(x, z) ?? 0;
-    const centre = (geometry.minX + geometry.maxX) / 2 + offset;
-    const shape = new RAPIER.Cuboid((geometry.maxX - geometry.minX) / 2 + 0.03, geometry.height / 2, geometry.halfWidth + 0.03);
-    return !this.world.physics.world!.intersectionWithShape(
-      { x: x + fx * centre, y: ground + 0.01 + geometry.height / 2, z: z + fz * centre },
-      { x: 0, y: dSin(-heading / 2), z: 0, w: dCos(heading / 2) },
-      shape,
-      RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
-      undefined,
-      this.world.physics.playerCollider!,
-    );
+    return frameFree(this.world, x, z, heading, offset);
   }
   /** Search outward for a level, clear frame; wider rings reach pavement when dismounting in the street. */
   clearSpot(
@@ -848,7 +833,7 @@ export class Bicycle {
     // diagonal frame in the pocket between the fire-station curb and the fence poked through the fence and its push-out
     // circles shoved the courier to the far side.
     const turns = [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4].map(t => b.heading + t);
-    const turned = spot ? null : (turns.find(h => this.clearAt(x, z, h, false, false)) ?? turns.find(h => this.frameFree(x, z, h)));
+    const turned = spot ? null : (turns.find(h => this.clearAt(x, z, h, false, false)) ?? turns.find(h => frameFree(this.world, x, z, h)));
     const p = spot ?? { x, z, heading: turned ?? b.heading };
     b.heading = p.heading;
     Object.assign(bike.transform, { x: p.x, z: p.z, y: this.world.systems.districts?.pavingHeight(p.x, p.z) ?? 0, yaw: -b.heading });

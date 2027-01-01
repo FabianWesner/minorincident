@@ -1,16 +1,21 @@
+import { Group } from 'three';
 import { FilmScene } from '../../../render/FilmScene';
 import type { LevelView, LevelViewHost } from '../../../render/levelView';
 import { feetOffset } from '../../../render/View';
 import { insideCureHangar } from '../data/story';
-import { HangarScene, hangarSeconds, smilesAt } from './hangarScene';
+import { HangarScene, hangarSeconds, heldSize, smilesAt } from './hangarScene';
 
-/** Films the conversation in the hangar while it goes on in the game. A key gives the camera back; the talk goes on. */
+/** Films the conversation in the hangar while it goes on in the game. A key ends both. */
 export class HangarView implements LevelView {
+  /** The cure on its way from hand to hand. */
+  readonly object = new Group();
   private readonly scene: FilmScene;
   private play?: HangarScene;
   private cast: number[] = [];
   constructor(private readonly host: LevelViewHost) {
-    this.scene = new FilmScene(host, false);
+    this.scene = new FilmScene(host);
+    this.object.name = 'Research hangar • the cure';
+    this.object.visible = false;
   }
   camera(): void {
     const { world, view } = this.host,
@@ -49,9 +54,28 @@ export class HangarView implements LevelView {
     if (this.scene.play('hangar', t, this.play.cuts) === undefined) return this.stop();
     const parts = new Map(this.play.roles(t, world.tick - Math.round(t * 60)));
     for (const id of this.cast) this.scene.stage.play(id, parts.get(id));
+    this.carry(this.play.carried(t));
     if (state.subtitle) view.filmLine.say({ text: state.subtitle.text, at: world.tick, until: world.tick + 1 }, world.tick);
   }
+  private carry(at: ReturnType<HangarScene['carried']>): void {
+    if (at && !this.object.children.length) {
+      // The one she will wear on her back. A film figure plays her, so her own model with all that hangs on it is out of the lens.
+      const cure = this.host.character()?.getObjectByName('backpack-story-prop')?.clone();
+      if (cure) {
+        cure.position.set(0, 0, 0);
+        cure.scale.multiplyScalar(heldSize);
+        cure.visible = true;
+        cure.traverse(part => part.layers.set(0));
+        this.object.add(cure);
+      }
+    }
+    this.object.visible = !!at;
+    if (!at) return;
+    this.object.position.set(at[0], at[1], at[2]);
+    this.object.rotation.y = at[3];
+  }
   private stop(): void {
+    this.object.visible = false;
     if (this.scene.running) this.scene.stop();
     if (this.scene.skipped) this.host.view.filmLine.skip();
     if (this.play) this.host.view.filmLine.clear();

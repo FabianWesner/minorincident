@@ -103,6 +103,8 @@ export function onRoute(id: string, x: number): number {
 }
 /** Shared by the native mission, the presentation and the real-input driver. */
 export const l9Course = {
+  /** A minute into the drive: whoever dies later need not begin at the start line again. */
+  roadX: -90,
   railX: 380,
   repair: { x: 423, z: 18, radius: 8, ticks: 1200, durability: 300 },
   gate: { x: 440, z: 0, halfZ: 7, seconds: 60, announceX: 240, sideZ: 11 },
@@ -282,24 +284,11 @@ export const l9SetPieceTuning = {
     stepM: 4,
     vergeM: [4.6, 6.2],
     laneM: [-1.6, 1.4, 0],
-    items: [
-      'cone',
-      'trash-can',
-      'bench',
-      'mailbox',
-      'sign',
-      'crate',
-      'recycling-bin',
-      'fence',
-      'cart',
-      'pallet',
-      'cone',
-      'barricade',
-    ] as const,
+    items: ['cone', 'crate', 'pallet', 'fence', 'cone', 'crate', 'barricade', 'fence', 'cart', 'pallet', 'cone', 'barricade'] as const,
   },
-  /** Junk across the lane to plough through (light obstacles, free to smash since l9-fun-drive; debris). */
+  /** What the farms and the army left on the lane, no street furniture: junk across it to plough through (light obstacles, free to smash since l9-fun-drive; debris). */
   smash: {
-    items: ['trash-can', 'cone', 'mailbox', 'barricade', 'cone', 'trash-can', 'cone'] as const,
+    items: ['crate', 'cone', 'pallet', 'barricade', 'cone', 'crate', 'cone'] as const,
     slots: [-4.5, -3, -1.5, 0, 1.5, 3, 4.5],
   },
   roadblock: {

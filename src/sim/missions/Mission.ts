@@ -7,7 +7,7 @@ import { activeInteractions } from './interaction';
 // Zones enter/leave latching and named respawns adapted from Bruno Simon folio-2025
 // Zones.js / Respawns.js (MIT, 41046b5). State belongs to the fixed-step sim.
 import { captureSeams, guaranteeWeapons, keepPickupInCheckpoint, restoreSeams } from './checkpointSeams';
-import { respawnAtCheckpoint, runOutRule } from './Respawn';
+import { playOn, respawnAtCheckpoint, runOutRule } from './Respawn';
 import { dialogue } from '../../data/dialogue';
 import { actionTraits } from '../../data/actions/catalog';
 import type { LevelController } from '../level/level';
@@ -738,9 +738,7 @@ export class Mission {
     if (this.controller?.stateTicks) rebaseTicks(this.state, this.controller.stateTicks, delta);
     this.state.stats = stats;
     this.state.failure = null;
-    this.state.phase = 'playing';
-    this.state.cinematic = null;
-    this.state.result = null;
+    playOn(this.state, this.def, !resume);
     this.controller?.patchRestoredState?.(retained);
     this.finishApplied = false;
     this.pendingCheckpoints.length = 0;

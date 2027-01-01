@@ -23,8 +23,18 @@ export const minigun = {
   mountRadiusM: 2.6,
   /** Acceptance: dismount within 0.5 s of the input. The implementation needs one tick. */
   dismountMaxTicks: 30,
-  /** Gunner stands behind the pivot (gunnerSocket in the GLB: x -0.78 in the gun frame); a dismount returns to where she mounted. */
-  seatBackM: 0.78,
+  /** Gunner stands behind the pivot, where her hands reach the spade grips (x -0.82 in the gun frame); a dismount returns to where she mounted. */
+  seatBackM: 1.14,
+  /** The ring of boards round the gun she stands on: its top above the gun's origin. */
+  stepM: 0.38,
+  /** How fast the gun comes round, rad/s, and the gunner behind it, m/s: a little faster, so that she always catches up. */
+  turnPerS: 4.5,
+  gunnerMps: 6.8,
+  /** How fast she steps up to it, m/s. */
+  boardMps: 4.5,
+  gunnerStepMps: 4.5,
+  /** From here she can pull the trigger: an arm's length from her place. */
+  triggerReachM: 1.2,
   /** Muzzle in the gun frame (GLB: pivot y 0.95 + elevation 0.43, muzzle x 1.46 + barrels 0.3). */
   pivotHeightM: 0.95,
   muzzleHeightM: 1.38,

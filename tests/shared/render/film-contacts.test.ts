@@ -186,7 +186,7 @@ test('both hands hold the rim and soles meet the floor in a rotated cab', () => 
   const { s } = standing(0), controls = new Controls(s);
   for (const yaw of [0, -0.8, 2.4]) {
     const frame = qaxis([], 0, 1, 0, yaw), hip = [2, 1.4, -3];
-    const pose = controls.hold(hip, frame, 0.42, qrot([], frame, [0, 0.28, 0.31]), 0.14, false);
+    const pose = controls.hold(hip, frame, 0.42, qrot([], frame, [0, 0.28, 0.31]), 0.14);
     for (const [i, side] of ['L', 'R'].entries()) {
       const grip = pose.place[s.joints.indexOf('weaponSocket' + side)];
       const target = qrot([], frame, [i ? -0.14 : 0.14, 0.28, 0.31]);

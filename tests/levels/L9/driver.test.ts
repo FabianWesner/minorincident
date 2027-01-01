@@ -4,6 +4,9 @@ import { RayCursor } from '../../../src/input/devices/RayCursor';
 import { RoadLens } from '../../../src/levels/L9/views/driver';
 import type { LevelViewHost } from '../../../src/render/levelView';
 import { View } from '../../../src/render/View';
+import { HeroCamera } from '../../../src/render/game/HeroCamera';
+import type { SimWorld } from '../../../src/sim/root/SimWorld';
+import type { EntitySnapshot } from '../../../src/sim/world/types';
 
 function setup(bumps: object | null = null) {
   const view = new View(),
@@ -11,10 +14,16 @@ function setup(bumps: object | null = null) {
   const transform = { x: 22, z: 5, y: 0.93, yaw: 0 };
   const level = { state: { phase: 'driving', carId: 17 }, driving: { holding: () => false } };
   const vehicles = { active: 17 as number | null, cars: new Map([[17, { entity: { transform } }]]) };
-  const world = { scenario: 'L9', systems: { missions: { controller: { id: 'L9', level } }, vehicles } };
+  const world = { scenario: 'L9', systems: { missions: { controller: { id: 'L9', level }, state: { phase: 'playing' } }, vehicles } };
   const host = { world, view, camera: view.camera, vehicles: () => (bumps ? { bumps } : null) } as unknown as LevelViewHost;
   view.camera.far = 1600;
   view.reset(transform);
+  view.perspective = {
+    mode: 'eyes',
+    choose(next) {
+      this.mode = next;
+    },
+  };
   const frame = () => {
     lens.update(host);
     view.update(transform, 1 / 60);
@@ -43,10 +52,64 @@ test('The cab leaves the director frustum untouched through zoom, turns and port
       expect(view.camera.fov > 45).toBe(true);
     }
   }
-  // PO 12-16: "No option to go out and have a look from above." Nothing offers another driving camera.
-  expect(lens).not.toHaveProperty('mode');
-  expect(view.cycleCamera).toBeUndefined();
+  expect(lens.available).toBe(true);
+  expect(view.rideEyes).toBe(true);
   expect(view.simPointer).toBe(true);
+});
+// PO 2027-01-01: "The two levels that had fixed 1st person view, now should behave like any other level".
+test('at the wheel the camera key goes game, behind, eyes, and the director never notices', () => {
+  const { view, lens, host, transform } = setup(),
+    plain = new View();
+  plain.reset(transform);
+  view.perspective!.mode = 'game';
+  view.streetPreview = true;
+  const player = { id: 1, hidden: true, transform, survivor: {} } as unknown as EntitySnapshot;
+  const world = Object.assign(host.world, {
+    entities: { get: (id: number) => (id === 17 ? { id, transform } : player), iterate: () => [] },
+    solids: { clear: () => true },
+    tick: 0,
+  }) as unknown as SimWorld;
+  const hero = new HeroCamera(world, view);
+  const seen: string[] = [];
+  for (let i = 0; i < 320; i++) {
+    transform.x += 0.25;
+    lens.update(host);
+    hero.advance(player, transform, 1 / 60);
+    view.update(transform, 1 / 60, hero.cut);
+    plain.update(transform, 1 / 60);
+    expect(view.simCamera.matrixWorld.elements).toEqual(plain.simCamera.matrixWorld.elements);
+    if (i % 80 !== 79) continue;
+    // A caption in the middle would lie on the road ahead; the cab has its own place for it.
+    expect(view.captionAside).toBe(view.playLens !== lens);
+    // Near the ground the far distance is not drawn; from above nothing may end early.
+    expect(view.camera.far).toBe(view.playLens ? 100 : 1600);
+    seen.push(view.playLens === lens ? 'eyes' : view.behind ? 'behind' : view.playLens ? 'gliding' : 'game');
+    view.cycleCamera!();
+  }
+  expect(seen).toEqual(['game', 'behind', 'eyes', 'game']);
+});
+test('from above the road ahead is in the picture for a second and a half at full speed', () => {
+  const { view, lens, host, transform, vehicles } = setup();
+  view.perspective!.mode = 'game';
+  view.driving = view.driverWide = true;
+  view.resize(1280, 720);
+  const speed = 16,
+    car = vehicles.cars.get(17)!;
+  for (const yaw of [0, 0.6, -0.6]) {
+    Object.assign(car.entity, { vehicle: { forwardSpeed: speed } });
+    transform.yaw = yaw;
+    for (let i = 0; i < 300; i++) {
+      transform.x += (speed * Math.cos(yaw)) / 60;
+      transform.z -= (speed * Math.sin(yaw)) / 60;
+      lens.update(host);
+      view.update(transform, 1 / 60);
+    }
+    view.camera.updateMatrixWorld();
+    for (const s of [0, 0.5, 1, 1.5]) {
+      const p = new Vector3(transform.x + s * speed * Math.cos(yaw), 0.3, transform.z - s * speed * Math.sin(yaw)).project(view.camera);
+      expect(Math.max(Math.abs(p.x), Math.abs(p.y)), `${yaw} ${s}`).toBeLessThan(0.97);
+    }
+  }
 });
 test('Stop, dismount, crash and inspection all give the lens back', () => {
   const { frame, level, view, vehicles } = setup();

@@ -34,7 +34,7 @@ export function radarPctPerM(cameraFactor = 1): number {
  * fixed azimuth (pi/4: screen-up is world (-1, -1)), so every pin sat 45 degrees off what the screen shows, and pins ahead of
  * the courier crossed sides. Orchestrator decision: the radar turns with the view, screen-up = radar-up; the 'N' mark moves
  * around the rim to show north. `yaw` is the azimuth of screen-up on the ground: up = (-sin yaw, -cos yaw), as the movement keys
- * read it (0 = north-up, pi/4 = the follow camera). First-person lenses (L6, L9 cab) give their view direction.
+ * read it (0 = north-up, pi/4 = the follow camera). Lenses at her height (eyes, behind, L9 cab) give their view direction.
  */
 export function radarYaw(camera: { readonly matrixWorld: { readonly elements: ArrayLike<number> } }): number {
   const e = camera.matrixWorld.elements;

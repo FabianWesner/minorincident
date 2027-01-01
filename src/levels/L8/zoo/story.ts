@@ -10,18 +10,21 @@ import { emitEngine } from '../../../sim/vehicles/EngineSound';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { Point } from '../../../sim/npc/types';
 import { dist as distance } from '../../../core/maths';
-import { type LevelEightZoo, guideRoute, guideIntroTicks, arrivalCalmTicks, guideRemarks } from '../LevelEightZoo';
+import type { LevelEightZoo } from '../LevelEightZoo';
+import { guideRoute, guideIntroTicks, arrivalCalmTicks, guideRemarks } from '../data/guide';
 import { moveAnchor } from './gates';
 
 /** Nadia waits near the courier, speaks, then leads at a walking pace 6-10 m ahead; she stops and turns back when the courier falls behind. */
 export function guide(controller: LevelEightZoo): void {
   const s = controller.state,
     w = controller.w,
-    t = w.tick;
-  if (s.guideDone) return;
-  const keeper = w.entities.get(s.keeperId),
+    t = w.tick,
+    keeper = w.entities.get(s.keeperId),
     c = keeper?.civilian,
     player = w.entities.get(1)!;
+  // She waits with the others for what the Major says.
+  if (c) c.pauseUntil = t + 2;
+  if (s.guideDone) return;
   if (arrivalCalmTicks || !keeper || !c || keeper.infection || keeper.health.current <= 0 || c.state !== 'calm') {
     s.guideDone = 1;
     const gate = guideRoute.at(-1)!;
@@ -101,23 +104,27 @@ export function storyTour(
     ][index];
     // Admit only unseen, physically clear arrivals and preserve their IDs in
     // the checkpoint. They use the same ordinary infected stats and attacks.
-    if (target && at && ai.population.admits(1, 'reserved') && ai.director.safe('infected.runner', at)) {
+    if (target && at && ai.population.admits(1, 'reserved') && ai.director.unseen('infected.runner', at)) {
       const id = ai.spawn('infected.runner', at, { state: 'chase' });
       ai.pursueTarget(id, target.id);
       setCarrierTarget(w.entities.get(id)!, target.id);
       (s.zebraStoryAttackers ??= []).push(id);
     }
   }
-  if (!s.infectionSetupAt && t >= s.startedAt + 300) {
+  if (s.safeLineAt && t >= s.safeLineAt) {
+    s.safeLineAt = 0;
+    if (!controller.breached) controller.mission.radio('L8.nadia-safe');
+  }
+  // On the way to the plaza the burning place is ahead of them.
+  if (!s.infectionSetupAt && controller.breached && !controller.protecting() && !s.sealedAt) {
     s.infectionSetupAt = t;
     controller.mission.radio('L8.infection-setup');
-  } else if (s.infectionSetupAt && !s.infectionFeedLineAt && t >= s.infectionSetupAt + 240) {
+  } else if (s.infectionSetupAt && !s.infectionFeedLineAt && t >= s.infectionSetupAt + 420) {
     s.infectionFeedLineAt = t;
     controller.mission.radio('L8.infection-feed-store');
   }
-  // Replenish the burn-site plume throughout the tour; one VFX burst lasts
-  // only a few seconds and disappears well before the player reaches it.
-  if (s.infectionSetupAt && !controller.breached && (t - s.infectionSetupAt) % 120 === 0)
+  // The plume of the burning place stands over the zoo until she has passed it; one burst lasts only a few seconds.
+  if (!s.sealedAt && (t - s.startedAt) % 120 === 0)
     w.events.emit({ type: 'vfx.effect', tick: t, kind: 'smoke-column', position: { x: 29, y: 0, z: 4 }, radius: 4 });
   for (const [bit, id, line, position] of [
     [1, 'lion', 'L8.story-lion', { x: -69, y: 0, z: -25 }],
@@ -147,16 +154,13 @@ export function storyTour(
   }
   if (
     s.haleGreetingAt &&
-    t >= s.haleGreetingAt &&
-    !s.broadcastAt &&
-    s.guideDone !== 0 &&
-    distance(player.transform, controller.mission.def.anchors['central-plaza']) < 18
+    !controller.breached &&
+    (t >= s.haleGreetingAt || (t > s.startedAt + 60 && distance(player.transform, controller.mission.def.anchors['zoo-gate']) < 3))
   ) {
     s.haleGreetingAt = 0;
     const hale = w.entities.get(s.haleId);
     // A Major already down does not speak; the greeting is skipped and the tour continues.
-    if (hale?.civilian && hale.health.current > 0 && !hale.infection && !hale.infected)
-      controller.mission.radio('L8.hale-greeting');
+    if (hale?.civilian && hale.health.current > 0 && !hale.infection && !hale.infected) controller.mission.radio('L8.hale-greeting');
   }
 }
 

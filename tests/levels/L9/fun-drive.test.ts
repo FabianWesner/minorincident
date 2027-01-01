@@ -46,6 +46,39 @@ test('L9 rail crossing is a drive-through: no hold, mid-crossing checkpoint, the
   }
 }, 120_000);
 
+test('L9: whoever dies a minute into the drive begins again on the river road, not at the start', async () => {
+  const world = await load();
+  try {
+    const mission = world.systems.missions!,
+      courier = () => world.entities.get(1)!;
+    mission.begin();
+    for (let i = 0; i < 5; i++) world.update();
+    const d = l9Of(mission)!.driving,
+      car = world.systems.vehicles!.cars.get(l9Of(mission)!.state.carId)!,
+      at = busRoadTarget(d, l9Course.roadX - 1),
+      next = busRoadTarget(d, l9Course.roadX + 4);
+    expect(car.entity.transform.x, 'the start line is far behind').toBeLessThan(l9Course.roadX - 300);
+    placeCar(d, car, at.x, at.z, -Math.atan2(next.z - at.z, next.x - at.x));
+    const gas = emptyInput();
+    gas.drive = { throttle: 1, steer: 0 };
+    for (let i = 0; i < 300 && mission.state.checkpoint !== 'river-road'; i++) {
+      world.applyInput(gas, 'keyboard');
+      world.update();
+    }
+    expect(mission.state.checkpoint).toBe('river-road');
+    world.systems.player!.damage(1e6, world.tick, true);
+    expect(courier().survivor!.diedAt).not.toBeNull();
+    for (let i = 0; i < 900 && courier().survivor!.diedAt !== null; i++) {
+      world.applyInput(emptyInput(), 'keyboard');
+      world.update();
+    }
+    expect(courier().survivor!.diedAt).toBeNull();
+    expect(Math.abs(courier().transform.x - l9Course.roadX)).toBeLessThan(25);
+  } finally {
+    world.dispose();
+  }
+}, 120_000);
+
 test('L9 bridgehead: a short drop-off, and the departing trucks never drive through a vehicle', async () => {
   const world = await load();
   try {

@@ -761,6 +761,10 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** the lines were said on time and shown late, because one queue kept everything in order. A level now declares per line what is urgent, how long it may wait and when it is no longer true (`levels/L*/lineRules.ts`). Compare the tick a line is said with the tick it is shown. A film has its own line, which needs the same rule.
 - **Found:** two soldiers ran shoulder to shoulder for 6 s because their waiting places led to neighbouring posts by the same narrow way. **Apply:** list pairs nearer than 0.85 m over time and draw who waits where by the length of the way, instead of touching the steering.
 - **Mistake:** a general file name in the shared scratchpad (`arch.log`) was written by two lanes at once. **Apply:** begin every scratch file with the name of the lane.
+### 2027-01-01 — L4 again: hands on the gun, and the first step in the camp (lane/l4-story)
+- **Mistake:** I called the hand-over good from a sheet of small pictures; no hand of his was on the gun. His wrists were out of reach behind a counter as high as his shoulders, and a hand that cannot reach just stays short. **Apply:** crop every hand that should hold something at full size, at the start, the middle and the end.
+- **Found:** a layout surface (`layout.surfaces`) raises everybody who stands on it, in the film and in the game. It is the simple way to make somebody taller.
+- **Found:** the crouch after the bus was a figure running 3.2 m/s after the game's place over one metre. And a film that ends in front of her must cut: the glide over her head looks straight down (`View.goBack`).
 
 ### 2027-01-01 — weapons and explosions before her own eyes (lane/eyes-weapon)
 - **Found:** the gun in the Eyes view was the one of the figure outside. Whatever that figure did for the view from above (lowering between two shots, a swing past the shoulder, a weapon changed in one tick) pulled it out of the picture, and short arms could not reach where it stood. A first-person weapon needs its own place from the lens; the hands come to it (`eyeStances.ts`, `eyeArms.ts`, `eyeGrip.ts`).
@@ -780,3 +784,37 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Open:** with the door the audit's retreat probe hits nothing on seed 1 (seeds 2 to 4 pass; the old spawn had 2 hits there). Ten seeds of the yard against five of the probe, by start delay and pace: 0 s at 5.3 m/s: damage 43, army 3.1, probe red on seed 1. 1 s at 1.9 m/s: damage 40, army 2.5, probe green on all five. 0.5 s at 1.9 m/s: damage 75, army 2.8, probe green. The fight jumps with half a second of one door, so no single one of these numbers is stable.
 - **Apply:** `assets:build` packs the low-detail models from `model.lod1/2.glb` and does not build them: after a change in `build.py` run it with `--lod-only` first, and look at LOW.
 - **Apply:** a rider of a vehicle who is still on foot is drawn by other rules than a pedestrian. Whoever filters on `passengerOf` has to ask `onVehicleStep` as well.
+### 2027-01-01 — the story of L6 and L7 (lane/l67-story)
+- **Found:** the black triangles in the metro were grains of dust which the headlamp did not reach: they kept 8 % of their colour and stood opaque before the floor. **Apply:** what is only there in the light is shrunk to nothing outside it, not painted dark.
+- **Found:** the opening text came again after every death because the checkpoint "start" is taken after the first lines were said. `Mission.restore` now drops such a line on a retry, in all levels.
+- **Found:** the group walked through the side wall of the escalator because its three lanes were wider than the steps, and no solid stands there. A lane plan needs the width of the body in its test, not only the middle of the walker.
+- **Apply:** a slot with a reach of 0.4 m and a rule "not yet in line beyond 0.4 m" can wait for each other for ever. Aim at the middle, not at the edge of the rule, and run the bot to the end.
+- **Found:** some still came into being on the doorstep: whoever finds no room behind the door walks out hidden and appears outside. `queuePendingResidents` keeps him behind it until he can be seen.
+- **Found:** seventy infected alive and nobody at the bus: half were jammed behind the escort, half shot on the way. Count who is near her second by second before sending more.
+- **Apply:** before moving a spawn behind a door add the way to the clock: the doors burst 4 s earlier, and the first bite falls where it fell.
+
+### 2027-01-01 — the story of L10 and L9 (lane/l10-story)
+- **Found:** the "hard dark sausage of smoke" in the L9 sunset was the barrel cluster of the roof gun's copy in the cab, black before the sky. A tester names what he takes a thing for; ask the picture what it is (hide objects one by one) before changing what he named.
+- **Found:** eyebrows became shards only with a feeling on the face: the shapes lift the skin up to 2.4 mm further than the brows lying half a millimetre above it. Judge a face in its strongest expressions, not at rest (`tools/filmlab/brows.ts`).
+- **Found:** a ridden cargo bike stood still before every loose crate: `pushSpeed` returns early for whoever is riding. The first version of the cure sat behind that return as well; only a test that rides into a crate showed it (`tests/engine/bike-push.test.ts`).
+- **Apply:** an announcement ("X is coming") belongs to a check whether X is in the picture. Otherwise wait, or let the lens show it (`src/levels/L10/mega/showing.ts`).
+- **Found:** an actor whose driver rests keeps the way he has on: the Mega ran four metres out of its own entrance while it "stood". Reset the locomotion when somebody has to stand for a picture, and look at the first half second in steps of a quarter.
+- **Found:** on LOW she pressed a button that was not there: the console's first low-detail model left it out, and the second as well, which LOW draws even in close-up. What a film shows from near belongs into all three. A model that stands in the town is drawn from its bake: run `npm run assets:bake-statics -- <id>` after `assets:build`.
+- **Apply:** a thing cloned from the heroine's own model stays out of the lens: with a film figure its layers are off. Set `layers.set(0)` on the copy.
+- **Found (L9 in three views):** a lens that stands twelve metres behind a fast vehicle meets the infected at twenty metres, 1.2 s before the bumper: the circle in which figures are drawn was made for somebody on foot (`eyeRange`). Look at the edge of that circle whenever a view or a speed is new; a health bar without a body gives it away.
+- **Found:** the first picture of a film scene could be without its hero. Figures beyond 18 m come in one a picture; whom a shot names (`players`) now comes at once. And a picture drawn between two ticks took nobody in at all. Look at a cut picture by picture (60 a second), on HIGH and LOW.
+- **Apply:** a view that leads a vehicle moves only the display (`view.outlook`); the director reads `simCamera`. Then the three views have one state hash, and no encounter moves.
+- **Apply:** marks such as crosses belong into the asset's recipe, not under a paint at run time: then every viewer of the asset shows the same as the game.
+### 2027-01-01 — the story of L8 (lane/l8-story)
+- **Found:** "outside the picture" was asked of the Game lens only, so infected and the dog came into being in plain sight of the two other views. `SpawnDirector.hiddenFromHer` asks whether a wall stands between the place and her eyes, whichever way she looks; `unseen` adds the picture and 80 m. New spawn places use `unseen`.
+- **Found:** the first attack came at 15.7 s in the passive probe and at 79 s in play. The probe has nobody who shoots. Measure the opening also with the bot and the soldiers that are really there.
+- **Found:** a place for a follower that is worked out from `slot % 3` is shared as soon as there are more followers than places. Count the rank among those who really stand there.
+- **Apply:** a story line has a moment. Every level with a fight has `lineRules`: what is said about a fight is dropped when the fight is over.
+- **Found after the merge (lane/l4-fix):** every new solid needs tests/engine as well as the level's own tests: the hand siren stood in the clear ring of its objective. And a radio report must check what it says: "squad in position" only asked whether the run was over, so any change that shifts the fight could turn its test red.
+
+### 2027-01-01 — L6 from above (lane/l67-story)
+
+- **Found:** a round opening over her is not enough for rooms under ground: ceiling and beams beside it still hide the fight and the infected. A level with a `district.section` plan (`src/render/SectionCut.ts`) is drawn in the Game view like a model that is sawn open: one fixed height, the walls on the lens's side knee-high. Nothing depends on where she stands, so nothing flickers.
+- **Found:** models that are cut need a surface for the cut. Their back faces are drawn in one dark tone; in the other views they stay undrawn, so Behind and Eyes cost nothing more.
+- **Found:** a lamp beyond a wall lights the ground out there. What lies outside the rooms is dark earth whatever shines on it.
+- **Apply:** the pale thing at the edge of the picture was not the wall next to it. Before repainting a part, hide it once and see whether the thing goes away.

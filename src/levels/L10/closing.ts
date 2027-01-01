@@ -59,48 +59,55 @@ export const l10Closing = {
     return e && e.health.current <= 0 ? e.transform : undefined;
   },
 };
-/** The closing shot gathers the cured near her, clear of the battle's bodies. */
-export function l10ClosingPose(world: SimWorld, e: EntitySnapshot, nearbyIds?: readonly number[]): EntitySnapshot['transform'] | undefined {
+/** The closing shot gathers the cured near her, clear of the battle's bodies: where this one should stand, from her seat. */
+function markOf(world: SimWorld, e: EntitySnapshot, seat: Point, nearby: readonly number[]): readonly number[] | undefined {
   const mission = world.systems.missions,
     state = mission?.state;
   if (!state?.epilogue || state.counters['epilogue-ticks'] < 45 * 60 || e.health.current <= 0 || e.infected)
     return;
   const key = e.civilian?.survivor?.key,
     sam = e.id === state.actors['hangar-sam'] || e.civilian?.model?.startsWith('npc.sam');
-  const seat = l10Closing.seat(world),
-    console = mission!.def.anchors['cure-console'];
+  const console = mission!.def.anchors['cure-console'];
   let slot: readonly number[] | undefined = (key && slots[key as keyof typeof slots]) || (sam ? [3, -1.8] : undefined);
   if (
     !slot &&
     console &&
-    seat &&
     state.cureFront?.affectedIds.includes(e.id) &&
     dHypot(e.transform.x - console.x, e.transform.z - console.z) < 22
   ) {
-    const nearby = nearbyIds ?? closingNearby(world, state.cureFront.affectedIds, console);
     const index = nearby.indexOf(e.id);
-    if (index < 0 || index >= 12) return;
     // A loose arc on the apron, facing her; no grid.
     const angle = -1.75 + (index % 6) * 0.3 + (index >= 6 ? 0.15 : 0),
       radius = 6.5 + (index >= 6 ? 3 : 0) + (index % 2) * 0.8;
-    slot = [dCos(angle) * radius, dSin(angle) * radius];
+    if (index >= 0 && index < 12) slot = [dCos(angle) * radius, dSin(angle) * radius];
   }
-  if (!slot || !seat) return;
-  let x = seat.x + slot[0],
-    z = seat.z + slot[1];
-  const mega = l10Closing.megaBody(world);
-  if (mega) {
-    // Keep the closing group out of the Mega's body.
-    const dx = x - mega.x,
-      dz = z - mega.z,
-      d = dHypot(dx, dz);
-    if (d < 4.5) {
-      const s = d > 0.01 ? 4.5 / d : 1;
-      x = mega.x + (d > 0.01 ? dx : 1) * s;
-      z = mega.z + (d > 0.01 ? dz : 0) * s;
+  const { x, z } = e.transform;
+  // Whoever has no mark keeps to where he stands, unless that is by the steps or before the lens.
+  return slot ?? (!e.companion && inTheWay(seat, { x, z }) ? [x - seat.x, z - seat.z] : undefined);
+}
+/** The pictures of her on the steps are taken from nearer than this, and the last one along this way over the apron. */
+const stepsM = 3.6;
+const lensWay = { x: 0.76, z: 0.65, lengthM: 13, halfM: 2.1 };
+function inTheWay(seat: Point, p: Point): boolean {
+  const x = p.x - seat.x,
+    z = p.z - seat.z,
+    along = x * lensWay.x + z * lensWay.z;
+  return dHypot(x, z) < stepsM || (along > 0 && along < lensWay.lengthM && Math.abs(z * lensWay.x - x * lensWay.z) < lensWay.halfM);
+}
+/** The place nearest to this mark that leaves her in sight, clear of the others and of the body of the Mega: round her to either side, then farther away. */
+function besideThePicture(world: SimWorld, seat: Point, [dx, dz]: readonly number[], taken: readonly Point[]): Point {
+  const mega = l10Closing.megaBody(world),
+    bearing = dAtan2(dz, dx),
+    from = Math.max(dHypot(dx, dz), stepsM);
+  for (let out = 0; out < 12; out += 1.5)
+    for (let i = 0; i < 24; i++) {
+      const angle = bearing + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.13,
+        p = { x: seat.x + (from + out) * dCos(angle), z: seat.z + (from + out) * dSin(angle) };
+      // Behind her is the platform.
+      if (p.x < seat.x + 0.4 || inTheWay(seat, p) || taken.some(o => dHypot(p.x - o.x, p.z - o.z) < 0.8) || (mega && dHypot(p.x - mega.x, p.z - mega.z) < 4.5)) continue;
+      return p;
     }
-  }
-  return { ...e.transform, x, y: 0.7, z, yaw: -dAtan2(seat.z - z, seat.x - x) };
+  return { x: seat.x + dx, z: seat.z + dz };
 }
 
 function closingNearby(world: SimWorld, ids: readonly number[], console: Point): number[] {
@@ -118,14 +125,20 @@ export function l10ClosingPoses(world: SimWorld): Map<number, EntitySnapshot['tr
   if (!state?.epilogue || state.counters['epilogue-ticks'] < 45 * 60 || !console) return poses;
   const nearby = closingNearby(world, state.cureFront?.affectedIds ?? [], console);
   const candidates = new Set(nearby.slice(0, 12));
+  const seat = l10Closing.seat(world), taken: Point[] = [];
+  if (!seat) return poses;
   for (const entity of world.entities.iterate()) {
     const key = entity.civilian?.survivor?.key;
+    if (entity.civilian && inTheWay(seat, entity.transform)) candidates.add(entity.id);
     if ((key && key in slots) || entity.id === state.actors['hangar-sam'] || entity.civilian?.model?.startsWith('npc.sam'))
       candidates.add(entity.id);
   }
   for (const id of candidates) {
-    const entity = world.entities.get(id), pose = entity && l10ClosingPose(world, entity, nearby);
-    if (pose) poses.set(id, pose);
+    const entity = world.entities.get(id), mark = entity && markOf(world, entity, seat, nearby);
+    if (!entity || !mark) continue;
+    const at = besideThePicture(world, seat, mark, taken);
+    taken.push(at);
+    poses.set(id, { ...entity.transform, ...at, y: 0.7, yaw: -dAtan2(seat.z - at.z, seat.x - at.x) });
   }
   return poses;
 }

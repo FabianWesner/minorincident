@@ -1,6 +1,5 @@
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { LevelHudHost, LevelHudWidget } from '../../../render/levelView';
-import { survivorName } from '../../../sim/missions/survivorName';
 import { LevelSixSubway } from '../LevelSixSubway';
 
 /** Present the straggler's location and leave the objective line free of a second distance. */
@@ -16,7 +15,7 @@ export function regroupWidget(world: SimWorld, host: LevelHudHost): LevelHudWidg
       const target = LevelSixSubway.regroupTarget(world.systems.missions), player = world.entities.get(1)?.transform;
       if (!target || !player) return;
       host.presentWorldCue({ cue: { key: `regroup-${target.id}`, ...target.transform, until: Number.MAX_SAFE_INTEGER,
-        text: `Rejoin ${survivorName(target)} · ${Math.ceil(Math.hypot(target.transform.x - player.x, target.transform.z - player.z))} m` },
+        text: LevelSixSubway.regroupLine(target, player) },
       rangeM: Infinity, durationS: 1, priority: 2, opacity: 1 });
     },
     dispose() { root.remove(); },

@@ -2,7 +2,7 @@ import { canonicalScale } from '../../content/districts/canonicalScale';
 import type { AftermathLayout } from '../../sim/district/layoutGeometryStrategy';
 import subway from '../../../public/assets/layouts/D-SUBWAY.layout.json' with { type: 'json' };
 import { l5Fires } from '../../content/districts/fairhaven/aftermath';
-import { l7Rocket } from './data';
+import { l7Mouth, l7Rocket } from './data';
 import manifest from '../../assets/manifest.json' with { type: 'json' };
 import type { DistrictLayout, Placement, PlacementTransform, Point } from '../../content/districts/types';
 import { l7CorridorAnchors, l7CorridorItems } from './corridor';
@@ -201,6 +201,10 @@ function l7Northgate(layout: DistrictLayout): void {
 function l7Dress(layout: DistrictLayout, add: ReturnType<typeof l7Adder>): void {
   const mouth = structuredClone(subway.placements.find(p => p.assetId === 'int.metro-exit')) as Placement;
   mouth.id = 'l7-northgate-mouth';
+  const moved = l7Mouth.x - mouth.position[0];
+  mouth.position = [l7Mouth.x, mouth.position[1], l7Mouth.z];
+  mouth.yaw = l7Mouth.yaw;
+  for (const corner of [mouth.visualAabb.min, mouth.visualAabb.max]) corner[0] += moved;
   mouth.minTier = 6;
   mouth.maxTier = 6;
   mouth.lightGroup = 'l7-dead';

@@ -16,9 +16,13 @@ test('the group gets into the coach through its door one behind the other, and t
   world = w;
   mission.loadCheckpoint('corridor');
   w.systems.combat!.damage.god = true;
-  const step = () => (w.applyInput(emptyInput(), 'keyboard'), w.update());
+  // Nobody hostile, all the time: a blow throws a soldier further than any step.
+  const step = () => {
+    for (const e of [...w.systems.infected!.active]) w.systems.infected!.release(e);
+    w.applyInput(emptyInput(), 'keyboard');
+    w.update();
+  };
   for (let i = 0; i < 5; i++) step();
-  for (const e of [...w.systems.infected!.active]) w.systems.infected!.release(e);
   const bus = mission.anchor('l7-bus-boarding'),
     dep = l7DepartureOf(w)!,
     roster = l7EncountersOf(w)!

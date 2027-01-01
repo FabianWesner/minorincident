@@ -23,7 +23,9 @@ import {
 import { Boom, clearOf, frameFeet, keepInPicture } from './Boom';
 import { aboveLength, abovePitch, OverHeads } from './overHeads';
 import { Reticle } from './Reticle';
+import { fallCover } from './DeathCamera';
 import { FallShot } from './fallShot';
+import { gunPitch, overGun } from './gunSight';
 
 const nextMode: Record<PerspectiveMode, PerspectiveMode> = { game: 'behind', behind: 'eyes', eyes: 'game' };
 const glideSeconds = 0.4;
@@ -101,13 +103,15 @@ export class HeroCamera {
   private readonly heads = new HeadRoom();
   private readonly over = new OverHeads();
   private readonly fall = new FallShot();
+  levels: readonly Pick<import('../levelView').LevelView, 'object'>[] = [];
+  private cover?: ReturnType<typeof fallCover>;
   private readonly reticle = typeof document === 'undefined' ? undefined : new Reticle();
   private readonly lens = { position: this.shown.position, target: this.target, frame: () => this.shown.fov };
   /** This step went to another place at once: no picture may lie between the two. */
   cut = false;
   private readonly cycle = (): void => {
-    const { perspective, ownEyes } = this.view;
-    perspective?.choose(ownEyes ? (perspective.mode === 'behind' ? 'eyes' : 'behind') : nextMode[perspective.mode]);
+    const { perspective } = this.view;
+    perspective?.choose(nextMode[perspective.mode]);
   };
   constructor(
     readonly world: SimWorld,
@@ -172,8 +176,13 @@ export class HeroCamera {
       return;
     }
     const foreign = !!view.playLens && view.playLens !== this.lens;
-    view.cycleCamera = view.perspective && !foreign ? this.cycle : undefined;
+    view.cycleCamera = view.perspective && (!foreign || view.rideEyes) ? this.cycle : undefined;
     if (!view.perspective || foreign || view.spot || view.inspectionPose) {
+      // Between the wheel and the outside nothing flies through the roof.
+      if (view.rideEyes) {
+        this.cut = !this.suspended;
+        this.suspended = true;
+      }
       this.mode = 'game';
       this.release();
       return;
@@ -188,7 +197,7 @@ export class HeroCamera {
       this.release();
       return;
     }
-    let chosen = view.ownEyes && view.perspective.mode === 'game' ? 'eyes' : view.perspective.mode;
+    let chosen = view.perspective.mode;
     const landing = this.stepsDown(seconds, !!passenger);
     // The lens cannot come out of the cab with her: it looks on from outside, then it is in her eyes beyond the door.
     if (landing && chosen === 'eyes') chosen = 'behind';
@@ -242,6 +251,7 @@ export class HeroCamera {
     const lies = player.survivor?.diedAt != null && view.streetPreview && !view.streetCutaway && phase !== 'result' && !storyShot(world)?.camera;
     if (!lies || (!fall.active && (this.mode === 'game' || aboard || player.hidden))) {
       if (fall.active) {
+        this.cover = undefined;
         this.suspended = true;
         this.mode = 'game';
         this.release();
@@ -250,11 +260,13 @@ export class HeroCamera {
     }
     if (!fall.active) {
       this.feet.set(focus.x, focus.y - feetOffset, focus.z);
-      fall.begin(world, scenery, shown, this.feet, this.heading, view.streetRoom > 0, view.streetTrim);
+      this.cover = fallCover(this.levels, scenery);
+      const roof = this.cover.occludesSegment(this.eye.copy(this.feet).addScaledVector(up, 1.35), this.probe.copy(this.feet).addScaledVector(up, 4));
+      fall.begin(world, this.cover, shown, this.feet, this.heading, view.streetRoom > 0 || roof, view.streetTrim);
       this.mode = 'behind';
       this.glide = 1;
     }
-    fall.step(world, scenery, shown, behindFraming.foot.fov + portraitWiden(view.camera.aspect), seconds, view.streetTrim);
+    fall.step(world, this.cover, shown, behindFraming.foot.fov + portraitWiden(view.camera.aspect), seconds, view.streetTrim);
     this.present('foot');
     // So close to her she has no body, as before her own eyes. Hidden altogether a fallen figure would not come back.
     if (view.hideBody) {
@@ -382,11 +394,14 @@ export class HeroCamera {
     const tilt = load ? (riding ? 0.1 : 0.18) : 0;
     this.lookDown += (tilt - this.lookDown) * (1 - Math.exp(-9 * seconds));
     const height = preview ? eyeHeight - 0.07 : eyeHeight;
+    if (preview && this.world.systems.mountedGun?.mounted) this.pitch = Math.min(gunPitch[1], Math.max(gunPitch[0], this.pitch));
     const eye = this.wanted.position.copy(this.feet).addScaledVector(up, height);
     if (preview) this.clear.place(this.world, eye, seconds, this.glide === 0);
     else clearEye(this.world, eye);
     lookDirection(this.heading, Math.min(pitchLimits.eyes[1], this.pitch + this.lookDown), this.wanted.forward);
-    if (preview && carrier === 'foot') {
+    const gun = preview ? this.world.systems.mountedGun : null;
+    if (gun?.mounted) overGun(gun, eye, this.wanted.forward);
+    else if (preview && carrier === 'foot') {
       // The capsule can stop beside a post or another face with the
       // near plane almost touching it. Make space along the same sightline.
       const forward = this.side.set(Math.cos(this.heading), 0, Math.sin(this.heading));
@@ -454,7 +469,8 @@ export class HeroCamera {
     if (this.reach < Infinity) limit = Math.max(limit, Math.min(wanted, this.reach - passingSpeed * seconds));
     const free = Math.max(least, Math.min(limit, freeReach(this.world, scenery, this.pivot, position, limit, trim)));
     // In at once, so a wall is never between; out again slowly, so a row of posts does not pump the picture.
-    this.reach = free < this.reach || this.glide === 0 ? free : this.reach + (free - this.reach) * (1 - Math.exp(-5 * seconds));
+    // Where the way from her shoulder swings past her head it has to be longer at once, or the lens would stand in her.
+    this.reach = Math.max(least, free < this.reach || this.glide === 0 ? free : this.reach + (free - this.reach) * (1 - Math.exp(-5 * seconds)));
     this.eye.copy(this.pivot).addScaledVector(forward, this.boom.ahead());
     position.multiplyScalar(this.reach).add(this.pivot);
     if (round && carrier === 'foot') this.vehicles?.clearLens(this.feet, position);

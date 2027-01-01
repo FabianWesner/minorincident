@@ -1,4 +1,4 @@
-import { Group, Vector3, type Camera, type Mesh, type Object3D, type WebGPURenderer } from 'three/webgpu';
+import { Color, Group, Vector3, type BufferGeometry, type Camera, type Mesh, type Object3D, type WebGPURenderer } from 'three/webgpu';
 import { AssetRegistry } from './assets/registry';
 import { minigun } from '../data/minigun';
 import type { SimWorld } from '../sim/root/SimWorld';
@@ -19,7 +19,7 @@ const defaultLook: VehicleGunLook = { baseY: 2.15, scale: 0.9 };
 const cabLook = {
   right: 0.31,
   minScale: 0.55,
-  up: 1.02,
+  up: 1.16,
   forward: 0.45,
   scale: 0.19,
   eyeM: 4.5,
@@ -27,6 +27,10 @@ const cabLook = {
   toe: 0.06,
   dip: 0.16,
 } as const;
+
+/** From the cab only the underside of the barrels is in the picture, black before the sky. There they are of bright steel with brass
+ * clamps, so that they read as a gun. */
+const cabMetal = { dark: 0.045, steel: new Color('#b4c0bd'), clamp: new Color('#d09a4c') };
 
 /**
  * Draws `world.vehicleGun` (a driver-fired roof minigun) as the rotary minigun asset (`wpn.minigun-mounted`) parented to the carrying
@@ -51,6 +55,7 @@ export class VehicleGunView extends Group {
   private cabMuzzle: Object3D | null = null;
   private cabGlow: Object3D | null = null;
   private readonly cabTarget = new Vector3();
+  private readonly cabGeometry: BufferGeometry[] = [];
   constructor(
     private readonly world: SimWorld,
     private readonly low: boolean,
@@ -75,6 +80,18 @@ export class VehicleGunView extends Group {
       if (node) node.visible = false;
     }
   }
+  /** The barrels of the cab copy in their own colours. */
+  private polish(mesh: Mesh): void {
+    const geometry = (mesh.geometry = mesh.geometry.clone()),
+      colors = geometry.getAttribute('color');
+    this.cabGeometry.push(geometry);
+    if (!colors) return;
+    for (let i = 0; i < colors.count; i++) {
+      const light = colors.getX(i) * 0.2126 + colors.getY(i) * 0.7152 + colors.getZ(i) * 0.0722,
+        { r, g, b } = light < cabMetal.dark ? cabMetal.steel : cabMetal.clamp;
+      colors.setXYZ(i, r, g, b);
+    }
+  }
   ready(): Promise<void> {
     return (this.loading ??= this.registry.loadAsset('wpn.minigun-mounted', this.low ? 'low' : 'high').then(async model => {
       if (this.disposed) return;
@@ -89,6 +106,7 @@ export class VehicleGunView extends Group {
           node.frustumCulled = false;
           const owner = node.parent?.name;
           if ((node as Mesh).isMesh && (owner === 'pivot' || owner === 'elevation')) node.visible = false;
+          if ((node as Mesh).isMesh && owner === 'barrels') this.polish(node as Mesh);
         });
         await this.warm?.(cab);
         if (this.disposed) return;
@@ -195,6 +213,7 @@ export class VehicleGunView extends Group {
     this.disposed = true;
     this.removeFromParent();
     this.cab.removeFromParent();
+    for (const geometry of this.cabGeometry) geometry.dispose();
     void this.registry.dispose();
   }
 }

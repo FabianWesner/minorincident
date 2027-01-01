@@ -88,6 +88,10 @@ export class L7Controller implements LevelController {
     const departure = this.services?.departure;
     return departure?.cinematic ? { ...storyBeat('l7-departure'), camera: departure.cameraPose(), ending: true } : null;
   }
+  /** QA checkpoint loading (Mission.loadCheckpoint): half the run is taken on the way, by no objective. */
+  seekCheckpoint(id: string): boolean {
+    return id === 'town-edge' && this.mission.state.steps.corridor.status === 'active' && !!this.services?.encounters?.stageTownEdge();
+  }
   afterSeams(retained: unknown): void {
     const r = retained as L7Retry | undefined;
     if (r) this.services?.encounters?.restoreRetry(r.encounters, r.actors);

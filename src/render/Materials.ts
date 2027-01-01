@@ -3,7 +3,6 @@ import { weatherSurface } from './WeatherView';
 // Adapted from Bruno Simon folio-2025 Materials.js (MIT).
 import {
   DataTexture,
-  DoubleSide,
   FrontSide,
   NearestFilter,
   SRGBColorSpace,
@@ -38,6 +37,7 @@ import { timeOfDay } from '../data/timeOfDay';
 import { PaletteMaterial, type ShadingMasks } from './PaletteMaterial';
 import { crowdTextureLayout } from './characters/crowdTexture';
 import type { Lighting } from './Lighting';
+import type { SectionPlan } from '../presentation/levelViewConfig';
 
 /** Shared palette texture/material cache. Occluders request owned copies so fading cannot affect other props. */
 export class Materials {
@@ -54,6 +54,7 @@ export class Materials {
     private readonly lighting: Lighting,
     readonly renderer?: WebGPURenderer,
     readonly tiledWalls?: readonly string[],
+    readonly section?: SectionPlan,
   ) {
     if (tiledWalls?.length) this.wallMap = enamelRelief();
     this.wind = lighting.clock;
@@ -148,10 +149,8 @@ export class Materials {
           : !vertexColors && (token === 'asphalt' || token === 'sidewalk')
             ? paving(token === 'asphalt' ? original : this.look.nodes.sidewalk.rgb, token === 'asphalt')
             : original;
-      const wallMap = token === 'sidewalk' && side === DoubleSide ? this.wallMap : undefined;
       material = new PaletteMaterial(token, this.texture, this.lighting, 0, undefined, false, {
-        base: wallMap ? swatch : base,
-        wallMap,
+        base,
         surface: surfaceClass ? uniform(surfaceClass) : undefined,
         glow: emissive ? base.div(luminance(base).max(0.001)).mul(emissive) : undefined,
       });

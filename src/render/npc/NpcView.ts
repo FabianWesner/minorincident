@@ -106,6 +106,8 @@ export class NpcView extends Group {
   private readonly bark = document.createElement('div');
   private previewBark = false;
   private barkUntil = -1;
+  /** A film scene is shown: its arrow points at nothing the picture tells of. */
+  filming = false;
   private threatId = -1;
   private readonly off: () => void;
   constructor(
@@ -509,7 +511,7 @@ export class NpcView extends Group {
       if (hero.badge) this.escortBadge(e, hero, hero.badge, e.escort, camera);
       return;
     }
-    hero.root.visible = !e.hidden && e.companion?.state !== 'hide';
+    hero.root.visible = pinned || (!e.hidden && e.companion?.state !== 'hide');
     hero.root.position.set(presented.x, presented.y - rootOffset, presented.z);
     hero.root.rotation.set(0, presented.yaw, 0);
     if (e.companion?.riding && this.sidecarSeat?.(this.point)) hero.root.position.copy(this.point);
@@ -601,7 +603,7 @@ export class NpcView extends Group {
   /** The corgi's bark arrow toward the threat it warns about. */
   private updateBark(camera: Camera): void {
     const threat = this.world.entities.get(this.threatId);
-    style(this.bark, 'display', this.world.tick < this.barkUntil && threat ? '' : 'none');
+    style(this.bark, 'display', !this.filming && this.world.tick < this.barkUntil && threat ? '' : 'none');
     if (threat) {
       this.point.set(threat.transform.x, 0.7, threat.transform.z).project(camera);
       // At the edge of the picture, clear of the faces in it. What is behind the lens is projected the wrong way round.

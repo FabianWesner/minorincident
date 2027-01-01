@@ -416,6 +416,7 @@ export class Doll {
   /** Its part in the running film shot. */
   acting?: Acting;
   firstPerson?: Object3D;
+  reaching = false;
   contactScale = 1;
   crowd(t: number, c: Crowd, whole = false, contact?: Pose) {
     this.size = c.sees(this.figure.body.X, this.model.height, this.size);
@@ -429,7 +430,7 @@ export class Doll {
     const pupil = this.shown.pupil;
     const near = whole || this.size > 2 || !this.light, small = !near && this.size < 2, light = (this.size < 1 && this.speck) || this.light!;
     if (near || inside) for (const m of small ? light : this.model.meshes) if (m.visible) {
-      const shape = this.firstPerson ? sleeves(m, this.skeleton) : this.carry.shapeOf(m);
+      const shape = this.firstPerson ? sleeves(m, this.skeleton, this.reaching) : this.carry.shapeOf(m);
       if (shape) c.add(shape, this.carry.rowOf(m, this.row), pupil, this.shapes, 0, near ? 'film' : small ? 'small' : 'picture', this.row);
     }
     if (!near) for (const m of light) c.add(this.carry.shapeOf(m), this.carry.rowOf(m, this.row), pupil, this.shapes, 0, 'shade', this.row);

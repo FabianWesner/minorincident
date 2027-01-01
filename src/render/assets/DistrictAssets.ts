@@ -5,7 +5,6 @@ import { streetMetal } from '../district/streetMetal';
 import { lanternReveal } from '../district/lampOcclusion';
 import { parcelPanel } from '../district/mailboxes';
 import { entryGlass, roofTiles, shopFinish } from '../district/surfacePaint';
-import { wardEnds } from '../district/wardEnds';
 import { maizeCards } from '../district/maize';
 import { cornMaterial } from '../Corn';
 import { groundDepth } from '../GroundLayers';
@@ -459,9 +458,6 @@ export class DistrictAssets {
     const model = assetView(modelId);
     if (placement?.spill === 'rack' || placement?.spill === 'case') separateSpill(root, placement.spill);
     this.shareBatch(id, root, placement?.lod === 'crop');
-    if (placement?.medicalPaint === 'ward' || placement?.medicalPaint === 'mark') root.traverse(node => {
-      if (node instanceof Mesh) wardEnds(node.geometry, placement.medicalPaint === 'mark');
-    });
     if (placement?.highwaySurface || model?.highwaySurface) this.finishRoad(root);
     if (placement?.neonSign) {
       // The artwork is identical at every LOD. New maps/materials per streamed
@@ -506,7 +502,7 @@ export class DistrictAssets {
             } else if (node.name === 'static-body' && this.materials.tiledWalls?.includes(id)) {
               if (!this.enamel) {
                 const base = varying(this.materials.sample(attribute('_palette', 'float')), 'worldPaletteColor');
-                this.enamel = this.materials.shaded(base, undefined, { wallMap: this.materials.wallMap });
+                this.enamel = this.materials.shaded(base, undefined, { wallMap: this.materials.wallMap }).sawn(this.materials.section, true);
                 this.enamel.userData.batchFeatures = 'surface:enamel';
                 this.batchMaterials.add(this.enamel);
               }

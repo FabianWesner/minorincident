@@ -15,7 +15,8 @@ const fighting = when(s => s.phase === 'war' || s.phase === 'collapse');
 
 export const lineRules: Readonly<Record<string, StoryLineRule>> = {
   'L4.briefing': { holds: when(s => !s.arrivedAt) },
-  'L4.welcome': { holds: when(s => !s.gunAt) },
+  'L4.welcome': { holds: when(s => !s.issueAt && !s.gunAt) },
+  'L4.gun': { urgent: true, waitsS: 1, holds: when(s => !s.gunAt) },
   'L4.alarm': { urgent: true, waitsS: 4, holds: fighting },
   ...Object.fromEntries(
     l4BreachSides.flatMap(side => [

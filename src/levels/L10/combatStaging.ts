@@ -1,13 +1,14 @@
 /** The finale owns its reveal clock, its overpass stunt actor and its committed throw. It publishes attack IDs and
  * deadlines, advances the shared special resolver, and holds the stunt's default brain through public AI commands. */
 import type { SimWorld } from '../../sim/root/SimWorld';
+import { megaShowingOf } from './mega/showing';
 
 export function publishCombatStaging(world: SimWorld): void {
   const ai = world.systems.infected!,
     state = world.systems.missions?.state;
   ai.clearCombatHolds();
-  if (state?.states['mega-reveal-active'])
-    ai.setCombatHold(1, { revealUntil: world.tick + Math.max(1, 300 - (state.counters['mega-reveal-ticks'] ?? 0)) });
+  const showing = state && megaShowingOf(state);
+  if (showing) ai.setCombatHold(1, { revealUntil: world.tick + Math.max(1, showing.left) });
   if (state?.states['l10-overpass-mega-staged']) {
     const attackId = state.counters['l10-overpass-mega-attack'];
     for (const actor of ai.active) {

@@ -44,7 +44,7 @@ export class FallShot {
 
   begin(
     world: SimWorld,
-    scenery: DistrictOcclusion | undefined,
+    scenery: Pick<DistrictOcclusion, 'occludesSegment'> | undefined,
     shown: HeroPose,
     feet: Vector3,
     heading: number,
@@ -87,7 +87,7 @@ export class FallShot {
   /** The best place about this pivot; keeps it when it costs less than `least`. */
   private choose(
     world: SimWorld,
-    scenery: DistrictOcclusion | undefined,
+    scenery: Pick<DistrictOcclusion, 'occludesSegment'> | undefined,
     heading: number,
     back: number,
     down: readonly number[],
@@ -125,7 +125,7 @@ export class FallShot {
 
   step(
     world: SimWorld,
-    scenery: DistrictOcclusion | undefined,
+    scenery: Pick<DistrictOcclusion, 'occludesSegment'> | undefined,
     shown: HeroPose,
     fov: number,
     dt: number,

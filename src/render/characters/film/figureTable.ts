@@ -13,6 +13,8 @@ export interface FilmFigure {
   readonly also?: readonly { readonly file: string; readonly turned: string | null }[];
   /** The same figure in other colours for this look: a set under `looks` in tools/filmfig/kit/palettes.json. */
   readonly palette?: string;
+  /** One single person wears this look: he keeps the hair and the clothes he was made with, wherever he is met. */
+  readonly one?: boolean;
   /** 'trial' is drawn in builds for the PO only, 'approved' everywhere. */
   readonly stage: 'trial' | 'approved';
 }

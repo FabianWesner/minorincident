@@ -3,9 +3,11 @@ import { alphaLooks } from '../../data/alphaLooks';
 import type { LevelPresentation } from '../../presentation/levelPresentation';
 import { survivorName } from '../../sim/missions/survivorName';
 import { l7DepartureOf, l7EncountersOf } from './services';
+import { lineRules } from './lineRules';
 import { dHypot } from '../../core/deterministicMath';
 
 export const levelSevenPresentation: LevelPresentation = {
+  story: { line: (_world, id) => lineRules[id] },
   cast: {
     // The column starts together. Both alternates need their turned twins too.
     looks: () => [
@@ -48,6 +50,7 @@ export const levelSevenPresentation: LevelPresentation = {
         start: 'the night exit',
         'night-exit': 'the night exit',
         rocket: 'the rocket launcher',
+        'town-edge': 'the edge of Fairhaven',
         corridor: 'the evacuation corridor',
       },
     },
@@ -81,7 +84,10 @@ export const levelSevenPresentation: LevelPresentation = {
   },
   objective: {
     // The level's own rescue: the group that boarded the departure alive (always shown, also 0).
-    resultStats: mission => ({ saved: mission.state.result?.rescued ?? 0 }),
+    resultStats: mission => ({
+      saved: mission.state.result?.rescued ?? 0,
+      lost: l7EncountersOf(mission.world)?.state.roster.filter(r => r.status === 'dead' || r.status === 'turned').length,
+    }),
     // Inside the corridor the ring stands at the bus (the step's west entrance) instead of the east mouth behind her.
     marker: mission => {
       if (mission.state.steps.corridor?.status === 'active' && l7EncountersOf(mission.world)?.corridorMarkerAtBus())

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { PerspectiveCamera, Vector3 } from 'three';
+import { Mesh, PerspectiveCamera, PlaneGeometry, Vector3 } from 'three';
 import { smallRoom, View } from '../../../src/render/View';
 import { HeroCamera } from '../../../src/render/game/HeroCamera';
 import { behindFraming, freeReach, passingReach, type PerspectiveMode } from '../../../src/render/game/heroPose';
@@ -315,6 +315,31 @@ test('film camera keeps clearance from the head while backing up to the fence', 
   }
 });
 
+test('the lens never swings past so close to her head that she would leave the picture', () => {
+  const posts = [
+    [2.4, -3.4],
+    [1.6, -1.2],
+    [5.2, -0.6],
+    [6.4, -3.2],
+    [4.8, -5.2],
+  ];
+  const { view, player, tick, allow } = stage(at => at.y > 1.9 || posts.every(([x, z]) => Math.hypot(at.x - x, at.z - z) > 0.8));
+  view.streetPreview = true;
+  allow('behind');
+  tick(40);
+  let nearest = Infinity;
+  for (let i = 0; i < 900; i++) {
+    const a = i / 90;
+    player.transform.x = 4 + 1.5 * Math.sin(a * 1.7);
+    player.transform.z = -3 + 1.5 * Math.cos(a * 1.1);
+    view.look?.turn(0.05 * Math.sin(a * 2.3), 0);
+    tick();
+    expect(view.hideBody).toBe(false);
+    nearest = Math.min(nearest, view.camera.position.distanceTo(new Vector3(player.transform.x, 1.4, player.transform.z)));
+  }
+  expect(nearest).toBeGreaterThan(1.19);
+});
+
 test('a tall wall at her back still leaves a view from behind down the street', () => {
   const { view, player, tick, allow } = stage(at => at.x > 3.4);
   view.streetPreview = true;
@@ -386,21 +411,6 @@ test('a level reveal takes over the street lens and returns to the chosen view',
   view.streetCutaway = false;
   tick();
   expect(view.eye).toBeDefined();
-});
-
-test('in a level with its own eyes the key goes between them and the view from behind', () => {
-  const { view, hero, tick, allow, saved } = stage();
-  view.streetPreview = view.ownEyes = true;
-  allow('game');
-  tick(40);
-  expect(view.eye).toBe(hero);
-  view.cycleCamera!();
-  tick(40);
-  expect(view.behind).toBe(hero);
-  view.cycleCamera!();
-  tick(40);
-  expect(view.eye).toBe(hero);
-  expect(saved).toEqual(['behind', 'eyes']);
 });
 
 test('what is said stands on the side she is not on', () => {
@@ -605,4 +615,21 @@ test('getting on and off a bicycle, the lens behind her does not jump either', (
   }
   expect(most).toBeGreaterThan(0.005);
   expect(most).toBeLessThan(0.1);
+});
+
+test.each(['behind', 'eyes'] as const)('the %s fall stays beneath a level-owned roof throughout the swing', mode => {
+  const { view, player, hero, tick, allow } = stage();
+  view.streetPreview = true;
+  allow(mode);
+  tick(40);
+  const object = new Mesh(new PlaneGeometry(14, 14));
+  object.rotation.x = -Math.PI / 2;
+  object.position.set(4, 2.65, -3);
+  hero.levels = [{ object }];
+  player.survivor!.diedAt = 7;
+  for (let i = 0; i < 110; i++) {
+    tick();
+    expect(view.playLens!.position.y).toBeLessThan(object.position.y);
+  }
+  expect(view.eye).toBeUndefined();
 });

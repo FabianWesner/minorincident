@@ -207,7 +207,22 @@ export interface SurfaceStep {
   readonly pavingZ: number;
   readonly apronEndZ: number;
 }
+/** Rooms under a roof, sawn open for the view from above (src/render/SectionCut.ts). World metres. */
+export interface SectionPlan {
+  /** The lowest floor, and the stairs up from it: where they begin and end along x, and how far they rise. */
+  readonly floor: number;
+  readonly stair: { readonly x: readonly [number, number]; readonly rise: number };
+  /** Height over the floor up to which everything stays. */
+  readonly over: number;
+  /** Walls between the lens and a room, [x0, x1, z0, z1], stay only this high. */
+  readonly near: readonly (readonly [number, number, number, number])[];
+  readonly nearOver: number;
+  /** Beyond this x the sky is open and nothing is cut. */
+  readonly openX: number;
+}
 export interface DistrictViewConfig {
+  /** The level plays under a roof that is sawn open from above. */
+  readonly section?: SectionPlan;
   /** World-scale ceramic relief on close architectural faces. */
   readonly tiledWalls?: readonly string[];
   readonly courierLettering?: string;
@@ -280,8 +295,6 @@ export interface CourierViewConfig {
   readonly outfit: 'courier' | 'survivor';
   /** Maximum character variants prepared during foreground and background loading. */
   readonly characterVariantBudget: { readonly foreground: number; readonly background: number };
-  /** Load the articulated field sleeves for close first-person views. */
-  readonly sleeveSkins?: Readonly<Record<'female' | 'male', string>>;
   /** Head-mounted models available to the courier. */
   readonly headAccessories: readonly HeadAccessory[];
   /** Asset id of a story prop the courier model can carry on her backpack. */

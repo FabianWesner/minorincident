@@ -16,13 +16,15 @@ export interface CourierFrame {
   camera: import('three').PerspectiveCamera;
   alpha: number;
   streetEyes?: boolean;
+  /** The lens is at her head: she goes on as she is, only this picture leaves her out. */
+  tooNear?: boolean;
   /** In a seat: how far she has turned her head, to the right and down. */
   glance?: { turn: number; down: number };
   /** How much of her own steps the lens takes on: 1 in her eyes, a trace behind her, 0 without camera shake. */
   steps: number;
   vehicles: import('../../VehicleView').VehicleView | null;
   car: ReturnType<typeof import('../carTransition').carTransitionPose>;
-  gun?: import('three').Object3D;
+  gun?: import('../../MountedGunView').MountedGunView;
   coach?: import('three').Object3D;
   mark?: { x: number; z: number; yaw: number };
 }

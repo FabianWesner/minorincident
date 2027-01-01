@@ -25,7 +25,7 @@ export function playerInput(game: Game): InputSystem {
         if (!view.cycleCamera) viewHint('This scene has its own camera');
         view.cycleCamera?.();
         // The key press is the gesture a browser wants before it hands over the mouse.
-        if (view.perspective!.mode === 'eyes' && view.cycleCamera && !game.clock.paused && input.scheme !== 'touch') input.pointer.lock();
+        if (view.perspective!.mode === 'eyes' && view.cycleCamera && !view.rideEyes && !game.clock.paused && input.scheme !== 'touch') input.pointer.lock();
       }),
     () => view.pointerCamera,
   );
@@ -60,10 +60,10 @@ function browserStorage(): Storage | undefined {
 const viewNames: Record<PerspectiveMode, string> = { game: 'View from above', behind: 'From behind', eyes: 'Through your eyes' };
 
 /** The name of a view and how to turn and leave it. */
-export function viewText(mode: PerspectiveMode, touch: boolean, key: string): string {
+export function viewText(mode: PerspectiveMode, touch: boolean, key: string, driving = false): string {
   const parts = [viewNames[mode]];
-  if (mode === 'eyes') parts.push(...(touch ? ['drag to look around'] : ['mouse turns the view', 'Esc frees the pointer']));
-  else if (mode === 'behind') parts.push('the camera follows her');
+  if (mode === 'eyes' && !driving) parts.push(...(touch ? ['drag to look around'] : ['mouse turns the view', 'Esc frees the pointer']));
+  else if (mode === 'behind') parts.push(driving ? 'the camera follows the vehicle' : 'the camera follows her');
   if (!touch && key) parts.push(`${key} next view`);
   return parts.join(' · ');
 }
@@ -107,11 +107,10 @@ export function updateAim(game: Game, dt: number): void {
   if (hint && game.view.view.filmShot) hint.hidden = true;
   if (hint && !hint.hidden) placeHint(hint);
   const eye = game.view.view.look;
-  const { perspective, ownEyes } = game.view.view;
-  const mode = ownEyes && perspective?.mode === 'game' ? 'eyes' : perspective?.mode;
+  const mode = game.view.view.perspective?.mode;
   if (mode && mode !== hintedMode) {
     hintedMode = mode;
-    viewHint(viewText(mode, input.scheme === 'touch', input.bindings.keyLabel('cycleCamera')));
+    viewHint(viewText(mode, input.scheme === 'touch', input.bindings.keyLabel('cycleCamera'), game.view.view.rideEyes));
   }
   // Mouse-look only while playing: briefing/retry/result cards and the pause menu need the cursor back.
   const phase = game.world.systems.missions?.state.phase;

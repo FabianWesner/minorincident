@@ -676,6 +676,7 @@ export function staticBatchMaterial(
     : emissive && lit
       ? new MeshBasicNodeMaterial({ vertexColors: true })
       : new MeshLambertNodeMaterial({ vertexColors: true });
+  if (material instanceof PaletteMaterial && world) material.sawn(materials!.section);
   groundDepth(material, groundLayer);
   material.userData.emissiveStrength = emissive && lit ? 2 : 0;
   material.userData.batchFeatures = `${+hasSurface}:${+hasWindows}:${+!!glow}`;

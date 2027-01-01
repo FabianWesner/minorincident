@@ -113,7 +113,8 @@ export function megaSightings(controller: LevelNineDriving): void {
         while (lead < 2 && !director.offscreen(at(index, p.z, -lead))) lead += 0.125;
         s.megaSighting = { index, startedAt: w.tick + Math.round(lead * 180), roadZ: p.z };
         if (index === 0) {
-          controller.line('L9.mega-what');
+          if (s.roster.some(id => isHealthySurvivor(w.entities.get(id)) && w.entities.get(id)!.civilian?.survivor?.key === 'mia'))
+            controller.line('L9.mega-what');
           controller.line(controller.researchAlive() ? 'L9.mega-drive' : 'L9.mega-drive.alone', 120);
         }
         controller.signal(`mega-sighting-${index + 1}`, mega.id);

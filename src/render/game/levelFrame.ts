@@ -9,6 +9,7 @@ import type { Transform } from '../../sim/world/types';
 import type { DistrictView } from '../DistrictView';
 import { seeThrough } from '../SeeThrough';
 import { loadedArts } from '../districtArt';
+import type { View } from '../View';
 import type { LevelView } from '../levelView';
 
 type Point = { x: number; z: number };
@@ -19,12 +20,13 @@ export function applyPowerChange(views: readonly LevelView[], districts: Distric
 }
 
 /** A district art with a solid reveal (DistrictArt.solidReveal) cuts with the clean silhouette and keeps a wide band,
- * except west of its plain-cut line; every other world uses the ordinary noise feather. */
-export function applySolidReveal(world: SimWorld, current: Transform | undefined): void {
+ * except west of its plain-cut line; every other world uses the ordinary noise feather. Rooms under a roof are sawn open only from above. */
+export function applySolidReveal(world: SimWorld, view: Pick<View, 'heroLevel' | 'filmShot'>, current: Transform | undefined): void {
   const solid = loadedArts(world.systems.districts).find(art => art.solidReveal)?.solidReveal;
   const plain = !!solid && !!current && current.x < solid.plainBelowX;
   seeThrough.solidSilhouette.value = solid && !plain ? 1 : 0;
   seeThrough.keepBand.value = solid ? 0.42 : 0.22;
+  seeThrough.section.value = viewConfigOf(world).district.section && !view.heroLevel && !view.filmShot ? 1 : 0;
 }
 
 /** Buildings the occluder cut keeps whole near the courier, and an objective point the reveal must clear. Sets

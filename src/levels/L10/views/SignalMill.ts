@@ -30,13 +30,18 @@ function tower(): Sculpt {
     for (let y = 1.9; y < eavesM - 0.3; y += 0.85) s.rod(seams, corner(i, y, 0.02), corner(i + 1, y, 0.02), 0.04, 0.04, 4);
   }
   s.profile(p.bone, [0, eavesM - 0.05, 0], [[0, neckM + 0.24, neckM + 0.24], [0.16, neckM + 0.24, neckM + 0.24]], 8);
+  // Door frame and step.
+  s.box(p.bone, [0, 1.6, 2.28], [1.55, 2.6, 0.36]);
+  s.box(p.pantsCargo, [0, 0.28, 3.05], [2, 0.3, 1.3]);
+  return s;
+}
+/** Turns into the wind with the sails. */
+function cap(): Sculpt {
+  const s = new Sculpt(8);
   // Boat-shaped cap over the windshaft; the fire has eaten its ridge.
   s.profile(charred, [0, eavesM + 0.1, 0], [[0, 1.65, 1.95], [0.7, 1.55, 1.85], [1.35, 1.05, 1.35], [1.75, 0.35, 0.6]], 10);
   s.rod(charred, [0, mill.hubM, -0.6], [0, mill.hubM, hubOutM + 0.1], 0.24, 0.2, 8);
   s.egg(p.brass, [0, mill.hubM, hubOutM + 0.12], [0.36, 0.36, 0.24], 8);
-  // Door frame and step.
-  s.box(p.bone, [0, 1.6, 2.28], [1.55, 2.6, 0.36]);
-  s.box(p.pantsCargo, [0, 0.28, 3.05], [2, 0.3, 1.3]);
   return s;
 }
 function sails(): Sculpt {
@@ -74,6 +79,7 @@ function fallingBoard(): Sculpt {
 
 /** The burning windmill at the first bend: turning sails in flames, lit doorway, a hand-painted notice, a board that comes down. */
 export class SignalMill extends DistrictDressing {
+  private readonly head = new Group();
   private readonly wheel = new Group();
   private readonly board: Mesh;
   private readonly glow: Mesh<PlaneGeometry, MeshBasicNodeMaterial>;
@@ -93,10 +99,13 @@ export class SignalMill extends DistrictDressing {
     this.object.position.set(mill.x, 0, mill.z);
     this.object.rotation.y = mill.yaw;
     this.model(tower(), 0, 0, 0, true);
+    this.model(cap(), 0, 0, 0, true);
+    this.head.add(this.object.children.at(-1)!);
     this.model(sails(), 0, 0, 0, true);
     this.wheel.add(this.object.children.at(-1)!);
     this.wheel.position.set(0, mill.hubM, hubOutM);
-    this.object.add(this.wheel);
+    this.head.add(this.wheel);
+    this.object.add(this.head);
     this.model(fallingBoard(), 0, 0, 0);
     this.board = this.object.children.at(-1) as Mesh;
     this.model(notice(), 4.6, 3.6, 0.25);
@@ -139,7 +148,8 @@ export class SignalMill extends DistrictDressing {
   }
 
   update(): void {
-    const { world, camera } = this.site, blasts = this.site.vfx()?.blasts;
+    const { world, camera, view } = this.site, blasts = this.site.vfx()?.blasts;
+    this.head.rotation.y = (view.heroLevel ? mill.roadYaw : mill.yaw) - mill.yaw;
     this.wheel.rotation.z = (-world.tick / 60) * 0.6;
     // Its halo faces the lens and never washes over the ground in the view from above.
     this.glow.visible = camera.position.y < 12;

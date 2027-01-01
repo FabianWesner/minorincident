@@ -27,9 +27,17 @@ const toward = (from: Point, to: Point) => Math.atan2(from.z - to.z, to.x - from
 const desk = { x: cureHangar.terminal.x - 0.85, z: cureHangar.terminal.z + 0.2 },
   canister = { x: cureHangar.canister.x - 2, z: cureHangar.canister.z };
 const arrives = { x: desk.x + 2.4, z: desk.z + 0.75 };
-/** At two sides of the pedestal, open to the hall. */
-const gives = { x: canister.x + 0.1, z: canister.z - 0.95 },
-  takes = { x: canister.x + 0.98, z: canister.z + 0.35 };
+/** She has taken it from its pedestal (which goes with it) and stands where that stood, face to face with the courier. */
+const gives = { x: canister.x - 0.226, z: canister.z - 0.33 },
+  takes = { x: canister.x + 0.226, z: canister.z + 0.33 };
+/** The line with which she hands it over, by its number. */
+export const handsOverAt = 3;
+/** Seconds after that line has begun: it is held out, the courier's hands are on it, hers are gone, it is at the courier's chest. */
+const gift = { out: 0.95, both: 1.35, gone: 1.75, hers: 2.3 };
+/** Before the body of whoever holds it, half way between the two, its foot above the floor, and a wrist from its middle. */
+const held = { ahead: 0.31, between: 0.52, foot: 0.68, grip: 0.2, side: 0.18, near: 0.07 };
+/** Two hands hold it: its part of the size in which it is worn. */
+export const heldSize = 0.78;
 
 /** When each line begins, in seconds. */
 const starts = cureHangarConversation.reduce<number[]>((all, [, ticks]) => [...all, all[all.length - 1] + ticks / 60], [0]);
@@ -88,14 +96,29 @@ export class HangarScene {
       cut(carried, 0.18 * lasts(1), arrives, desk),
       cut(ashamed, 0.25 * lasts(1), desk, arrives),
       cut(carried, lasts(2), arrives, desk),
-      cut(pair, 0.5 * lasts(3), gives, takes),
-      cut(hands, 0.5 * lasts(3), gives, takes),
-      cut(shoulder, 0.38 * lasts(4), takes, gives),
-      cut(listens, 0.29 * lasts(4), takes, gives),
-      cut(pleads, 0.33 * lasts(4), gives, takes),
+      cut(pair, 0.55 * lasts(3), gives, takes),
+      cut(hands, 0.45 * lasts(3) + gift.hers - lasts(3), gives, takes),
+      cut(shoulder, 0.4 * (lasts(4) + lasts(3) - gift.hers), takes, gives),
+      cut(listens, 0.26 * (lasts(4) + lasts(3) - gift.hers), takes, gives),
+      cut(pleads, 0.34 * (lasts(4) + lasts(3) - gift.hers), gives, takes),
       ...(cast.ruiz === undefined ? [cut(shoulder, lasts(5), takes, gives)] : ruiz),
       cut(pleads, lasts(6), gives, takes),
       ...(cast.sam === undefined ? [cut(listens, lasts(7) + lasts(8) + lasts(9), takes, gives)] : sam),
+    ];
+  }
+  /** The foot of the cure while it goes from one to the other, and the way its window looks. */
+  carried(t: number): [x: number, y: number, z: number, yaw: number] | undefined {
+    const s = t - starts[handsOverAt];
+    if (s < 0 || t >= starts[handsOverAt + 2]) return undefined;
+    const apart = Math.hypot(takes.x - gives.x, takes.z - gives.z),
+      most = apart - held.ahead,
+      way = held.ahead + (held.between * apart - held.ahead) * ease(0.3, gift.out, s) + (most - held.between * apart) * ease(gift.gone - 0.1, gift.hers, s),
+      k = way / apart;
+    return [
+      gives.x + (takes.x - gives.x) * k,
+      this.floor + held.foot + 0.05 * Math.sin(Math.PI * ease(0.3, gift.hers, s)),
+      gives.z + (takes.z - gives.z) * k,
+      toward(gives, takes),
     ];
   }
   /** Who does what, `t` seconds into the conversation, which began at tick `zero`. */
@@ -149,29 +172,34 @@ export class HangarScene {
       yield [cast.her, { take: 1, at: spot(arrives, desk), does: 'stand', since, watch: cast.voss, mood: { fear: line === 0 ? 0.25 : 0.05, grief: line === 2 ? 0.75 : 0.3, resolve: line === 2 ? 0.45 : 0.1, guard: 0.4 } }];
       return;
     }
-    // Both lay their hands on it, as she and the clerk did in the morning.
-    const lays = ease(starts[3] + 0.3, starts[3] + 1, t),
-      answers = ease(starts[3] + 1.5, starts[3] + 2.2, t) * (1 - ease(starts[4] + 2.6, starts[4] + 3.1, t));
+    const since3 = t - starts[3],
+      // Nothing once it is on her back.
+      at3 = this.carried(t),
+      lets = ease(gift.both, gift.gone, since3),
+      reaches = ease(gift.out - 0.45, gift.both, since3);
+    // Both hands at its sides, from the side of whoever holds it.
     const hold = (from: Point, w: number) => {
-      if (w < 0.05) return undefined;
-      const dx = from.x - canister.x,
-        dz = from.z - canister.z,
+      if (!at3 || w < 0.05) return undefined;
+      const dx = from.x - at3[0],
+        dz = from.z - at3[2],
         d = Math.hypot(dx, dz),
-        far = 0.36 / d,
-        x = canister.x + dx * far,
-        z = canister.z + dz * far,
-        side = 0.13 / d;
-      return [x + dz * side, floor + 1.1, z - dx * side, x - dz * side, floor + 1.1, z + dx * side];
+        ux = dx / d,
+        uz = dz / d,
+        y = at3[1] + held.grip,
+        side = held.side + 0.12 * (1 - w),
+        x = at3[0] + ux * (held.near + 0.2 * (1 - w)),
+        z = at3[2] + uz * (held.near + 0.2 * (1 - w));
+      return [x + uz * side, y, z - ux * side, x - uz * side, y, z + ux * side];
     };
     yield [
       cast.voss,
       {
         take: 2,
         at: spot(gives, takes),
-        does: line === 4 && t > starts[4] + 2.7 ? 'talk' : 'stand',
+        does: since3 > gift.gone + 0.3 ? 'talk' : 'stand',
         since,
-        watch: line === 3 && t < starts[3] + 1.2 ? [canister.x, floor + 1.1, canister.z] : cast.her,
-        grips: t < starts[4] + 2.7 ? hold(gives, lays) : undefined,
+        watch: at3 && since3 < 0.5 ? [at3[0], floor + 1, at3[2]] : cast.her,
+        grips: hold(gives, 1 - lets),
         mood: { grief: line === 3 ? 0.4 : 0.15, resolve: 0.55, fear: line === 4 ? 0.2 : 0 },
       },
     ];
@@ -182,8 +210,8 @@ export class HangarScene {
         at: spot(takes, gives),
         does: 'stand',
         since,
-        watch: line === 3 || (t > starts[4] + 3.6 && t < starts[4] + 4.6) ? [canister.x, floor + 1.1, canister.z] : cast.voss,
-        grips: hold(takes, answers),
+        watch: at3 && ((since3 > 0.3 && since3 < gift.hers) || (t > starts[4] + 3.6 && t < starts[4] + 4.6)) ? [at3[0], floor + 1, at3[2]] : cast.voss,
+        grips: hold(takes, reaches),
         mood: { resolve: 0.7, grief: 0.2, guard: 0.3 },
       },
     ];

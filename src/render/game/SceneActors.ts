@@ -1,3 +1,4 @@
+import { filmStage } from '../filmStage';
 import { action } from '../../data/actions/catalog';
 import { walkingSurface } from '../GroundField';
 import type { VfxSettings } from '../vfx/effects/shared';
@@ -310,7 +311,7 @@ export class SceneActors {
     if (this.bicycle) this.host.scene.add(this.bicycle);
     await this.host.levelScene.add('actors');
   }
-  syncMountedGun(): Promise<void> | undefined {
+  syncMountedGun(alpha = 1): Promise<void> | undefined {
     const gun = this.host.world.systems.mountedGun;
     // The finale gun follows the existing predictive chunk ring; R1 does not fetch an R7 weapon mesh.
     if (!gun || (this.host.world.systems.chunks && !this.host.world.systems.chunks.resident(gun.placement.x, gun.placement.z))) {
@@ -330,7 +331,7 @@ export class SceneActors {
       );
       this.host.scene.add(this.mountedGunView);
     }
-    this.mountedGunView?.update();
+    this.mountedGunView?.update(alpha, this.host.view.streetLevel ? this.host.view.eye : undefined);
     return this.mountedGunView?.ready();
   }
   /** The driver-fired roof gun of a vehicle (world.vehicleGun), parented to the drawn hull. */
@@ -416,7 +417,10 @@ export class SceneActors {
       this.host.occlusion.update(this.host.camera, this.host.playerPosition, 0, this.labView.playerMeshes);
     }
     if (this.character) {
-      this.character.visible = !this.host.hideCourier && !this.host.view.hideBody && (carPose ? carPose.visible : !this.host.world.entities.get(1)?.hidden);
+      const { world, view, hideCourier } = this.host,
+        // A passenger is out of the world, but not out of a film that gives her a part.
+        out = world.entities.get(1)?.hidden && !filmStage(world).roles.has(1);
+      this.character.visible = !hideCourier && !view.hideBody && (carPose ? carPose.visible : !out);
       if (viewProbes.figures) {
         this.filmCar = carPose;
         this.filmMark = rosaCourier;
@@ -448,7 +452,7 @@ export class SceneActors {
       ring = undefined,
     } = this.markerPresentation ?? {};
     this.marker?.update(markerShot, markerScale, { hidden: hideMarker || this.host.view.showingFilm, throughWalls, ring, street: this.host.view.streetLevel && !!this.host.view.look });
-    if (!this.host.missionHidden) this.host.missionUI?.update(this.host.camera, innerWidth, innerHeight, markerShot, this.host.view.filmOverlay, this.host.view.streetLevel, this.host.view.filmLine, this.host.view.talkLeft);
+    if (!this.host.missionHidden) this.host.missionUI?.update(this.host.camera, innerWidth, innerHeight, markerShot, this.host.view.filmOverlay, this.host.view.captionAside, this.host.view.filmLine, this.host.view.talkLeft);
     pickBodies.begin();
     this.accessories?.begin();
     // Sample moving coaches before the film crowd solves who sits in them.
@@ -457,17 +461,19 @@ export class SceneActors {
     coach?.update(alpha);
     if (figures && this.character) {
       const { world, view, hideCourier, courier } = this.host;
-      figures.presentCourier(this.character, hideCourier || view.hideBody,
+      this.mountedGunView?.update(alpha, view.streetLevel ? view.eye : undefined);
+      figures.presentCourier(this.character, !!(hideCourier || view.hideBody),
         courier.stage, this.bicycle, {
-          world, alpha, streetEyes: view.streetLevel && !!view.eye, glance: view.eye?.glance, steps: view.streetLevel ? stepShare(view) : 0, camera: this.host.camera, gun: this.mountedGunView ?? undefined, vehicles: this.vehicles, car: this.filmCar, coach: coach?.courierSeat() ?? undefined, mark: this.filmMark,
+          world, alpha, tooNear: view.hideBody && !world.entities.get(1)?.hidden, streetEyes: view.streetLevel && !!view.eye, glance: view.eye?.glance, steps: view.streetLevel ? stepShare(view) : 0, camera: this.host.camera, gun: this.mountedGunView ?? undefined, vehicles: this.vehicles, car: this.filmCar, coach: coach?.courierSeat() ?? undefined, mark: this.filmMark,
         });
     }
     this.crowd?.update(this.host.view, alpha);
     this.actions?.update();
     if (!coach) this.entityAssets?.update(alpha);
-    this.syncMountedGun();
+    this.syncMountedGun(alpha);
     this.syncVehicleGun();
     this.interactions?.update(this.host.camera);
+    if (this.npcs) this.npcs.filming = !!this.host.view.showingFilm;
     this.npcs?.update(this.host.camera, alpha, this.host.view.lodCamera);
     this.contactShadows?.update(alpha, this.npcs, this.character);
     this.accessories?.finish();
@@ -566,7 +572,7 @@ export class SceneActors {
     // after the full warm-up. Its white vertex-colour mesh then linked on first
     // camera entry (especially low WebGL). Include it in the same loading pass.
     await this.syncMountedGun();
-    this.mountedGunView?.update();
+    this.mountedGunView?.update(1, this.host.view.streetLevel ? this.host.view.eye : undefined);
     await this.syncVehicleGun();
   }
   disposeActorViews(): void {

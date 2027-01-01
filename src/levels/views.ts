@@ -42,10 +42,10 @@ export const levelViews: LevelViewRegistry = {
   L3: streetViews(levelThreeViews, 'smoke'),
   L4: streetViews(levelFourViews, 'clear'),
   L5: streetViews(levelFiveViews(harbourSquare), 'sunset'),
-  L6: streetViews(levelSixViews),
+  L6: streetViews(levelSixViews, 'own'),
   L7: streetViews(levelSevenViews, 'fires'),
   L8: streetViews(levelEightViews, 'moonlight'),
-  L9: levelNineViews,
+  L9: streetViews(levelNineViews, 'own'),
   L10: streetViews(levelTenViews, ['moonlight', 'clear', 'sunset']),
 };
 

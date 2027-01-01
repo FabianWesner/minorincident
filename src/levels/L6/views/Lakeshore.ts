@@ -3,6 +3,7 @@ import { palette, type PaletteToken } from '../../../data/palette';
 import { treatmentDecks } from './camp';
 import { ShelterBeds } from './shelter';
 import { footprint, type FieldLight } from '../../../render/LightField';
+import { seeThrough } from '../../../render/SeeThrough';
 import type { LevelViewHost } from '../../../render/levelView';
 import { paint } from '../../../render/district/signCanvas';
 import { DistrictDressing } from '../../../render/district/DistrictDressing';
@@ -96,6 +97,8 @@ export class Lakeshore extends DistrictDressing {
     };
   }
   update() {
+    // The boards over the platform hang between the lens and the people under them.
+    if (this.hanging) this.hanging.visible = !seeThrough.section.value;
     this.shelter.update();
   }
   dispose() {
@@ -105,6 +108,7 @@ export class Lakeshore extends DistrictDressing {
     this.shelter.mesh.dispose();
     super.dispose();
   }
+  private hanging?: Mesh;
   private readonly guides: Material[] = [];
   private readonly diffusers;
   private lamps = stationLights();
@@ -129,7 +133,7 @@ export class Lakeshore extends DistrictDressing {
       // A single irregular dropout travels down the emergency circuit.
       const phase = view.materials!.wind.mul(2.1).add(positionWorld.x.mul(0.13));
       const drain = phase.sin().mul(phase.mul(3.71).sin()).smoothstep(0.89, 1).mul(0.53);
-      const material = view.materials!.shaded(vec3(0), mix(signal, glow.mul(cover), close).mul(drain.oneMinus()));
+      const material = view.materials!.shaded(vec3(0), mix(signal, glow.mul(cover), close).mul(drain.oneMinus())).sawn(view.materials!.section, true);
       this.guides.push(material);
       return material;
     };
@@ -196,7 +200,7 @@ export class Lakeshore extends DistrictDressing {
       0,
     );
     // Both boards cover the exit header's faces exactly (5.87-6.21 m); they used to hang 8 cm below it into the
-    // first-person eye line (PO 12-16, see PlatformView headerEye).
+    // line of her eyes (PO 12-16).
     this.sign(
       paint(800, 144, c => board(c, 'NORTHGATE')),
       256.329,
@@ -295,7 +299,7 @@ export class Lakeshore extends DistrictDressing {
     this.sign(stationMap, -10.07, 2.681, -9.455, 1.548, 0.947, 0, 'whole');
     this.sign(clock, -11.932, 2.703, -9.456, 1.08, 1.08, 0, 'whole');
     this.label('TICKETS', -11, 3.53, -9.246, 3.17, 0, 'i');
-    this.model(suspension(), 0, 0, 0, 'whole');
+    this.hanging = this.model(suspension(), 0, 0, 0, 'whole');
     const here = paint(800, 152, c => board(c, 'LAKESHORE'));
     const exit = paint(800, 152, c => board(c, '←   NORTHGATE'));
     for (const x of [-21, -7, 7, 21]) {
@@ -358,7 +362,7 @@ export class Lakeshore extends DistrictDressing {
     lighting.undergroundDarkness.value = power ? 0.26 : 1;
     if (power) lighting.undergroundFill.value.setRGB(0.28, 0.42, 0.56);
     else lighting.undergroundFill.value.setRGB(0.028, 0.045, 0.069);
-    if (__QA_HOOKS__) lighting.nightSight.value = this.view.view.streetLevel ? 1 : 0;
+    lighting.nightSight.value = this.view.view.streetLevel || seeThrough.section.value ? 1 : 0;
     if (!lighting.field.active) return;
     for (const light of this.lamps.battery) lighting.field.push(light);
     if (state.mainPower) for (const light of this.lamps.mains) lighting.field.push(light);

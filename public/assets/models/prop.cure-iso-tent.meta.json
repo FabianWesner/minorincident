@@ -1,31 +1,31 @@
 {
   "id": "prop.cure-iso-tent",
   "errors": [],
-  "triangles": 1396,
+  "triangles": 1668,
   "materials": 4,
   "drawCalls": 4,
   "animatedDrawCalls": 0,
-  "fileKB": 72.09765625,
+  "fileKB": 87.25390625,
   "dimensions": [
     6.39148211479187,
     3.069000005722046,
-    7.585999965667725
+    7.579999923706055
   ],
-  "hash": "3a8323ceba4879c2196b8d8ce2acefed8ff5442619c6d23aebb3bb6d8b2c1ed8",
+  "hash": "8a934655e99832f0a81002d149f8de8283ba79c20b5455ad50996fdc095a82bf",
   "runtime": {
     "id": "prop.cure-iso-tent",
     "errors": [],
-    "triangles": 1396,
+    "triangles": 1668,
     "materials": 4,
     "drawCalls": 4,
     "animatedDrawCalls": 0,
-    "fileKB": 17.9921875,
+    "fileKB": 21.4453125,
     "dimensions": [
-      6.391390760588058,
-      3.0689417873131912,
-      7.585999965667725
+      6.391424844876692,
+      3.069059083462271,
+      7.579999923706055
     ],
-    "hash": "fc9dea12ac217ba964c71cb3f16e4daf50306a977d4f3a27784bdc7cfb92a5db"
+    "hash": "f894ee9cc718b14b5c72a79b7df53a60e9f6f3e0d44b9fa129b3b9571d29fd2c"
   },
   "nodes": [
     {
@@ -45,7 +45,7 @@
       ]
     },
     {
-      "name": "body_pal_survivorRed",
+      "name": "body_pal_picketWhite",
       "pivot": [
         0,
         0,

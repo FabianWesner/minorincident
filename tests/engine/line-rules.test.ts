@@ -8,6 +8,8 @@ import { levelPackage } from '../../src/sim/level/levelRegistry';
 import { lineRules as L2 } from '../../src/levels/L2/lineRules';
 import { lineRules as L3 } from '../../src/levels/L3/lineRules';
 import { lineRules as L4 } from '../../src/levels/L4/lineRules';
+import { lineRules as L8 } from '../../src/levels/L8/lineRules';
+import { lineRules as L10 } from '../../src/levels/L10/lineRules';
 import { readingTicks } from '../../src/sim/missions/kit/speechBubble';
 
 const long = 'A very long line about how the city was before all this began, which nobody has to hear while something bites them.';
@@ -65,8 +67,8 @@ describe('lines of a level', () => {
     expect(film.shown(200, () => false)).toBeUndefined();
   });
   it('every declared line exists', () => {
-    for (const [id, rules] of Object.entries({ L2, L3, L4 })) {
-      const level = levelPackage(id as 'L2' | 'L3' | 'L4')!;
+    for (const [id, rules] of Object.entries({ L2, L3, L4, L8, L10 })) {
+      const level = levelPackage(id as 'L2' | 'L3' | 'L4' | 'L8' | 'L10')!;
       for (const line of Object.keys(rules)) {
         expect(level.dialogue, `${id} ${line}`).toHaveProperty([line]);
         expect(presentationOf({ level }).story!.line!(null as never, line), line).toBe(rules[line]);

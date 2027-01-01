@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { emptyInput } from '../../../src/core/InputFrame';
-import { cureHangar } from '../../../src/levels/L10/data/story';
+import { cureHangar, cureHangarConversation } from '../../../src/levels/L10/data/story';
 import { HangarView } from '../../../src/levels/L10/views/HangarView';
 import { filmStage } from '../../../src/render/filmStage';
 import { stateHash } from '../../../src/sim/world/stateHash';
@@ -8,6 +8,8 @@ import { loadLevel } from '../../../tools/sim-runner/load';
 import { filmHost } from '../../helpers/filmScene';
 
 afterEach(() => vi.unstubAllGlobals());
+
+const talkTicks = cureHangarConversation.reduce((sum, [, ticks]) => sum + ticks, 0);
 
 async function talk(film: 'watched' | 'skipped' | 'none', samGone = false) {
   const w = await loadLevel('L10', 1),
@@ -51,7 +53,7 @@ test('the hangar goes on the same whether its film is watched, skipped or never 
   const watched = await talk('watched'),
     skipped = await talk('skipped'),
     none = await talk('none');
-  expect(watched.films).toBeGreaterThan(2675);
+  expect(watched.films).toBeGreaterThan(talkTicks - 22);
   expect(watched.lost, 'every shot finds a free place').toBe(0);
   expect(skipped.films).toBeLessThan(203);
   expect(skipped.hash).toBe(none.hash);
@@ -60,6 +62,6 @@ test('the hangar goes on the same whether its film is watched, skipped or never 
 
 test('without Sam the film still has a picture for every line', async () => {
   const { films, lost } = await talk('watched', true);
-  expect(films).toBeGreaterThan(2675);
+  expect(films).toBeGreaterThan(talkTicks - 22);
   expect(lost).toBe(0);
 });
