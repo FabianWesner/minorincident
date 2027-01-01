@@ -528,11 +528,18 @@ export class LevelSixSubway {
         z = Math.max(l6.tunnel.z - room, Math.min(l6.tunnel.z + room, her.z + away * roomM));
       }
       // First back into the file, then after the one in front: towards a place far ahead he would cross the middle for metres.
-      return { x: Math.abs(e.transform.z - z) > 0.3 ? Math.min(x, e.transform.x + 1.2) : x, z };
+      if (Math.abs(e.transform.z - z) <= 0.3) return { x, z };
+      const next = { x: Math.min(x, e.transform.x + 1.2), z };
+      return this.openWay(e, next) ? next : { x: next.x, z: l6.tunnel.z };
     }
     // Nobody steps onto the escalator past the end of its side wall: first into line before its foot.
     const off = e.transform.x < stairs.from && Math.abs(e.transform.z - l6.tunnel.z) > stairs.half - actorRadius(e) + 0.1;
     return off ? { x: Math.min(x, stairs.from - 0.9), z: l6.tunnel.z } : { x, z: l6.tunnel.z + side * stairs.sideM };
+  }
+  /** No crate stands between him and there: round one he goes by the middle of the track. */
+  private openWay(e: EntitySnapshot, to: Point): boolean {
+    const { x, z, y } = e.transform;
+    return [0.35, 0.7, 1].every(k => this.w.solids.clear({ x: x + (to.x - x) * k, z: z + (to.z - z) * k, y }, actorRadius(e), e.id, false));
   }
   /** The side walls of the escalator hold whoever the others push against them. */
   private holdOnStairs(e: EntitySnapshot): void {
