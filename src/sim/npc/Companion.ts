@@ -657,14 +657,14 @@ export class Companion {
       delete c.rejoining;
       return;
     }
-    // Nor may she see it go or come when she turns round: it changes places only behind something, or far away.
+    // Nor may she see it go or come when she turns round: it changes places only behind something, or far away (up to 40 rays: every 10th tick).
     const hides = (at: { x: number; y: number; z: number }) => ai.director.unwatched(at, at.y - 0.3, 0.6, rejoinFarM),
-      unseen = hides(e.transform);
-    if (gap <= 35 && !unseen) {
+      looks = w.tick % 10 === 0;
+    let progress = this.rejoinProgress.get(e);
+    if (gap <= 35 && (looks ? !hides(e.transform) : !progress)) {
       this.rejoinProgress.delete(e);
       return;
     }
-    let progress = this.rejoinProgress.get(e);
     if (!progress || w.tick < progress.tick) {
       progress = { distance: gap, tick: w.tick, attempt: 0 };
       this.rejoinProgress.set(e, progress);
@@ -676,7 +676,7 @@ export class Companion {
     else delete progress.farAt;
     const stalled = w.tick - progress.tick >= 360,
       separated = progress.farAt !== undefined && w.tick - progress.farAt >= 360;
-    if ((!stalled && !separated) || w.tick < progress.attempt || !unseen) return;
+    if (!looks || (!stalled && !separated) || w.tick < progress.attempt || !hides(e.transform)) return;
     progress.attempt = w.tick + 60;
     const v = player.survivor?.velocity,
       speed = dHypot(v?.x ?? 0, v?.z ?? 0);

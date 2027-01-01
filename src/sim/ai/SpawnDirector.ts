@@ -56,15 +56,19 @@ function opaqueWalls(districts: readonly District[]): CoverWall[] {
   });
 }
 type Place = Readonly<Record<'x' | 'y' | 'z', number>>;
-/** Whether the box lies on the straight line between two places. */
-function sightBlocked(from: Place, to: Place, wall: CoverWall): boolean {
-  const half = { x: wall.halfX, y: wall.halfY, z: wall.halfZ };
+/** The line of sight that is asked for, as plain numbers: thousands of boxes are held against it in one tick. */
+const line = new Float64Array(6);
+/** Whether the box lies on that line. */
+function onLine(wall: CoverWall): boolean {
   let near = 0,
     far = 1;
-  for (const axis of silhouetteAxes) {
-    const delta = to[axis] - from[axis],
-      low = wall[axis] - half[axis] - from[axis],
-      high = wall[axis] + half[axis] - from[axis];
+  for (let axis = 0; axis < 3; axis++) {
+    const from = line[axis],
+      delta = line[axis + 3] - from,
+      half = axis === 0 ? wall.halfX : axis === 1 ? wall.halfY : wall.halfZ,
+      middle = axis === 0 ? wall.x : axis === 1 ? wall.y : wall.z,
+      low = middle - half - from,
+      high = middle + half - from;
     if (Math.abs(delta) < 1e-8) {
       if (low > 0 || high < 0) return false;
       continue;
@@ -268,13 +272,17 @@ export class SpawnDirector {
     // Mostly one and the same wall hides all of him.
     let last: CoverWall | undefined;
     for (const [dx, up, dz] of lookouts) {
-      const from = { x: her.x + dx + Math.sign(dx) * stepM, y: her.y - 0.7 + up, z: her.z + dz + Math.sign(dz) * stepM };
+      line[0] = her.x + dx + Math.sign(dx) * stepM;
+      line[1] = her.y - 0.7 + up;
+      line[2] = her.z + dz + Math.sign(dz) * stepM;
       for (const ox of silhouetteOffsets)
         for (const oz of silhouetteOffsets)
           for (const y of [0.1, tall]) {
-            const to = { x: position.x + ox, y: floorY + y, z: position.z + oz };
-            if (last && sightBlocked(from, to, last)) continue;
-            last = walls.find(wall => sightBlocked(from, to, wall));
+            line[3] = position.x + ox;
+            line[4] = floorY + y;
+            line[5] = position.z + oz;
+            if (last && onLine(last)) continue;
+            last = walls.find(onLine);
             if (!last) return false;
           }
     }
