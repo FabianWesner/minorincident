@@ -10,7 +10,7 @@ import { bareFist } from '../../core/bareFist';
 import type { Seen } from '../../page/doll';
 import { EyeArms } from './eyeArms';
 import { EyeGrip } from './eyeGrip';
-import { along, between, type Frame } from './eyeStances';
+import { along, between, isBlow, type Frame } from './eyeStances';
 import type { Weapon } from '../../core/weapons';
 import { above, ahead, tooNear } from './lensRoom';
 
@@ -48,6 +48,9 @@ export class OwnBody {
   private duck = 0;
   /** How far she leans back for a kick, radians: under a level look the foot would never come into the picture. */
   private lean = 0;
+  /** What she has just lifted off its place, where it was before the lens then, and how far it has come from there to her own hold: it waits a
+   * moment, until she has stepped back from the place. */
+  private lifted?: { from: Frame; way: number };
 
   constructor(readonly s: Skeleton) {
     this.solve = new Solved(s);
@@ -145,7 +148,8 @@ export class OwnBody {
       for (let k = 0; k < 3; k++) hip[k] += lean[k] * (take.weight ?? 1);
     }
     const place = (j: number) => skin.place[j].map((x, k) => x + hip[k]);
-    if (held) return this.armed(f, held, camera, eye, heading, pitch, hip, alpha, take);
+    if (held) return this.armed(f, held, camera, eye, heading, pitch, hip, alpha, dt, take);
+    this.lifted = undefined;
     const idle = !f.actor.name;
     this.grip = clamp(this.grip + (!weapon && (idle || f.actor.bareStrike) ? dt / 0.16 : -dt / 0.07), 0, 1);
     const up = weapon ? 0 : take ? take.weight ?? 1 : this.grip * fists * (1 - arms.lowered), w = up * up * (3 - 2 * up);
@@ -188,7 +192,7 @@ export class OwnBody {
     }
   }
   /** What she fights with, at its place in the picture, in her own hands. */
-  private armed(f: Figure, weapon: Weapon, camera: PerspectiveCamera, eye: Vector3, heading: number, pitch: number, hip: number[], alpha: number, take?: Take) {
+  private armed(f: Figure, weapon: Weapon, camera: PerspectiveCamera, eye: Vector3, heading: number, pitch: number, hip: number[], alpha: number, dt: number, take?: Take) {
     const { skin, turns, s, arms } = this, frame = qaxis([], 0, 1, 0, Math.PI / 2 - heading), local = (x: number, y: number, z: number) => qrot([], frame, [x, y, z]);
     const look = qmul([], frame, qaxis([], 1, 0, 0, pitch)), narrow = clamp(camera.aspect / 1.4, 0.4, 1), w = ease(0, 1, arms.level);
     const out = (o: Frame): Frame => ({ at: qrot([], look, [o.at[0] * narrow, o.at[1], o.at[2]]).map((v, k) => v + eye.getComponent(k)) as number[], turn: Array.from(qmul([], look, o.turn)) });
@@ -196,8 +200,14 @@ export class OwnBody {
     if (w < 1 && !f.actor.name) { this.sink(local, pitch); skin.write(turns, [0, 0, 0], f.solved.collar, [0, 0], [0, 0]); }
     const place = (joint: string) => skin.place[s.joints.indexOf(joint)].map((x, k) => x + hip[k]);
     const held = arms.frame(f, mark), size = weapon.scale * f.sheet.tool;
-    // It comes from the place where it hung, blade up, its back towards her.
-    const ready = out(held), seen = take ? between(ready, along(xyz(take.right), xyz(take.right).map((v, k) => v - xyz(take.left)[k]), local(0, 0, -1)), take.weight ?? 1) : ready;
+    if (take && !this.lifted) {
+      // It comes from the place where it hung, blade up, its back towards her.
+      const hung = along(xyz(take.right), xyz(take.right).map((v, k) => v - xyz(take.left)[k]), local(0, 0, -1)), [x, y, z] = qrot([], qconj([], look), hung.at.map((v, k) => v - eye.getComponent(k)));
+      this.lifted = { from: { at: [x / narrow, y, z], turn: Array.from(qmul([], qconj([], look), hung.turn)) }, way: -0.5 };
+    }
+    const { lifted } = this;
+    if (lifted && (lifted.way += dt / (isBlow(f.actor.name) ? 0.08 : 0.36)) >= 1) this.lifted = undefined;
+    const seen = out(lifted ? between(lifted.from, held, ease(0, 1, lifted.way)) : held);
     const { slide, inHand } = this.holds.pose(f, weapon, seen, w, arms, turns, place, local, out(freeHand));
     skin.write(turns, hip, f.solved.collar, [0, 0], [weapon.kind === 'pistol' ? 0.75 : weapon.kind === 'long' ? 0.6 : 1, arms.open ? 0.1 : weapon.kind === 'thrown' ? 0.6 : 0.95]);
     this.fingers(alpha, w);

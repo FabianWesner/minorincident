@@ -21,9 +21,10 @@ const melee = all.filter(n => ['one', 'two'].includes(weapons[n].kind)), guns = 
 
 type Shown = { name?: WeaponName; t: number; grip: number[]; end: number[]; near: number; right: number; left: number; slide: number; centre: number; outside?: boolean };
 /** Plays a fight through her eyes, two pictures for each tick. Every place is told as seen: -1 to 1 across and up the picture, metres ahead. `outside`: what the figure outside carries is drawn. */
-function play(name: WeaponName | undefined, pitch: number, seconds: number, script: (f: Figure, tick: number) => void, options: { aspect?: number; fights?: (tick: number) => boolean } = {}) {
+function play(name: WeaponName | undefined, pitch: number, seconds: number, script: (f: Figure, tick: number) => void, options: { aspect?: number; fights?: (tick: number) => boolean; lifts?: (tick: number) => boolean } = {}) {
   const f = new Figure(skeleton, character({ persona: 'warm', weapons: her?.weapons as Arms }), new World()), own = new OwnBody(skeleton);
   const camera = new PerspectiveCamera(eyesFov, options.aspect ?? 16 / 9, 0.05, 100), heading = 0.7, eye = new Vector3(0, 1.31, 0), v = new Vector3(), shown: Shown[] = [];
+  const before = (far: number, y: number) => new Vector3(eye.x + Math.cos(heading) * far, eye.y + y, eye.z + Math.sin(heading) * far);
   f.wield(name);
   f.intent.yaw = Math.PI / 2 - heading;
   for (let tick = 1; tick <= seconds * 60; tick++) {
@@ -34,7 +35,7 @@ function play(name: WeaponName | undefined, pitch: number, seconds: number, scri
       camera.position.copy(eye);
       camera.lookAt(eye.x + Math.cos(pitch) * Math.cos(heading), eye.y - Math.sin(pitch), eye.z + Math.cos(pitch) * Math.sin(heading));
       camera.updateMatrixWorld();
-      const skin = own.draw(f, tick, alpha, camera, eye, heading, pitch, +(options.fights?.(tick) ?? true));
+      const skin = own.draw(f, tick, alpha, camera, eye, heading, pitch, +(options.fights?.(tick) ?? true), undefined, options.lifts?.(tick) ? { tool: undefined as never, left: before(0.4, -0.27), right: before(0.4, -0.13) } : undefined);
       const w = own.arms.weapon as Weapon | undefined, { seen } = own;
       if (!w && !name) {
         // Empty hands: where each palm is.
@@ -136,6 +137,19 @@ test('it sinks out of the picture after the fight, and comes up at once for a sh
   expect(shots.filter(s => s.t > 260).every(s => s.name === undefined)).toBe(true);
   // As long as anything of it is in the picture, both hands are on it.
   expect(Math.max(...shots.filter(s => inside(s.end) || inside(s.grip)).map(s => Math.max(s.right, s.left)))).toBeLessThan(0.02);
+});
+
+test('a tool lifted off its board comes into her own hold in one piece, in both hands', () => {
+  const shots = play('axe', 0.1, 3, () => {}, { fights: () => false, lifts: tick => tick > 20 && tick <= 35 }).filter(s => s.t > 21 && s.t < 60);
+  expect(shots.length).toBeGreaterThan(60);
+  for (const [k, s] of shots.entries()) {
+    expect(s.name).toBe('axe');
+    expect(inside(s.grip), `the grip at ${s.t}`).toBe(true);
+    expect(Math.max(s.right, s.left), `the hands at ${s.t}`).toBeLessThan(0.02);
+    if (k) expect(Math.hypot(...s.grip.map((x, n) => x - shots[k - 1].grip[n])), `a jump at ${s.t}`).toBeLessThan(0.06);
+  }
+  // It stands upright before her until she has stepped back.
+  expect(shots.filter(s => s.t < 45).every(s => s.end[1] > 0.5)).toBe(true);
 });
 
 test('at rest nothing she carries is drawn: a launcher on her shoulder would stand at the lens', () => {
