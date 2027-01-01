@@ -834,3 +834,9 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** hands looked open because the handles are thicker (3.1 cm) than the fist closes: the fingertips ended inside the wood. The curl follows the radius of the handle (`round` in `core/weapons.ts`).
 - **Apply:** a prop that changes from a scene into her hand needs one owner per picture: the stage tells which object it `gives`, and that one is hidden in the picture in which the figure holds its own.
 - **Apply:** look at the first shot and at a pick-up tick by tick, and log per tick who holds the model; at 60 pictures a second nobody sees which of the two was missing.
+
+### 2027-01-01 — bundling the evening's lanes
+- **Found:** two lanes cured the same film shot, each rightly; together the lens changed sides and a tree hid her. After a merge, look again at every picture that two lanes touched.
+- **Found:** a dear check that runs only every 10th tick misses a moment that lasts one tick. Spare it while nothing depends on it, and ask in the very tick that decides.
+- **Found:** a mask on a lit material that reads the lit normal turns the whole model black (L8 gates). Use the geometry's normal there.
+- **Apply:** pictures of a shader change count only when WebGPU and WebGL were both looked at.
