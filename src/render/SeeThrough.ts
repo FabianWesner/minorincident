@@ -112,8 +112,10 @@ export function keepTrim() {
 /** Solid occluders use a tighter circle than leaf crowns: a lamp post beside the courier stays whole.
  * They dissolve with an ordered (interleaved gradient noise) dither instead of blending, so
  * they stay opaque, depth-writing and in their batch. Horizontal supports through 0.45 m above the courier's feet (ground, kerbs, lawns, and the deck or stair she stands on) are kept:
- * The cut dissolved a jagged hole in the floor under the gunner. */
-export const seeThroughKeep = (eligible?: Node<'float'>, deck = false) => {
+ * The cut dissolved a jagged hole in the floor under the gunner.
+ * As the `maskNode` of a lit material pass `normalWorldGeometry` for `facing`: the mask is built before the light, and a `normalWorld`
+ * asked for there leaves every light without a direction, so the surface is drawn pure black. */
+export const seeThroughKeep = (eligible?: Node<'float'>, deck = false, facing: Node<'vec3'> = normalWorld) => {
   // fix68-a: `deck` (the raised highway ramp) keeps everything up to 1.6 m above her feet, so the 0.95 m jersey rails and the
   // deck edge she walks along stay whole; only the gantry and lamp heads above head height dissolve.
   // QA #48 (pharmacy): the kept 0.3 m band of a wall standing right in front of her drew its top edge across her feet, so she read as
@@ -123,7 +125,7 @@ export const seeThroughKeep = (eligible?: Node<'float'>, deck = false) => {
   const cuttable = positionWorld.y
     .greaterThan(seeThrough.floor.add(seeThrough.keepBand.add(0.08).max(deck ? 1.6 : 0.45)))
     .or(
-      normalWorld.y
+      facing.y
         .lessThan(0.5)
         .and(positionWorld.y.greaterThan(seeThrough.floor.add(deck ? seeThrough.keepBand.max(1.6) : seeThrough.keepBand))),
     );
