@@ -698,6 +698,7 @@ export const levelViewSeams = {
   'NpcView.setSpokenStoryClips': { dispatch: 'level', levels: ['L8'], reason: 'The zoo supplies clips timed to its spoken story.' },
   'NpcView.setStagedMotions': { dispatch: 'level', levels: ['L10'], reason: 'The finale supplies staged motion for its actors.' },
   'NpcView.setTalkGestures': { dispatch: 'level', levels: ['L10'], reason: 'The finale supplies gestures for its conversations.' },
+  'ActionView.restingWeapon': { dispatch: 'level', levels: ['L5'], reason: 'The cellar shelf stages its own gun while the pickup ring remains visible.' },
   'ActionView.showRifleTorch': { dispatch: 'level', levels: ['L10'], reason: 'The finale controls its staged rifle light.' },
   'CharacterView.showStoryProp': { dispatch: 'level', levels: ['L10'], reason: 'The finale presents the cure story prop.' },
   'DistrictView.updateBoomGates': { dispatch: 'level', levels: ['L3'], reason: 'The rendezvous raises the checkpoint boom gate.' },

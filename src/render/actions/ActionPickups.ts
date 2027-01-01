@@ -27,6 +27,13 @@ export class ActionPickups {
     private readonly model: (id: string) => Object3D | null,
     private readonly ground: (x: number, z: number) => number | null,
   ) {}
+  collectActions(needed: Set<string>, opening?: string): void {
+    // The crash pickup is created on the first mission tick, after init scans
+    // resident entities. Load its model before the loading draw.
+    if (opening) needed.add(opening);
+    for (const entity of this.world.entities.iterate())
+      if (entity.pickup && 'actionId' in entity.pickup) needed.add(entity.pickup.actionId);
+  }
   modelAt(id: number): Object3D | undefined {
     return this.pickups.get(id)?.getObjectByName('pickup-rest');
   }

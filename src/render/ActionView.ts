@@ -153,13 +153,8 @@ export class ActionView extends Group {
   async init(): Promise<void> {
     const loadout = this.world.systems.combat?.runner.loadout,
       needed = new Set(['weapon.fists', 'weapon.kick', 'weapon.bat']);
-    // The crash pickup is created on the first mission tick, after init scans
-    // resident entities. Load its model before the loading draw.
-    const opening = viewConfigOf(this.world).loading.openingPickup;
-    if (opening) needed.add(opening);
+    this.pickupView.collectActions(needed, viewConfigOf(this.world).loading.openingPickup);
     if (loadout) for (const side of sides) for (const slot of loadout.state[side].rack) needed.add(slot.id);
-    for (const entity of this.world.entities.iterate())
-      if (entity.pickup && 'actionId' in entity.pickup) needed.add(entity.pickup.actionId);
     // Weapons a level hands over later (fire axe, handgun, shotgun) must be loaded and warmed up too.
     for (const id of this.world.systems.combat?.withheld ?? []) needed.add(id);
     // Mission arsenal transactions are deferred until the player reaches a checkpoint. Load their view assets now,
