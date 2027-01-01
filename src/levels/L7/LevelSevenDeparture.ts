@@ -30,6 +30,9 @@ export interface L7DepartureState {
 }
 const NAV_BUS = blockerIds.navBus;
 /** A gentle ease: a plain smoothstep leaves the bus nearly still for the first and last two seconds, so a 9 s shot read as ~4 s of motion. */
+/** So far before its front the bus takes hold of an infected (m), and so far he goes aside at a time (twice a
+ * tick). `touchM`: with this much less than the wide berth a parked car leaves him, the bus still passes him by 0.3 m. */
+const shove = { aheadM: 5, stepM: 0.14, touchM: -0.5 };
 const ease = (t: number) => 0.5 * t + 0.5 * t * t * (3 - 2 * t);
 
 /**
@@ -158,6 +161,26 @@ export class LevelSevenDeparture {
       return;
     }
   }
+  /** An infected on his feet before the bus is shoved aside by it, as far as a tick goes; the others he meets give way. */
+  private shoveAside(e: EntitySnapshot, side: number, left: number): void {
+    const w = this.world,
+      r = Math.SQRT1_2;
+    // Beside a parked car he is pushed along before the bumper until he is past it.
+    for (const [x, z] of [
+      [0, side],
+      [r, side * r],
+      [1, 0],
+    ]) {
+      const wanted = z ? Math.min(left / Math.abs(z), shove.stepM) : shove.stepM,
+        step = w.solids.sweep(e, { x, z }, wanted, actorRadius(e), false, false);
+      if (step < wanted / 2) continue;
+      w.solids.wrote(e, 'l7.bus-clearance');
+      e.transform.x += x * step;
+      e.transform.z += z * step;
+      w.spatial.set(e.id, e.transform.x, e.transform.z);
+      return;
+    }
+  }
   /** Guards are not passengers; make a continuous lateral step clear of the parked or moving hull. */
   private clearGuards(currentX: number, nextX = currentX, proactive = false): boolean {
     const w = this.world,
@@ -185,7 +208,9 @@ export class LevelSevenDeparture {
       if (this.evacuatedGuards.has(e.id) && Math.abs(e.transform.z - cfg.lane.z) >= this.busHalfWidth + actorRadius(e) + 1.35) continue;
       const clearance = this.clearance(e, currentX),
         nextClearance = this.clearance(e, nextX);
-      if (clearance < 0.5 || nextClearance < 0.5) this.clearingGuards.add(e.id);
+      const onFeet = !!e.infected && e.health.current > 0,
+        reach = onFeet && s.phase === 'departing' ? shove.aheadM : 0.5;
+      if (clearance < 0.5 || nextClearance < reach) this.clearingGuards.add(e.id);
       const walks = !!e.civilian && e.health.current > 0 && !e.infected;
       if (
         (proactive || (walks && s.phase === 'departing')) &&
@@ -210,6 +235,14 @@ export class LevelSevenDeparture {
           this.clearingGuards.delete(e.id);
           this.evacuatedGuards.add(e.id);
         } else if (nextClearance < 0.5) held = true;
+        continue;
+      }
+      if (onFeet && nextClearance >= shove.touchM) {
+        this.shoveAside(e, shoulderSide, Math.abs(shoulderZ - e.transform.z));
+        if (Math.abs(e.transform.z - cfg.lane.z) >= this.busHalfWidth + actorRadius(e) + 1.35) {
+          this.clearingGuards.delete(e.id);
+          this.evacuatedGuards.add(e.id);
+        }
         continue;
       }
       // Step laterally off the open roadway. Chasing a moving longitudinal

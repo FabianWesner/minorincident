@@ -468,14 +468,17 @@ export class Boarding {
       this.recover(nearest.e, this.spot(nearest.e));
     }
   }
-  /** A stalled member: re-route once; then a visible or nearby member walks straight through to its spot, an offscreen
-   * one moves in hidden and steps through the door on the ordinary cadence. Nobody is left behind. */
+  /** A stalled member: re-route once; then a member she could see, or a near one, walks straight through to its spot, one
+   * out of her sight moves in hidden and steps through the door on the ordinary cadence. Nobody is left behind. */
   private recover(e: EntitySnapshot, spot: Point): void {
     const w = this.world,
       s = this.state,
       route = (e.civilian ?? e.companion) as RouteState;
     const player = w.entities.get(1)!;
-    if (distance(e.transform, player.transform) <= 12 || !w.systems.infected!.director.offscreen(e.transform, e.transform.y - 0.7)) {
+    const floorY = w.systems.districts!.groundHeight(spot.x, spot.z),
+      { director } = w.systems.infected!,
+      unseen = director.unwatched(e.transform, e.transform.y - 0.7) && director.unwatched(spot, floorY);
+    if (distance(e.transform, player.transform) <= 12 || !unseen) {
       dropPath(route);
       if (!s.progress[e.id]?.repathed && w.followers.move(e, spot, 3.8, route, 0.5, 6400)) {
         s.progress[e.id] = { repathed: true };
@@ -490,7 +493,7 @@ export class Boarding {
       this.signal('survivor-assisted', e.id);
       return;
     }
-    if (!w.solids.relocate(e, { ...spot, y: w.systems.districts!.groundHeight(spot.x, spot.z) + 0.7 }, 'boarding.recovery', 1)) return;
+    if (!w.solids.relocate(e, { ...spot, y: floorY + 0.7 }, 'boarding.recovery', 1)) return;
     dropPath(route);
     if (e.civilian) {
       e.civilian.pauseUntil = Number.MAX_SAFE_INTEGER;

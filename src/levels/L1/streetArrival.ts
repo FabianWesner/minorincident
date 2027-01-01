@@ -1,6 +1,6 @@
 import type { Point } from '../../sim/npc/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
-import { hiddenNear } from '../../sim/missions/kit/hiddenWays';
+import { hiddenNear } from '../../sim/ai/hiddenWays';
 import { l1v2 } from './data';
 
 /**

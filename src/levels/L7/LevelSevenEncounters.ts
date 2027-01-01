@@ -537,7 +537,7 @@ export class LevelSevenEncounters {
           (e.infected!.recoverAt ?? -1) < 0 &&
           e.infected!.human?.mode !== 'bite' &&
           e.transform.x > p.x + 80 &&
-          ai.director.offscreen(e.transform, e.transform.y - 0.7)
+          ai.director.unwatched(e.transform, e.transform.y - 0.7)
         )
           ai.release(e);
     }
@@ -590,7 +590,7 @@ export class LevelSevenEncounters {
           (e.infected!.recoverAt ?? -1) < 0 &&
           e.infected!.human?.mode !== 'bite' &&
           distance(e.transform, p) > 80 &&
-          ai.director.offscreen(e.transform, e.transform.y - 0.7)
+          ai.director.unwatched(e.transform, e.transform.y - 0.7)
         )
           ai.release(e);
     }
@@ -740,6 +740,7 @@ export class LevelSevenEncounters {
         yards: { obj: { next: 'tick' } },
       },
     },
+    queue: { each: { obj: { since: 'tick' } } },
   });
   restore(saved: unknown): void {
     const record = saved as ReturnType<LevelSevenEncounters['snapshot']>;

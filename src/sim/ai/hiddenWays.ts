@@ -1,11 +1,11 @@
 /**
- * Encounter kit: where somebody who is to arrive by a door or a street corner comes into being. Nobody sees him do it, whichever
+ * Where somebody who is to arrive by a door or a street corner comes into being. Nobody sees him do it, whichever
  * way she looks: the nearest walkable ground to that corner, along the streets, that lies behind a house from where she stands.
  */
-import { dHypot } from '../../../core/deterministicMath';
-import type { Point } from '../../npc/types';
-import type { SimWorld } from '../../root/SimWorld';
-import type { NavGrid } from '../../nav/NavGrid';
+import { dHypot } from '../../core/deterministicMath';
+import type { Point } from '../npc/types';
+import type { SimWorld } from '../root/SimWorld';
+import type { NavGrid } from '../nav/NavGrid';
 
 /** How far along the streets one looks for such ground, in steps of so many metres, and how many hidden places are tried for one arrival. */
 const reachM = 60,
@@ -54,7 +54,7 @@ class HiddenWays {
   private eye = { x: NaN, y: NaN, z: NaN };
   constructor(private readonly world: SimWorld) {}
 
-  near(at: Point, clearM: number, ground?: (p: Point) => boolean): Point | undefined {
+  near(at: Point, clearM: number, ground?: (p: Point) => boolean, farM = Infinity): Point | undefined {
     const ai = this.world.systems.infected!,
       { director, nav } = ai,
       districts = this.world.systems.districts,
@@ -64,9 +64,9 @@ class HiddenWays {
       allowed(p) &&
       nav.clear(p.x, p.z, radius) &&
       !ai.active.some(e => e.health.current > 0 && dHypot(e.transform.x - p.x, e.transform.z - p.z) < 2 * radius) &&
-      director.unwatched(p, districts?.groundHeight(p.x, p.z) ?? 0);
+      director.unwatched(p, districts?.groundHeight(p.x, p.z) ?? 0, 1.9, Number.isFinite(farM) ? farM : undefined);
     const key = `${at.x},${at.z}`,
-      asked = `${key},${clearM},${ground?.name}`;
+      asked = `${key},${clearM},${ground?.name},${farM}`;
     if (this.tick !== this.world.tick) this.full.clear();
     this.tick = this.world.tick;
     if (this.full.has(asked)) return;
@@ -79,7 +79,7 @@ class HiddenWays {
     for (const p of spots) {
       if (!allowed(p)) continue;
       p.hidden ??= director.hiddenFrom(this.eye, p, 1.9, districts.groundHeight(p.x, p.z), 1);
-      if (!p.hidden) continue;
+      if (!p.hidden && dHypot(p.x - her.x, p.z - her.z) < farM) continue;
       if (takes(p)) return { x: p.x, z: p.z };
       if (++tried >= tries) break;
     }
@@ -101,9 +101,10 @@ const ofWorld = new WeakMap<SimWorld, HiddenWays>();
 /**
  * The nearest place to `at` for somebody to come into being unseen, at least `clearM` from her, where nobody stands. Undefined:
  * there is none just now, he waits. `ground`: a named function that says where he may stand at all.
+ * `farM`: from so far on a place she does not look at will do, hidden or not.
  */
-export function hiddenNear(world: SimWorld, at: Point, clearM: number, ground?: (p: Point) => boolean): Point | undefined {
+export function hiddenNear(world: SimWorld, at: Point, clearM: number, ground?: (p: Point) => boolean, farM?: number): Point | undefined {
   let ways = ofWorld.get(world);
   if (!ways) ofWorld.set(world, (ways = new HiddenWays(world)));
-  return ways.near(at, clearM, ground);
+  return ways.near(at, clearM, ground, farM);
 }
