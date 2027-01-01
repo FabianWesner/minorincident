@@ -193,7 +193,7 @@ export class OwnBody {
     const { s, solve, turns } = this, arm = B.arm[0];
     const look = qmul([], qaxis([], 0, 1, 0, Math.PI / 2 - heading), qaxis([], 1, 0, 0, pitch));
     const shoulder = this.skin.place[s.joints.indexOf('armL')];
-    const target = qrot([], look, [0.14, -0.16, 0.47]).map((v, k) => v + eye.getComponent(k));
+    const target = qrot([], look, [0.12, -0.04, 0.44]).map((v, k) => v + eye.getComponent(k));
     for (let k = 0; k < 3; k++) {
       solve.at[arm][k] = shoulder[k] + hip[k];
       if (slide) slide[0][k] *= 1 - w;
