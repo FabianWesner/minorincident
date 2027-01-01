@@ -15,6 +15,7 @@ import { goalReach } from '../../src/sim/steering/TrapRescue';
 import { emptyInput } from '../../src/core/InputFrame';
 import { actorRadius } from '../../src/sim/world/SolidRegistry';
 import pharmacyColumnLedger from '../fixtures/l7-pharmacy-column.json' with { type: 'json' };
+import { l7Encounters } from '../../src/levels/L7/data';
 import { l7DepartureOf, l7EncountersOf } from '../../src/levels/L7/services';
 import { spawnDummy } from '../../src/debug/dummies';
 
@@ -139,7 +140,9 @@ async function checkL7Route() {
       const p =
         checkpoint === 'start'
           ? w.entities.get(1)!.transform
-          : w.systems.missions!.def.anchors[`l7-${checkpoint === 'corridor' ? 'corridor-east' : checkpoint}`];
+          : checkpoint === 'town-edge' // on the way, at no objective
+            ? l7Encounters.townEdge
+            : w.systems.missions!.def.anchors[`l7-${checkpoint === 'corridor' ? 'corridor-east' : checkpoint}`];
       const reachable = nav.reachableFrom(nav.nearestCell(p.x, p.z));
       for (const [name, at] of destinations) {
         expect(reachable[nav.nearestCell(at.x, at.z)], `${checkpoint} → ${name}`).toBe(1);
@@ -481,9 +484,15 @@ async function checkFollowerBites() {
         e.hidden = true;
         w.solids.forget(e);
       }
-    // Neither do the residents around oppose it: they would come to the evacuee's aid (neighbours.ts).
+    // Neither are the residents around here: they would come to the evacuee's aid (neighbours.ts), and since the metro mouth stands
+    // behind the group (x 283) one of them runs past it and is bitten in the evacuee's place.
     for (const e of w.entities.iterate())
-      if (e.civilian && e !== follower) e.civilian.ordered = true;
+      if (e.civilian && e !== follower && !e.civilian.pet) {
+        e.civilian.ordered = true;
+        e.hidden = true;
+        e.civilian.pauseUntil = Number.MAX_SAFE_INTEGER;
+        w.solids.forget(e);
+      }
     // Keep this isolated mortality fixture on its only evacuee: the courier
     // must not steal the runner's target between the longer sequence of bites.
     w.debug.inspectionGhost = true;
