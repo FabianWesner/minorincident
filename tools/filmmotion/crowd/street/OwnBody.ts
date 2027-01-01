@@ -200,7 +200,7 @@ export class OwnBody {
     }
     solve.reach(arm, target, s.upper, s.fore, qrot([], look, [1, -1, -0.3]), true, 1);
     const palm = qmul([], look, qaxis([], 1, 0, 0, 1.4));
-    for (let b = arm; b <= B.hand[0]; b++) {
+    for (let b: number = arm; b <= B.hand[0]; b++) {
       const q = turns.subarray(b * 4, b * 4 + 4);
       qslerp(q, Array.from(q), b === B.hand[0] ? palm : solve.Q[b], w);
     }
