@@ -229,6 +229,10 @@ export class ActionView extends Group {
     void this.load(def);
     return null;
   }
+  /** The resting weapon alone, so a staged pickup can keep its interaction ring. */
+  restingWeapon(id: number): Object3D | undefined {
+    return this.pickupView.modelAt(id);
+  }
   /** Another of this weapon, lying or in somebody's hands; null while it is still loading. */
   copyOf(id: string): Object3D | null {
     return this.model(action(id))?.clone(true) ?? null;

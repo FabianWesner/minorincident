@@ -27,6 +27,9 @@ export class ActionPickups {
     private readonly model: (id: string) => Object3D | null,
     private readonly ground: (x: number, z: number) => number | null,
   ) {}
+  modelAt(id: number): Object3D | undefined {
+    return this.pickups.get(id)?.getObjectByName('pickup-rest');
+  }
   prewarm(group: Group): void {
     this.prewarmedPickupMarker = new Mesh(this.pickupRingGeometry, this.pickupRingMaterial);
     this.prewarmedPickupMarker.renderOrder = 94;
