@@ -23,7 +23,9 @@ const faceAt = new Vector3(0.12, 0.56, 0);
 /** From the end of the approach: the fall, on the ground, it stands up behind her, its face, her face, it runs, her face.
  * It has got up 5.53 seconds after the fall and roars at 6: the cut to its face lies between the two, so it never shows its back there.
  * Nobody films her back while she bends down to get up. */
-const after = [1.5, 2, 2.15, 1.65, 1.2, 1.3, 1.2] as const;
+// Stay wide through the first part of the knockdown. The low target of the next shot fits her only once she is down.
+const settle = 0.45;
+const after = [1.5 + settle, 2 - settle, 2.15, 1.65, 1.2, 1.3, 1.2] as const;
 /** How long before the fall it comes into the picture. */
 const leapS = 1.7;
 
