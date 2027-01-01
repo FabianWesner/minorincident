@@ -9,7 +9,7 @@ import type { LevelPackage } from '../../src/sim/level/level';
 const result: MissionResult = { time: 421.4, kills: 3, knockdowns: 9, damage: 55, deaths: 2, rescued: 4, optionalObjectives: [] };
 
 function fakeMission(level: LevelPackage, extra: Record<string, unknown> = {}): Mission {
-  const world = { level, systems: { npcs: { civilians: { turns: 2, outbreak: { stats: { turned: 3 } } } } } };
+  const world = { level, levelServices: {}, systems: { npcs: { civilians: { turns: 2, outbreak: { stats: { turned: 3 } } } } } };
   return { world, state: { result, phase: 'result', ...extra } } as unknown as Mission;
 }
 
@@ -26,7 +26,7 @@ describe('end-of-level stats', () => {
       expect(Object.fromEntries(rows.map(row => [row.key, row.value])), level.id).toEqual({
         infected: '12',
         saved: level.id === 'L5' || level.id === 'L6' ? '4 of 4' : '4',
-        // L5/L6 count their own named group (dead or turned); every other level the pedestrians who turned.
+        // L5 to L8 count their own group (here only L5 and L6 have one); every other level the pedestrians who turned.
         lost: level.id === 'L5' || level.id === 'L6' ? '2' : '5',
         deaths: '2',
         time: '7:01',

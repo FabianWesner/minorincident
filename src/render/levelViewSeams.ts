@@ -188,7 +188,7 @@ export const levelViewSeams = {
     reason: 'The rescue levels count their own group on the shared result card (saved [of total], lost).',
   },
   'src/presentation/resultStats.ts:LevelResultStats.lost': {
-    dispatch: 'level', levels: ['L5', 'L6'],
+    dispatch: 'level', levels: ['L5', 'L6', 'L7', 'L8'],
     reason: 'The rescue levels count their own named group on the shared result card (saved of total, lost).',
   },
   'src/presentation/resultStats.ts:LevelResultStats.savedOf': {

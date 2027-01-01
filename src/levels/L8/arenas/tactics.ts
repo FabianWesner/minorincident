@@ -12,7 +12,8 @@ import { dist } from '../../../core/maths';
 import { l8Of } from '../access';
 import { dHypot, dAtan2, dCos, dSin } from '../../../core/deterministicMath';
 import type { L8BossArenas, L8ArenaState } from '../L8BossArenas';
-import { start, walk, zebraStampede, elephantWindup } from './moves';
+import { start, walk, elephantWindup } from './moves';
+import { stampede } from './herd';
 
 /** r42-arenas (r41-vqa: 'the gorilla is dead in ~7 s to the MG ... and never hits her'). Its HP is untouched; a gorilla that loses >= 90 HP in 1.5 s
  * while she is still more than 6 m away breaks line of sight behind the nearest standing pillar for ~2 s, then comes out at a run with a pound, so a
@@ -173,7 +174,10 @@ export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
       zone = l8Route.find(r => r.id === 'zebra')!.zone;
     // PO UAT 7: outside the paddock there is no fence line to stage on; the free zebras stampede straight at her.
     if (!inRect(arenas.w.entities.get(1)!.transform, zone)) {
-      for (const member of live) if (!member.infected!.specialAttack) zebraStampede(arenas, member);
+      stampede(
+        arenas,
+        live.filter(member => !member.infected!.specialAttack),
+      );
       return;
     }
     arena.lane = { x: Math.max(zone.x0 + 2, Math.min(zone.x1 - 2, predicted.x)), side, staging: true, startedAt: arenas.w.tick };

@@ -34,11 +34,13 @@ export function levelEightMission(resolve: (district: DistrictId, name: string) 
       'player-start',
       'arrival',
       'exit',
-      'zoo-gate',
+      'zoo-entrance',
       ...[1, 2, 3, 4].map(n => `tunnel-outlet-${n}`),
       ...['lion', 'gorilla', 'elephant', 'zebra', 'flamingo', 'monkey'].map(s => `animal-${s}`),
-    ].map(name => [name, resolve('D-ZOO', name === 'zoo-gate' ? 'zoo-entrance' : name)]),
+    ].map(name => [name, resolve('D-ZOO', name)]),
   );
+  // Beside the ticket house, in sight of the gate: the Major's post.
+  anchors['zoo-gate'] = { x: 7.1, z: 75.6, radius: 2 };
   anchors['central-plaza'] = { x: 0, z: 0, radius: 6 };
   anchors['l8-route'] = { x: 0, z: 0, radius: 6 };
   return {
@@ -73,7 +75,7 @@ export function levelEightMission(resolve: (district: DistrictId, name: string) 
       {
         id: 'sanctuary',
         type: 'custom',
-        text: 'Clear the zoo',
+        text: 'Report to Major Hale',
         anchor: 'l8-route',
         waypoint: true,
         start: { kind: 'start' },

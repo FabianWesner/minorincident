@@ -33,6 +33,15 @@ export function apcBoarding(controller: LevelEightZoo): Boarding {
 
 /** The wait spot outside the next cage while its fight runs or the courier is at its gate (null otherwise): only the
  * courier and the corgi enter; followers resume after it is clear. Sets and clears the arena-wait marks. */
+/** How many armed soldiers of the same half (even or odd slots) come before this one: everybody has a place of his own. */
+function fighterRank(controller: LevelEightZoo, slot: number): number {
+  return controller.followers().filter(f => {
+    const c = f.civilian!,
+      own = c.survivor?.slot ?? slot;
+    return own < slot && own % 2 === slot % 2 && c.ally?.role === 'soldier' && !!c.ally.gun;
+  }).length;
+}
+
 export function waitSlot(controller: LevelEightZoo, e: EntitySnapshot, slot: number): Point | null {
   const w = controller.w,
     s = controller.state,
@@ -62,8 +71,10 @@ export function waitSlot(controller: LevelEightZoo, e: EntitySnapshot, slot: num
     const ix = (stage.zone.x0 + stage.zone.x1) / 2 - gate.x,
       iz = (stage.zone.z0 + stage.zone.z1) / 2 - gate.z,
       il = dHypot(ix, iz) || 1,
-      along = Math.max(-1, Math.min(1, ((slot / 2) % 3) - 1)) * 1.4;
-    const at = { x: gate.x + (ix / il) * 1.8 - (iz / il) * along, z: gate.z + (iz / il) * 1.8 + (ix / il) * along };
+      rank = fighterRank(controller, slot),
+      along = ((rank % 3) - 1) * 1.5,
+      deep = 1.8 + Math.floor(rank / 3) * 1.5;
+    const at = { x: gate.x + (ix / il) * deep - (iz / il) * along, z: gate.z + (iz / il) * deep + (ix / il) * along };
     if (w.systems.infected!.nav.clear(at.x, at.z, 0.35)) {
       if (c.survivor!.arenaWait || ally!.arenaWait) releaseArenaWait(c);
       return standOff(controller, e, active!.ids, at, stage.zone);
@@ -73,15 +84,18 @@ export function waitSlot(controller: LevelEightZoo, e: EntitySnapshot, slot: num
     const bx = gate.x - p.transform.x,
       bz = gate.z - p.transform.z,
       bl = dHypot(bx, bz) || 1,
-      side = ((slot % 3) - 1) * 2;
+      rank = fighterRank(controller, slot),
+      side = ((rank % 3) - 1) * 2,
+      back = 6 - Math.floor(rank / 3) * 1.6;
     const at = {
-      x: p.transform.x + (bx / bl) * (4 + (slot % 2) * 2) - (bz / bl) * side,
-      z: p.transform.z + (bz / bl) * (4 + (slot % 2) * 2) + (bx / bl) * side,
+      x: p.transform.x + (bx / bl) * back - (bz / bl) * side,
+      z: p.transform.z + (bz / bl) * back + (bx / bl) * side,
     };
     if (c.survivor!.arenaWait || ally!.arenaWait) releaseArenaWait(c);
     if (inRect(at, stage.zone) && w.systems.infected!.nav.clear(at.x, at.z, 0.35))
       return standOff(controller, e, active!.ids, at, stage.zone);
-    return standOff(controller, e, active!.ids, { x: p.transform.x + (bx / bl) * 3, z: p.transform.z + (bz / bl) * 3 }, stage.zone);
+    const near = { x: p.transform.x + (bx / bl) * 3 - (bz / bl) * side * 0.6, z: p.transform.z + (bz / bl) * 3 + (bx / bl) * side * 0.6 };
+    return standOff(controller, e, active!.ids, near, stage.zone);
   }
   const outwardX = gate.x - (stage.zone.x0 + stage.zone.x1) / 2,
     outwardZ = gate.z - (stage.zone.z0 + stage.zone.z1) / 2;
@@ -182,12 +196,14 @@ export function standOff(
   const safe = (q: Point) =>
     animals.every(a => distance(a.transform, q) >= standOffM && !(a.infected!.specialAttack && inTell(a.infected!.specialAttack, q)));
   if (safe(at)) return at;
+  const others = controller.followers().filter(f => f.id !== e.id && f.civilian?.ally);
+  const taken = (q: Point) => others.some(f => distance(f.transform, q) < 1.1);
   const nav = w.systems.infected!.nav;
   for (const r of [2, 4, 6, 8])
     for (let k = 0; k < 12; k++) {
       const angle = (k * Math.PI) / 6;
       const q = { x: at.x + dCos(angle) * r, z: at.z + dSin(angle) * r };
-      if (inRect(q, zone) && nav.clear(q.x, q.z, 0.35) && safe(q)) return q;
+      if (inRect(q, zone) && nav.clear(q.x, q.z, 0.35) && safe(q) && !taken(q)) return q;
     }
   const p = w.entities.get(1)!.transform;
   const near = animals.reduce((m, a) => (distance(a.transform, e.transform) < distance(m.transform, e.transform) ? a : m));

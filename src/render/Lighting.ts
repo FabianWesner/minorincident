@@ -91,6 +91,10 @@ const activeSpotShadow = activeShadowFilter(stableSunShadow);
 const softOpenGroundSunShadow = activeShadowFilter(quadSunShadow);
 const softOpenGroundSpotShadow = activeShadowFilter(liteSpotShadow);
 
+/** Seconds the shadows of a lamp need to go, and those of the next one to come. */
+const shadowFadeS = 1;
+/** Seconds the one shadow map stays with a lamp before another may have it: both fades, and a while of rest. */
+const promotionRestS = 4;
 /** Metres of street around her that cast shadows while the camera stands at her height. */
 const heroShadowRadius = 26;
 /** One sun, a hemisphere and shared stylized lighting uniforms. Shadows follow the visible ground region. */
@@ -382,6 +386,9 @@ export class Lighting {
     return !!timeOfDay[this.preset].underground && this.quality === 'low';
   }
   private spotSource = false;
+  private get shadowWeight(): number {
+    return this.shadowFade * (this.shadowLight?.drivenHeadlight ? 0.45 : 1);
+  }
   private setShadowSource(spot: boolean): void {
     this.spotSource = spot;
     // Crossing: the driven APC's headlight is the promoted shadow spot; when its lights die at the
@@ -391,8 +398,8 @@ export class Lighting {
     const spotOff = this.spotShadowOff();
     this.spot.visible = stable || spot;
     this.sun.visible = stable || !spot;
-    this.spot.shadow.intensity = spotOff || !spot ? 0 : this.shadowFade;
-    this.sun.shadow.intensity = spot ? 0 : this.shadowFade;
+    this.spot.shadow.intensity = spotOff || !spot ? 0 : this.shadowWeight;
+    this.sun.shadow.intensity = spot ? 0 : this.shadowWeight;
     this.spot.shadow.autoUpdate = !spotOff && spot;
     this.sun.shadow.autoUpdate = !spot;
     // Draw each reserved map once at load, including the currently inactive source.
@@ -547,36 +554,50 @@ export class Lighting {
     camera.far = radius * 4;
     camera.updateProjectionMatrix();
   }
-  /** One refreshed shadow map. Source changes fade out then in over 0.3 s, switching
-   * at zero weight so moon and practical shadows never pop or require two maps. */
+  /** One refreshed shadow map. Another lamp takes it over in the dark: its shadows need a second to go and the
+   * new ones a second to come, so nothing in the picture changes from one moment to the next. */
   setHeroLight(light: import('./LightField').FieldLight | null, focus: { x: number; y: number; z: number }, time: number): void {
     const first = this.heroTime < 0,
       night = this.field.strength.value >= 0.5;
     if (!night) light = null;
-    const current = this.promoted;
-    const sameSource = light === current || (!!current?.id && light?.id === current.id);
-    // A 20% advantage avoids ties churning the source, but a stronger practical
+    const current = this.promoted && this.field.latest(this.promoted);
+    const elapsed = Math.max(0, time - this.heroTime);
+    // A retry sets the clock back.
+    this.promotedAt = Math.min(this.promotedAt, time);
+    const same = (a: typeof light, b: typeof light) => a === b || (!!a?.id && a.id === b?.id);
+    // A clear advantage avoids ties churning the source, but a stronger practical
     // can replace the current lamp before the player leaves its pool.
     const strength = current ? this.field.heroStrength(current, focus.x, focus.z) : 0;
-    const retain = current?.on && light && strength > 0.02 && strength >= this.field.heroStrength(light, focus.x, focus.z) * 0.8;
-    // Count moon handoffs and power loss too: neither may bypass the 2/s cap.
-    if (!sameSource && (retain || time - this.promotedAt < 0.5)) light = current;
-    const changed = light !== current && !(current?.id && light?.id === current.id);
-    if (changed) {
+    const retain = current?.on && light && strength > 0.02 && strength >= this.field.heroStrength(light, focus.x, focus.z) * 0.6;
+    // Whoever no longer lights her loses its shadows at once, even while the next one has to wait.
+    let leaving = !!current && !current.on;
+    if (!same(light, current) && (retain || time - this.promotedAt < promotionRestS)) {
+      leaving ||= !!current && !retain && strength <= 0.02;
+      light = current;
+    }
+    if (!same(light, current)) {
       this.promotedAt = time;
       this.promotionChanges++;
     }
     this.promoted = light;
-    if (first || (!changed && (light === this.shadowLight || (!!light?.id && light.id === this.shadowLight?.id)))) this.shadowLight = light;
-    const blend = Math.min(1, Math.max(0, (time - this.promotedAt) / 0.3));
-    if (first || blend >= 0.5) this.shadowLight = light;
-    this.shadowFade = first || blend >= 1 ? 1 : Math.abs(2 * blend - 1);
-    if (this.shadowLight && !this.shadowLight.on) this.shadowFade = 0;
+    let step = elapsed / shadowFadeS;
+    if (first) this.shadowFade = 1;
+    else if (!same(light, this.shadowLight)) {
+      const left = this.shadowFade - step;
+      this.shadowFade = Math.max(0, left);
+      step = Math.max(0, -left);
+    }
+    if (first || this.shadowFade === 0 || same(light, this.shadowLight)) {
+      this.shadowLight = light;
+      if (!first) this.shadowFade = Math.max(0, Math.min(1, this.shadowFade + (leaving ? -step : step)));
+    }
     this.heroLight = light?.id ?? (light ? 'fire' : null);
     this.heroTime = time;
     const source = this.shadowLight;
     this.fieldShadow.value = Number(!!source && night);
-    this.field.visibilitySoftness.value = Number(!!light && night);
+    const soft = Number(!!light && night),
+      softness = this.field.visibilitySoftness.value;
+    this.field.visibilitySoftness.value = first ? soft : softness + Math.max(-elapsed, Math.min(elapsed, soft - softness));
     if (source) {
       // A single promoted bulb represents both beams. Exclude bumper-range
       // occluders that otherwise project across the entire windscreen, and
@@ -587,7 +608,6 @@ export class Lighting {
         camera.near = near;
         camera.updateProjectionMatrix();
       }
-      if (source.drivenHeadlight) this.shadowFade *= 0.45;
       this.spot.position.set(source.x, source.y ?? 3, source.z);
       // Authored spots (headlamps/headlights/work lights) retain their forward
       // aim. Point lamps use the focus to fit the one perspective shadow map.
@@ -627,7 +647,7 @@ export class Lighting {
   getState() {
     const p = timeOfDay[this.preset];
     return {
-      promotionBlend: Math.min(1, Math.max(0, (this.heroTime - this.promotedAt) / 0.3)),
+      promotionBlend: this.promoted === this.shadowLight ? (1 + this.shadowFade) / 2 : (1 - this.shadowFade) / 2,
       heroLight: this.heroLight,
       lamps: this.lamps.snapshot(),
       heroLights: Number(this.spot.visible && this.spot.shadow.intensity > 0),

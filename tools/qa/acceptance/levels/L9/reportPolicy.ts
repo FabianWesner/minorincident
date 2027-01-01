@@ -23,13 +23,13 @@ export const reportPolicy: ReportPolicy = {
   forceSubjective: [],
   expectedClause: [],
   historical: {
-    match: /^L9-1[0-8]$/,
+    match: /^L9-(1\d|2[0-4])$/,
     value: {
       level: 'L9',
       status: 'NOT CHECKED',
-      value: 'New PO 2026-11-08 driving criterion; no historical qualification.',
+      value: 'New PO driving criterion (2026-11-08 or later); no historical qualification.',
       evidence: [],
-      method: 'Measure the complete PO 2026-11-08 criterion on current source at both qualities; keep browser clauses open until reviewed.',
+      method: 'Measure the complete criterion on current source at both qualities; keep browser clauses open until reviewed.',
     },
   },
 };

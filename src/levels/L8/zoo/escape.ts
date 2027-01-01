@@ -12,10 +12,16 @@ import { zooStaffLook } from '../data/zooStaff';
 import { l8LegWaves } from '../data/legWaves';
 import { readyCarriedAlly } from '../../../sim/outbreak/Allies';
 import { dist as distance } from '../../../core/maths';
-import { type LevelEightZoo, perimeterGates } from '../LevelEightZoo';
+import { type LevelEightZoo, entranceGate, perimeterGates } from '../LevelEightZoo';
 import { reachable, moveAnchor, boardingRing, releaseGate } from './gates';
 import { apcBoarding, standOff } from './boarding';
 
+/** Seconds after the breach within which the first attackers reach her. */
+const firstRunS = 20;
+/** The rifles of the detail let these come: they shoot at them only at arm's length, until each has struck once. */
+function holdFire(controller: LevelEightZoo, ids: readonly number[]): void {
+  for (const id of ids) controller.w.entities.get(id)!.infected!.spearheadUntil = controller.w.tick + firstRunS * 60;
+}
 /** Departure: the group climbs in after 10 s in the driver's seat; the boarding service advances and watches stalls. */
 export function departure(controller: LevelEightZoo): void {
   const w = controller.w,
@@ -75,13 +81,15 @@ export function breachWhenDue(controller: LevelEightZoo): void {
     const bodyAt = controller.point({ x: -68, z: -26 }, 0.35);
     s.lionStoryKeeperId = spawnCorpse(w, w.systems.npcs!.civilians.outbreak!, bodyAt, { ...zooStaffLook(0), waypoints: [bodyAt] }, true);
     controller.mission.checkpoint('breach', controller.mission.def.anchors['zoo-entrance']);
-    controller.mission.radio('L8.nadia-safe');
-    s.gateBreachLineAt = t + 60;
+    controller.mission.radio('L8.hale-breach');
+    // The animals are bitten within a few seconds.
+    s.gateBreachLineAt = t + 300;
     // Admit each outside cohort as the four gates begin breaking. The first three cohorts
     // share the breach tick for the gate-pressure audit; the visible break remains staggered.
     for (let i = 0; i < perimeterGates.length; i++) {
       const arrivals = releaseGate(controller, i, 6);
       s.perimeterGateReleased[i] = arrivals.length > 0;
+      if (i === entranceGate) holdFire(controller, arrivals);
       if (i === 0 && arrivals.length && s.animals[5]) {
         s.animalInterceptionId = arrivals[0];
         setCarrierTarget(w.entities.get(arrivals[0])!, s.animals[5]);
@@ -217,12 +225,11 @@ export function tunnelPressure(controller: LevelEightZoo): void {
     t = w.tick;
   // The first time the courier crosses a region with tunnels (after the seal), a small cohort walks in from its outlets.
   const here = s.sealedAt ? courierRegion(w.entities.get(1)!.transform) : 0;
-  // "Protect the group!" is a sustained fight: two more bursts come out of the plaza hatches at 12 s and 24 s of the 30 s hold.
-  if (controller.protecting() && s.plazaBursts < 2 && t >= s.breachedAt + (s.plazaBursts + 1) * 12 * 60) {
+  // "Protect the group!" is a sustained fight: every 6 s of the 30 s hold three more press through the gate beside them.
+  // From the gates further off nobody reaches them while it lasts.
+  if (controller.protecting() && s.plazaBursts < 4 && t >= s.breachedAt + (s.plazaBursts + 1) * 6 * 60) {
     s.plazaBursts++;
-    // Every announced cohort admits at least three.
-    releaseGate(controller, 0, 2);
-    releaseGate(controller, 1, 2);
+    holdFire(controller, releaseGate(controller, entranceGate, 3));
   }
   // A courier camping in the sealed plaza keeps being hunted from the two hatches in the cell (the flamingo fight has not started).
   if (here === 8 && s.arenas[0]?.phase === 0 && t >= (s.plazaWaveAt ||= t + 40 * 60)) {
@@ -283,6 +290,8 @@ export function pickupNearbyResidents(controller: LevelEightZoo): void {
     if (!e || !c || c.enclosureAnimal || c.survivor || e.health.current <= 0 || e.infected || e.infection || e.hidden || roster.has(id))
       continue;
     if (id === s.keeperId && s.guideDone !== 2) continue;
+    // They keep their post until the gates break.
+    if (!controller.breached && (id === s.haleId || id === s.reyesId)) continue;
     if (
       dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) > 8 ||
       !w.systems.infected!.nav.visible(player.transform, e.transform, 0.2) ||

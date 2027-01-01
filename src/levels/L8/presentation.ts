@@ -3,6 +3,7 @@ import { arenaBoss } from './actorState';
 /** Level 8 presentation: the zoo escape shot, the exit gate opening and the canopy thinning over the boss arenas. */
 import type { LevelPresentation } from '../../presentation/levelPresentation';
 import { l8Of } from './access';
+import { arenaCall, lineRules } from './lineRules';
 import { zooSoldier } from './speaker';
 
 const keeperLines = [
@@ -77,9 +78,11 @@ export const levelEightPresentation: LevelPresentation = {
       loadingModels: ['npc.national-guard'],
     },
     // The animal tells layer the movement warning with the species voice: the warning bank loads with the level.
-    audio: { levelBanks: ['telegraph'] },
+    // The entrance alarm and the breaking gates come from the other two.
+    audio: { levelBanks: ['telegraph', 'street-panic', 'vehicles'] },
   },
   story: {
+    line: (_world, id) => (id === 'L8.arena' ? arenaCall : lineRules[id]),
     /** The broadcast is a radio line. */
     caption: (_world, id, text) => (id === 'L8.broadcast' ? `Radio: ${text}` : undefined),
     speaking: (world, id) => {
@@ -99,8 +102,8 @@ export const levelEightPresentation: LevelPresentation = {
     },
   },
   objective: {
-    // The level's own rescue: the group she got into the transport (always shown, also 0).
-    resultStats: mission => ({ saved: mission.state.result?.rescued ?? 0 }),
+    // The level's own rescue: the group she got into the transport (always shown, also 0), and who of it did not get there.
+    resultStats: mission => ({ saved: mission.state.result?.rescued ?? 0, lost: l8Of(mission)?.lostFromGroup() }),
     text: (mission, fallback) => {
       const zoo = l8Of(mission);
       if (!zoo) return undefined;

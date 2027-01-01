@@ -315,6 +315,31 @@ test('film camera keeps clearance from the head while backing up to the fence', 
   }
 });
 
+test('the lens never swings past so close to her head that she would leave the picture', () => {
+  const posts = [
+    [2.4, -3.4],
+    [1.6, -1.2],
+    [5.2, -0.6],
+    [6.4, -3.2],
+    [4.8, -5.2],
+  ];
+  const { view, player, tick, allow } = stage(at => at.y > 1.9 || posts.every(([x, z]) => Math.hypot(at.x - x, at.z - z) > 0.8));
+  view.streetPreview = true;
+  allow('behind');
+  tick(40);
+  let nearest = Infinity;
+  for (let i = 0; i < 900; i++) {
+    const a = i / 90;
+    player.transform.x = 4 + 1.5 * Math.sin(a * 1.7);
+    player.transform.z = -3 + 1.5 * Math.cos(a * 1.1);
+    view.look?.turn(0.05 * Math.sin(a * 2.3), 0);
+    tick();
+    expect(view.hideBody).toBe(false);
+    nearest = Math.min(nearest, view.camera.position.distanceTo(new Vector3(player.transform.x, 1.4, player.transform.z)));
+  }
+  expect(nearest).toBeGreaterThan(1.19);
+});
+
 test('a tall wall at her back still leaves a view from behind down the street', () => {
   const { view, player, tick, allow } = stage(at => at.x > 3.4);
   view.streetPreview = true;

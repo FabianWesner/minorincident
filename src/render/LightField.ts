@@ -387,6 +387,10 @@ export class LightField {
     const d = Math.hypot(across, along / l.stretch) / l.radius;
     return Math.max(0, 1 - d * d) ** 2 * (0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b) * Number(d < 1) * (l.shadowGain ?? 1);
   }
+  /** This frame's state of a light that moves, such as a car's. */
+  latest(light: FieldLight): FieldLight {
+    return this.dynamics.find(l => !!l.id && l.id === light.id) ?? light;
+  }
   /** The strongest visible eligible pool at the focus, for the single night shadow map. */
   heroAt(x: number, z: number): FieldLight | null {
     if (this.strength.value <= 0) return null;

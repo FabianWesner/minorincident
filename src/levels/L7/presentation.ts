@@ -81,7 +81,10 @@ export const levelSevenPresentation: LevelPresentation = {
   },
   objective: {
     // The level's own rescue: the group that boarded the departure alive (always shown, also 0).
-    resultStats: mission => ({ saved: mission.state.result?.rescued ?? 0 }),
+    resultStats: mission => ({
+      saved: mission.state.result?.rescued ?? 0,
+      lost: l7EncountersOf(mission.world)?.state.roster.filter(r => r.status === 'dead' || r.status === 'turned').length,
+    }),
     // Inside the corridor the ring stands at the bus (the step's west entrance) instead of the east mouth behind her.
     marker: mission => {
       if (mission.state.steps.corridor?.status === 'active' && l7EncountersOf(mission.world)?.corridorMarkerAtBus())

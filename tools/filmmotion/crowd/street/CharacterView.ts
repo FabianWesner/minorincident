@@ -193,7 +193,8 @@ export class CharacterView extends Live {
     this.bicycle = bicycle;
     if (bicycle && this.bike && !this.needsContacts) this.rubber.mount(bicycle, handlebar(frame));
     if (!this.riding && this.rideWeight > 0) this.bike = bicycle?.riderContacts();
-    const through = this.needsContacts || (!this.visible && !this.cab) || blocked;
+    const through = this.needsContacts || (!this.visible && !this.cab && !frame.tooNear) || blocked;
+    eyes.tooNear = !through && !!frame.tooNear;
     eyes.stage = through ? undefined : stage;
     eyes.courier = through ? undefined : this;
     let n = 0;
