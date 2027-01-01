@@ -80,18 +80,22 @@ test('a live attacker on the stairs keeps the shutter open without being swept o
     s = mission.state.l5!,
     door = mission.def.anchors['l5-metro-shutter'],
     ai = world.systems.infected!;
-  mission.completeObjective('emerge');
-  for (let i = 0; i < 720; i++) world.update();
-  mission.completeObjective('look');
-  for (let i = 0; i < 360; i++) world.update();
-  expect(s.phase).toBe('metro');
-  const attacker = ai.active.find(e => !e.hidden && e.health.current > 0)!;
-  const controller = l5Of(mission)!;
-  for (const depth of [1.5, 3.8, 5.1]) {
-    Object.assign(attacker.transform, { x: door.x, z: door.z - depth });
-    controller['shutter']();
-    expect(s.shutterAt).toBe(0);
-    expect(attacker.transform.z).toBe(door.z - depth);
-    expect(controller['intruder']()).toBe(true);
+  try {
+    mission.completeObjective('emerge');
+    for (let i = 0; i < 720; i++) world.update();
+    mission.completeObjective('look');
+    for (let i = 0; i < 360; i++) world.update();
+    expect(s.phase).toBe('metro');
+    const attacker = ai.active.find(e => !e.hidden && e.health.current > 0)!;
+    const controller = l5Of(mission)!;
+    for (const depth of [1.5, 3.8, 5.1]) {
+      Object.assign(attacker.transform, { x: door.x, z: door.z - depth });
+      controller['shutter']();
+      expect(s.shutterAt).toBe(0);
+      expect(attacker.transform.z).toBe(door.z - depth);
+      expect(controller['intruder']()).toBe(true);
+    }
+  } finally {
+    world.dispose();
   }
 }, 180_000);
