@@ -8,6 +8,7 @@ import type { Mission } from '../../sim/missions/Mission';
 import type { L1State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { L1Story } from './L1Story';
+import { hiddenNear } from '../../sim/missions/kit/hiddenWays';
 import { doorExit, doorId, emergeResident, layoutHouseDoors, walkResidents } from '../../sim/outbreak/HouseEmergence';
 import { respawnAtCheckpoint } from '../../sim/missions/Respawn';
 import { doorLaneOf, doorRoute, findDoorway } from './doorRoute';
@@ -622,10 +623,9 @@ export class LevelOneOutbreak {
     for (const group of groups) {
       if (group.ids.length >= l1v2.street.size) continue;
       if (!ai.population.admits()) return;
-      const cell = ai.nav.nearestCell(group.x + (group.ids.length - 1) * 1.5, group.z, 0.45);
-      if (cell < 0) continue;
-      const at = { x: ai.nav.x(cell), z: ai.nav.z(cell) };
-      if (!ai.director.safe('infected.runner', at)) continue;
+      const cell = ai.nav.nearestCell(group.x + (group.ids.length - 1) * 1.5, group.z, 0.45),
+        at = cell >= 0 && hiddenNear(world, { x: ai.nav.x(cell), z: ai.nav.z(cell) }, l1v2.street.clearM);
+      if (!at) continue;
       // Already-infected street residents have no carried prop to drop at population time.
       const id = outbreak.spawnPedestrian(at, { handProp: null }),
         e = world.entities.get(id)!;
