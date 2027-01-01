@@ -22,7 +22,11 @@ export function shotgunShelf(host: LevelViewHost): LevelView {
   object.position.set(x, 0, z);
   object.add(rack, gun);
   gun.rotation.y = -Math.PI / 2;
-  let present = false, lifted: number | undefined, staged = false;
+  let epoch = -1,
+    pickupId: number | undefined,
+    present = false,
+    lifted: number | undefined,
+    staged = false;
   return {
     object,
     scenery: bay.scenery,
@@ -31,8 +35,14 @@ export function shotgunShelf(host: LevelViewHost): LevelView {
         player = world.entities.get(1)!,
         p = player.transform;
       if (!staged && mission.state.l5?.phase !== 'cellar') return;
-      const item = [...world.entities.iterate()].find(e => e.pickup && 'actionId' in e.pickup &&
-        e.pickup.actionId === l5WeaponPickup && Math.hypot(e.transform.x - anchor.x, e.transform.z - anchor.z) < 0.1);
+      if (epoch !== world.entities.restoreEpoch) {
+        epoch = world.entities.restoreEpoch;
+        pickupId = [...world.entities.iterate()].find(e => e.pickup && 'actionId' in e.pickup &&
+          e.pickup.actionId === l5WeaponPickup && Math.hypot(e.transform.x - anchor.x, e.transform.z - anchor.z) < 0.1)?.id;
+        present = false;
+        lifted = undefined;
+      }
+      const item = pickupId === undefined ? undefined : world.entities.get(pickupId);
       if (item) {
         const rest = host.actions()?.restingWeapon(item.id);
         if (!gun.children.length) {
