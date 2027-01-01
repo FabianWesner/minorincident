@@ -35,6 +35,8 @@ async function atTheShutter() {
   put(1, door.x + 0.5, door.z - 2.4);
   world.physics.playerBody!.setTranslation(player.transform, true);
   until(() => s.shutterAt > 0);
+  // The picture shows her standing: no key moves her.
+  expect(world.storyLock).toBeTruthy();
   return { world, mission, s };
 }
 const stationed = (world: SimWorld, ids: readonly number[]) => ids.map(id => world.entities.get(id)!);

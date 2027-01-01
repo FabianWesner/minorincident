@@ -8,7 +8,7 @@ import { l5Dressing } from './aftermathLayout';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { hidersStep } from '../../sim/outbreak/hiders';
 import type { Mission } from '../../sim/missions/Mission';
-import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
+import { derivePopulationPolicy, deriveStoryLock, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { emitBlocker } from '../../sim/missions/kit/blockers';
 import { blockerIds, gunfireEventBase } from './ids';
 import { snapToClear } from '../../core/findClear';
@@ -639,6 +639,7 @@ export class LevelFiveAftermath {
     if (!world.systems.npcs!.companion.insideBeforeClosing(door, { x: door.x, z: door.z - 2 })) return;
     s.shutterAt = tick;
     s.phase = 'shelter';
+    deriveStoryLock(world);
     this.sealEntrance();
     for (const { r } of this.following()) r.status = 'sheltered';
     s.deadAtMetro = s.survivors.filter(r => r.status === 'dead' || r.status === 'turned').length;
@@ -675,6 +676,7 @@ export class LevelFiveAftermath {
       this.sealEntrance();
       s.shutterAt = this.world.tick;
       s.phase = 'shelter';
+      deriveStoryLock(this.world);
       for (const { r } of this.following()) r.status = 'sheltered';
       s.deadAtMetro = s.survivors.filter(r => r.status === 'dead' || r.status === 'turned').length;
       this.mission.radio('L5.shutter');
