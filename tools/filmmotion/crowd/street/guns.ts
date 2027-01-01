@@ -44,8 +44,14 @@ export class Gunner {
     const f = this.d.figure, a = e.civilian!.ally!, until = a.reloadUntil ?? 0;
     if (f.mode !== 'up' || f !== this.of) { this.at = undefined; this.who = 0; this.of = f; }
     if (f.mode !== 'up') return void (this.kick = 0);
-    if (climbs !== this.away) { this.rest(); this.d.hold((this.away = climbs) ? 'none' : this.gun); }
-    if (climbs) return;
+    // A signalling officer holsters the pistol until he resumes cover.
+    const away = climbs || (f.actor.name === 'beckon' && !a.targetId);
+    if (away !== this.away) {
+      this.rest();
+      this.away = away;
+      this.d.hold(away ? 'none' : this.gun);
+    }
+    if (away) return;
     if (this.kick && !--this.kick) f.shoot();
     if (until > now && until !== this.filling) f.reload((until - now) / 60);
     if (until > now) this.filling = until;

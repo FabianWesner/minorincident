@@ -20,6 +20,8 @@ test('those who wait behind the police line run further in when the horde comes,
         // The horde is at the cars: the fright reaches the whole line.
         if (i === 120) for (const id of s.lineIds) l2Of(mission)!.outbreak().panic(world.entities.get(id)!, { x: 70, z: 30 });
         world.update();
+        const signalling = s.officerIds.filter(id => world.entities.get(id)?.civilian?.story?.clip === 'npc-wave-in');
+        expect(signalling.length).toBeLessThanOrEqual(1);
         for (const id of s.lineIds) {
           const e = world.entities.get(id);
           if (!e?.civilian || e.infected || e.hidden || e.pendingAdmission) continue;

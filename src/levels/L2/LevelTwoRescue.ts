@@ -591,15 +591,15 @@ export class LevelTwoRescue {
       s.runKidAt = tick;
       this.mission.radio('L2.runKid');
     }
-    if (s.radioAt && !s.gateClosedAt)
-      for (const id of s.officerIds) {
-        const e = world.entities.get(id),
-          c = e?.civilian;
-        if (!c?.ally || c.ally.targetId) continue;
-        const near = dHypot(player.transform.x - e!.transform.x, player.transform.z - e!.transform.z) < 30;
-        if (near && c.story?.clip !== 'npc-wave-in') c.story = { clip: 'npc-wave-in', start: tick };
-        else if (!near && c.story) c.story = null;
-      }
+    // One inside post calls her through. The other three keep covering the road.
+    const guide = world.entities.get(s.officerIds[2]);
+    const c = guide?.civilian;
+    if (guide && c?.ally) {
+      const signal = s.radioAt && !s.gateClosedAt && !c.ally.targetId &&
+        dHypot(player.transform.x - guide.transform.x, player.transform.z - guide.transform.z) < 30;
+      if (signal && c.story?.clip !== 'npc-wave-in') c.story = { clip: 'npc-wave-in', start: tick };
+      else if (!signal && c.story?.clip === 'npc-wave-in') c.story = null;
+    }
   }
 
   /** Cheat/test path (`completeObjective` in the gap after the doors, the only step without an active objective): fires the radio now. Never used by gameplay or bots. */
