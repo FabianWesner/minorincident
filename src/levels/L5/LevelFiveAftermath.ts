@@ -11,7 +11,7 @@ import type { Mission } from '../../sim/missions/Mission';
 import { derivePopulationPolicy, deriveStoryLock, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { emitBlocker } from '../../sim/missions/kit/blockers';
 import { blockerIds, gunfireEventBase } from './ids';
-import { snapToClear } from '../../core/findClear';
+import { findClear, snapToClear } from '../../core/findClear';
 import type { L5State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';
@@ -333,17 +333,27 @@ export class LevelFiveAftermath {
       s = this.s,
       ai = world.systems.infected;
     if (!ai || s.searchRunnerId) return;
-    const at = snapToClear(this.world.systems.infected!.nav, { x: l5SearchRunner.at[0], z: l5SearchRunner.at[1] }, 0.45);
-    if (this.inFirstRescueQuiet(at)) return;
+    const home = snapToClear(ai.nav, { x: l5SearchRunner.at[0], z: l5SearchRunner.at[1] }, 0.45),
+      reachable = ai.nav.reachableFrom(ai.nav.startCell(home, 0.45)),
+      at = findClear(home, { from: 0, to: 42, step: 1, rays: 32 }, p =>
+        ai.nav.clear(p.x, p.z, 0.45) && !!reachable[ai.nav.startCell(p, 0.45)] &&
+        !this.inFirstRescueQuiet(p) && ai.director.unseen('infected.runner', p),
+      );
+    if (!at) return;
     const id = ai.spawn('infected.runner', at),
       e = this.entity(id);
     if (!e?.infected) return;
+    if (!ai.director.unseen('infected.runner', e.transform) || this.inFirstRescueQuiet(e.transform)) {
+      ai.release(e);
+      return;
+    }
     const brain = e.infected.human;
     if (brain) {
-      brain.homeX = e.transform.x;
-      brain.homeZ = e.transform.z;
+      brain.homeX = home.x;
+      brain.homeZ = home.z;
       brain.leashM = l5.infected.leashM;
     }
+    if (dist(home, at) > 0) ai.rush(id, home, world.tick + ticks(12));
     s.searchRunnerId = id;
     s.infectedIds.push(id);
   }

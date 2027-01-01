@@ -258,15 +258,15 @@ export function alphas(war: LevelFourWar): void {
           .filter(ok)
           .sort((a, b) => dist(a, anchor) - dist(b, anchor))[0];
     if (!spot) continue;
-    const at = war.snap(spot, radius);
-    if (!ai.nav.clear(at.x, at.z, radius)) continue;
+    const at = war.arrival(war.snap(spot, radius), 'infected.alpha');
+    if (!at || !ok(at)) continue;
     const id = ai.spawn('infected.alpha', at, {
       state: 'idle',
       alphaType: entry.job === 'armor' ? 'armoured' : entry.job === 'line' ? 'thrower' : 'brute',
       yaw: -dAtan2(l4.map.centre.z - at.z, l4.map.centre.x - at.x),
     });
     const e = world.entities.get(id)!;
-    if (!outsidePerimeter(e.transform) || !ok(e.transform)) {
+    if (!outsidePerimeter(e.transform) || !ok(e.transform) || !ai.director.unseen('infected.alpha', e.transform)) {
       ai.release(e);
       continue;
     }

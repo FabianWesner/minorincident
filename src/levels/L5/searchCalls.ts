@@ -4,7 +4,6 @@ import type { L5State } from './state';
 import type { Mission } from '../../sim/missions/Mission';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { Point } from '../../sim/npc/types';
-import { snapToClear } from '../../core/findClear';
 import { dist, ticks } from '../../core/maths';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 
@@ -69,7 +68,7 @@ export function searchCall(mission: Mission, s: L5State): void {
   s.searchCalled =
     (s.searchCalled ?? 0) + callSearchers(world, s, courier.transform, Math.min(cfg.count, cfg.maxSpawned - (s.searchCalled ?? 0)));
 }
-/** Fresh searchers emerge off screen 18–26 m away on her reachable streets and pursue the courier; returns how many came. */
+/** Fresh searchers prefer cover 18–26 m away on her reachable streets and pursue the courier; returns how many came. */
 function callSearchers(world: SimWorld, s: L5State, at: { x: number; y: number; z: number }, count: number): number {
   const ai = world.systems.infected!,
     cfg = l5.idleCall;
@@ -77,20 +76,24 @@ function callSearchers(world: SimWorld, s: L5State, at: { x: number; y: number; 
   // Fresh searchers emerge off screen nearby; the street population on the route stays where it is.
   const reachable = ai.nav.reachableFrom(ai.nav.startCell(at, 0.45)),
     points: Point[] = [];
-  for (let k = 0; k < 24; k++)
-    for (const r of [cfg.spawnM[0], (cfg.spawnM[0] + cfg.spawnM[1]) / 2, cfg.spawnM[1]]) {
+  for (let r = cfg.spawnM[0]; r <= cfg.spawnM[1] + 24 && points.length < count; r += 4)
+    for (let k = 0; k < 24; k++) {
       const a = (k / 24) * Math.PI * 2,
         p = { x: at.x + dCos(a) * r, z: at.z + dSin(a) * r };
-      if (!ai.nav.clear(p.x, p.z, 0.45) || !reachable[ai.nav.startCell(p, 0.45)] || ai.director.inFrame({ ...p, y: at.y }, 1, true))
+      if (!ai.nav.clear(p.x, p.z, 0.45) || !reachable[ai.nav.startCell(p, 0.45)] || !ai.director.unseen('infected.runner', p))
         continue;
       if (points.some(q => dist(q, p) < 3)) continue;
       points.push(p);
     }
-  for (const p of points.sort((a, b) => dist(a, at) - dist(b, at)).slice(0, count)) {
-    if (!ai.population.admits(1, 'reserved')) break;
-    const id = ai.spawn('infected.runner', snapToClear(ai.nav, p, 0.45)),
+  for (const p of points.sort((a, b) => dist(a, at) - dist(b, at))) {
+    if (called === count || !ai.population.admits(1, 'reserved')) break;
+    const id = ai.spawn('infected.runner', p),
       e = world.entities.get(id);
     if (!e?.infected) continue;
+    if (!ai.director.unseen('infected.runner', e.transform)) {
+      ai.release(e);
+      continue;
+    }
     s.infectedIds.push(id);
     called++;
     ai.pursueTarget(id, 1);

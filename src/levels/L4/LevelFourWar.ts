@@ -5,6 +5,7 @@ import { alphaTypeFor } from '../../data/alphaTypes';
 import { level4Rules } from './rules';
 import type { InfectedSystem } from '../../sim/ai/infected/InfectedSystem';
 import type { Combat } from '../../sim/combat/Combat';
+import { infectedDef } from '../../data/infected';
 import { survivor } from '../../data/survivor';
 import type { L4BreachSide } from './perimeter';
 import {
@@ -470,6 +471,16 @@ export class LevelFourWar {
     const keep = Math.max(0, spawnHeadroom() - streetReserve(this));
     return ai.population.room('ordinary', { cap: Math.floor(ai.population.cap * this.director.aliveShare()) - keep });
   }
+  /** Keep each wave on its street, rounding the nearest corner when its mouth is exposed. */
+  arrival(at: Point, archetype: string): Point | undefined {
+    const ai = this.infected,
+      radius = infectedDef(archetype).radius;
+    return findClear(at, { from: 0, to: 42, step: 1.5, rays: 24 }, p =>
+      outsidePerimeter(p) && ai.nav.clear(p.x, p.z, radius) &&
+      !ai.active.some(e => !e.hidden && dist(e.transform, p) < radius + (e.combat?.radius ?? 0.4)) &&
+      ai.director.unseen(archetype, p),
+    );
+  }
   emerge(
     at: Point,
     push = false,
@@ -512,6 +523,9 @@ export class LevelFourWar {
       offered = offered.filter(a => a !== 'infected.butcher');
     const archetype = balancedCrowdModel(offered, near, at, seed);
     // Street-north encounter leader: an Alpha outside the war's alphaIds (no war job), brute/armoured/thrower by the L4 mix.
+    const arrival = this.arrival(at, archetype);
+    if (!arrival) return 0;
+    at = arrival;
     const lead = archetype === 'infected.alpha';
     const id = lead
         ? ai.spawn(archetype, at, { state: 'idle', alphaType: alphaTypeFor(level4Rules.infected.alphaMix, seed), yaw: -Math.PI / 2 })
@@ -520,7 +534,7 @@ export class LevelFourWar {
     if (lead && e.combat) e.combat.allyResist = l4.alphas.allyResist;
     // Admission can shift around another body. Validate the admitted pose too,
     // before it is drawn, and retain the caller's quota if that shift exposed it.
-    if (!(ai.director.offscreen(e.transform) || ai.director.occluded(e.transform))) {
+    if (!ai.director.unseen(archetype, e.transform)) {
       ai.release(e);
       return 0;
     }
