@@ -177,7 +177,10 @@ export const seeThroughKeep = (eligible?: Node<'float'>, deck = false) => {
 
 /** Foreground detail which has its own visibility rule from above. Test the actual
  * fragments against her projected body, even when a ray misses a narrow upright. */
-export const keepBehind = (otherwise: Node<'bool'> = bool(true)) => seeThrough.overShoulder.greaterThan(0).select(seeThroughKeep(), otherwise);
+export const keepBehind = (otherwise: Node<'bool'> = bool(true)) =>
+  // Early material masks run before the surface normal is available. The
+  // on-foot hull test uses just position and her own projected box.
+  seeThrough.overShoulder.greaterThan(0).select(seeThroughKeepHull(), otherwise);
 
 /** 0..1: how much of a placement that fades as a whole is there (`cutMode`: 3..4, or 5..6 for one that goes in one piece). */
 const restored = (mode: Node<'float'>) => mode.greaterThan(4.5).select(mode.sub(5), mode.sub(3));
