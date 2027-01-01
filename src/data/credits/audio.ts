@@ -621,7 +621,6 @@ export const audioCredits: readonly Credit[] = [
             "story10-twist-sam.flac",
             "story10-twist-voss.flac",
             "story10-voss-cure.flac",
-            "story10-voss-delivery.flac",
             "story10-voss-intro.flac",
             "story10-voss-prototype.flac",
             "story10-voss-sample.flac",
