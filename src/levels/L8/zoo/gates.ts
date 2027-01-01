@@ -77,6 +77,8 @@ export function syncPerimeterGates(controller: LevelEightZoo): void {
   });
 }
 
+/** Outside the wall, to the side of a gate through which she could see them come into being (m). */
+const asideSpreads = [6, 7, 8, -6, -7, -8, 10, 11, 12, -10, -11, -12];
 /** Spare arrival spots along the cell fence (m from the entry point). */
 const fenceSpreads = [1.6, -1.6, 2.4, -2.4, 3.2, -3.2];
 
@@ -85,7 +87,7 @@ type PerimeterGate = (typeof perimeterGates)[number];
 function spreadsFor(count: number, fence: boolean): number[] {
   const spreads = Array.from({ length: count }, (_, n) => ((n % 3) - 1) * 0.8);
   // A cohort over the cell fence stays complete: whoever finds its spot taken or in view uses the next one along the fence.
-  if (fence) spreads.push(...fenceSpreads);
+  spreads.push(...(fence ? fenceSpreads : asideSpreads));
   return spreads;
 }
 function spot(gate: PerimeterGate, origin: Point, spread: number): Point {
@@ -94,7 +96,7 @@ function spot(gate: PerimeterGate, origin: Point, spread: number): Point {
 /** A safe, unseen, clear arrival spot; over the fence also in straight view of the climb-in point. */
 function spotFree(controller: LevelEightZoo, archetype: string, fence: Point | undefined, spread: number, at: Point): boolean {
   const ai = controller.w.systems.infected!;
-  return ai.director.safe(archetype, at) && !(fence && Math.abs(spread) > 1 && !ai.nav.visible(fence, at, 0.35));
+  return ai.director.unseen(archetype, at) && !(fence && Math.abs(spread) > 1 && !ai.nav.visible(fence, at, 0.35));
 }
 /** How many of a cohort of `count` the climb-in point `fence` seats (the arrival loop of releaseGate without spawning). */
 function fenceRoom(controller: LevelEightZoo, gate: PerimeterGate, fence: Point, count: number, archetype: string): number {
@@ -128,6 +130,7 @@ export function releaseGate(
   const origin = fence ?? gate.spawn;
   for (const spread of spreadsFor(count, !!fence)) {
     if (spawned.length >= count) break;
+    const lane = Math.max(-0.8, Math.min(0.8, spread));
     const at = spot(gate, origin, spread);
     // Other arrivals and pending turns may fill the director between waves.
     // Keep the mission running and admit only the capacity that remains.
@@ -151,18 +154,18 @@ export function releaseGate(
     }
     if (index === 0) {
       // The south cohort crosses the opened perimeter mouth before reacquiring its target.
-      entity.infected!.scripted = { x: spread, z: -82 };
+      entity.infected!.scripted = { x: lane, z: -82 };
       setGateLeg(entity, 'south-gate');
     }
     if (index === 2) {
       // The west opening is narrow in X; keep the cohort lined up within its Z span.
-      entity.infected!.scripted = { x: -112, z: spread };
+      entity.infected!.scripted = { x: -112, z: lane };
       setGateLeg(entity, 'west-gate');
     }
     if (index === 1) {
       // The ticket pavilion blocks the direct sight line from the north
       // opening; route the outside cohort through the gate and around it.
-      entity.infected!.scripted = { x: spread, z: 82 };
+      entity.infected!.scripted = { x: lane, z: 82 };
       setGateLeg(entity, 'north-gate');
     }
     if (index === 3) {
@@ -236,7 +239,7 @@ export function sealedEntry(
         !reach[cell] ||
         grid.blocked[cell] ||
         l8Route.some(stage => inRect(at, stage.zone)) ||
-        !ai.director.safe('infected.runner', at)
+        !ai.director.unseen('infected.runner', at)
       )
         return false;
       const into = fenceRoom(controller, gate, at, count, archetype) >= count ? pick : part;
@@ -300,7 +303,7 @@ export function recycleStranded(controller: LevelEightZoo): void {
       continue;
     if (l8Route.some(stage => inRect(e.transform, stage.zone)) || ai.navigation.grid(e.transform) !== grid) continue;
     const cell = grid.nearestCell(e.transform.x, e.transform.z, actorRadius(e));
-    if (cell < 0 || reach[cell] || !ai.director.offscreen(e.transform, e.transform.y - 0.7)) continue;
+    if (cell < 0 || reach[cell] || !ai.director.unwatched(e.transform, e.transform.y - 0.7)) continue;
     ai.release(e);
     // A pooled ID may come back as an ordinary arrival; -1 keeps the dog spawned once without retargeting that body.
     if (freeDog) s.dogId = -1;
