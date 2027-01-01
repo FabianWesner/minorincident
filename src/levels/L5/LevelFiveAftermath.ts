@@ -437,7 +437,7 @@ export class LevelFiveAftermath {
       tick = world.tick,
       e = this.entity(r.id);
     if (!e?.civilian?.survivor || r.status !== 'hidden') return;
-    const out = snapToClear(this.world.systems.infected!.nav, this.anchor(`l5-ring-${r.key}`), 0.4),
+    const out = snapToClear(this.world.systems.infected!.nav, this.anchor(`l5-out-${r.key}`), 0.4),
       c = e.civilian,
       sv = c.survivor!;
     comeOut(world, e, this.anchor(`l5-hide-${r.key}`), out, l5Survivors.find(p => p.key === r.key)!);
