@@ -139,7 +139,10 @@ export class BlastShaders {
     // Premultiplied: fire covers little and adds its light, soot covers what is behind it.
     // In the hole that keeps the courier in sight every layer of a blast, fire and flash too, fades as far as the walls do:
     // it is blended, so without their dots.
-    const cover = this.lobeCover(n.sub(erode), age, prm.z, soot, flashKind, st.w).mul(blastHole().clamp(0, 1));
+    const cover = this.lobeCover(n.sub(erode), age, prm.z, soot, flashKind, st.w)
+      .mul(blastHole().clamp(0, 1))
+      // What is left of the soot is gone before it has broken into scraps.
+      .mul(smoothstep(0.3, 0.6, progress).mul(soot).oneMinus());
     return vec4(color.mul(cover), cover.mul(mix(0.82, 1, soot)));
   }
   /** How much of a lobe stands in front of what is behind it: soft towards its rim and its breaks. Near the lens the fire is gone within
