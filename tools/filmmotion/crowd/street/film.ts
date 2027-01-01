@@ -713,7 +713,7 @@ export class Film {
   private readonly veil = new LensVeil();
   private readonly pathVeils: LensVeil[] = [];
   /** Who is on in this picture, and as whom; before the game's crowd draws the others. */
-  private went = 0; private every = false; /** Pictures for which a cut still counts: a scene may say a picture later who stands where. */ private turned = 0;
+  private went = 0; private every = false; /** Pictures for which a cut still counts: a scene may say a picture later who stands where. */ private turned = 0; private shown?: View['filmShot']; private cuts = 0;
   /** Whoever is not loaded yet stays with the game's crowd. */
   readonly understudies = new Understudies();
   /** As the scene has him. */
@@ -723,7 +723,7 @@ export class Film {
     this.lastView = view;
     if (!this.streaming && this.pictures >= 4 && this.world.tick > 2) this.streaming = this.stream(view);
     const { cost, understudies, stage: { world } } = this, { camera } = view, { mid, near, gone } = eyeRange(view);
-    understudies.see(view.filmShot); if (view.filmShot?.cut) this.turned = 4;
+    understudies.see(view.filmShot); const shot = view.filmShot; if (shot && (shot !== this.shown || shot.cuts !== this.cuts)) { this.turned = 4; this.cuts = shot.cuts; } this.shown = shot;
     this.bearing.update(camera, world.tick + alpha, view.streetLevel && !!view.eye, stepShare(view));
     if (this.beside) { const t = performance.now(); this.take(); cost.motion += performance.now() - t; }
     // The scene's clock has gone back to the game's: nobody has been anywhere yet.
