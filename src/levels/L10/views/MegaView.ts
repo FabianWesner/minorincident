@@ -8,8 +8,6 @@ import { l10PursuitOf } from '../services';
 const roars: Shot = { size: 'wide', frame: [0.2, 1.8, 24, 6.6, -0.2, 40, -1.1, 0.5] };
 /** Past its shoulder at the one it is after, who is small beside it. */
 const towers: Shot = { size: 'shoulder', frame: [0.9, 1.7, 158, 4.6, 0.35, 42, -0.3, 0.45] };
-/** Clear the roadside utility box beside the first sighting. */
-const field: Shot = { size: 'shoulder', frame: [0.65, 1.86, 163, 2.85, 0.68, 51, -0.15, 0.45] };
 /** It has the console in its hands. */
 const tears: Shot = { size: 'two', frame: [1.1, 1.5, 68, 7, 0.5, 40, -0.8, 0.5] };
 
@@ -101,7 +99,7 @@ export class MegaView implements LevelView {
                 sees: whole,
               },
               {
-                shot: showing.scene === 'reveal' ? field : towers,
+                shot: towers,
                 seconds: (megaShowing[showing.scene] - megaShowing.roars[showing.scene]) / 60,
                 line: () => ({ a: it(), b: her(), floor: floor() }),
                 sees: both,
