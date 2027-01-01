@@ -47,14 +47,19 @@ for i in range(6):
 # Eyelet in a vertical plane, attached at the pommel.
 bpy.ops.mesh.primitive_torus_add(major_segments=20,minor_segments=8,location=(-.333,0,Z),major_radius=.016,minor_radius=.004,rotation=(math.pi/2,0,0))
 e=bpy.context.object; e.name='strapEyelet'; e.data.materials.append(m); e.parent=root
-# Flat woven loop represented by a closed, thick ribbon, with a generous open centre.
-vs=[]; count=64
+# Flat woven loop, lying as it does on whoever holds the grip: from the eyelet along the edge of the hand and round the wrist,
+# which is above the grip (the forearm goes up from there). Nothing of it stands off stiffly behind the pommel.
+GX=-.21; half=[(-.144,.000,.002),(-.136,.012,.012),(-.120,.034,.030),(-.100,.058,.041),(-.074,.083,.045),(-.042,.101,.046),(-.010,.111,.041),(.016,.115,.026),(.026,.116,.000)]
+way=[Vector((GX+x,side*z,Z+up)) for side,rows in ((1,half),(-1,half[-2:0:-1])) for x,up,z in rows]
+vs=[]; count=len(way)*4
+def at(u):
+    k=int(u)%len(way); f=u-int(u); a,b,c,d=(way[(k+n)%len(way)] for n in (-1,0,1,2))
+    return .5*(2*b+(c-a)*f+(2*a-5*b+4*c-d)*f*f+(3*b-a-3*c+d)*f**3)
 for i in range(count):
-    t=i*2*math.pi/count
-    x=-.421+.083*math.cos(t); y=.041*math.sin(t)
-    normal=Vector((math.cos(t)/.083,math.sin(t)/.041,0)).normalized()
-    for side,z in [(-1,.008),(1,.008),(1,.019),(-1,.019)]:
-        vs.append((x+side*.0055*normal.x,y+side*.0055*normal.y,z))
+    u=i/4; p=at(u); along=(at((u+.05)%len(way))-at((u-.05)%len(way))).normalized()
+    # Its flat side is towards the wrist.
+    out=Vector((p.x-(GX-.018),p.y*1.6,0)); out=(out-along*out.dot(along)).normalized(); across=along.cross(out)
+    for side,thick in [(-1,0),(1,0),(1,1),(-1,1)]: vs.append(p+across*side*.0075+out*thick*.0045)
 fs=[]
 for i in range(count):
     for j in range(4):fs.append((i*4+j,((i+1)%count)*4+j,((i+1)%count)*4+(j+1)%4,i*4+(j+1)%4))

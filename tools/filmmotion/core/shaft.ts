@@ -1,5 +1,5 @@
 import type { Figure } from './figure';
-import { cross, ease, qaxis, qbasis, qmul, qrel, qrot, qslerp, unit } from './math';
+import { clamp, cross, ease, mix, qaxis, qbasis, qmul, qrel, qrot, qslerp, unit } from './math';
 import { Solved } from './pose';
 import { B } from './skeleton';
 
@@ -34,6 +34,8 @@ export class Shaft {
     }
     const scale = weapon.scale * f.sheet.tool;
     const amount = ease(0, 1, this.weight) * ease(0, 0.48, this.weight);
+    // A thick handle lies on both palms, and the fingers close as far as it lets them: their tips would end inside it.
+    const round = (weapon.round ?? 0) * scale * 1.456 / s.height, off = Math.max(0, round - 0.01) * (s.height / 1.456) * amount;
     const spread = (weapon.slide ?? 0) * scale, gap = spread - weapon.second! * scale;
     // Follow the trunk as it turns away from the hips.
     const facing = qrot([], Q[2], [0, 0, 1]);
@@ -61,7 +63,7 @@ export class Shaft {
       const a = B.arm[i], h = a + 2;
       const goal = i ? right : palm(1, []);
       if (!i) {
-        const back = qrot([], Q[9], [0, 0, weapon.second! * scale - slide]);
+        const back = qrot([], Q[9], [2 * off, 0, weapon.second! * scale - slide]);
         for (let c = 0; c < 3; c++) goal[c] += back[c];
       }
       const pad = qrot([], grip, s.grip[i]);
@@ -81,8 +83,9 @@ export class Shaft {
       if (!i) t.bend(a, goal, o => palm(i, o));
       for (let b = a; b <= h; b++) drawn.set(Q[b], b * 4);
     }
+    inHand.at[0] += off;
     inHand.at[2] -= slide;
-    f.fingers[0] = f.fingers[1] = 0.85;
+    f.fingers[0] = f.fingers[1] = mix(0.85, clamp(0.85 - 17 * (round - 0.026), 0.4, 0.85), amount);
     return true;
   }
 }

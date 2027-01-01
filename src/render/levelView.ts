@@ -82,6 +82,8 @@ export interface StagedCourier {
   readonly pose: import('../data/survivor').SurvivorState & { shieldPhase?: number; greeting?: import('./characters/motion/briefingPose').Greeting };
   readonly seat?: { x: number; z: number; y: number; yaw: number };
   readonly stowed?: boolean;
+  /** What she takes off its place to keep: drawn there until the figure in the picture holds its own. */
+  readonly gives?: Object3D;
   /** Only her weapon is away: whatever else she does is up to her. */
   readonly atEase?: boolean;
   readonly downed?: boolean;

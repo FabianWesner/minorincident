@@ -12,6 +12,7 @@ import { Gesture } from './gesture';
 import { CabTrim } from './cabTrim';
 import { Fists } from './fists';
 import { OwnBody } from './OwnBody';
+import type { Around } from './eyeArms';
 import { Steps } from './steps';
 import { GetOut } from './getOut';
 import { cabin, cabinLens, handlebar, RidePose, rides, type Cab } from './rides';
@@ -26,6 +27,29 @@ import { eyes, unseen } from './given';
 function aims({ tick, systems }: SimWorld) {
   const run = systems.combat?.runner;
   return !!run && action(run.loadout.current(run.loadout.state.selectedSide).id).category === 'ranged' && (run.gunReady.ticks > 0 || tick < run.gunReady.until || !!run.running[run.loadout.state.selectedSide]);
+}
+/** The trigger is pressed and the shot has not left yet. */
+function pulls({ systems }: SimWorld) {
+  const run = systems.combat?.runner, shot = run?.running[run.loadout.state.selectedSide];
+  return !!shot && shot.def.category === 'ranged' && !shot.resolved;
+}
+/** Infected so near, metres, that she keeps what she holds in the picture. */
+const wary = 20;
+/** What she holds looks past a friend this far to her left and to her right, metres. */
+const lane = [0.35, 0.75];
+/** What stands around her, for what she holds before her eyes. */
+function around(world: SimWorld, heading: number, raised: boolean): Around {
+  const at = world.entities.get(1)!.transform, x = Math.cos(heading), z = Math.sin(heading), o: Around = { fights: raised || aims(world), fires: pulls(world), wary: false, friend: Infinity };
+  for (const e of world.entities.iterate()) {
+    if (e.id === 1 || e.hidden || !(e.health?.current > 0)) continue;
+    const dx = e.transform.x - at.x, dz = e.transform.z - at.z;
+    if (e.infected) o.wary ||= Math.hypot(dx, dz) < wary;
+    else if (e.civilian || e.escort) {
+      const ahead = dx * x + dz * z, right = dz * x - dx * z;
+      if (ahead > 0 && ahead < o.friend! && right > -lane[0] && right < lane[1]) o.friend = ahead;
+    }
+  }
+  return o;
 }
 /** From the chest joint to the middle of what hangs on her bag, standing; its window looks back. */
 const loadAt = { up: -0.2, back: 0.36 }, loadTurn = new Quaternion(0, Math.SQRT1_2, 0, Math.SQRT1_2);
@@ -75,7 +99,7 @@ export class CharacterView extends Live {
     this.bike = args[0];
   }
 
-  get occupied() { return !!this.mark || this.rack < 0.3 || this.operating || !!eyes.stage?.stowed || !!this.passenger || this.leaving || !!eyes.stage?.seat || this.riding || this.rideWeight > 0 || this.weight > 0 || (!!eyes.stage?.exchange && !eyes.stage.hold?.tool) || !!eyes.stage?.pose.greeting; }
+  get occupied() { return !!this.mark || this.rack < 0.3 || this.operating || !!eyes.stage?.stowed || !!this.passenger || this.leaving || !!eyes.stage?.seat || this.riding || this.rideWeight > 0 || this.weight > 0 || (!!eyes.stage?.exchange && !eyes.stage.hold?.tool && !eyes.stage.gives) || !!eyes.stage?.pose.greeting; }
 
   /** The other actor owns the mesh up to pickup and after release. Bring that
    * same box to the solved hand position as ownership changes. Its tape and
@@ -120,6 +144,7 @@ export class CharacterView extends Live {
     const f = d.figure, c = this.bike;
     const seat = eyes.stage?.seat;
     d.contactScale = 1;
+    if (eyes.stage?.gives) eyes.stage.gives.visible = !!eyes.stage.stowed || !f.weapon;
     d.seen = undefined;
     if (this.mark) {
       if (this.gesture?.s !== f.s) this.gesture = new Gesture(f.s);
@@ -142,7 +167,7 @@ export class CharacterView extends Live {
       // Hand over on the first frame that actually draws the weapon.
       if (take?.tool) take.tool.visible = !!eyes.stage?.stowed || !f.weapon;
       if (f.mode === 'up' && !this.weight && (!eyes.stage?.exchange || take)) {
-        const skin = this.own.draw(f, world.tick, alpha, this.frame.camera, this.steps.eye, heading, pitch, up, this.fists.raised || aims(world), take);
+        const skin = this.own.draw(f, world.tick, alpha, this.frame.camera, this.steps.eye, heading, pitch, up, around(world, heading, this.fists.raised), take);
         d.seen = this.own.seen;
         return skin;
       }
