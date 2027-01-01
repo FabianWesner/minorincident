@@ -529,8 +529,11 @@ export class Moves<D extends Body = Body> {
       // Nor does one that only settles need a second tick in one picture: it comes to rest a moment later.
       if (k < n - 1 && (o.by > 2 || (spare && o.by > 1 && f.dead))) continue;
       if (f.mode === 'up' && !this.lying(o) && o.e.id !== 1 && !o.cuts && pictures > 3) {
-        const t = o.e.transform, sight = this.sees([t.x, this.ground.land(t.x, t.z) + f.s.height * 0.65, t.z], f.s.height * 1.3), out = !sight;
-        if (out) { o.x = t.x; o.z = t.z; o.out = true; continue; }
+        const t = o.e.transform, height = f.s.height * 1.3;
+        let sight = this.sees([t.x, this.ground.land(t.x, t.z) + f.s.height * 0.65, t.z], height);
+        // The game can be round the corner while the figure is still getting up and walking away from its seat.
+        if (!sight && o.settle && !o.out && !o.rest?.seat) sight = this.sees(f.skin.hip, height);
+        if (!sight) { o.x = t.x; o.z = t.z; o.out = true; continue; }
         // Just outside: only its shadow falls into the picture.
         aside = sight < 2;
         if (o.out) { o.out = false; o.off = [0, 0]; this.stand(o.d, o.e); f = o.d.figure; }
