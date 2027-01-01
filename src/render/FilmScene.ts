@@ -59,6 +59,22 @@ export function clearing(world: SimWorld, at: Point, radius: number, cast: Reado
 }
 
 /**
+ * Whether a fence or a wall stands between two places: a ball of this radius, `y` metres up, is moved from `near` metres after
+ * the one to `short` metres before the other.
+ */
+export function walled(
+  { solids }: Pick<SimWorld, 'solids'>,
+  from: Point,
+  to: Point,
+  { y = 1, radius = 0.05, step = 0.15, near = step, short = 0 }: { y?: number; radius?: number; step?: number; near?: number; short?: number } = {},
+): boolean {
+  const length = Math.hypot(to.x - from.x, to.z - from.z);
+  for (let m = near; m < length - short; m += step)
+    if (!solids.clear({ x: from.x + ((to.x - from.x) * m) / length, y, z: from.z + ((to.z - from.z) * m) / length }, radius, 1, false)) return true;
+  return false;
+}
+
+/**
  * Plays a scene once, shot by shot. It only draws. Any key or tap ends it: if the story still holds the courier, the rest of
  * it runs unseen and as fast as it can (`View.hurry`), so the game is the same as if it was watched.
  */

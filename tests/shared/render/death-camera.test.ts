@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
-import { Group, Mesh, PlaneGeometry, type Vector3 } from 'three';
+import { BackSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3 } from 'three';
 import { View } from '../../../src/render/View';
-import { DeathCamera } from '../../../src/render/game/DeathCamera';
+import { DeathCamera, fallCover } from '../../../src/render/game/DeathCamera';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 
 const courier = () => ({ transform: { x: 2, y: 1.59, z: 13 }, survivor: { diedAt: 20 } }) as EntitySnapshot;
@@ -138,4 +138,24 @@ test('a wreck can hide a shoulder even when the centre ray is clear', () => {
   expect(cut).toBe(true);
   expect(onUsualSide(view.camera.position)).toBe(false);
   expect(view.freeLine).toBe(true);
+});
+
+test('a large merged roof hides her as its whole would, from the same side, and a far one is not asked', () => {
+  for (const mirrored of [1, -1]) {
+    const roof = new Mesh(new PlaneGeometry(200, 200, 60, 60), new MeshBasicMaterial()),
+      far = new Mesh(new PlaneGeometry(10, 10));
+    roof.rotation.x = Math.PI / 2;
+    roof.position.y = 3;
+    roof.scale.x = mirrored;
+    far.position.set(40, 0, 0);
+    const object = new Group().add(roof, far),
+      her = new Vector3(3, 0, 4),
+      cover = fallCover([{ object }], undefined, her);
+    const sky = new Vector3(3.2, 5, 4.1);
+    expect(cover.occludesSegment(her, sky)).toBe(true);
+    roof.material.side = BackSide;
+    expect(cover.occludesSegment(her, sky), 'either way round').toBe(true);
+    expect(cover.occludesSegment(her, new Vector3(3.2, 2.5, 4.1))).toBe(false);
+    expect(cover.occludesSegment(her, new Vector3(45, 0, 0)), 'beyond the reach').toBe(false);
+  }
 });

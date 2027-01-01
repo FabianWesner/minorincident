@@ -71,13 +71,25 @@ export function throughDoor(controller: LevelSixSubway, door: number, e: EntityS
   if (entry) entry.openAt ??= tick;
 }
 
+/** Behind a shut hatch the whole row waits, each as far behind the one before him as he was, until it breaks. */
+function holdInside(controller: LevelSixSubway, way: Doorway): void {
+  const { tick, entities } = controller.w;
+  for (const walker of way.walking!) {
+    const at = entities.get(walker.id)?.transform;
+    if (at && walker.leg < 0 && (at.z - way.z) * way.nz < 0) walker.startAt = Math.max(tick, walker.startAt ?? 0) + 1;
+  }
+  way.next = Math.max(tick, way.next) + 1;
+}
+
 /** Those on their way through, one tick. */
 export function doorWalks(controller: LevelSixSubway): void {
   const { doorways } = controller.s;
   if (!doorways) return;
   for (const door of Object.keys(doorways)) {
     const way = doorways[+door];
-    if (way.walking?.length) walkResidents(controller.w, way, controller.w.tick);
+    if (!way.walking?.length) continue;
+    if (controller.s.entries?.some(e => e.door === +door && e.closedAt && !e.brokenAt)) holdInside(controller, way);
+    walkResidents(controller.w, way, controller.w.tick);
   }
 }
 

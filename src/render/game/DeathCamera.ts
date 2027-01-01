@@ -1,4 +1,5 @@
 import { Mesh, Raycaster, Vector3 } from 'three';
+import { nearHer } from './nearHer';
 import type { LevelView } from '../levelView';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
@@ -41,7 +42,7 @@ export class DeathCamera {
     this.target.set(x, y - 0.3, z);
     this.position.set(x, y + view.radius, z);
     // A probe inside a solid can miss a front-facing surface on the way out.
-    const cover = fallCover(levels, district);
+    const cover = fallCover(levels, district, this.target, view.radius + 1);
     const blocked = (to = this.target) => cover.occludesSegment(this.position, to) || district.occludesSegment(to, this.position);
     // Keep an eye-camera handoff close, even through gaps in a canopy.
     if (!this.firstPerson && !blocked() && !this.followBlocked(view, blocked)) {
@@ -103,13 +104,21 @@ export class DeathCamera {
 }
 
 /** Both the fixed shot and the moving street cameras need the level's
- * own roofs. Build the list once per fall, including one-sided sheets. */
-export function fallCover(levels: readonly Pick<LevelView, 'object'>[], district?: Pick<DistrictOcclusion, 'occludesSegment'>) {
+ * own roofs. Build the list once per fall, including one-sided sheets: what
+ * stands within `reach` metres of her, as far as the lens goes. */
+export function fallCover(
+  levels: readonly Pick<LevelView, 'object'>[],
+  district: Pick<DistrictOcclusion, 'occludesSegment'> | undefined,
+  her: Vector3,
+  reach = 6,
+) {
   const meshes: Mesh[] = [];
   for (const { object } of levels) {
     object?.updateWorldMatrix(true, true);
     object?.traverseVisible(child => {
-      if (child instanceof Mesh && (Array.isArray(child.material) || (child.material.visible && child.material.depthWrite))) meshes.push(child);
+      if (!(child instanceof Mesh) || !(Array.isArray(child.material) || (child.material.visible && child.material.depthWrite))) return;
+      const near = nearHer(child, her, reach);
+      if (near) meshes.push(near);
     });
   }
   const ray = new Raycaster();
@@ -117,7 +126,7 @@ export function fallCover(levels: readonly Pick<LevelView, 'object'>[], district
     ray.ray.origin.copy(from);
     ray.ray.direction.subVectors(to, from).normalize();
     ray.far = from.distanceTo(to);
-    return ray.intersectObjects(meshes, false).length > 0;
+    return meshes.some(mesh => ray.intersectObject(mesh, false).length > 0);
   };
   return {
     occludesSegment(from: Vector3, to: Vector3) {

@@ -118,8 +118,8 @@ export const runtimeFieldSeams = {
     reason: 'L9 and L10 stage authored attackers outside active perception before their encounter admits them.',
   },
   'src/sim/ai/Search.ts:SearchPlan.completeApproach': {
-    levels: ['L3', 'L4'],
-    reason: 'L3 and L4 require authored attackers to finish their approach before ordinary search takes over.',
+    levels: ['L3', 'L4', 'L5'],
+    reason: 'L3, L4 and L5 require authored attackers to finish their approach before ordinary search takes over.',
   },
   'src/sim/ai/Search.ts:HumanBrain.hasGoal': {
     levels: ['L1', 'L4', 'L10'],

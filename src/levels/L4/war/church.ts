@@ -36,7 +36,8 @@ export function churchArrival(war: LevelFourWar, kind: string): number {
   // the tail within the front seven metres of the church.
   let inside = 1.7;
   for (const { id } of way.walking ?? []) {
-    const p = world.entities.get(id)!.transform;
+    const p = world.entities.get(id)?.transform;
+    if (!p) continue; // gone since the line last walked
     inside = Math.max(inside, (way.x - p.x) * way.nx + (way.z - p.z) * way.nz + 1.2);
   }
   if (inside > 7) return 0;
