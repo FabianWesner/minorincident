@@ -202,5 +202,8 @@ test('film passenger takes a free coach window without replacing any roster memb
   expect(assets.courierSeat()).toBeUndefined();
   roster.pop();
   roster.push(...roster);
-  expect(assets.courierSeat()).toBeUndefined();
+  // A full coach too has the window behind the door for her since her departure is a film; the film would show an empty seat.
+  expect(assets.courierSeat()).toBe(seat);
+  expect(seat.position.x).toBeGreaterThan(1);
+  expect(roster).toHaveLength(24);
 });

@@ -15,10 +15,12 @@ import { loadLevel } from '../../tools/sim-runner/load';
 
 // Resolve broad-phase hits against the actual surface. A checkpoint's open
 // lane and the space under a tree crown are both valid standing positions.
-async function surfaces(asset: string) {
+async function surfaces(asset: string, street: boolean) {
   const file = manifest.find(entry => entry.id === asset)!.glb!;
   const bytes = await readFile(file);
   const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(Uint8Array.from(bytes).buffer, '');
+  // On the street its gate stands open (DistrictMechanisms.northgate).
+  if (street) scene.getObjectByName('exitGate')?.rotateY(Math.PI * 0.55);
   scene.updateMatrixWorld();
   const triangles: Triangle[] = [];
   scene.traverse(node => {
@@ -126,12 +128,13 @@ for (const level of ['L6', 'L7', 'L10'] as const)
               continue;
             }
             const [u, y, v] = p.position;
-            const floor = level === 'L6' ? 0.6 : 0;
+            // The ground under his feet: the group of L7 stands on the plate over the metro shaft, 3.9 m above its stairs.
+            const floor = level === 'L6' ? 0.6 : world.systems.districts!.groundHeight(x, z);
             const box = new Box3(
               new Vector3(dx - u - width, floor - y + 0.08, dz - v - depth),
               new Vector3(dx - u + width, floor - y + 1.6, dz - v + depth),
             );
-            if (!meshes.has(p.assetId)) meshes.set(p.assetId, await surfaces(p.assetId));
+            if (!meshes.has(p.assetId)) meshes.set(p.assetId, await surfaces(p.assetId, level === 'L7'));
             const local = box.getCenter(new Vector3()).applyAxisAngle(new Vector3(0, 1, 0), -p.yaw);
             const scale = new Vector3(...p.scale);
             box.setFromCenterAndSize(local.divide(scale), box.getSize(new Vector3()).divide(scale));
