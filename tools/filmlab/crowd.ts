@@ -14,7 +14,7 @@ import { thin, type Limit } from './thin';
 
 /** A shader node: everything on it is one again. The types of three's shading language do not follow what is built here. */
 interface Chain { (...args: unknown[]): Chain; [part: string]: Chain }
-const { Fn, If, Loop, attribute, dot, int, ivec2, normalGeometry, normalLocal, positionGeometry, tangentGeometry, tangentLocal, textureLoad, vec3, vec4 } = TSL as unknown as Record<string, Chain>;
+const { Fn, If, Loop, attribute, dot, int, ivec2, normalGeometry, normalLocal, positionGeometry, screenCoordinate, tangentGeometry, tangentLocal, textureLoad, vec2, vec3, vec4 } = TSL as unknown as Record<string, Chain>;
 
 /** Shapes a face may have, by the names in the files; the place in this list is their number everywhere. */
 export const faces = ['blinkL', 'blinkR', 'lookUp', 'lookDown', 'browUp', 'browDown', 'smile', 'open', 'closed', 'sneer', 'fear', 'press', 'bare', 'frown', 'wide', 'blinkMidL', 'blinkMidR'];
@@ -23,6 +23,8 @@ export const areas = ['fixed', 'skin', 'hair', 'top', 'top2', 'bottom', 'shoes',
 export type Area = (typeof areas)[number];
 /** Texels of a row: three for each joint, then the shapes that are on, two to a texel, then one for each area: from the colour of the picture to the new one. */
 const joints = 120, most = 12, tones = joints * 3 + most / 2, wide = tones + areas.length, across = 120, long = across * faces.length * 2;
+/** How much of somebody is there travels behind the point of the whole number that tells where his bones begin: up to this. */
+const there = 0.9;
 /** What the shader has no use for. */
 const idle = /^(skinIndex|skinWeight|_sway|_piece|_loose|_flow|_FLOW|uv1)$/;
 const table = (t: DataTexture) => textureLoad(t) as Chain & { value: DataTexture };
@@ -38,8 +40,10 @@ const moving = ['blinkL', 'blinkR', 'open', 'smile', 'sneer', 'browUp', 'browDow
 type Batch = { mesh: Mesh; geometry: InstancedBufferGeometry; slots: InstancedBufferAttribute; n: number };
 
 /** `film`: as in the page. `picture`: too small to show threads and pores, and seen by the camera alone; its shadow and its dark corners
- * come from a light body in its place, drawn as `shade`. `small`: the same with the light body itself. */
-export type Way = 'film' | 'picture' | 'small' | 'shade';
+ * come from a light body in its place, drawn as `shade`. `small`: the same with the light body itself. `veil`: like `picture`, for somebody
+ * who is only partly there (`Crowd.veil`): in a grain of points, with a shader of its own, so that the others keep their speed. */
+export type Way = 'film' | 'picture' | 'small' | 'shade' | 'veil';
+const ways: Way[] = ['film', 'picture', 'small', 'shade', 'veil'];
 /** Layers: what only throws shadows and dark into corners, and what is only for the eye (see Stage.render). */
 export const layers = { shade: 1, picture: 2 };
 /** How far within its skin a body in place of another one stays, metres: else the skin of the other would lie in its shadow. */
@@ -177,7 +181,11 @@ export class Crowd {
   /** Who has just been hit, by row, in hundredths of full light. Travels with the pupil, whole steps of four, so it costs no room. Set before anything is drawn, or not at all. */
   flashes?: Map<number, number>;
   /** By way of drawing, then by shape. */
-  protected readonly batches: Record<Way, Map<BufferGeometry, Batch>> = { film: new Map(), picture: new Map(), small: new Map(), shade: new Map() };
+  protected readonly batches: Record<Way, Map<BufferGeometry, Batch>> = { film: new Map(), picture: new Map(), small: new Map(), shade: new Map(), veil: new Map() };
+  /** How much of whoever is added next is there, 0 to 1. His shadow stays whole. */
+  veil = 1;
+  /** Before play begins whoever is drawn as `picture` is there as `veil` too, for its shaders. */
+  rehearses = false;
   private readonly twins = new WeakMap<Material, Material[]>();
   /** The first material of each look. */
   private readonly looks = new Map<string, Material>();
@@ -254,7 +262,7 @@ export class Crowd {
 
   /** The same material, placed by the rows. */
   private twin(own: Material, geometry: BufferGeometry, way: Way) {
-    const list = this.twins.get(own) ?? this.twins.set(own, []).get(own)!, tangent = +(!!geometry.attributes.tangent && way !== 'shade'), face = +(!!geometry.attributes._shape && way !== 'shade'), at = ['film', 'picture', 'small', 'shade'].indexOf(way) * 4 + tangent * 2 + face;
+    const list = this.twins.get(own) ?? this.twins.set(own, []).get(own)!, tangent = +(!!geometry.attributes.tangent && way !== 'shade'), face = +(!!geometry.attributes._shape && way !== 'shade'), at = ways.indexOf(way) * 4 + tangent * 2 + face;
     let m = list[at];
     if (m) return m;
     // Whoever is dressed the same but for his pictures and colours takes over the finished shader (surfaces.ts, `alike`).
@@ -269,13 +277,17 @@ export class Crowd {
     }
     const again = (own.userData as { again?: (pupil: unknown, plain: 0 | 1 | 2, wear?: (area: Chain) => unknown, flash?: unknown) => Material }).again;
     const z = attribute('_slot', 'vec4').z.toVarying(), steps = z.add(1).div(4).floor();
-    m = again ? again(this.flashes ? z.sub(steps.mul(4)) : z, way === 'film' ? 0 : way === 'picture' ? 1 : 2, way === 'shade' ? undefined : (area: Chain) => {
+    m = again ? again(this.flashes ? z.sub(steps.mul(4)) : z, way === 'film' ? 0 : way === 'small' || way === 'shade' ? 2 : 1, way === 'shade' ? undefined : (area: Chain) => {
       // The row of who wears it: a limb that flies has its bones elsewhere.
       const turn = this.bones.load(ivec2(int(area).add(tones), int(attribute('_slot', 'vec4').w).shiftRight(4))).toVarying();
       return turn.setInterpolation('flat');
     }, this.flashes && way !== 'shade' ? steps.div(100) : undefined) : own.clone();
     m.userData = { cut: own.userData.cut, maps, threat: own.userData.threat };
     if (key) this.looks.set(key, m);
+    if (way === 'veil') {
+      const grain = dot(screenCoordinate.xy.floor(), vec2(0.06711056, 0.00583715)).fract().mul(52.9829189).fract();
+      (m as unknown as { maskNode: unknown }).maskNode = grain.lessThan(attribute('_slot', 'vec4').x.fract().toVarying().div(there));
+    }
     (m as unknown as { positionNode: unknown }).positionNode = this.places[tangent][face][+(way === 'shade')];
     return (list[at] = m);
   }
@@ -338,6 +350,13 @@ export class Crowd {
   }
   /** One more of this mesh, by the bones of a row. `shapes`: what `face` gave back. `by`: whose colours it wears, if not of that row. */
   add(m: Mesh, row: number, pupil = 0.42, shapes = 0, x = 0, way: Way = 'film', by = row) {
+    if (way !== 'shade' && way !== 'veil') {
+      if (this.rehearses && way === 'picture') this.add(m, row, pupil, shapes, x + 0.01, 'veil', by);
+      if (this.veil < 1) {
+        if (this.veil > 0.02) this.add(m, row, pupil, shapes, x + there * this.veil, 'veil', by);
+        return;
+      }
+    }
     const b = this.batches[way].get(m.geometry) ?? this.batch(m, way);
     if ((b.n + 1) * 4 > b.slots.array.length) {
       const more = new Float32Array(b.slots.array.length * 2);
@@ -366,8 +385,8 @@ export class Crowd {
   }
   /** A whole body that nobody near wears gives its room on the graphics card back; drawn again, also by its shadow, it comes back by itself. Not with WebGL2: there three.js goes on asking for the numbers it had. */
   rest(g: BufferGeometry) {
-    const { film, picture } = this.batches, both = [film.get(g), picture.get(g)];
-    // They share their numbers: only when nobody draws either of them.
+    const { film, picture, veil } = this.batches, both = [film.get(g), picture.get(g), veil.get(g)];
+    // They share their numbers: only when nobody draws any of them.
     if (!both.some(b => b?.n)) for (const b of both) b?.geometry.dispose();
   }
   /** A shape that is not worn any more. */

@@ -402,6 +402,7 @@ export class Doll {
   /** How tall it stood in the last picture, pixels; 0: outside. */
   asked = 0;
   private drawn = true;
+  private there = true;
   /** The colours it wears, from `turned`; nothing: those of its pictures. */
   colours?: Float32Array;
   pale = 0;
@@ -424,6 +425,7 @@ export class Doll {
     this.asked = this.size && inside ? c.tall : 0;
     if (!this.full && !whole && this.light && this.size > 1) this.size = 1;
     this.drawn = whole || this.size > 0;
+    this.there = c.veil > 0.5;
     if (!this.drawn) return void this.things(t, c);
     if (!this.still || !this.written || this.acting) { this.write(t, c, contact); this.written = this.still; }
     this.carry.write(t, c);
@@ -433,7 +435,8 @@ export class Doll {
       const shape = this.firstPerson ? sleeves(m, this.skeleton, this.reaching) : this.carry.shapeOf(m);
       if (shape) c.add(shape, this.carry.rowOf(m, this.row), pupil, this.shapes, 0, near ? 'film' : small ? 'small' : 'picture', this.row);
     }
-    if (!near) for (const m of light) c.add(this.carry.shapeOf(m), this.carry.rowOf(m, this.row), pupil, this.shapes, 0, 'shade', this.row);
+    // Who fades before the lens keeps his shadow.
+    if (!near || (c.veil < 1 && this.light)) for (const m of light) c.add(this.carry.shapeOf(m), this.carry.rowOf(m, this.row), pupil, this.shapes, 0, 'shade', this.row);
     this.things(t, c);
   }
   /** Its bones, as three rows of a matrix each, since the bind pose, and its face. */
@@ -568,7 +571,8 @@ export class Doll {
     const { body: { X }, intent: i } = this.figure;
     return Number.isFinite(X[0] + X[1] + X[2] + X[9] + X[10] + X[11] + i.x + i.z + i.yaw + this.hip[0] + this.hip[1] + this.hip[2]);
   }
-  get visible() { return this.drawn; }
+  /** Is it there, for what lies in its hands? */
+  get visible() { return this.drawn && this.there; }
   /** Place and turn of a joint as this picture shows it. */
   joint(j: number, place: { fromArray(a: ArrayLike<number>, at: number): unknown }, turn: { fromArray(a: ArrayLike<number>, at: number): unknown }) { place.fromArray(this.place, j * 3); turn.fromArray(this.turn, j * 4); }
   at(k: number, t: number) {
