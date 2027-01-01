@@ -9,12 +9,18 @@ command -v lockf >/dev/null 2>&1 || exec "$@"
 export MI_SIM_LOCK_HELD=1
 base="${SIM_LOCK:-/tmp/minor-incident-sim.lock}"
 slots="${SIM_SLOTS:-2}"
+# 1 January 2027: four lanes with two runs each and one over the cap filled 16 GB and ended the session. On a Mac nobody gets more
+# than two slots, and a run only starts while SIM_FREE percent of the memory (default 35) are free.
+[ "$slots" -gt 2 ] && slots=2
+free() { memory_pressure -Q 2>/dev/null | awk -F': *' '/free percentage/ { print $2 + 0 }'; }
 wait_started=$(node -p 'Date.now()')
 export PATH="$PWD/node_modules/.bin:$PATH"
 started=$(mktemp "${TMPDIR:-/tmp}/mi-sim-start.XXXXXX") || exit 1
 trap 'rm -f "$started"' EXIT
 while :; do
   i=0
+  left=$(free)
+  if [ -n "$left" ] && [ "$left" -lt "${SIM_FREE:-35}" ]; then sleep 5; continue; fi
   while [ "$i" -lt "$slots" ]; do
     # Keep the inode: unlinking a lock file splits queued and newly arriving users.
     : > "$started"
