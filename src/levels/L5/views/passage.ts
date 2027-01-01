@@ -2,7 +2,7 @@ import { platformLights } from './platformLights';
 import { palette } from '../../../data/palette';
 import { Sculpt } from '../../../render/props/Sculpt';
 
-const { navySeam, denim, backpackTeal, tealDark, picketWhite, canvasTan, brass, windowGlow, brick } = palette;
+const { navySeam, backpackTeal, tealDark, picketWhite, canvasTan, brass, windowGlow, brick } = palette;
 export const tunnel = { halfWidth: 2.409, outside: 4.828, front: 3.74, back: -2.874 };
 const both = [-1, 1];
 
