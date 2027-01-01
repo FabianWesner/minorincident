@@ -19,8 +19,8 @@ const skeleton = buildSkeleton(rows.map(r => r[0]), rows.map(r => r[1]), rows.ma
 const all = Object.keys(weapons) as WeaponName[];
 const melee = all.filter(n => ['one', 'two'].includes(weapons[n].kind)), guns = all.filter(n => ['pistol', 'long'].includes(weapons[n].kind)), thrown = all.filter(n => weapons[n].kind === 'thrown');
 
-type Shown = { name?: WeaponName; t: number; grip: number[]; end: number[]; near: number; right: number; left: number; slide: number; centre: number };
-/** Plays a fight through her eyes, two pictures for each tick. Every place is told as seen: -1 to 1 across and up the picture, metres ahead. */
+type Shown = { name?: WeaponName; t: number; grip: number[]; end: number[]; near: number; right: number; left: number; slide: number; centre: number; outside?: boolean };
+/** Plays a fight through her eyes, two pictures for each tick. Every place is told as seen: -1 to 1 across and up the picture, metres ahead. `outside`: what the figure outside carries is drawn. */
 function play(name: WeaponName | undefined, pitch: number, seconds: number, script: (f: Figure, tick: number) => void, options: { aspect?: number; fights?: (tick: number) => boolean } = {}) {
   const f = new Figure(skeleton, character({ persona: 'warm', weapons: her?.weapons as Arms }), new World()), own = new OwnBody(skeleton);
   const camera = new PerspectiveCamera(eyesFov, options.aspect ?? 16 / 9, 0.05, 100), heading = 0.7, eye = new Vector3(0, 1.31, 0), v = new Vector3(), shown: Shown[] = [];
@@ -42,7 +42,7 @@ function play(name: WeaponName | undefined, pitch: number, seconds: number, scri
         shown.push({ t: tick + alpha, grip: fist(1), end: fist(0), near: 9, right: 0, left: 0, slide: 0, centre: 9 });
         continue;
       }
-      if (!w || !seen) { shown.push({ t: tick + alpha, name: seen?.name, grip: [9, 9, 9], end: [9, 9, 9], near: 9, right: 0, left: 0, slide: 0, centre: 9 }); continue; }
+      if (!w || !seen || !own.arms.level) { shown.push({ t: tick + alpha, name: seen?.name, outside: !seen, grip: [9, 9, 9], end: [9, 9, 9], near: 9, right: 0, left: 0, slide: 0, centre: 9 }); continue; }
       const size = w.scale * f.sheet.tool, joint = (n: string) => skeleton.joints.indexOf(n);
       // The turn of the body the hand is, not of its joint.
       const body = own.turned(9), at = skin.place[joint('handR')], held = (p: number[]) => qrot([], body, qrot([], seen.turn, p.map(x => x * size))).map((x, k) => x + at[k] + qrot([], body, seen.at)[k]);
@@ -136,6 +136,14 @@ test('it sinks out of the picture after the fight, and comes up at once for a sh
   expect(shots.filter(s => s.t > 260).every(s => s.name === undefined)).toBe(true);
   // As long as anything of it is in the picture, both hands are on it.
   expect(Math.max(...shots.filter(s => inside(s.end) || inside(s.grip)).map(s => Math.max(s.right, s.left)))).toBeLessThan(0.02);
+});
+
+test('at rest nothing she carries is drawn: a launcher on her shoulder would stand at the lens', () => {
+  for (const name of ['rocket-launcher', 'axe'] as const) {
+    const shots = play(name, 0.1, 5, () => {}, { fights: tick => tick < 60 }).filter(s => s.t > 260);
+    expect(shots.length).toBeGreaterThan(0);
+    expect(shots.every(s => s.name === undefined && !s.outside)).toBe(true);
+  }
 });
 
 test('a second throw soon after the first shows the hand and what it throws', () => {

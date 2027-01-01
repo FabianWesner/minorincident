@@ -107,7 +107,8 @@ export class OwnBody {
     // Her hands hold it for the eye, or are empty for it; else it is the figure's own.
     const held = arms.level && arms.weapon, weapon = arms.level ? arms.weapon : f.weapon;
     skin.slide = undefined;
-    this.seen = arms.level ? nothing : undefined;
+    // At rest her arms hang out of the picture with what they hold; a tube on her shoulder would stand at the lens.
+    this.seen = arms.level || (weapon && !f.actor.name) ? nothing : undefined;
     // Standing she turns on the spot with the look; walking the game has turned her already.
     const spin = qaxis([], 0, 1, 0, wrap(Math.PI / 2 - heading - (was.yaw + wrap(now.yaw - was.yaw) * alpha)));
     for (let b = 0; b < 64; b += 4) {
@@ -201,7 +202,7 @@ export class OwnBody {
   onWeapon(p: Vec) { return this.seen?.name ? this.aims?.(p) : undefined; }
   private aims?: (p: Vec) => Vector3;
   /** Her right palm before her own eyes; nothing: as the figure outside has it. */
-  get palm() { return this.seen ? this.palmAt : undefined; }
+  get palm() { return this.seen && this.arms.level ? this.palmAt : undefined; }
   private readonly palmAt = new Vector3();
   private sink(local: Local, pitch: number) {
     const axis = local(1, 0, 0), lower = qaxis([], axis[0], axis[1], axis[2], 1.45 + Math.max(0, pitch));
