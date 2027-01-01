@@ -713,7 +713,7 @@ export class Film {
   private readonly veil = new LensVeil();
   private readonly pathVeils: LensVeil[] = [];
   /** Who is on in this picture, and as whom; before the game's crowd draws the others. */
-  private went = 0; private every = false; private turned = false;
+  private went = 0; private every = false; /** Pictures for which a cut still counts: a scene may say a picture later who stands where. */ private turned = 0;
   /** Whoever is not loaded yet stays with the game's crowd. */
   readonly understudies = new Understudies();
   /** As the scene has him. */
@@ -723,7 +723,7 @@ export class Film {
     this.lastView = view;
     if (!this.streaming && this.pictures >= 4 && this.world.tick > 2) this.streaming = this.stream(view);
     const { cost, understudies, stage: { world } } = this, { camera } = view, { mid, near, gone } = eyeRange(view);
-    understudies.see(view.filmShot); this.turned ||= !!view.filmShot?.cut;
+    understudies.see(view.filmShot); if (view.filmShot?.cut) this.turned = 4;
     this.bearing.update(camera, world.tick + alpha, view.streetLevel && !!view.eye, stepShare(view));
     if (this.beside) { const t = performance.now(); this.take(); cost.motion += performance.now() - t; }
     // The scene's clock has gone back to the game's: nobody has been anywhere yet.
@@ -786,7 +786,7 @@ export class Film {
       this.answers.step(f, world.tick, this as Source);
       f.guard = player.e.weapons && !eyes.courier?.occupied && !eyes.courier?.sight && !eyes.stage?.exchange ? this.fists.step(world) : 0;
     }
-    if (n && this.turned) { this.moves.faceAnew(); if (this.beside) this.beside.cut = true; this.turned = false; }
+    if (n && this.turned) { this.moves.faceAnew(); if (this.beside) this.beside.cut = true; this.turned--; }
     this.moves.step(n, [eye.x, eye.y, eye.z], scale, this.pictures);
     if (n) this.severed.step(this.all.values());
     // What has been cut off a dead one may still roll when he lies still.
