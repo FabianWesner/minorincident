@@ -680,7 +680,9 @@ export class Film {
   }
   private visibleAtEye(view: View, e: EntitySnapshot, present: boolean) {
     const { x, y, z } = e.transform;
-    return inPicture(view, x, y, z, !!e.civilian?.survivor, present);
+    // The breach Alphas are visible down the street before they reach the crowd's distance cutoff.
+    const breach = e.infected?.alphaType && this.world.systems.missions?.state.l4?.alphaIds.includes(e.id);
+    return inPicture(view, x, y, z, !!e.civilian?.survivor || !!breach, present);
   }
   /** What this picture asks of a body beside its moves. */
   private direct(id: number, { d, e }: One<Doll>, { filmShot, eye, camera }: View) {

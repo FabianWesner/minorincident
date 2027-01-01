@@ -484,11 +484,11 @@ export class LevelFourWar {
   }
   /** Use the ends of the shopping rows. Starting behind the long west
    * block costs a full circuit before a group can join the fight. */
-  private approach(at: Point, archetype: string, breach: boolean): Point | undefined {
+  private approach(at: Point, archetype: string, breach: boolean, flank: boolean): Point | undefined {
     const ai = this.infected,
       radius = infectedDef(archetype).radius,
       player = this.world.entities.get(1)!.transform;
-    const corners = [
+    const corners = flank ? [{ x: 10, z: 10 }, { x: 10, z: 26 }] : [
       { x: -42.4, z: -8.48 }, { x: -42.4, z: 3.1 }, { x: -39, z: -8.5 },
       { x: -45, z: -23 }, { x: -39, z: -27 }, { x: -21, z: -26 }, { x: -18, z: -35 },
       { x: 6, z: -5 }, { x: 6, z: 2.8 }, { x: 10, z: -7 }, { x: 10, z: 1 }, { x: 10, z: 10 },
@@ -497,7 +497,7 @@ export class LevelFourWar {
     // Only the southern street waves stage for the siren. The first three at
     // a breach and the west flank still need a short route to the courier.
     const target = !breach && at.x >= l4.perimeter.x0 && this.s.wave >= 2 && !this.s.sirenAt && at.z > 0 ? this.anchor('l4-siren') : player;
-    const cost = (p: Point) => dist(target, p) + 0.5 * dist(at, p);
+    const cost = (p: Point) => (flank ? dist(player, p) : dist(target, p) + 0.5 * dist(at, p));
     for (const corner of corners.sort((a, b) => cost(a) - cost(b))) {
       const spot = findClear(corner, { from: 0, to: 3, step: 1, rays: 12 }, p =>
         dist(player, p) >= 18 && ai.nav.clear(p.x, p.z, radius) &&
@@ -548,13 +548,21 @@ export class LevelFourWar {
     )
       offered = offered.filter(a => a !== 'infected.butcher');
     const archetype = balancedCrowdModel(offered, near, at, seed);
-    // During the hold any ordinary group can fill a gap in the church line.
+    // Once she leaves the quartermaster, bring reinforcements around the
+    // opposite row of shops instead of trailing her from the church.
+    const player = world.entities.get(1)!,
+      velocity = player.survivor!.velocity,
+      quartermaster = this.anchor('l4-quartermaster'),
+      holding = this.s.phase === 'war' && !this.mission.state.states['siren-armed'],
+      flank =
+        holding && !reservedSlot && !this.s.alarmPending &&
+        dHypot(velocity.x, velocity.z) > 0.2 && dist(player.transform, quartermaster) > quartermaster.radius;
     // Once the siren is ready, keep the church for the west flank.
-    if (this.s.phase === 'war' && archetype !== 'infected.alpha' && (at.x < l4.perimeter.x0 || !this.mission.state.states['siren-armed'])) {
+    if (!flank && this.s.phase === 'war' && archetype !== 'infected.alpha' && (holding || at.x < l4.perimeter.x0)) {
       const id = churchArrival(this, archetype);
       if (id) return id;
     }
-    const corner = this.s.phase === 'war' ? this.approach(at, archetype, reservedSlot) : undefined;
+    const corner = this.s.phase === 'war' ? this.approach(at, archetype, reservedSlot, flank) : undefined;
     const arrival = corner ?? this.arrival(at, archetype);
     if (!arrival) return 0;
     at = arrival;

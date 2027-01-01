@@ -245,11 +245,13 @@ export function alphas(war: LevelFourWar): void {
     if (world.tick < s.turnAt + ticks(entry.afterTurnS)) return;
     // Its slot stays reserved; recoverable bodies retain their own slots until they rise.
     if (!ai.population.admits(1, 'reserved') || !spawnRoom(war)) return;
-    const anchor = war.anchor(entry.anchor),
-      radius = infectedDef('infected.alpha').radius;
-    // Its own street mouth, or (that one in view) the nearest street emergence point out of view and 24 m from the courier.
     const courier = world.entities.get(1)!.transform,
-      ok = (p: Point) => ai.director.offscreen(p) && dist(p, courier) >= 24;
+      radius = infectedDef('infected.alpha').radius;
+    // From the west lawn the café terrace is in plain sight, even though
+    // the building bounds cover it. Start behind the brick end wall.
+    const anchor = entry.job === 'west' && courier.x < l4.perimeter.x0 ? { x: -53, z: 38 } : war.anchor(entry.anchor);
+    // Its own street mouth, or (that one in view) the nearest street emergence point out of view and 24 m from the courier.
+    const ok = (p: Point) => ai.director.offscreen(p) && dist(p, courier) >= 24;
     const spot = ok(anchor)
       ? anchor
       : l4Emergence

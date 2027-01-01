@@ -51,3 +51,22 @@ test('the turn admits the alarm behind cover and the church runner walks through
     world.dispose();
   }
 }, 180_000);
+
+test('after the courier leaves the quartermaster, street reinforcements flank from cover across the plaza', async () => {
+  const { world, mission } = await loadMission('L4', 1);
+  try {
+    mission.loadCheckpoint('turn');
+    const war = l4Of(mission)!,
+      player = world.entities.get(1)!;
+    world.update();
+    Object.assign(player.transform, { x: -20, z: 0 });
+    player.survivor!.velocity.x = 2;
+    const id = war.emerge({ x: -76, z: 55 }, true, 0);
+    expect(id).toBeGreaterThan(0);
+    const first = world.entities.get(id)!;
+    expect(first.transform.x).toBeGreaterThan(0);
+    expect(war.infected.director.hiddenFromHer(first.transform)).toBe(true);
+  } finally {
+    world.dispose();
+  }
+}, 180_000);
