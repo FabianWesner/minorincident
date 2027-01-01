@@ -19,8 +19,11 @@ const point = new Vector3();
 /** The child follows a mark or his escort path. No combat state enters this solver. */
 export class Children {
   private walkers = new Map<number, Walker>();
+  /** How much of a child is drawn in this picture. */
+  private there?: (id: number, d: Doll) => number;
   constructor(private ground: World, private make: () => Doll) {}
-  draw(world: SimWorld, crowd: Crowd) {
+  draw(world: SimWorld, crowd: Crowd, there?: (id: number, d: Doll) => number) {
+    this.there = there;
     const time = world.tick / 60;
     const mark = marks.get(world);
     let shown = !!mark?.parent;
@@ -61,7 +64,9 @@ export class Children {
     }
     const hip = f.skin.hip[1];
     f.skin.hip[1] += rise;
+    crowd.veil = this.there?.(id, d) ?? 1;
     d.crowd(1, crowd, false, f.skin);
+    crowd.veil = 1;
     f.skin.hip[1] = hip;
   }
   dispose() {

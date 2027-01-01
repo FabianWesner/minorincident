@@ -44,6 +44,7 @@ import { guns, Hands } from './guns';
 import { Moods } from './moods';
 import { boards, Rests } from './rest';
 import { Held } from './things';
+import { LensVeil } from './lensVeil';
 import type { RoutineProps } from '../../../../src/render/npc/RoutineProps';
 import { deferred } from '../../../../src/presentation/deferred';
 import { Moves, type One } from './moves';
@@ -200,7 +201,7 @@ class Throng extends Crowd {
     const full = initialCuts?.full ?? stock.model.meshes;
     yield [initialCuts ? undefined : stock.speck, ['small']] as const;
     yield [initialCuts?.light ?? stock.light, ['small', 'picture']] as const;
-    yield [full, initialCuts ? ['film', 'picture'] as const : ['film'] as const] as const;
+    yield [full, initialCuts ? ['film', 'picture', 'veil'] as const : ['film', 'veil'] as const] as const;
     for (const meshes of stock.carried?.sizes ?? []) yield [meshes, ['film']] as const;
     // Some openings have no infected at rehearsal. Compile the shared
     // fresh wound against each real target when the first one streams in.
@@ -699,6 +700,8 @@ export class Film {
     d.concerned = !!filmShot?.concerned;
   }
   private aboard = false;
+  /** Who fades out because he stands between the lens and her. */
+  private readonly veil = new LensVeil();
   /** Who is on in this picture, and as whom; before the game's crowd draws the others. */
   private went = 0; private every = false; private turned = false;
   /** Whoever is not loaded yet stays with the game's crowd. */
@@ -785,19 +788,23 @@ export class Film {
     camera.layers.enable(layers.picture);
     // The first four pictures show everybody at each of the four sizes, so all shaders are there before play begins.
     const { whole, near: middle, speck } = crowd, first = this.pictures < 4 && this.all.size ? [[1, 1, 1], [1, 1, 1e9], [1, 1e9, 1e9], [1e9, 1e9, 1e9]][this.pictures++] : undefined;
+    crowd.rehearses = !!first;
     if (first) [crowd.speck, crowd.whole, crowd.near] = first;
     this.near?.step(Array.from(this.all.values(), o => o.d), !!first);
     crowd.begin(camera, view.viewportHeight);
     if (first) this.rehearse(mid); else if (this.pictures === 4 && this.extras.length) for (const d of this.extras.splice(0)) d.dispose();
     for (const d of this.extras) d.crowd(1, crowd);
     const incoming = this.touches.recent(1);
+    this.veil.begin(camera, world.tick / 60 + alpha / 60, player && view.streetLevel && view.behind && !view.filmShot && !player.e.hidden && !eyes.courier?.passenger && !first ?
+      { x: player.d.at(0, alpha), y: player.d.at(1, alpha), z: player.d.at(2, alpha), height: player.d.model.height } : undefined);
     for (const [id, o] of this.all) if (!o.laid && !(id === 1 && eyes.tooNear && !first)) {
       const t = o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha;
       // A late crowd pose can still cross the lens after the boom tested
       // the simulation. Check the interpolated actor, including hats.
       if (view.streetLevel && id !== 1 && !first && !this.stage.roles.has(id)) {
         const dx = o.d.at(0, t) - eye.x, dz = o.d.at(2, t) - eye.z;
-        if (dx * dx + dz * dz < 0.62 ** 2 && Math.abs(eye.y - o.d.at(1, t) - 0.48) < 0.82) continue;
+        if ((!view.behind || o.d.figure.dead) && dx * dx + dz * dz < 0.62 ** 2 && Math.abs(eye.y - o.d.at(1, t) - 0.48) < 0.82) continue;
+        if (!o.d.figure.dead) crowd.veil = this.veil.figure(id, o.d, [o.d.at(0, t), o.d.at(1, t), o.d.at(2, t)], !!o.e.infected && assaultOf(world, o.e)?.on === 1);
       }
       this.direct(id, o, view);
       const hit = incoming.find(h => h.by === id && player && !this.between(o.d, player.d));
@@ -809,13 +816,14 @@ export class Film {
       const current = id === 1 && incoming.length > 0;
       o.d.crowd(current ? 1 : t, crowd, id === 1, id === 1 ? eyes.courier?.contacts(o.d, t) ?? (current && !view.eye ? skin : undefined) : correction || hit ? skin : undefined);
       if (save) skin.local.set(save);
+      crowd.veil = 1;
       const pale = !o.e.infected && o.mood?.anger !== undefined ? o.mood.cower : 0;
       if (o.d.row >= 0 && (pale || o.d.pale)) crowd.wear(o.d.row, o.d.colours, (o.d.pale = pale));
       // Keep the full silhouette in her shadow even when only her arms are visible.
       if (id === 1 && view.eye) for (const m of o.d.model.meshes)
         if (m.visible && sleeves(m, o.d.skeleton, o.d.reaching)?.geometry.index?.count !== m.geometry.index?.count) crowd.add(m, o.d.row, 0, 0, 0, 'shade', o.d.row);
     }
-    this.children?.draw(world, crowd);
+    this.children?.draw(world, crowd, (id, d) => (first ? 1 : this.veil.figure(id || -1, d, d.figure.skin.hip)));
     this.riders.step(alpha, view, who => this.stocks.has(who));
     for (const { d } of this.riders.all.values()) d.crowd(1, crowd, false, d.figure.skin);
     if (!first) for (const { d } of this.all.values()) if (crowd.prepare(d)) break;

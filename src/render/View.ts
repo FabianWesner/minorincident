@@ -141,8 +141,6 @@ export class View {
   streetPreview = false;
   /** In the street she, or in her eyes her hands, are on the right of the picture: what is said stands on the left. */
   talkLeft = false;
-  /** The level shows her own eyes instead of the view from above; the camera key only adds the view from behind. */
-  ownEyes = false;
   /** Solid trim outside the district's navigation and roof meshes. */
   streetTrim?: import('three').Box3;
   /** Metres behind her in low rooms and tunnels, where nothing may be passed over; 0 in the open. */

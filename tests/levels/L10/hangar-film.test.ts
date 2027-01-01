@@ -11,15 +11,18 @@ afterEach(() => vi.unstubAllGlobals());
 
 const talkTicks = cureHangarConversation.reduce((sum, [, ticks]) => sum + ticks, 0);
 
-async function talk(film: 'watched' | 'skipped' | 'none', samGone = false) {
+async function listening() {
   const w = await loadLevel('L10', 1),
-    mission = w.systems.missions!,
-    { state } = mission;
+    { state } = w.systems.missions!;
   w.systems.combat!.damage.god = true;
   for (const [id, step] of Object.entries(state.steps)) if (id !== 'research') step.status = step.status === 'active' ? 'completed' : step.status;
   state.steps.research.status = 'active';
-  const at = { x: cureHangar.entrance.x, z: cureHangar.entrance.z + 3, y: 0.7 };
-  expect(w.solids.relocate(w.entities.get(1)!, at, 'fixture.hangar', 3, false)).toBe(true);
+  expect(w.solids.relocate(w.entities.get(1)!, { x: cureHangar.entrance.x, z: cureHangar.entrance.z + 3, y: 0.7 }, 'fixture.hangar', 3, false)).toBe(true);
+  return { w, state };
+}
+
+async function talk(film: 'watched' | 'skipped' | 'none', samGone = false) {
+  const { w, state } = await listening();
   const { host, view, press, waiting } = filmHost(w),
     scene = new HangarView(host),
     seen: string[] = [];
@@ -64,4 +67,28 @@ test('without Sam the film still has a picture for every line', async () => {
   const { films, lost } = await talk('watched', true);
   expect(films).toBeGreaterThan(talkTicks - 22);
   expect(lost).toBe(0);
+});
+
+test('she stands while Voss talks to her, a key held since before changes nothing, and a press ends the talk', async () => {
+  const { w, state } = await listening(),
+    { transform } = w.entities.get(1)!,
+    hold = (x: number, n: number) => {
+      const from = { ...transform };
+      for (let i = 0; i < n; i++) {
+        w.applyInput({ ...emptyInput(), move: { x, z: 0 } }, 'keyboard');
+        w.update();
+      }
+      return Math.hypot(transform.x - from.x, transform.z - from.z);
+    };
+  hold(0.6, 10);
+  expect(w.storyLock).not.toBeNull();
+  hold(0.6, 30);
+  expect(hold(0.6, 60), 'a held key neither walks nor skips').toBeLessThan(0.1);
+  expect(state.states['hangar-dialogue-done']).toBeFalsy();
+  hold(0, 5);
+  hold(1, 3);
+  expect(state.states['hangar-dialogue-done']).toBe(true);
+  expect(w.storyLock).toBeNull();
+  expect(Math.max(hold(1, 40), hold(-1, 60))).toBeGreaterThan(0.5);
+  w.dispose();
 });

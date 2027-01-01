@@ -84,6 +84,10 @@ const arms = (shared: Shared) => Promise.all([...armoury].map(async (name): Prom
 })).catch(e => ((arsenal = undefined), Promise.reject(e)));
 const m4 = new Matrix4(), v3 = new Vector3(), one = new Vector3(1, 1, 1);
 export type { Limb };
+/** A solved pose. `slide`: how far each arm starts from its shoulder, metres in the world: before her own eyes only, where no shoulder is seen. */
+type Pose = Skinning & { slide?: number[][] };
+/** A weapon as she sees it before her own eyes, and how it lies in her hand (core/figure.ts, `inHand`); without a name her hands are empty. */
+export type Seen = { name?: WeaponName; at: number[]; turn: number[] };
 export class Doll {
   readonly root = new Group();
   puppet!: Puppet;
@@ -103,7 +107,7 @@ export class Doll {
   /** Metres above the place where it moves: on the roof of a car. */
   above = 0;
   private hipBone!: Object3D;
-  private readonly hipAt: number; private readonly eyeAt: number[];
+  private readonly hipAt: number; private readonly eyeAt: number[]; private readonly armAt: number[];
   /** Limbs that are off: this doll cannot be healed, only replaced. */
   readonly lost: string[] = [];
   private readonly used = new Map<Mesh, Set<BufferGeometry>>();
@@ -118,7 +122,7 @@ export class Doll {
     this.skeleton = from.skeleton;
     this.light = from.light; this.speck = from.speck;
     const { joints, bind, parents } = this.skeleton, n = joints.length;
-    this.hipAt = joints.indexOf('hip'); this.eyeAt = [joints.indexOf('eyeL'), joints.indexOf('eyeR')];
+    this.hipAt = joints.indexOf('hip'); this.eyeAt = [joints.indexOf('eyeL'), joints.indexOf('eyeR')]; this.armAt = [joints.indexOf('armL'), joints.indexOf('armR')];
     this.shift = new Float64Array(n * 3); this.place = new Float64Array(n * 3); this.turn = new Float64Array(n * 4);
     this.home = Float64Array.from(bind.flatMap((b, j) => b.map((x, k) => x - (bind[parents[j]]?.[k] ?? 0))));
     this.root.add((this.gore = new Gore()).root, (this.carry = new Things(m)).root);
@@ -300,20 +304,28 @@ export class Doll {
   }
   private readonly gripNow = [0, 0, 0, 0, 0, 0, 1];
   private readonly gripWas = [0, 0, 0, 0, 0, 0, 1];
+  private readonly gripSeen = [0, 0, 0, 0, 0, 0, 1];
+  /** Set for a picture through her own eyes, while she fights. */
+  seen?: Seen;
   private readonly gripTurn = new Quaternion();
   private readonly along = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2);
   /** Remembers where the weapon lies in the hand (core/figure.ts, `inHand`), seen from the joint it hangs on. */
   private grasp() {
-    const { inHand, s, weapon } = this.figure, { gripNow: now, gripWas: was } = this;
+    const { inHand, weapon } = this.figure, { gripNow: now, gripWas: was } = this;
     now.forEach((x, k) => (was[k] = x));
-    if (!weapon) return;
+    if (weapon) this.inSocket(inHand, now);
+  }
+  private inSocket(inHand: { at: number[]; turn: number[] }, now: number[]) {
+    const { s } = this.figure;
     const back = qconj([0, 0, 0, 1], s.toStand[s.joints.indexOf('weaponSocketR')]);
     qrot(now, back, inHand.at.map((x, k) => x - s.grip[1][k]));
     qmul(back, back, inHand.turn).forEach((x, k) => (now[k + 3] = x));
   }
   /** Puts the holder there, `t` of the way from the last tick to this one. */
   private lay(holder: Object3D, t: number) {
-    const { gripNow: b, gripWas: a } = this;
+    const { gripNow, gripWas, seen, gripSeen } = this;
+    if (seen) this.inSocket(seen, gripSeen);
+    const b = seen ? gripSeen : gripNow, a = seen ? gripSeen : gripWas;
     holder.position.set(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
     holder.quaternion.fromArray(a, 3).slerp(this.gripTurn.fromArray(b, 3), t).multiply(this.along);
     return holder;
@@ -390,6 +402,7 @@ export class Doll {
   /** How tall it stood in the last picture, pixels; 0: outside. */
   asked = 0;
   private drawn = true;
+  private there = true;
   /** The colours it wears, from `turned`; nothing: those of its pictures. */
   colours?: Float32Array;
   pale = 0;
@@ -406,12 +419,13 @@ export class Doll {
   firstPerson?: Object3D;
   reaching = false;
   contactScale = 1;
-  crowd(t: number, c: Crowd, whole = false, contact?: Skinning) {
+  crowd(t: number, c: Crowd, whole = false, contact?: Pose) {
     this.size = c.sees(this.figure.body.X, this.model.height, this.size);
     const { inside } = c;
     this.asked = this.size && inside ? c.tall : 0;
     if (!this.full && !whole && this.light && this.size > 1) this.size = 1;
     this.drawn = whole || this.size > 0;
+    this.there = c.veil > 0.5;
     if (!this.drawn) return void this.things(t, c);
     if (!this.still || !this.written || this.acting) { this.write(t, c, contact); this.written = this.still; }
     this.carry.write(t, c);
@@ -421,11 +435,12 @@ export class Doll {
       const shape = this.firstPerson ? sleeves(m, this.skeleton, this.reaching) : this.carry.shapeOf(m);
       if (shape) c.add(shape, this.carry.rowOf(m, this.row), pupil, this.shapes, 0, near ? 'film' : small ? 'small' : 'picture', this.row);
     }
-    if (!near) for (const m of light) c.add(this.carry.shapeOf(m), this.carry.rowOf(m, this.row), pupil, this.shapes, 0, 'shade', this.row);
+    // Who fades before the lens keeps his shadow.
+    if (!near || (c.veil < 1 && this.light)) for (const m of light) c.add(this.carry.shapeOf(m), this.carry.rowOf(m, this.row), pupil, this.shapes, 0, 'shade', this.row);
     this.things(t, c);
   }
   /** Its bones, as three rows of a matrix each, since the bind pose, and its face. */
-  private write(t: number, c: Crowd, contact?: Skinning) {
+  private write(t: number, c: Crowd, contact?: Pose) {
     // A contact pose has already been solved against this picture's interpolated prop.
     const was = contact?.local ?? this.was, now = contact?.local ?? this.now;
     const hip = contact?.hip ?? this.hip, hipWas = contact?.hip ?? this.hipWas;
@@ -488,9 +503,11 @@ export class Doll {
           pz += 0.26 * right[2];
         }
       }
+      const slides = contact?.slide && this.armAt.indexOf(j);
       if (u >= 0) {
         const a = u * 4, b = u * 3, X = W[a], Y = W[a + 1], Z = W[a + 2], S = W[a + 3], tx = 2 * (Y * pz - Z * py), ty = 2 * (Z * px - X * pz), tz = 2 * (X * py - Y * px);
         px += S * tx + Y * tz - Z * ty + P[b]; py += S * ty + Z * tx - X * tz + P[b + 1]; pz += S * tz + X * ty - Y * tx + P[b + 2];
+        if (slides !== undefined && slides >= 0) { const by = contact!.slide![slides]; px += by[0]; py += by[1]; pz += by[2]; }
         const x0 = x, y0 = y, z0 = z;
         x = S * x0 + X * w + Y * z0 - Z * y0; y = S * y0 - X * z0 + Y * w + Z * x0; z = S * z0 + X * y0 - Y * x0 + Z * w; w = S * w - X * x0 - Y * y0 - Z * z0;
       }
@@ -524,7 +541,7 @@ export class Doll {
   /** What it holds, what was cut off, and the blood. */
   private things(t: number, c: Crowd) {
     const { turn: W, place: P } = this;
-    for (const holder of this.held.values()) if (holder.visible && this.drawn) {
+    for (const holder of this.held.values()) if (this.drawn && (this.seen ? holder.name === 'held_' + this.seen.name : holder.visible)) {
       this.lay(holder, t);
       holder.updateMatrix();
       let placed = false;
@@ -554,7 +571,8 @@ export class Doll {
     const { body: { X }, intent: i } = this.figure;
     return Number.isFinite(X[0] + X[1] + X[2] + X[9] + X[10] + X[11] + i.x + i.z + i.yaw + this.hip[0] + this.hip[1] + this.hip[2]);
   }
-  get visible() { return this.drawn; }
+  /** Is it there, for what lies in its hands? */
+  get visible() { return this.drawn && this.there; }
   /** Place and turn of a joint as this picture shows it. */
   joint(j: number, place: { fromArray(a: ArrayLike<number>, at: number): unknown }, turn: { fromArray(a: ArrayLike<number>, at: number): unknown }) { place.fromArray(this.place, j * 3); turn.fromArray(this.turn, j * 4); }
   at(k: number, t: number) {

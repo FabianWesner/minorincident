@@ -17,6 +17,8 @@ test('L7 departure: one line per state, the shot starts with everyone aboard whi
   world = loaded.world;
   const mission = loaded.mission;
   mission.loadCheckpoint('corridor');
+  // She stands at the bus without a move or a shot, and they come for her there since 2027-01-01: this is about the lines.
+  world.systems.combat!.damage.god = true;
   const step = () => {
     world!.applyInput(emptyInput(), 'keyboard');
     world!.update();

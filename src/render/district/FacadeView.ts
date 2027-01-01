@@ -1,5 +1,5 @@
 import { DamageCutaway, damageMaterial, damageModes } from './DamageCutaway';
-import { BufferGeometry, DoubleSide, Group, Matrix4, Mesh, MeshLambertNodeMaterial, Vector3 } from 'three/webgpu';
+import { BufferGeometry, DoubleSide, Group, Matrix4, Mesh, MeshLambertNodeMaterial, Vector3, type Object3D } from 'three/webgpu';
 import { attribute } from 'three/tsl';
 import { worldAssets } from '../../content/assets/worldDefinitions';
 import type { FacadeDamage, FacadeState, Fracture } from '../../sim/destruction/FacadeDamage';
@@ -14,6 +14,8 @@ import type { ImpactMarks } from './ImpactMarks';
 import type { DistrictWorld } from '../../sim/world/DistrictWorld';
 import { rubbleGround } from './rubbleGround';
 import { ruinDetails } from './RuinDetails';
+import { extractDebrisColors, type DebrisContext } from './debrisPieces';
+import { HullTop } from './hullTop';
 
 function shallow(state: FacadeState, cut: Fracture) {
   return cut.kind === 'patch' && (state.role === 'facade' || state.role === 'shed');
@@ -76,7 +78,12 @@ export class FacadeView extends Group {
   }
   collapseCount = 0;
   prewarm(focus: Vector3): () => void {
-    const geometry = ruinDetails({ id: '', role: 'fixture', cuts: [], revision: 1, blasts: 1, collapsed: true }, { x: 1, y: 1, z: 1 });
+    const geometry = ruinDetails(
+      { id: '', role: 'fixture', cuts: [], revision: 1, blasts: 1, collapsed: true },
+      { x: 1, y: 1, z: 1 },
+      undefined,
+      { assetId: 'prop.bench' },
+    );
     damageModes(geometry);
     const sample = new Mesh(geometry, this.material);
     sample.position.copy(focus);
@@ -189,7 +196,9 @@ export class FacadeView extends Group {
     const { entry, ref } = binding;
     const size = worldAssets[entry.id].dimensions;
     // Wrecks and furniture keep moving with their physics hull. Only fixed shells use baked walk cells.
-    const lane = state.role === 'facade' || state.role === 'shed' ? rubbleGround(this.world, ref, entry.origin) : undefined;
+    const small = state.role === 'fixture' || state.role === 'wreck';
+    const lane = small ? undefined : rubbleGround(this.world, ref, entry.origin);
+    const hull = small && state.collapsed ? new HullTop(size) : undefined;
     const fresh = this.shown.get(state) !== state.revision;
     this.shown.set(state, state.revision);
     const drops: Drop[] = [];
@@ -237,6 +246,7 @@ export class FacadeView extends Group {
         geometry.computeBoundingBox();
         geometry.computeBoundingSphere();
       }
+      hull?.add(geometry);
       buffers.push(geometry);
       model.add(cutMesh(node, geometry, local, drawn));
       if (drop) {
@@ -254,7 +264,15 @@ export class FacadeView extends Group {
     if (state.collapsed) this.collapseCount++;
     batch.name = 'inst:' + entry.id;
     batch.position.set(entry.origin[0], 0, entry.origin[1]);
-    const detail = new Mesh(ruinDetails(state, size, lane), this.material);
+    const debris: DebrisContext | undefined = small
+      ? {
+          assetId: entry.id,
+          palette: extractDebrisColors(modelSource),
+          floor: state.role === 'fixture' ? this.pavingUnder(ref, entry.origin) : 0,
+          hull,
+        }
+      : undefined;
+    const detail = new Mesh(ruinDetails(state, size, lane, debris), this.material);
     detail.userData.scenery = entry.id;
     detail.userData.sceneryOwner = ref;
     const cutaway = new DamageCutaway(detail.geometry, [batch]);
@@ -272,6 +290,12 @@ export class FacadeView extends Group {
       since: fresh ? time : -Infinity,
       drops,
     };
+  }
+  /** A kerb slab over the foot of a lamp or sign. Anything higher is the object itself. */
+  private pavingUnder(ref: Object3D, origin: readonly number[]): number {
+    const { x, y, z } = ref.position;
+    const rise = this.world.supportBelow(x + origin[0], z + origin[1], y) - y;
+    return rise > 0 && rise < 0.25 ? rise / ref.scale.y : 0;
   }
   private embers(ruin: Ruin, fx: VfxState): void {
     ruin.lastFx = fx.time;

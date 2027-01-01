@@ -57,15 +57,19 @@ const metroExitPillars: Aabb[] = [
   { min: [-4.375, 3.5, -2.725], max: [-3.825, 5.6, -2.175] },
   { min: [-4.375, 3.5, 2.175], max: [-3.825, 5.6, 2.725] },
 ];
-/** On the street (Northgate from above) its shaft is covered: what stands on the deck are the railings along both sides, the
- * ends of the handrails and the gate, which rests open against the railing. */
+/** On the street (Northgate from above) its shaft is covered: what stands on the deck are the railings along both sides with the
+ * kerbs outside them, the handrails as far as they rise out of it, the gate, which rests open against the railing, and at the
+ * back the roof over the stairs, at the height of a head. */
 const metroMouth: Aabb[] = metroExitPillars.concat(
   [
     [-6, 6, -2.9, -2.75],
     [-6, 6, 2.75, 2.9],
-    [-3.65, -3.35, -0.65, -0.45],
-    [-3.65, -3.35, 0.05, 0.25],
-    [-3.65, -3.35, 1.55, 1.75],
+    [-5.6, 6, -3.78, -2.6],
+    [-5.6, 6, 2.6, 3.78],
+    [2.8, 6, -2.6, 2.6],
+    [-3.65, -1.7, -0.65, -0.45],
+    [-3.65, -1.7, 0.05, 0.25],
+    [-3.65, -1.7, 1.55, 1.75],
     [-3.8, -2, -2.75, -2.15],
     [-2, 0.2, -2.75, -2.45],
   ].map(([x0, x1, z0, z1]): Aabb => ({ min: [x0, 3.5, z0], max: [x1, 4.7, z1] })),

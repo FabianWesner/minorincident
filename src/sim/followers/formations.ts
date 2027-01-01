@@ -5,7 +5,7 @@ import type { FormationPlan, TrailFormation } from './types';
 
 /**
  * Follower formation geometry: the leader heading, the shared three-column rows behind a leader, the courier's walked
- * trail and the slots placed on it, and lane columns. Every follower slot (survivors, the follower controller, the
+ * trail and the slots placed on it. Every follower slot (survivors, the follower controller, the
  * companion's escort shoulder) is computed from here.
  */
 
@@ -43,11 +43,6 @@ export function rowsSlot(
     target.z += heading.z * compressed;
   }
   return target;
-}
-
-/** A lane column: lanes `laneM` apart across `leader`, ranks `rowM` behind it. */
-export function columnSlot(leader: Point, lane: number, rank: number, rowM: number, laneM: number): Point {
-  return { x: leader.x - rank * rowM, z: leader.z + (lane - 1) * laneM };
 }
 
 /** The courier's recent walked line, newest last (transient), recorded once per tick by `Followers.observeCourier`.

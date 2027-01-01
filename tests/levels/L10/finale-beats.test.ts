@@ -102,6 +102,68 @@ function skipBreakers(world: SimWorld): void {
   states['breaker-1-reset'] = states['breaker-2-reset'] = true;
 }
 
+function walk(world: SimWorld, n = 40): number {
+  const { transform } = world.entities.get(1)!,
+    from = { ...transform };
+  for (let i = 0; i < n; i++) {
+    followFrustum(world, 1);
+    world.applyInput({ ...emptyInput(), move: { x: 0, z: 1 } }, 'keyboard');
+    world.update();
+  }
+  return Math.hypot(transform.x - from.x, transform.z - from.z);
+}
+
+// Review 2027-01-01: the checkpoint of the break-in holds the clock of its picture; the retry locked her input for good.
+test('the break-in holds her input only for its picture: a retry and Continue give it back, a press ends it', async () => {
+  const f = await freshFinale(),
+    mission = f.world.systems.missions!,
+    { state } = mission;
+  try {
+    activate(f);
+    skipBreakers(f.world);
+    f.world.debug.god = true;
+    state.counters['charge-ticks'] = Math.round(3600 * finale.entrance.atFraction) - 1;
+    f.tick(3);
+    expect(state.states['mega-arrived']).toBe(true);
+    expect(f.world.storyLock).not.toBeNull();
+    const resume = mission.saveResume();
+    expect(resume.checkpoint.state.counters['mega-showing-left']).toBeGreaterThan(0);
+    f.tick(30);
+    expect(f.world.storyLock).not.toBeNull();
+    dieAndWait(f.world, f.tick);
+    f.world.debug.god = true;
+    f.tick(2);
+    expect(f.world.storyLock).toBeNull();
+    expect(walk(f.world)).toBeGreaterThan(0.5);
+
+    const fixture = decodeSave(JSON.stringify(readFixture('tests/fixtures/saves/qa/l10-dispersal-console.json.gz').campaign));
+    if (fixture.status !== 'ok') throw new Error('fixture decode');
+    const cold = await loadLevel('L10', 1, fixture.save);
+    try {
+      cold.systems.missions!.loadResume(resume);
+      cold.debug.god = true;
+      expect(cold.storyLock).toBeNull();
+      expect(walk(cold)).toBeGreaterThan(0.5);
+    } finally {
+      cold.dispose();
+    }
+
+    // A retry pauses the finale for a moment; then the next picture, which a key ends.
+    while (respawnHold(f.world)) f.tick(1);
+    f.tick(1);
+    state.counters['mega-showing-left'] = 200;
+    f.tick(5);
+    expect(f.world.storyLock).not.toBeNull();
+    f.tick(2, true);
+    expect(state.counters['mega-showing-left'], 'a shot in the fight does not turn it into a flash').toBeGreaterThan(0);
+    f.tick(60);
+    expect(state.counters['mega-showing-left']).toBe(0);
+    expect(f.world.storyLock).toBeNull();
+  } finally {
+    f.world.dispose();
+  }
+}, 60_000);
+
 test('fresh finale: three authored breaker boxes go dark in turn, pause the charge, call the corgi and reset with E', async () => {
   const f = await freshFinale();
   const mission = f.world.systems.missions!;

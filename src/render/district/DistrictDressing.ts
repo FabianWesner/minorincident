@@ -2,6 +2,7 @@ import { MathUtils, Vector3, Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry, 
 import { viewProbes } from '../../presentation/ViewQa';
 import type { LevelView, LevelViewHost } from '../levelView';
 import { screenNoise, seeThrough, seeThroughKeep, seeThroughKeepHull } from '../SeeThrough';
+import { sectionHeight } from '../SectionCut';
 import { texture, uniform } from 'three/tsl';
 import { PaletteMaterial } from '../PaletteMaterial';
 import type { Sculpt } from '../props/Sculpt';
@@ -54,6 +55,7 @@ export class DistrictDressing implements LevelView {
       hull ? this.key + (hull === 'whole' ? ':whole' : ':hull') : this.key + ':facade',
       wall,
     );
+    if (hull === 'whole') mat.sawn(this.host.materials!.section, true);
     const trim = __QA_HOOKS__ && viewProbes.figures && this.host.view.perspective && !wall && !hull;
     if (hull !== 'whole') mat.seeThrough(hull ? 'hull' : trim ? 'trim' : true);
     const mesh = new Mesh(s.geometry(), mat);
@@ -62,6 +64,7 @@ export class DistrictDressing implements LevelView {
     mesh.position.set(x, 0, z);
     mesh.rotation.y = yaw;
     this.object.add(mesh);
+    return mesh;
   }
 
   protected floor(id: string, map: Texture, x: number, z: number, w: number, d: number, y: number, yaw: number, nodes?: PavingNodes) {
@@ -82,6 +85,7 @@ export class DistrictDressing implements LevelView {
             ...nodes,
           })
         : materials.fromTexture(this.key + ':' + id, map);
+    if (nodes?.wallMap) mat.sawn(materials.section, false, false);
     if (nodes && lights) this.owned.push(mat);
     const mesh = new Mesh(geometry, mat);
     mesh.receiveShadow = true;
@@ -93,6 +97,9 @@ export class DistrictDressing implements LevelView {
     const material = new MeshBasicNodeMaterial({ map });
     if (hull === true) material.maskNode = seeThroughKeepHull();
     else if (!hull) material.maskNode = y - h / 2 > 3 && w <= 4 && h <= 2 ? overheadSign(w) : seeThroughKeep();
+    // A board that the cut would go through is left out as a whole.
+    const section = this.host.materials?.section;
+    if (section && y + h / 2 > sectionHeight(section, x, z) + 0.05) material.maskNode = seeThrough.section.lessThan(0.5);
     this.owned.push(material);
     this.maps.push(map);
     const mesh = new Mesh(new PlaneGeometry(w, h), material);

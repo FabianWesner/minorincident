@@ -413,21 +413,6 @@ test('a level reveal takes over the street lens and returns to the chosen view',
   expect(view.eye).toBeDefined();
 });
 
-test('in a level with its own eyes the key goes between them and the view from behind', () => {
-  const { view, hero, tick, allow, saved } = stage();
-  view.streetPreview = view.ownEyes = true;
-  allow('game');
-  tick(40);
-  expect(view.eye).toBe(hero);
-  view.cycleCamera!();
-  tick(40);
-  expect(view.behind).toBe(hero);
-  view.cycleCamera!();
-  tick(40);
-  expect(view.eye).toBe(hero);
-  expect(saved).toEqual(['behind', 'eyes']);
-});
-
 test('what is said stands on the side she is not on', () => {
   const sides = new Set<boolean>();
   for (const at of [0, 1, 2, 3, 4, 5, 6, 7].map(k => (k * Math.PI) / 4)) {

@@ -13,6 +13,8 @@ export interface FilmRole {
   take?: number;
   /** Top of the seat, or of the ground he lies on, under the hips. */
   seat?: number[];
+  /** How far above the ground his soles are: on the step or the floor of a vehicle he climbs into. */
+  rise?: number;
   /** Places for the left and the right wrist; NaN leaves a hand free. */
   grips?: number[];
   /** How far the trunk is bent forward over what the hands do, radians; the hands then follow `grips` at once. */

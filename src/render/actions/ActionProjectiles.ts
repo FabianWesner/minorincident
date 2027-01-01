@@ -1,4 +1,5 @@
 import { AdditiveBlending, Box3, Group, Mesh, MeshBasicNodeMaterial, Quaternion, SphereGeometry, Vector3, type Object3D } from 'three/webgpu';
+import { mix, normalView, positionView } from 'three/tsl';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { SurvivorState } from '../../data/survivor';
 
@@ -86,11 +87,18 @@ export function lightWick(model: Object3D, tick: number) {
   flame.scale.copy(scale).multiplyScalar(1 + 0.06 * Math.sin(tick * 1.77) + 0.04 * Math.sin(tick * 0.53));
 }
 
+const smooth = (t: number) => t * t * (3 - 2 * t);
+/** Full at a distance; near the lens it has no edge and is gone before it could fill the picture. */
+function glowing(full: number) {
+  const away = positionView.length(), core = normalView.z.abs().smoothstep(0.1, 0.95);
+  return mix(core, 1, away.smoothstep(3, 6)).mul(away.smoothstep(0.6, 1.8)).mul(full);
+}
+
 type Projectiles = NonNullable<SimWorld['systems']['combat']>['projectiles'];
 
 export class ActionProjectiles {
   private readonly projectileGeometry = new SphereGeometry(0.1, 8, 6);
-  private readonly projectileMaterial = new MeshBasicNodeMaterial({ color: '#fff1b0', toneMapped: false, fog: false });
+  private readonly projectileMaterial = new MeshBasicNodeMaterial({ color: '#fff1b0', transparent: true, toneMapped: false, fog: false });
   private readonly exhaustMaterial = new MeshBasicNodeMaterial({
     color: '#ff6b27',
     transparent: true,
@@ -106,8 +114,13 @@ export class ActionProjectiles {
   private readonly projectileAxis = new Vector3(0, 0, 1);
   private readonly projectileDirection = new Vector3();
   private readonly projectileRotation = new Quaternion();
+  /** Where a rocket of hers is seen to start, when that is not where the simulation has it. */
+  mouth?: Vector3;
+  private readonly leaves = new Map<number, Vector3>();
 
   constructor(parent: Object3D) {
+    this.projectileMaterial.opacityNode = glowing(1);
+    this.exhaustMaterial.opacityNode = glowing(0.9);
     for (let i = 0; i < 32; i++) {
       const mesh = new Mesh(this.projectileGeometry, this.projectileMaterial),
         exhaust = new Mesh(this.projectileGeometry, this.exhaustMaterial);
@@ -135,6 +148,7 @@ export class ActionProjectiles {
           mesh.visible = !this.thrown.draw(p.attack.def.viewAssetId, p.attack.activeAt, p.flightTicks, mesh.position, palm, p.attack.id);
         }
         if (exhaust.visible && p.destination) {
+          this.leave(p.attack, tick, mesh.position);
           this.projectileDirection.set(p.destination.x - p.x, p.destination.y - p.y, p.destination.z - p.z).normalize();
           this.projectileRotation.setFromUnitVectors(this.projectileAxis, this.projectileDirection);
           mesh.quaternion.copy(this.projectileRotation);
@@ -145,6 +159,18 @@ export class ActionProjectiles {
         } else mesh.scale.setScalar(1);
       }
     }
+  }
+
+  /** From the mouth of the gun she sees over to the way it flies. */
+  private leave({ id, sourceId, activeAt }: NonNullable<Projectiles>[number]['attack'], tick: number, at: Vector3) {
+    if (sourceId !== 1 || tick < activeAt || tick > activeAt + blendTicks * 2) return;
+    let from = this.leaves.get(id);
+    if (!from) {
+      if (!this.mouth) return;
+      this.leaves.clear();
+      this.leaves.set(id, (from = this.mouth.clone().sub(at)));
+    }
+    at.addScaledVector(from, 1 - smooth((tick - activeAt) / (blendTicks * 2)));
   }
 
   dispose() {

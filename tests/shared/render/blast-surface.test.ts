@@ -29,3 +29,8 @@ test('ground blasts sit on the drawn surface (raised streets), air bursts on the
   rocket.play({ ...blast('explosion.rocket', 'blast.medium', 3.9), cls: 'medium', radius: 6 }, 0);
   expect(lowestFireball(rocket), 'the air burst keeps its burst height').toBeGreaterThanOrEqual(3.9 + 0.4);
 });
+
+test('fire and soot are blended volumes: no opaque shell of a near blast can wall off the picture', () => {
+  const b = new Blasts(world, { particles: new FxPool(64, 'particle'), shake: () => {} }), { material } = b.fireballs;
+  expect(material).toMatchObject({ transparent: true, depthWrite: false });
+});

@@ -13,6 +13,8 @@ export class Fists {
   private seen = -Infinity;
   private health = NaN;
   private level = 0;
+  /** Somebody comes at her, or did a moment ago. */
+  get raised() { return this.tick - this.seen < lasts; }
   step(world: SimWorld) {
     const { tick } = world, went = tick - this.tick;
     if (!went) return this.level;

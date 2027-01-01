@@ -3,10 +3,13 @@ import { loadedArts } from '../districtArt';
 import { viewConfigOf } from '../../presentation/levelPresentation';
 import {
   AdditiveBlending,
+  CustomBlending,
   DoubleSide,
   IcosahedronGeometry,
   MeshBasicNodeMaterial,
   MeshLambertNodeMaterial,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
   PlaneGeometry,
   SphereGeometry,
 } from 'three/webgpu';
@@ -63,13 +66,18 @@ export class Blasts extends BlastState {
     // Kind 0 fire: hot noise-eroded lobes that spread outward, cool to red and break apart.
     // Kind 1 soot: dark, sun/ember-lit billows that overtake the fire and erode late (the contrast that sells the blast).
     // Kind 2 flash: the white-hot core of the first frames, shattering as it fades.
-    const fbMaterial = new MeshBasicNodeMaterial();
+    // Premultiplied and blended: soft volumes, never opaque shells with a cut edge.
+    const fbMaterial = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+    fbMaterial.blending = CustomBlending;
+    fbMaterial.blendSrc = OneFactor;
+    fbMaterial.blendDst = OneMinusSrcAlphaFactor;
     ({ mesh: this.fireballs, attrs: this.fb } = instanced(new SphereGeometry(1, 20, 14), fbMaterial, FIREBALLS, {
       fbOrigin: 4,
       fbParams: 4,
       fbStyle: 4,
     }));
     this.services.shaders.shadeFireballs(fbMaterial);
+    this.fireballs.renderOrder = 2;
     // Smoke puffs: origin(x,y,z,birth), motion(vx,vy,vz,life), style(size0,size1,heat,shade).
     // Heat 2 marks street columns; 3 marks engine smoke outside the vehicle reveal mask.
     const puffMaterial = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });

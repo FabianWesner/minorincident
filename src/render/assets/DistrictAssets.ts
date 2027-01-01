@@ -502,7 +502,7 @@ export class DistrictAssets {
             } else if (node.name === 'static-body' && this.materials.tiledWalls?.includes(id)) {
               if (!this.enamel) {
                 const base = varying(this.materials.sample(attribute('_palette', 'float')), 'worldPaletteColor');
-                this.enamel = this.materials.shaded(base, undefined, { wallMap: this.materials.wallMap });
+                this.enamel = this.materials.shaded(base, undefined, { wallMap: this.materials.wallMap }).sawn(this.materials.section, true);
                 this.enamel.userData.batchFeatures = 'surface:enamel';
                 this.batchMaterials.add(this.enamel);
               }

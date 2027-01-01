@@ -7,7 +7,7 @@ import type { EntitySnapshot } from '../../../sim/world/types';
 import type { L6State } from '../state';
 import { dist, ticks } from '../../../core/maths';
 import { LevelSixSubway, type L6Tick } from '../LevelSixSubway';
-import { holdWaveInterval, recycleFallenBehind, breach, abandon, startWalking } from './waves';
+import { recycleFallenBehind, breach, abandon, firstWave, retreatAt, startWalking } from './waves';
 
 /** Shelter and first-breach phases: reservations, bangs and breaches, arrivals, opening waves and the hatch entries. */
 export function shelterPhase(controller: LevelSixSubway, k: L6Tick): void {
@@ -44,6 +44,8 @@ export function shelterPhase(controller: LevelSixSubway, k: L6Tick): void {
       controller.alarm(e, 'lost');
     }
   }
+  // A death in the defence brings her back to the knocking at the doors, not to the long wait before it.
+  if (s.phase === 'shelter' && t === s.breach1At - l6.breach.knockTicks) controller.mission.requestCheckpoint('defence');
   if (!s.firstBang && t >= s.breach1At - 120) {
     s.firstBang = true;
     controller.bang(false);
@@ -58,20 +60,20 @@ export function shelterPhase(controller: LevelSixSubway, k: L6Tick): void {
     const a = s.arrivals;
     if (controller.spawn(1, [a.door++ % 2], 2)) {
       a.remaining--;
-      a.nextAt = t + ticks(1.5);
+      a.nextAt = t + ticks(l6.breach.secondGapS);
     } else a.nextAt = t + 15;
     if (!a.remaining) delete s.arrivals;
   }
-  if (s.phase === 'fails' && (t >= s.breach2At + 900 || s.survivors.filter(r => r.status === 'turned' || r.status === 'dead').length >= 3))
-    abandon(controller);
-  // A watched doorway can refuse part of the opening cohort. Keep trying
-  // until its eight arrivals have reached a valid off-screen entrance.
-  if ((s.phase === 'first' || s.phase === 'fails') && t >= s.nextWave) {
-    const door = Math.floor(t / ticks(1)) % 2;
-    if (s.spawnLog.filter(e => e.wave === 1).length >= l6.breach.firstCount || controller.spawn(1, [door], 1))
-      s.nextWave = t + holdWaveInterval();
-    else s.nextWave = t + 15;
+  if (
+    (s.phase === 'first' || s.phase === 'fails') &&
+    !s.overrunAt &&
+    s.survivors.filter(r => r.status === 'turned' || r.status === 'dead').length >= l6.breach.overrun
+  ) {
+    s.overrunAt = t;
+    controller.say(s.survivors[0]?.id ?? 0, l6InjuryLines.overrun);
   }
+  if (s.phase === 'fails' && t >= retreatAt(s)) abandon(controller);
+  if (s.phase === 'first' || s.phase === 'fails') firstWave(controller);
   // A hatch closed before the retreat also shuts off fallback breach spawns.
   for (const entry of s.entries ?? []) {
     const door = l6Doors[entry.door],
@@ -126,7 +128,7 @@ export function retreatPause(controller: LevelSixSubway, k: L6Tick) {
     ? undefined
     : behind
       ? { kind: behind.collected ? 'bring' : 'fetch', id: behind.id }
-      : { kind: 'rear', id: 0 };
+      : { kind: uncovered ? 'lead' : 'rear', id: 0 };
   const same = (a: L6State['waitFor'], b: L6State['waitFor']) => a?.kind === b?.kind && a?.id === b?.id;
   if (same(want, s.waitFor) || !s.waitFor || (want?.kind === 'bring' && s.waitFor.kind === 'fetch' && s.waitFor.id === want.id)) {
     s.waitFor = want;
@@ -138,7 +140,7 @@ export function retreatPause(controller: LevelSixSubway, k: L6Tick) {
   }
   s.tailX = tail;
   recycleFallenBehind(controller, tail);
-  if (!s.paused) {
+  if (!s.paused && w.entities.get(1)!.health.current > 0) {
     if (s.leaderZ < 15) s.leaderZ = Math.min(15, s.leaderZ + 2.2 / 60);
     else s.leaderX = Math.min(276, s.leaderX + 2.2 / 60);
   }

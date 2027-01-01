@@ -107,8 +107,7 @@ export function updateAim(game: Game, dt: number): void {
   if (hint && game.view.view.filmShot) hint.hidden = true;
   if (hint && !hint.hidden) placeHint(hint);
   const eye = game.view.view.look;
-  const { perspective, ownEyes } = game.view.view;
-  const mode = ownEyes && perspective?.mode === 'game' ? 'eyes' : perspective?.mode;
+  const mode = game.view.view.perspective?.mode;
   if (mode && mode !== hintedMode) {
     hintedMode = mode;
     viewHint(viewText(mode, input.scheme === 'touch', input.bindings.keyLabel('cycleCamera'), game.view.view.rideEyes));

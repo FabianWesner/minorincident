@@ -33,13 +33,13 @@ describe('wave hook cursors after a checkpoint retry', () => {
   });
 
   it('L6 counts breach rows spawned after a retry restored the spawn log', () => {
-    const subway = { entries: [], spawnLog: [] as { id: number; door: number; x: number; z: number; tick: number; wave: number; offscreen: boolean }[] };
+    const subway = { entries: [], spawnLog: [] as { id: number; door: number; x: number; z: number; tick: number; wave: number }[] };
     const world = { tick: 0, systems: { missions: { state: { l6: subway } } } };
     const { context, members } = fakeContext(world);
     context.wave('l6.breach2', 100, 'l6.breach2', 8);
     const spawn = (tick: number, ids: number[]) => {
       world.tick = tick;
-      for (const id of ids) subway.spawnLog.push({ id, door: 0, x: 0, z: 0, tick, wave: 2, offscreen: false });
+      for (const id of ids) subway.spawnLog.push({ id, door: 0, x: 0, z: 0, tick, wave: 2 });
       l6WaveHooks.afterTick!(context);
     };
     spawn(100, [1, 2, 3]); // checkpoint after this

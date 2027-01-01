@@ -13,6 +13,8 @@ export const megaShowing = {
   named: 120,
   entrance: 210,
   cable: 130,
+  /** A key ends it from here on: a shot fired in the fight must not turn it into a flash. */
+  least: 60,
   roars: { reveal: 110, entrance: 75 },
   /** The introduction waits until it is this near, on open ground. */
   nearM: 32,

@@ -1,6 +1,8 @@
 /** Level 6 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
 import { l6Of } from './access';
+import { l6 } from './data';
+import { ticks } from '../../core/maths';
 import { subwayDistrictDecor } from './decor';
 import { closeStationShell } from './stationShell';
 import { followerTracking } from '../../core/MotionResponse';
@@ -8,6 +10,14 @@ import { dHypot } from '../../core/deterministicMath';
 
 export const level6Hooks: LevelSimHooks = {
   infected: {
+    /** The first breach, and half of the second, mean her: one of them who sees her leaves the residents he met on his way through the hall. */
+    targetBias(world, observer, _target, isCourier) {
+      const s = isCourier ? l6Of(world.systems.missions)?.s : undefined;
+      if (s?.phase !== 'first' && s?.phase !== 'fails') return undefined;
+      const came = s.spawnLog.find(e => e.id === observer.id),
+        means = came && (came.wave === 1 || (came.wave === 2 && came.door === 0));
+      return means && world.tick < came.tick + ticks(l6.breach.meansHerS) ? -l6.breach.meansHerM : undefined;
+    },
     pursuitObstacle(_world, target) {
       return target.archetype === 'l6.service-gate';
     },

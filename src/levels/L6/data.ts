@@ -7,6 +7,23 @@ export const l6 = {
     model: 'npc.civilian-man-a.aftermath',
     firstCount: 4,
     secondCount: 5,
+    /** The first wave after its opening pair: when the others come, as shares of the time until the second breach. */
+    followAt: [0.33, 0.67],
+    /** The second breach comes 20 s after the first, or up to so much later: a longer wait leaves the hall empty for over 5 s. */
+    secondSpreadS: 1.5,
+    /** Seconds between two of the second breach. */
+    secondGapS: 2.2,
+    /** So long after his arrival she counts so much nearer to one of the first breach than she is: the depth of the hall. */
+    meansHerS: 20,
+    meansHerM: 24,
+    /** So much longer is the way from the service doors. */
+    wayS: 4,
+    holdS: 15,
+    /** So long before the first breach the knocking is about to start: a death in the defence comes back to here. */
+    knockTicks: 180,
+    /** With so many bitten the retreat is called; so long later it begins. */
+    overrun: 3,
+    callS: 3,
   },
   follow: {
     speed: 2.2,
@@ -17,6 +34,13 @@ export const l6 = {
     columnM: 25,
     gateGroupM: 8,
   },
+  /** The retreating group in two files: distance behind each other, and of each file from the middle of the track; through a
+   * gate mouth of 2.2 m, and between the side walls of the escalator, whose steps are 1.35 m wide.
+   * Whoever is within `besideM` of her along the track keeps `roomM` to her side, and the file on her side `ledgeM` while she
+   * walks on the ledge. */
+  files: { spacingM: 1, sideM: 1.3, gateSideM: 0.72, gateNearM: 2, reachM: 0.25, besideM: 3, roomM: 1.45, ledgeM: 1.65 },
+  /** The escalator: where its steps begin and end, half their width, and how far each file goes from the middle of them. */
+  escalator: { from: 249.4, to: 257.6, half: 0.675, sideM: 0.25 },
   infected: 33,
   pressure: { group: 2, intervalS: 14, aheadM: 8, behindM: 8 },
   tunnel: { start: 30, end: 246, z: 15, width: 6.9 },
@@ -29,7 +53,7 @@ export const l6 = {
   gate: { closeS: 1, clearM: 0.9, reachM: 25, holdS: 5, wall: { half: 0.4, base: 0.55, top: 3.15, opening: 1.1, bore: 3.8 } },
   /** PO 10-20 #64: a closed entry hatch takes one bash per second from its waiting arrivals and breaks after `hits` (8 s). */
   hatch: { hits: 8, hitS: 1, safeS: 15, promptM: 3.3, standM: 0.9 },
-  checkpoints: ['shelter', 'abandon', 'retreat-pressure', 'gate-90', 'mid-tunnel', 'gate-150', 'gate-210', 'exit-platform'],
+  checkpoints: ['shelter', 'defence', 'abandon', 'retreat-pressure', 'gate-90', 'mid-tunnel', 'gate-150', 'gate-210', 'exit-platform'],
   caption: 'Night. Still alive.',
 } as const;
 export const l6BreachModels = [
@@ -63,6 +87,7 @@ export const l6InjuryLines = {
   patient: 'It hurts to put weight on it. Please do not leave me behind.',
   retreat: 'Stay with the crowd. We keep moving together.',
   tunnel: 'Into the tunnel! Everybody, move!',
+  overrun: 'They are among us! We cannot hold this hall!',
   rejoin: 'Lean on me. We will get you to the others.',
 };
 

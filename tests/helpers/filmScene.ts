@@ -36,6 +36,7 @@ export function filmHost(world: SimWorld) {
     lighting: none,
     vfx: none,
     presentCourierStage: none,
+    presentHeroStages: none,
     presentCourierOccupantVehicle: none,
   } as unknown as LevelViewHost;
   return {

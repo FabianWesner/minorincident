@@ -7,6 +7,8 @@ import { Solids } from '../../../tools/filmmotion/crowd/street/solids';
 test('a film fall keeps the wall just outside the root without ejecting a body already inside a prop', () => {
   const wall = { x: 0, y: 1, z: 0, halfX: 2, halfY: 1, halfZ: 0.2, yaw: Math.PI / 2 };
   const sim = {
+    // No district: nothing but the two solids stands here.
+    systems: {},
     solids: {
       visitSolids(_at: unknown, _radius: number, _actor: unknown, visit: (box: typeof wall, id: string) => void) {
         visit(wall, 'wall');
