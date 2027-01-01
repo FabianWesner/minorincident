@@ -1,7 +1,11 @@
-import { BoxGeometry, Color, Mesh, Group, Vector3, type Object3D, type WebGPURenderer } from 'three/webgpu';
+import { Group, Vector3, type Object3D, type WebGPURenderer } from 'three/webgpu';
 import { AssetRegistry } from './assets/registry';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { Materials } from './Materials';
+
+/** How far the drawn gun may run ahead of the sim's while she looks along it, radians. */
+const lookLead = 0.12;
+const wrap = (angle: number): number => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 /**
  * E32 §5.7: draws the manned rotary minigun (`wpn.minigun-mounted`) where `world.mountedGun` stands. The base stays put, the
@@ -18,12 +22,17 @@ export class MountedGunView extends Group {
   private muzzleNode: Object3D | null = null;
   private loading: Promise<void> | null = null;
   private disposed = false;
-  private shieldGeometry: BoxGeometry | null = null;
   private readonly scratch = new Vector3();
+  /** As drawn: the way the barrels point (from +x towards +z) and how far up, radians. */
+  facing = 0;
+  pitch = 0;
+  private before = 0;
+  private now = 0;
+  private tick = -1;
   constructor(
     private readonly world: SimWorld,
     private readonly low: boolean,
-    private readonly materials: Materials,
+    materials: Materials,
     renderer: WebGPURenderer,
     private readonly warm?: (model: Object3D) => Promise<void>,
   ) {
@@ -37,15 +46,6 @@ export class MountedGunView extends Group {
       if (this.disposed) return;
       // Streaming may bring the gun into residency after the level's loading
       // warm-up. Keep it hidden until its gameplay HDR programs are ready too.
-      if (this.world.systems.mountedGun?.placement.shielded) {
-        const shield = new Mesh(
-          (this.shieldGeometry = new BoxGeometry(0.12, 1.1, 1.6)),
-          this.materials.fromColor('minigun:shield', new Color('#657764')),
-        );
-        shield.position.set(0.38, 1.05, 0);
-        shield.castShadow = true;
-        (model.getObjectByName('pivot') ?? model).add(shield);
-      }
       await this.warm?.(model);
       if (this.disposed) return;
       this.model = model;
@@ -58,17 +58,32 @@ export class MountedGunView extends Group {
       this.muzzleNode = model.getObjectByName('muzzle') ?? null;
     }));
   }
-  /** Pose from the sim: call once per rendered frame. */
-  update(): void {
+  /** Pose between two ticks of the sim. Behind her own eyes (`eye`) the gun goes along with her look, as far as it can follow. */
+  update(alpha = 1, eye?: { heading: number; pitch: number }): void {
     const gun = this.world.systems.mountedGun;
     this.visible = !!gun && !!this.model;
     if (!gun || !this.model) return;
-    const { placement } = gun;
+    if (this.tick !== this.world.tick) {
+      const aim = Math.atan2(gun.aim.z, gun.aim.x);
+      this.before = this.world.tick - this.tick > 3 || this.tick > this.world.tick ? aim : this.now;
+      this.now = aim;
+      this.tick = this.world.tick;
+    }
+    this.facing = this.before + wrap(this.now - this.before) * alpha;
+    if (eye && gun.mounted) {
+      this.facing = this.now + Math.max(-lookLead, Math.min(lookLead, wrap(eye.heading - this.now)));
+      this.pitch = -eye.pitch * gun.arrival;
+    } else this.pitch += (gun.elevation - this.pitch) * 0.25;
+    this.pose();
+  }
+  private pose(): void {
+    const gun = this.world.systems.mountedGun!,
+      { placement } = gun;
     this.position.set(placement.x, placement.y, placement.z);
     // Layout convention: a positive placement yaw (degrees) turns the asset's +x front towards -z, like three's rotation.y.
     this.rotation.y = (placement.yaw * Math.PI) / 180;
-    if (this.yawNode) this.yawNode.rotation.y = -Math.atan2(gun.aim.z, gun.aim.x) - this.rotation.y;
-    if (this.elevation) this.elevation.rotation.z = gun.elevation;
+    if (this.yawNode) this.yawNode.rotation.y = -this.facing - this.rotation.y;
+    if (this.elevation) this.elevation.rotation.z = this.pitch;
     if (this.barrels) this.barrels.rotation.x = gun.gun.angle;
     if (this.glow) this.glow.visible = gun.gun.heat >= 0.6 || gun.gun.locked;
   }
@@ -76,7 +91,7 @@ export class MountedGunView extends Group {
   muzzle(direction: { x: number; y?: number; z: number }): Vector3 | null {
     const gun = this.world.systems.mountedGun;
     if (!gun || !this.model || !this.yawNode || !this.muzzleNode) return null;
-    this.update();
+    this.pose();
     this.yawNode.rotation.y = -Math.atan2(direction.z, direction.x) - this.rotation.y;
     if (this.elevation && direction.y !== undefined) this.elevation.rotation.z = Math.atan(direction.y);
     this.updateWorldMatrix(true, true);
@@ -84,7 +99,6 @@ export class MountedGunView extends Group {
   }
   dispose(): void {
     this.disposed = true;
-    this.shieldGeometry?.dispose();
     this.removeFromParent();
     void this.registry.dispose();
   }

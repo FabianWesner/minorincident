@@ -22,7 +22,7 @@ export interface CourierFrame {
   steps: number;
   vehicles: import('../../VehicleView').VehicleView | null;
   car: ReturnType<typeof import('../carTransition').carTransitionPose>;
-  gun?: import('three').Object3D;
+  gun?: import('../../MountedGunView').MountedGunView;
   coach?: import('three').Object3D;
   mark?: { x: number; z: number; yaw: number };
 }

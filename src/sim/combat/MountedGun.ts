@@ -10,13 +10,16 @@ import { Status } from '../status/Status';
 import { dCos, dSin, dHypot, dAtan2, dTan } from '../../core/deterministicMath';
 import { worldFlag } from '../level/worldFlags';
 
+const turnBetween = (from: number, to: number): number => dAtan2(dSin(to - from), dCos(to - from));
+const limit = (value: number, most: number): number => Math.max(-most, Math.min(most, value));
+
 interface MountedGunSnapshot extends MinigunSnapshot {
   mounted: boolean;
 }
 /**
  * E32 §5.7: the player-manned rotary minigun. The mount is an interact press next to the gun (the same key as every device
  * and the same touch button), the gunner then stands on the gun's seat, aims with the usual aim input and fires with either fire button
- * (mouse button, J/K, touch). Leaving is one tick: the interact press again, or choosing any weapon slot; the interact press leaves the
+ * (mouse button, J/K, touch). Leaving frees the hands in one tick and her feet within half a second: the interact press again, or choosing any weapon slot; the interact press leaves the
  * player with the rocket launcher selected and ready, a slot choice with that slot. Death and stuns also drop the player off the gun.
  * `Minigun` owns spin/heat and keeps running while nobody is on the gun, so remounting never resets heat. Rounds are hitscan through
  * the combat `HitQuery`, hurt through `Damage` (so the Mega Alpha's 90% floor and shared stagger cooldown apply untouched) and are
@@ -32,6 +35,8 @@ export class MountedGun {
   private trigger = false;
   /** Where the gunner stood when she mounted: the dismount steps back there (a spot she reached on foot, so it is free). */
   private readonly from = { x: 0, y: 0, z: 0 };
+  /** Ticks left of the steps back there; the hands are free already. */
+  private away = 0;
   private interactHeld = false;
   private attackId = 1_000_000;
   private readonly origin = { x: 0, y: 0, z: 0 };
@@ -41,9 +46,15 @@ export class MountedGun {
   ) {
     this.aim = { x: dCos((placement.yaw * Math.PI) / 180), z: -dSin((placement.yaw * Math.PI) / 180) };
   }
-  /** Gunner's body-centre height: the feet stand on the deck top (8 cm above the gun's origin on a raised deck, `kit.dispersal-platform`). */
+  /** Gunner's body-centre height on the ring of boards round the gun. */
   private get seatY(): number {
-    return this.placement.y + 0.7 + (this.placement.y > 0 ? 0.08 : 0);
+    return this.placement.y + 0.7 + minigun.stepM;
+  }
+  /** How near she is to her place behind the grips: 0 from a step away, 1 there. */
+  get arrival(): number {
+    const p = this.world.entities.get(1)!.transform,
+      seat = this.seat();
+    return Math.max(0, 1 - dHypot(p.x - seat.x, p.z - seat.z) / minigun.triggerReachM);
   }
   /** Heat as the HUD reads it: 0..1 plus whether the gun is locked out. */
   get heat(): number {
@@ -97,7 +108,7 @@ export class MountedGun {
     if (!this.mounted) {
       this.trigger = false;
       if (pressed && !w.systems.interactables?.activeId && this.canMount()) this.mount();
-      else return frame;
+      else return this.stepAway(frame);
     } else if (pressed) {
       this.leave(true);
       return frame;
@@ -115,11 +126,13 @@ export class MountedGun {
     if (aim) {
       const length = dHypot(aim.x, aim.z);
       if (length > 1e-6) {
-        this.aim.x = aim.x / length;
-        this.aim.z = aim.z / length;
+        const now = dAtan2(this.aim.z, this.aim.x),
+          to = now + limit(turnBetween(now, dAtan2(aim.z, aim.x)), minigun.turnPerS / 60);
+        this.aim.x = dCos(to);
+        this.aim.z = dSin(to);
       }
     }
-    this.trigger = raw.left.down || raw.left.held || raw.right.down || raw.right.held;
+    this.trigger = this.arrival > 0 && (raw.left.down || raw.left.held || raw.right.down || raw.right.held);
     w.controls.reset();
     this.pose();
     const inert = emptyInput();
@@ -143,6 +156,7 @@ export class MountedGun {
     this.from.y = t.y;
     this.from.z = t.z;
     this.mounted = true;
+    this.away = 0;
     w.controls.reset();
     w.events.emit({ type: 'mounted-gun.mounted', tick: w.tick, sourceId: 1, heat: this.gun.heat });
   }
@@ -152,7 +166,8 @@ export class MountedGun {
     if (!this.mounted) return;
     this.mounted = false;
     this.trigger = false;
-    this.place(this.from.x, this.from.y, this.from.z);
+    if (this.stillManned()) this.away = minigun.dismountMaxTicks - 6;
+    else this.place(this.from.x, this.from.y, this.from.z);
     w.systems.player?.locomotion.reset();
     if (rocket) this.equipRocket();
     w.events.emit({ type: 'mounted-gun.dismounted', tick: w.tick, sourceId: 1, heat: this.gun.heat, rocket });
@@ -172,7 +187,8 @@ export class MountedGun {
     }
     return false;
   }
-  private place(x: number, y: number, z: number): void {
+  /** `jump`: no picture may lie between the two places. */
+  private place(x: number, y: number, z: number, jump = true): void {
     const w = this.world,
       p = w.entities.get(1)!,
       body = w.physics.playerBody!;
@@ -182,16 +198,50 @@ export class MountedGun {
     body.setTranslation({ x, y, z }, true);
     body.setNextKinematicTranslation({ x, y, z });
     w.spatial.set(1, x, z);
-    if (w.previousPlayer) Object.assign(w.previousPlayer, { x, y, z });
+    if (jump && w.previousPlayer) Object.assign(w.previousPlayer, { x, y, z });
   }
-  /** Holds the gunner on the seat, facing along the aim. */
+  /** One tick of her steps round the gun to an angle and a distance from it; never through the gun. */
+  private stepRound(angle: number, radius: number, y: number, mps: number): void {
+    const { previousPlayer } = this.world,
+      t = this.world.entities.get(1)!.transform,
+      dx = t.x - this.placement.x,
+      dz = t.z - this.placement.z,
+      far = dHypot(dx, dz);
+    // Nothing else notes where the gunner was a tick ago.
+    if (previousPlayer) Object.assign(previousPlayer, t);
+    const now = far > 0.05 ? dAtan2(dz, dx) : angle,
+      outside = Math.max(far, minigun.seatBackM);
+    const to = now + limit(turnBetween(now, angle), mps / outside / 60),
+      r = far + limit(radius - far, mps / 60);
+    this.place(this.placement.x + dCos(to) * r, t.y + limit(y - t.y, 2.2 / 60), this.placement.z + dSin(to) * r, false);
+  }
+  /** After the dismount she steps back to where she came from; only her feet are busy. */
+  private stepAway(frame: InputFrame): InputFrame {
+    if (!this.away) return frame;
+    const { from, placement, world } = this,
+      t = world.entities.get(1)!.transform;
+    if (--this.away && this.stillManned()) {
+      const dx = from.x - placement.x,
+        dz = from.z - placement.z;
+      this.stepRound(dAtan2(dz, dx), dHypot(dx, dz), from.y, 9);
+      if (dHypot(t.x - from.x, t.z - from.z) < 0.05 && Math.abs(t.y - from.y) < 0.02) this.away = 0;
+    } else this.place(from.x, from.y, from.z);
+    world.systems.player?.locomotion.reset();
+    return { ...frame, move: { x: 0, z: 0 } };
+  }
+  /** Brings the gunner behind the grips and keeps her there, facing the gun. */
   private pose(): void {
     const w = this.world,
-      p = w.entities.get(1)!,
-      seat = this.seat();
-    this.place(seat.x, this.seatY, seat.z);
-    p.transform.yaw = -dAtan2(this.aim.z, this.aim.x);
-    if (w.previousPlayer) w.previousPlayer.yaw = p.transform.yaw;
+      p = w.entities.get(1)!;
+    this.stepRound(
+      dAtan2(-this.aim.z, -this.aim.x),
+      minigun.seatBackM,
+      this.seatY,
+      this.arrival > 0.5 ? minigun.gunnerMps : minigun.boardMps,
+    );
+    const dx = this.placement.x - p.transform.x,
+      dz = this.placement.z - p.transform.z;
+    p.transform.yaw = this.arrival > 0.8 ? -dAtan2(this.aim.z, this.aim.x) : -dAtan2(dz, dx);
     w.systems.player?.locomotion.reset();
     w.systems.player?.act('shoot', w.tick, this.gun.spin > 0.05 || this.trigger ? 6 : 2);
   }
@@ -215,6 +265,7 @@ export class MountedGun {
   /** Checkpoint reload: heat comes back, the player is not on the gun (the checkpoint position owns where she stands). */
   restore(s: MountedGunSnapshot): void {
     this.gun.restore(s);
+    this.away = 0;
     this.mounted = false;
     this.trigger = false;
   }

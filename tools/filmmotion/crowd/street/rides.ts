@@ -26,7 +26,7 @@ export const rides = {
   coach: { fit: 1, slide: 0, floor: 0.5 },
   bicycle: { forward: 0.012, inset: 0.0075, width: 0.128, radius: 0.022, lift: 0.017 },
   motorbike: { forward: 0, inset: 0, width: 0.122, radius: 0.023, lift: 0.017 },
-  gun: { back: 1.14, step: 0.38, pivot: 1.38, grip: [-0.82, 0.14, 0.17] },
+  gun: { pivot: 1.38, grip: [-0.82, 0.14, 0.17] },
 } as const;
 
 export const handlebar = ({ world }: CourierFrame) =>
@@ -85,7 +85,6 @@ export class RidePose {
   private readonly controls: Controls;
   private readonly blend: Skinning;
   private readonly last: Skinning;
-  private readonly approach: Skinning;
   private lastTick = -Infinity;
   private release = 0;
   fit = 1;
@@ -97,7 +96,6 @@ export class RidePose {
     this.controls = new Controls(s);
     this.blend = new Skinning(s);
     this.last = new Skinning(s);
-    this.approach = new Skinning(s);
   }
 
   private sit(at: number[], frame: Vec, floor: number, stir?: Stir) {
@@ -118,17 +116,17 @@ export class RidePose {
     const [forward, height, radius] = def.wheel;
     const hub = c.wheel ? c.wheel.getWorldPosition(point).toArray().map((x, k) => (x - at[k]) / fit)
       : qrot([], frame, [0, height / fit, (forward - def.slide) / fit]);
-    return this.controls.hold(at, frame, floor, hub, radius / fit, false);
+    return this.controls.hold(at, frame, floor, hub, radius / fit);
   }
 
-  private gun(gun: NonNullable<CourierFrame['world']['systems']['mountedGun']>) {
-    const { aim, placement, elevation } = gun, { back, pivot, grip } = rides.gun;
-    const frame = qaxis([], 0, 1, 0, Math.atan2(aim.x, aim.z));
-    const floor = this.s.at[0][1] - 0.035;
-    const at = [placement.x - back * aim.x, placement.y + rides.gun.step + floor, placement.z - back * aim.z];
-    const [x, y, r] = grip, co = Math.cos(elevation), si = Math.sin(elevation);
-    const hub = qrot([], frame, [0, pivot - rides.gun.step + y * co + x * si - floor, back + x * co - y * si]);
-    return this.controls.hold(at, frame, floor, hub, r, true);
+  /** The 16 turns of her own walk, for a pose that keeps her legs. */
+  turns: Vec = [];
+  /** At the grips of the emplacement as this picture has them, on her own feet. */
+  private gun(walk: Skinning, hip: number[], view: NonNullable<CourierFrame['gun']>) {
+    const { facing, pitch, position } = view, { pivot, grip: [x, y, r] } = rides.gun;
+    const frame = qaxis([], 0, 1, 0, Math.atan2(Math.cos(facing), Math.sin(facing))), co = Math.cos(pitch), si = Math.sin(pitch);
+    const hub = qrot([], frame, [0, pivot + y * co + x * si, x * co - y * si]);
+    return this.controls.man(walk, this.turns, hip, frame, 0.26, [position.x + hub[0], position.y + hub[1], position.z + hub[2]], r);
   }
 
   private between(walk: Skinning, hip: number[], ride: Skinning, u: number) {
@@ -162,39 +160,45 @@ export class RidePose {
     // Out through the door on her own feet. Nothing of the seat is left in the walk after that.
     const way = out?.draw(this.s, walk, hip, this.last, this.seatFit);
     if (way) { this.fit = out!.size; this.release = 0; return way; }
-    if (cab || gun?.mounted) {
-      const pose = cab ? this.cab(cab) : this.gun(gun!);
-      if (car && cab) {
+    if (gun?.mounted && frame.gun) {
+      // Her feet bring her there. Near the grips her hands go to them.
+      const result = this.between(walk, hip, this.gun(walk, hip, frame.gun), ease(0.2, 0.9, gun.arrival));
+      this.last.local.set(result.local);
+      this.lastTick = time;
+      this.letsGo = true;
+      return result;
+    }
+    if (this.letsGo && time - this.lastTick < 14) {
+      for (let k = 0; k < 3; k++) this.last.hip[k] = hip[k];
+      return this.between(walk, hip, this.last, ease(14, 0, time - this.lastTick));
+    }
+    this.letsGo = false;
+    if (cab) {
+      const pose = this.cab(cab);
+      if (car) {
         const height = this.s.at[0][1] + car.y - car.crouch * 0.18;
         hip = [car.x, height, car.z];
       }
       const leaves = world.systems.vehicles?.transition?.kind === 'exit';
-      const u = cab && leaves ? 1 : cab?.weight ?? ease(0, 14, time - (this.gunAt ??= time));
-      if (cab) this.seatFit = this.fit = mix(1, rides[cab.kind].fit, u);
-      // A convoy without a door near her (getOut.ts) and the emplacement
-      // release the player in one tick. Keep the last drawn pose as the
-      // start of the step to the pavement.
-      this.release = cab?.kind === 'coach' ? 42 : cab ? 0 : 14;
+      const u = leaves ? 1 : cab.weight;
+      this.seatFit = this.fit = mix(1, rides[cab.kind].fit, u);
+      // A convoy without a door near her (getOut.ts) releases the player in
+      // one tick. Keep the last drawn pose as the start of the step to the pavement.
+      this.release = cab.kind === 'coach' ? 42 : 0;
       this.lastTick = time;
-      const from = !cab && this.walking ? this.approach : walk;
-      const result = this.between(from, from === walk ? hip : from.hip, pose, u);
+      const result = this.between(walk, hip, pose, u);
       this.last.local.set(result.local);
       result.place.forEach((p, j) => { for (let k = 0; k < 3; k++) this.last.place[j][k] = p[k]; });
       for (let k = 0; k < 3; k++) this.last.hip[k] = result.hip[k];
       return result;
     }
-    this.gunAt = undefined;
     if (this.release && time - this.lastTick < this.release)
       return this.between(walk, hip, this.last, ease(this.release, 0, time - this.lastTick));
-    this.walking = true;
-    this.approach.local.set(walk.local);
-    for (let k = 0; k < 3; k++) this.approach.hip[k] = hip[k];
     const seated = eyes && mounted ? 1 : weight;
     const pose = this.cycle.draw(walk, hip, mounted, seated, bike && this.wheels(bike, frame, landing));
     if (pose) closeGrip(pose, seated);
     return pose;
   }
-  private walking = false;
+  private letsGo = false;
   private seatFit = 1;
-  private gunAt?: number;
 }

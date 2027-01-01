@@ -103,27 +103,24 @@ def wpn_minigun_mounted(s):
     s.owner('barrels', (.30, 0, 1.38), 'elevation')
     s.owner('heatGlow', (.30, 0, 1.38), 'barrels')
     s.ao_floor = .30
-    # --- ground, sandbag ring open to the rear (-X) where the gunner stands
-    s.frustum('dirt floor', (0, 0, 0), (0, 0, .04), 1.35, None, 'leatherShadow', 'body', seg=20)
-    s.box('duckboard', (-.78, 0, .07), (.78, .95, .06), 'woodWarm', 'body', bevel=0)
-    if L == 0:
-        for sy in (-.28, .28):
-            s.box('duckboard slat', (-.78, sy, .105), (.74, .05, .02), 'khakiSeam', 'body', bevel=0)
-    rows = pick(s, 3, 3, 1)
-    for k in range(rows):
-        radius, z = 1.08 - .04 * k, .15 + .255 * k
-        off = 18 * (k % 2)
-        step = 36 if L < 2 else 45
-        for i in range(-5, 6):
-            th = off + i * step
-            if abs(((th % 360) - 180)) < 52:
-                continue
-            a = math.radians(th)
-            tok = 'khaki' if (i + k) % 3 else 'khakiLight'
-            size = (.62, .40, .27) if L < 2 else (.8, .5, .78)
-            jit = ((i * 7 + k * 3) % 5 - 2) * .006
-            s.box('sandbag', (radius * math.cos(a), radius * math.sin(a), (z + jit) if L < 2 else .39), size, tok, 'body',
-                  rot=(0, 0, a + math.pi / 2), bevel=.08 if L == 0 else 0)
+    # --- a round step of boards she walks on behind the grips, all the way round; a low row of sandbags, open to the stair (+X)
+    s.frustum('step drum', (0, 0, 0), (0, 0, .34), 1.5, None, 'leatherShadow', 'body', seg=pick(s, 24, 16, 12))
+    boards = pick(s, 24, 16, 12)
+    for i in range(boards):
+        a = (i + .5) * math.tau / boards
+        s.box('step board', (1.02 * math.cos(a), 1.02 * math.sin(a), .35), (.98, 1.5 * math.tau / boards - .05, .06),
+              'woodWarm' if i % 3 else 'khakiSeam', 'body', rot=(0, 0, a), bevel=0)
+    if L < 2:
+        s.frustum('step hub', (0, 0, .30), (0, 0, .39), .62, None, 'oliveSeam', 'body', seg=14)
+    step = 20 if L < 2 else 40
+    for i in range(-8, 9):
+        th = i * step
+        if abs(th) < 50 or abs(th) > 180 or th == -180:
+            continue
+        a = math.radians(th)
+        jit = ((i * 7) % 5 - 2) * .006
+        s.box('sandbag', (1.72 * math.cos(a), 1.72 * math.sin(a), .13 + jit), (.60 if L < 2 else 1.15, .36, .27),
+              'khaki' if i % 3 else 'khakiLight', 'body', rot=(0, 0, a + math.pi / 2), bevel=.08 if L == 0 else 0)
     # --- pedestal column
     s.frustum('pedestal base', (0, 0, .04), (0, 0, .30), .34, .24, 'oliveSeam', 'body', seg=12)
     s.frustum('pedestal column', (0, 0, .30), (0, 0, .96), .17, None, DARK, 'body', seg=10)

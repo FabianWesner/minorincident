@@ -58,7 +58,7 @@ export class CharacterView extends Live {
   private readonly fists = new Fists();
   private readonly steps = new Steps();
   /** Set down so far; nothing while something carries her. */
-  get footfalls() { return this.riding || this.cab || this.leaving || this.operating ? undefined : this.steps.landed; }
+  get footfalls() { return this.riding || this.cab || this.leaving ? undefined : this.steps.landed; }
   private riding = false;
 
   override applyRideContacts(...args: Parameters<Live['applyRideContacts']>) {
@@ -132,8 +132,15 @@ export class CharacterView extends Live {
       if (f.mode !== 'up') return this.own.gone(f);
       if (!eyes.stage?.exchange) hip.splice(0, 3, ...this.own.under(f, this.steps.eye, heading, hip[1]));
     }
+    if (this.sight && this.operating) {
+      // Behind the gun the lens stands so far back that both grips are in the picture. Her shoulders stay under its lower edge, as
+      // near to the gun as her arms need.
+      const { place, hip: own } = f.skin, neck = place[f.s.joints.indexOf('neck')], eye = this.frame.camera.matrixWorld.elements;
+      for (let k = 0; k < 3; k++) hip[k] = eye[12 + k] - 0.5 * eye[8 + k] - 0.5 * eye[4 + k] - (neck[k] - own[k]);
+    }
     // The rack takes the parcel on mount. The game returns it after the transfer.
     const walk = !this.riding ? this.parcelPose(d, hip) : undefined;
+    this.rides.turns = f.drawn;
     const seated = this.rides.draw(walk ?? f.skin, hip, this.frame, this.cab, this.riding,
       this.bicycle?.seatWeight ?? this.rideWeight, !!this.sight, !this.riding ? this.bicycle?.parkingSide : undefined, c, this.out);
     d.contactScale = this.rides.fit;
@@ -182,7 +189,7 @@ export class CharacterView extends Live {
     if (frame.streetEyes && inside) cabinLens(frame.camera, this.cab!, frame.glance);
     if (frame.streetEyes) this.out.lens(frame.camera, !!inside);
     this.steps.move(frame.camera, frame.world.tick + frame.alpha, blocked || this.cab || this.riding || this.rideWeight ? 0 : frame.steps);
-    this.trim.update(this.cab, frame.gun?.getObjectByName('pivot'));
+    this.trim.update(this.cab);
     this.bicycle = bicycle;
     if (bicycle && this.bike && !this.needsContacts) this.rubber.mount(bicycle, handlebar(frame));
     if (!this.riding && this.rideWeight > 0) this.bike = bicycle?.riderContacts();

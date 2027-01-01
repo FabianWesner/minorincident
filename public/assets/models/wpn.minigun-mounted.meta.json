@@ -1,31 +1,31 @@
 {
   "id": "wpn.minigun-mounted",
   "errors": [],
-  "triangles": 2524,
+  "triangles": 2404,
   "materials": 2,
   "drawCalls": 5,
   "animatedDrawCalls": 4,
-  "fileKB": 173.74609375,
+  "fileKB": 162.75,
   "dimensions": [
-    2.800000011920929,
-    1.7599999904632568,
-    2.700000047683716
+    3.3801069259643555,
+    1.7769999913871288,
+    3.818674087524414
   ],
-  "hash": "ed1913e0967386b59407d02b7ed65ba0ecba6a4050e8d99deb5749dfd4575f53",
+  "hash": "642a75bb280e139758e303f3973cc7115951bb5e46642d9601af20b402efeda8",
   "runtime": {
     "id": "wpn.minigun-mounted",
     "errors": [],
-    "triangles": 2524,
+    "triangles": 2404,
     "materials": 2,
     "drawCalls": 5,
     "animatedDrawCalls": 4,
-    "fileKB": 48.8359375,
+    "fileKB": 44.64453125,
     "dimensions": [
-      2.800000011920929,
-      1.7599836876376846,
-      2.700000047683716
+      3.3801331594152075,
+      1.7769822433564626,
+      3.818674087524414
     ],
-    "hash": "371e8e50ed10091f6824bfe9b0b5c28b8be42a093d94375cee5621cc490d28a9"
+    "hash": "dc499539b72073fce5b004bf9ba5b0ded0905bf36acd7db41d01e80c4b3e04a4"
   },
   "nodes": [
     {
