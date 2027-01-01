@@ -13,7 +13,7 @@ export function armouryKey(host: LevelViewHost): LevelView {
     { truck, keyS } = l4.opening,
     x = truck.x + 0.19,
     z = truck.z + 1.39,
-    y = 1.35;
+    y = 1.22;
   hook.box('#372e30', [0, 0.05, -0.105], [0.12, 0.14, 0.06], 0.012);
   hook.rod('#b7ab92', [0, 0.04, -0.1], [0, 0.04, 0.024], 0.014);
   hook.rod('#b7ab92', [0, 0.04, 0.024], [0, 0.068, 0.024], 0.014);
@@ -41,7 +41,7 @@ export function armouryKey(host: LevelViewHost): LevelView {
         near = Math.hypot(p.x - x, p.z - z) < 3.35;
       if (!taken) began = elapsed ? world.tick - elapsed : undefined;
       else if (taken === world.tick || (world.tick - taken < 6 && began === undefined)) began ??= taken;
-      const t = began === undefined ? 0 : (world.tick - began) * 0.8 / keyS;
+      const t = began === undefined ? 0 : (world.tick - began + 1) * 0.8 / keyS;
       ring.visible = !taken;
       ring.position.set(0, 0, 0);
       if (!near || t <= 0 || t >= 61 || player.health.current <= 0 || player.survivor?.attack) {
@@ -54,16 +54,16 @@ export function armouryKey(host: LevelViewHost): LevelView {
       const weight = between(0, 25, t) * (1 - between(44, 61, t)),
         pull = between(32, 48, t);
       ring.visible = t < 49;
-      ring.position.set(0, 0.067 * between(25, 32, t) - 0.24 * pull, 0.21 * pull);
+      ring.position.set(0, 0.067 * between(25, 32, t) - 0.24 * pull, 0.14 * pull);
       host.presentCourierStage({
         pose: player.survivor!,
         stowed: true,
         facingYaw: Math.PI / 2,
-        exchange: { step: { x: (x + 0.15 - p.x) * weight, z: (z + 0.51 - p.z) * weight, weight } },
+        exchange: { step: { x: (x + 0.055 - p.x) * weight, z: (z + 0.735 - p.z) * weight, weight } },
         hold: {
           left: { x, y: y + ring.position.y, z: z + ring.position.z + 0.025 },
           right: { x: x + 0.34, y: 1.1, z: z + 0.35 },
-          weight,
+          weight, lean: 0.3 * weight,
         },
       });
     },
