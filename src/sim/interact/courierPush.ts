@@ -35,7 +35,7 @@ const ram = { aside: 0.75, least: 2.6, ahead: 0.6, up: 1.4, tips: 3, lightKg: 15
 /** The front wheel, from her middle: its round end reaches just past the frame's own nose. */
 const noseM = bicycleGeometry.maxX + bicycleGeometry.mountOffset - ram.radius + 0.06;
 /** Ticks for which the frame is not held up by what it has just thrown aside. */
-export const rammedTicks = 24;
+const rammedTicks = 24;
 
 /** The thing where it stands on the ground, turned as it is; lying, by the room it takes there. */
 export function standingBox(item: PushProp): SolidBox & { y: number; halfY: number } {
@@ -93,7 +93,7 @@ export function pushLoose(courier: EntitySnapshot, item: PushProp, mx: number, m
 
 /** A ridden bicycle against something that stands loose: it is thrown out of the way to the side it stands on. `speed` along
  * (dx, dz), the way the bicycle goes. Returns the share of the speed that is left, or nothing if it does not touch. */
-export function ramLoose(at: { x: number; y: number; z: number }, item: PushProp, dx: number, dz: number, speed: number, tick: number, contact: Contact): number | undefined {
+function ramLoose(at: { x: number; y: number; z: number }, item: PushProp, dx: number, dz: number, speed: number, tick: number, contact: Contact): number | undefined {
   const box = standingBox(item);
   if (at.y - survivor.height / 2 > box.y + box.halfY - 0.1 || at.y + survivor.height / 2 < box.y - box.halfY) return undefined;
   const { depth, nx, nz } = boxContact(box, at.x + dx * noseM, at.z + dz * noseM, ram.radius + reachM, contact);
@@ -110,4 +110,29 @@ export function ramLoose(at: { x: number; y: number; z: number }, item: PushProp
   item.body.setLinvel({ x, y: ram.up, z }, true);
   item.body.setAngvel({ x: (z / all) * ram.tips, y: side * ram.tips, z: (-x / all) * ram.tips }, true);
   return kept;
+}
+
+/** A ridden bicycle throws everything aside that is not heavy. What is left of its speed. */
+export function ramAll(
+  at: EntitySnapshot['transform'],
+  items: readonly PushProp[],
+  { heading, speed }: { heading: number; speed: number },
+  tick: number,
+  contact: Contact,
+): number {
+  const ahead = Math.sign(speed);
+  let kept = 1;
+  if (!ahead) return kept;
+  for (const item of items) {
+    const { p } = item.pose;
+    if (item.fixed || item.braced || item.metadata.class === 'heavy' || !item.body.isEnabled()) continue;
+    if (dHypot(p[0] - at.x, p[2] - at.z) >= item.radius + 1.6) continue;
+    kept = Math.min(kept, ramLoose(at, item, ahead * dCos(heading), ahead * dSin(heading), Math.abs(speed), tick, contact) ?? 1);
+  }
+  return kept;
+}
+/** Whether a bicycle has just thrown this aside: the frame goes on through what is already on its way. */
+export function rammed(items: readonly PushProp[], collider: { handle: number }, tick: number): boolean {
+  const since = tick - (items.find(i => i.collider.handle === collider.handle)?.knockedAt ?? -rammedTicks);
+  return since >= 0 && since < rammedTicks;
 }

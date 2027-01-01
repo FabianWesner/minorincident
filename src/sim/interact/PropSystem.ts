@@ -13,7 +13,7 @@ import { actor, actorRadius } from '../world/actorContact';
 import { boxContact, type Contact } from '../world/SolidGeometry';
 import { tolerance } from '../world/solidTypes';
 import { maxContactStepM } from '../body/motion';
-import { pushLoose, rammedTicks, ramLoose, type CourierPush } from './courierPush';
+import { pushLoose, ramAll, type CourierPush } from './courierPush';
 
 /** Plain pose mirror of a body: render sync and snapshots never touch WASM. Quaternion is x, y, z, w. */
 export interface PropPose {
@@ -554,31 +554,6 @@ export class PropSystem {
   shoulderPush = false;
   /** What she leans on with both hands in this tick. */
   pushed: CourierPush | undefined;
-  /** Whether a bicycle has just thrown this aside: the frame goes on through what is already on its way. */
-  rammed(collider: RAPIER.Collider): boolean {
-    const item = this.items.find(i => i.collider.handle === collider.handle),
-      since = this.world.tick - (item?.knockedAt ?? -rammedTicks);
-    return since >= 0 && since < rammedTicks;
-  }
-  /** A ridden bicycle throws everything aside that is not heavy. What is left of its speed. */
-  private ram(at: EntitySnapshot['transform'], heading: number, speed: number): number {
-    const ahead = Math.sign(speed);
-    let kept = 1;
-    if (ahead)
-      for (const item of this.items)
-        if (
-          !item.fixed &&
-          !item.braced &&
-          item.metadata.class !== 'heavy' &&
-          item.body.isEnabled() &&
-          dHypot(item.pose.p[0] - at.x, item.pose.p[2] - at.z) < item.radius + 1.6
-        )
-          kept = Math.min(
-            kept,
-            ramLoose(at, item, ahead * dCos(heading), ahead * dSin(heading), Math.abs(speed), this.world.tick, this.contact) ?? 1,
-          );
-    return kept;
-  }
   /** Called before player intent so the existing locomotion controller applies the push penalty. */
   pushSpeed(input: import('../../core/InputFrame').InputFrame): number {
     const p = this.world.entities.get(1)!;
@@ -586,7 +561,7 @@ export class PropSystem {
       before = this.pushed;
     this.pushed = undefined;
     const bike = this.world.systems.vehicles?.bicycle.entity?.bicycle;
-    if (bike?.mounted) return this.ram(p.transform, bike.heading, bike.speed);
+    if (bike?.mounted) return ramAll(p.transform, this.items, bike, this.world.tick, this.contact);
     if (!length || this.world.systems.vehicles?.active != null || p.riding !== undefined) return 1;
     const nx = input.move.x / length,
       nz = input.move.z / length;
