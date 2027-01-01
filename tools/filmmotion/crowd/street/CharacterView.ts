@@ -1,5 +1,7 @@
 // Keep the live rig evaluating for prop transfers.
 import { actionTicks } from '../../../../src/data/survivor';
+import { action } from '../../../../src/data/actions/catalog';
+import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import { Quaternion, Vector3, type Matrix4, type Mesh, type Object3D } from 'three/webgpu';
 import { CharacterView as Live } from '../../../../src/render/characters/CharacterView';
 import type { StagedCourier } from '../../../../src/render/levelView';
@@ -20,6 +22,11 @@ import { ease, qaxis } from '../../core/math';
 import type { Doll } from '../../page/doll';
 import { eyes, unseen } from './given';
 
+/** Is her gun on its way up, or fired a moment ago? */
+function aims({ tick, systems }: SimWorld) {
+  const run = systems.combat?.runner;
+  return !!run && action(run.loadout.current(run.loadout.state.selectedSide).id).category === 'ranged' && (run.gunReady.ticks > 0 || tick < run.gunReady.until || !!run.running[run.loadout.state.selectedSide]);
+}
 const halfTurn = new Quaternion(0, 1, 0, 0), unit = new Vector3(1, 1, 1);
 
 export class CharacterView extends Live {
@@ -111,6 +118,7 @@ export class CharacterView extends Live {
     const f = d.figure, c = this.bike;
     const seat = eyes.stage?.seat;
     d.contactScale = 1;
+    d.seen = undefined;
     if (this.mark) {
       if (this.gesture?.s !== f.s) this.gesture = new Gesture(f.s);
       return this.gesture.standing(this.mark);
@@ -128,7 +136,11 @@ export class CharacterView extends Live {
       const { world, alpha } = this.frame, { heading, pitch } = this.sight;
       if (this.own?.s !== f.s) this.own = new OwnBody(f.s);
       const up = this.fists.step(world);
-      if (f.mode === 'up' && !this.weight && !eyes.stage?.exchange) return this.own.draw(f, world.tick, alpha, this.frame.camera, this.steps.eye, heading, pitch, up);
+      if (f.mode === 'up' && !this.weight && !eyes.stage?.exchange) {
+        const skin = this.own.draw(f, world.tick, alpha, this.frame.camera, this.steps.eye, heading, pitch, up, this.fists.raised || aims(world));
+        d.seen = this.own.seen;
+        return skin;
+      }
       if (f.mode !== 'up') return this.own.gone(f);
       if (!eyes.stage?.exchange) hip.splice(0, 3, ...this.own.under(f, this.steps.eye, heading, hip[1]));
     }
@@ -143,6 +155,23 @@ export class CharacterView extends Live {
       return this.gesture.draw(f, hip, eyes.stage.pose, this.rack);
     }
     return seated ?? walk;
+  }
+
+  /** A point of what she holds before her own eyes, while she does. */
+  onWeapon(p: number[]) { return this.sight && !this.occupied ? this.own?.onWeapon(p) : undefined; }
+
+  /** What she throws before her own eyes leaves the hand that she sees. */
+  override socket(...a: Parameters<Live['socket']>) {
+    const found = super.socket(...a), { socket } = found ?? {};
+    if (a[0] === 'RIGHT' && socket && !socket.userData.palm) {
+      const own = socket.getWorldPosition.bind(socket);
+      socket.userData.palm = true;
+      socket.getWorldPosition = out => {
+        const palm = this.sight && !this.occupied ? this.own?.palm : undefined;
+        return palm ? out.copy(palm) : own(out);
+      };
+    }
+    return found;
   }
 
   /** Of the cab over the road. */

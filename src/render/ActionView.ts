@@ -65,7 +65,7 @@ export class ActionView extends Group {
   private readonly material = new MeshBasicNodeMaterial({ color: '#ffd166', depthWrite: false, side: DoubleSide });
   private readonly indicator = new Mesh(this.geometry, this.material);
   readonly rider = new RiderAim();
-  private readonly flight = new ActionProjectiles(this);
+  protected readonly flight = new ActionProjectiles(this);
   private readonly socketPosition = new Vector3();
   private readonly handPosition = new Vector3();
   private readonly gripPosition = new Vector3();

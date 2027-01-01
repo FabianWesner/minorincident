@@ -762,6 +762,12 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** two soldiers ran shoulder to shoulder for 6 s because their waiting places led to neighbouring posts by the same narrow way. **Apply:** list pairs nearer than 0.85 m over time and draw who waits where by the length of the way, instead of touching the steering.
 - **Mistake:** a general file name in the shared scratchpad (`arch.log`) was written by two lanes at once. **Apply:** begin every scratch file with the name of the lane.
 
+### 2027-01-01 — weapons and explosions before her own eyes (lane/eyes-weapon)
+- **Found:** the gun in the Eyes view was the one of the figure outside. Whatever that figure did for the view from above (lowering between two shots, a swing past the shoulder, a weapon changed in one tick) pulled it out of the picture, and short arms could not reach where it stood. A first-person weapon needs its own place from the lens; the hands come to it (`eyeStances.ts`, `eyeArms.ts`, `eyeGrip.ts`).
+- **Found:** fire was drawn as opaque balls with a cut edge. From above that reads as fire, three metres from the lens as orange plates. Effects need a picture from her eyes, not only from the game camera.
+- **Apply:** effects stand still while the game is paused. For a series of pictures call `__SS__.vfx.stepRender(seconds)` with each `step()`, in small steps, or the sheet shows a frozen flash and no fire.
+- **Apply:** to end a fight in a picture script use `cheats.killAll()`. Removing entities by hand stops the drawing without a message, and teleported infected run back.
+
 ### 2027-01-01 — what she carries between two swings, cars on their sides (lane/hold-turn)
 - **Found:** a check of the hold at rest and of single blows passed while the axe stood at her cheek between two blows. Only whole chains with pauses of many lengths showed it, 48 to 119 bad pictures per weapon.
 - **Apply:** a constant that clears one chain can fail in the next: the poses are searched, so a small change tips them. Try the neighbouring values, one process for each, because a weapon of her own size is kept after its first use.

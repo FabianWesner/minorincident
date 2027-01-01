@@ -15,6 +15,8 @@ function inside(root: Object3D, o: Object3D) {
   }
   return new Vector3().setFromMatrixPosition(m).toArray();
 }
+const heroine = () => (globalThis as { film?: Film }).film?.all.get(1)?.d.figure;
+
 export class ActionView extends Live {
   private lend() {
     for (const h of Object.values(this.held)) {
@@ -28,15 +30,19 @@ export class ActionView extends Live {
         const at = inside(h.model, o), own = o.getWorldPosition.bind(o);
         o.getWorldPosition = out => {
           if (eyes.through) return own(out);
-          const f = (globalThis as { film?: Film }).film?.all.get(1)?.d.figure, w = f?.weapon as Weapon | undefined;
+          const f = heroine(), w = f?.weapon as Weapon | undefined;
           if (!w) return own(out);
           const lay = ([x, y, z]: number[]) => (w.stands ? [y, -x, z] : [x, y, z]), g = w.grip ? [...w.grip, 0] : lay(from);
-          return out.fromArray(f!.onWeapon(lay(at).map((x, c) => x - g[c])));
+          const p = lay(at).map((x, c) => x - g[c]), seen = eyes.courier?.onWeapon(p);
+          return seen ? out.copy(seen) : out.fromArray(f!.onWeapon(p));
         };
       });
     }
   }
   override update(...a: Parameters<Live['update']>) {
+    // A rocket leaves the gun she sees.
+    const hit = heroine()?.weapon?.hit;
+    this.flight.mouth = hit && eyes.courier?.onWeapon([...hit, 0])?.clone();
     super.update(...a);
     // After it: a weapon that came into her hand in this very picture would else show once beside the drawn one.
     this.lend();

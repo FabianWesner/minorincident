@@ -356,8 +356,11 @@ export class Figure {
   private ready = 0;
   private blade = 0;
   private readonly edgeAt = [0, 0, 0];
+  /** Fired so far. */
+  shots = 0;
   /** One shot out of `aim`: arms, shoulders and trunk take the kick. */
   shoot(kick = this.weapon?.kick ?? 1) {
+    this.shots++;
     if (this.hold) this.hold.shoot(); else this.actor.recoil(8.5 * kick, 1.9 * kick);
     const y = this.intent.yaw, m = this.s.total * 0.05 * kick, X = this.body.X;
     this.body.hit(2, [X[6] - Math.cos(y) * 0.06, X[7] + 0.05, X[8] + Math.sin(y) * 0.06], [-Math.sin(y) * m, 0, -Math.cos(y) * m], 0.2);
