@@ -26,6 +26,8 @@ export type Rest = {
   thing?: number; lift?: number;
   /** Places in the world for the left and the right wrist: both hands on something that moves by itself. */
   grips?: number[];
+  /** Bent forward over what the hands do, radians; they follow the grips at once. */
+  bow?: number;
   /** Relative cadence in a walking group. */
   pace?: number;
   /** Metres it has climbed already on the step of a car, on its way in or out. */
@@ -440,7 +442,7 @@ export class Repose implements Hands {
       qrot(v, [-Q[0], -Q[1], -Q[2], Q[3]], v);
       this.put(i, 0, 0, 0, [-0.5, -0.1, 1], [-0.75, -0.6, 0], 0.75, 0.7);
       g.at[0] = v[0] * sg; g.at[1] = v[1]; g.at[2] = v[2]; g.firm = true;
-      if (this.rest?.pace) g.quick = true;
+      if (this.rest?.pace || this.rest?.bow !== undefined) g.quick = true;
     }
   }
   /** Every tick, over the standing pose. */
@@ -456,7 +458,7 @@ export class Repose implements Hands {
     this.brisk = false; this.sink = this.kick = this.knee = 0;
     for (const g of this.goals) g.firm = g.quick = g.lies = g.acts = false;
     if (on || holds) {
-      if (on) this.act(r, i); else { this.wish.fill(0); for (const g of this.goals) { g.w = 0; g.shrug = 0; } }
+      if (on) { this.act(r, i); this.wish[3] += r.bow ?? 0; } else { this.wish.fill(0); for (const g of this.goals) { g.w = 0; g.shrug = 0; } }
       if (holds && r.thing !== undefined) this.carry(r, !on, dt);
       else if (r.grips && r.does !== 'comfort') this.grasp(r.grips);
     } else { this.wish.fill(0); for (const g of this.goals) { g.w = 0; g.shrug = 0; } }

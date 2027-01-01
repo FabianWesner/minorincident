@@ -155,6 +155,9 @@ export function levelFourLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
     }
     const { x, z, half, topM } = l4.opening.sirenMast;
     layout.colliders.push({ id: 'l4-hand-siren', minTier: 0, maxTier: 5, aabb: { min: [x - half, 0, z - half], max: [x + half, topM, z + half] } });
+    const s = l4.calm.step,
+      [x0, x1, z0, z1] = [s.x - s.halfX, s.x + s.halfX, s.z - s.halfZ, s.z + s.halfZ];
+    layout.surfaces.push({ surface: 'wood', height: s.topM, polygon: [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]] });
     layout.lightGroups.push({ id: 'l4', offAt: 5 });
     moveOffSolids(layout, freestanding);
     return layout;

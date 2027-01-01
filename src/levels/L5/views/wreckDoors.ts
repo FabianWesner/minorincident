@@ -61,13 +61,18 @@ export function wreckDoors(host: LevelViewHost): LevelView {
       group.position.set(at.x, 0, at.z);
       group.rotation.y = door.wreck.yaw;
       object.add(group);
-      return [{ key, wings }];
+      return [{ key, wings, group, wreck: door.wreck }];
     });
   return {
     object,
     update() {
       const { world } = host;
-      for (const { key, wings } of doors) {
+      const gone = host.districts()?.occlusion.cutPlacements ?? [];
+      for (const { key, wings, group, wreck } of doors) {
+        // A wreck that makes way for the view takes its door along.
+        group.visible = true;
+        for (const { position, userData } of gone)
+          if (userData.wholeFade > 0.5 && Math.hypot(position.x - wreck.x, position.z - wreck.z) < 1) group.visible = false;
         const row = world.systems.missions?.state.l5?.survivors.find(r => r.key === key),
           opened = row && world.doors.opened.get(`l5-${row.id}`)?.at,
           open = !row || row.status === 'hidden' ? 0 : opened === undefined ? 1 : smooth(Math.min(1, (world.tick - opened) / (doorSwingS * 60)));

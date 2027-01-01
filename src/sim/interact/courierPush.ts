@@ -20,8 +20,8 @@ const reachM = 0.12;
 const grazing = 0.55;
 /** From here on she pushes with all her weight. */
 const square = 0.9;
-/** Share of her running speed at which she can move something: what is light at any pace, a big crate at a crawl. */
-export const pushPace = (mass: number): number => (mass < 15 ? 1 : Math.min(0.55, 12 / mass));
+/** Share of her running speed at which she can move something: what is light at any pace, a bicycle a little slower, a big crate at a crawl. */
+const pushPace = ({ mass, metadata }: PushProp): number => (mass < 15 ? 1 : metadata.class === 'light' ? 0.8 : Math.min(0.55, 12 / mass));
 /** How much a thing turns off when she is not behind its middle: 1 as if it hung free, 0 not at all. */
 const turns = 0.7;
 /** Ticks until she knocks the same thing again: meanwhile she can press on past it. */
@@ -65,7 +65,7 @@ export function pushLoose(courier: EntitySnapshot, item: PushProp, mx: number, m
     pressing = -(mx * nx + mz * nz);
   if (depth <= 0 || pressing < grazing) return undefined;
   const { body, mass } = item,
-    pace = pushPace(mass),
+    pace = pushPace(item),
     v = body.linvel(),
     since = tick - (item.knockedAt ?? -knockTicks);
   if (item.metadata.kickable && (since < 0 || since >= knockTicks)) {

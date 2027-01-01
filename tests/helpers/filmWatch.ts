@@ -15,7 +15,7 @@ export function filmHost(world: SimWorld): LevelViewHost {
   const view = new View();
   view.reset(world.entities.get(1)!.transform);
   unloadedCast(world, view);
-  return { world, view, districts: () => undefined, npcs: () => null, vfx: () => null, postEffect() {}, character: () => null } as unknown as LevelViewHost;
+  return { world, view, districts: () => undefined, npcs: () => null, vfx: () => null, postEffect() {}, presentCourierStage() {}, character: () => null } as unknown as LevelViewHost;
 }
 
 /** Plays on until `over`, as the game does: a step of the story, then the scene's camera. With `skipAt` a key is pressed after so many steps. */

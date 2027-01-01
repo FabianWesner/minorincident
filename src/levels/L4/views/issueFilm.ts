@@ -12,25 +12,28 @@ import { longGunHolds } from '../../../render/characters/GunAim';
 import { l4 } from '../data';
 import { issuing } from '../war/issue';
 
-const both: Shot = { size: 'two', frame: [0, 1.12, 128, 3.5, 0.5, 33, -0.12, 0.6] };
-const hands: Shot = { size: 'detail', frame: [0, 1.16, 138, 2.5, 0.42, 32, -0.05, 0.56] };
-const face: Shot = { size: 'close', frame: [0.05, 1.14, 34, 1.55, 0.12, 33, -0.14, 0.66] };
+/** Over her shoulder and from above: the gun lies across the picture, and his face is free over it. */
+const both: Shot = { size: 'two', frame: [0.1, 1.28, 138, 3, 0.62, 33, -0.12, 0.6] };
+const hands: Shot = { size: 'detail', frame: [0.1, 1.24, 126, 2.1, 0.85, 32, -0.08, 0.56] };
+const face: Shot = { size: 'close', frame: [0.08, 1.14, 16, 1.75, 0.16, 33, -0.1, 0.64] };
 
-/** The gun lies across the desk, its grip towards her right hand: middle of the desk, and the height it lies at. */
-const desk = { x: -25.3, z: 0.3, y: 0.99 },
-  scale = longGunHolds['wpn.machine-gun'].scale,
-  across = -Math.PI / 2;
-/** Where he stands behind the desk. */
-const his = -25.9;
-/** Metres towards her and up: held out over the desk, and then before her chest. */
-const out = { x: 0.22, y: 0.17 },
-  hers = { x: 0.5, y: 0.1 },
-  /** She comes right up to the desk. */
-  closer = 0.1;
-/** Seconds: his hands are on it, it is held out, hers are on it too, he has let go, it is at her side. */
-const at = { his: 0.75, out: 1.55, hers: 1.8, gone: 1.95, down: 2.65 };
+/** The gun lies across the desk before him, its grip towards her right hand: the grip, and the height it lies at. */
+const desk = { x: -25.42, z: 0.24, y: 0.99 },
+  /** Held out over the desk. */
+  out = { x: -25.11, y: 1.13 },
+  /** Before her chest: ahead of her, and its height. */
+  hers = { ahead: 0.27, y: 1.03 },
+  scale = longGunHolds['wpn.machine-gun'].scale;
+/** Where he stands behind the desk, on his step, and how far he bends over it. */
+const his = { x: -25.81, z: 0.39 },
+  bend = 0.42;
+/** She comes right up to the desk, metres; with the gun she turns away from it, radians. */
+const closer = 0.2,
+  away = 1.1;
+/** Seconds: his hands are on it, it is held out, hers are on it too, he lets go, she has it before her chest. */
+const at = { his: 0.55, out: 1.1, hers: 1.45, gone: 1.95, down: 2.6 };
 /** Metres along the gun from its grip: his hands outside, hers between them. */
-const grips = { stock: -0.16, front: 0.46, grip: 0.02, support: 0.27 };
+const grips = { stock: -0.13, front: 0.42, grip: 0.02, support: 0.27, middle: 0.145 };
 
 export class IssueFilm {
   readonly object = new Group();
@@ -42,15 +45,23 @@ export class IssueFilm {
     this.object.name = 'Fairhaven • issued gun';
   }
   private readonly takes: readonly Take[] = [
-    { seconds: 1.15, shot: both, line: () => this.line() },
-    { seconds: 1.05, shot: hands, line: () => this.line() },
-    { seconds: Infinity, shot: face, line: () => ({ ...this.line(), a: this.at(1) }) },
+    { seconds: 1.25, shot: both, line: () => this.line() },
+    { seconds: 0.95, shot: hands, line: () => this.line() },
+    {
+      seconds: Infinity,
+      shot: face,
+      line: () => {
+        const { x, z } = this.at(1),
+          yaw = Math.PI - away;
+        return { a: { x, z }, b: { x: x + Math.cos(yaw), z: z - Math.sin(yaw) }, floor: 0 };
+      },
+    },
   ];
   private at(id: number) {
     return this.host.world.entities.get(id)!.transform;
   }
   private line() {
-    return { a: { x: -25.1, z: l4.calm.counter[1] }, b: { x: -26.1, z: l4.calm.counter[1] }, floor: 0 };
+    return { a: { x: -25.2, z: his.z }, b: { x: -26.2, z: his.z }, floor: 0 };
   }
   /** It waits on the desk until she has it. */
   private lies(shown: boolean): Object3D | undefined {
@@ -64,7 +75,7 @@ export class IssueFilm {
     }
     this.object.visible = shown;
     if (shown) this.gun?.position.set(desk.x, desk.y, desk.z);
-    this.gun?.rotation.set(0, across, 0);
+    this.gun?.rotation.set(0, -Math.PI / 2, 0);
     return this.gun;
   }
   update(): void {
@@ -78,31 +89,41 @@ export class IssueFilm {
     const she = this.at(1),
       up = between(at.his, at.out, t),
       takes = between(at.gone, at.down, t),
-      p = gun.position;
-    p.x += out.x * up + (hers.x - out.x) * takes;
-    p.y += out.y * up + (hers.y - out.y) * takes;
-    // Across the desk it runs towards +z.
-    const on = (along: number, near = 0) => ({ x: p.x + near, y: p.y + 0.02, z: p.z + along }),
-      reach = between(0.25, at.his, t) * (1 - between(at.gone - 0.1, at.gone + 0.2, t)),
-      left = on(grips.stock),
-      right = on(grips.front);
+      weight = between(at.out - 0.1, at.hers, t),
+      step = closer * weight * (1 - takes),
+      facing = Math.PI - away * takes,
+      ahead = { x: Math.cos(facing), z: -Math.sin(facing) },
+      // Its muzzle is at her left all the time.
+      along = { x: ahead.z, z: -ahead.x },
+      p = gun.position,
+      to = (from: number, over: number, end: number) => from + (over - from) * up + (end - over) * takes;
+    gun.rotation.y = facing + Math.PI / 2;
+    p.set(
+      to(desk.x, out.x, she.x - step + ahead.x * hers.ahead - along.x * grips.middle),
+      to(desk.y, out.y, hers.y),
+      to(desk.z, desk.z, she.z + ahead.z * hers.ahead - along.z * grips.middle),
+    );
+    // `near`: the wrist is this far on her side of it.
+    const on = (far: number, near: number) => ({ x: p.x + along.x * far - ahead.x * near, y: p.y + 0.02, z: p.z + along.z * far - ahead.z * near }),
+      left = on(grips.stock, -0.03),
+      right = on(grips.front, -0.04);
     film.shots.players = new Set([1, s.qmId]);
     film.stage.play(s.qmId, {
-      at: [his + 0.08 * up, l4.calm.counter[1], 0],
+      at: [his.x, his.z, 0],
       does: 'stand',
       since: s.issueAt,
-      ...(reach > 0.05 ? { grips: [left.x - 0.09, left.y, left.z, right.x - 0.09, right.y, right.z] } : {}),
-      watch: t < at.his + 0.2 ? [desk.x, desk.y, desk.z] : 1,
+      bow: bend * between(0, at.his, t) * (1 - between(at.gone, at.gone + 0.4, t)),
+      ...(t > 0.12 && t < at.gone ? { grips: [left.x, left.y, left.z, right.x, right.y, right.z] } : {}),
+      watch: t < at.his ? [desk.x, desk.y, desk.z] : 1,
     });
     this.staged = s.qmId;
-    const weight = between(at.out - 0.25, at.hers, t);
     host.presentCourierStage({
       pose: world.entities.get(1)!.survivor!,
       stowed: true,
-      exchange: { step: { x: -closer * weight, z: 0, weight } },
-      ...(Math.hypot(she.x - l4.calm.counter[0], she.z - l4.calm.counter[1]) < 0.3 ? { facingYaw: Math.PI } : {}),
-      // She faces the desk: her left hand is at the front of the gun.
-      ...(weight ? { hold: { left: on(grips.support, 0.05), right: on(grips.grip, 0.05), weight, lean: 0.6 * weight * (1 - takes) } } : {}),
+      exchange: { step: { x: -step, z: 0, weight } },
+      ...(Math.hypot(she.x - l4.calm.counter[0], she.z - l4.calm.counter[1]) < 0.3 ? { facingYaw: facing } : {}),
+      // Her left hand is at the front of the gun.
+      ...(weight ? { hold: { left: on(grips.support, 0.01), right: on(grips.grip, 0.01), weight, lean: 0.7 * weight * (1 - takes) } } : {}),
     });
     film.shots.cast.set(s.qmId, part(t, [[0, { nod: 0.2 }], [1.2, { nod: 0, press: 0.4, browUp: 0.3 }], [2.4, { nod: 0.12, press: 0.5, browUp: 0.45, frown: 0.2 }]]));
     film.shots.cast.set(1, part(t, [[0, { nod: 0.05 }], [1, { nod: 0.1, browUp: 0.5 }], [2.1, { nod: 0.24, browUp: 0.75, open: 0.15 }], [2.8, { nod: -0.1, browDown: 0.35, press: 0.55 }]]));
