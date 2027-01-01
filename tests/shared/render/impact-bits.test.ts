@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { Matrix4, BoxGeometry, Group, Mesh, MeshBasicNodeMaterial, Vector3 } from 'three/webgpu';
 import { bitLimit, ImpactBits } from '../../../src/render/district/ImpactBits';
+import { groundInks } from '../../../src/render/district/groundInks';
 import { SceneryView } from '../../../src/render/district/SceneryView';
 import { SceneryHits } from '../../../src/sim/combat/SceneryHits';
 import { SimWorld } from '../../../src/sim/root/SimWorld';
@@ -99,4 +100,35 @@ test('presentation chip updates leave the simulation state hash unchanged', asyn
     }
   }
   expect(await replay(true)).toEqual(await replay(false));
+});
+
+test('an explosion tears out the ground it stands on: road, paving and lawn each give their own colours', () => {
+  const square = (x: number): [number, number][] => [[x, 0], [x + 10, 0], [x + 10, 10], [x, 10]];
+  const world = {
+    systems: {
+      districts: {
+        districts: [
+          {
+            origin: [100, 0],
+            layout: {
+              surfaces: [
+                { surface: 'grass', polygon: [[0, 0], [40, 0], [40, 10], [0, 10]] },
+                { surface: 'asphalt', polygon: square(10) },
+                { surface: 'tile', polygon: square(20) },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  } as unknown as SimWorldType;
+  const [lawn, road, paving, outside] = [105, 115, 125, 300].map(x => groundInks(world, x, 5));
+  expect(new Set([lawn, road, paving, outside]).size).toBe(4);
+  expect(road[0]).toBe('#826e74');
+  expect(paving[0]).toBe('#d9b99a');
+  // No upright brick: every chip tapers towards its top.
+  const pool = new ImpactBits(),
+    pos = pool.mesh.geometry.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) if (pos.getY(i) > 0) expect(Math.abs(pos.getX(i))).toBeLessThan(0.34);
+  pool.dispose();
 });

@@ -1,15 +1,35 @@
 import {
   BoxGeometry,
+  type BufferGeometry,
+  type ColorRepresentation,
   Color,
   DynamicDrawUsage,
   InstancedMesh,
   Matrix4,
   MeshLambertNodeMaterial,
+  type Node,
   Quaternion,
   Vector3,
 } from 'three/webgpu';
+import { diffuseColor } from 'three/tsl';
 
 export const bitLimit = 288;
+
+/** A splinter of stone or clod: no side stands upright and no two corners match, so it never looks like a small brick. */
+function chip(): BufferGeometry {
+  const geometry = new BoxGeometry(1, 1, 1).toNonIndexed(),
+    pos = geometry.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i),
+      y = pos.getY(i),
+      z = pos.getZ(i),
+      corner = (x > 0 ? 1 : 0) + (z > 0 ? 2 : 0),
+      out = (y > 0 ? [0.42, 0.66, 0.5, 0.3] : [0.94, 0.72, 1, 0.84])[corner];
+    pos.setXYZ(i, x * out, y > 0 ? [0.5, 0.18, 0.34, 0.46][corner] : y, z * out);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
 
 /** Bounded pool of small plaster, brick and earth clods that settle on the ground and stay for the level. */
 export class ImpactBits {
@@ -25,7 +45,10 @@ export class ImpactBits {
   private readonly color = new Color();
 
   constructor() {
-    this.mesh = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshLambertNodeMaterial({ color: '#ffffff' }), bitLimit);
+    const material = new MeshLambertNodeMaterial({ color: '#ffffff' });
+    // The street throws light back at a side turned away from the sun; without it every chip was a black speck.
+    (material as unknown as { emissiveNode: Node }).emissiveNode = diffuseColor.rgb.mul(0.2);
+    this.mesh = new InstancedMesh(chip(), material, bitLimit);
     this.mesh.name = 'impact-bits';
     this.mesh.frustumCulled = false;
     this.mesh.receiveShadow = true;
@@ -37,14 +60,22 @@ export class ImpactBits {
     return this.count;
   }
   /** Static chips that settle on the ground where they land. */
-  add(x: number, z: number, n: number, spread: number, inks: readonly string[], ground: (x: number, z: number) => number): void {
+  add(
+    x: number,
+    z: number,
+    n: number,
+    spread: number,
+    inks: readonly ColorRepresentation[],
+    ground: (x: number, z: number) => number,
+    large = 1,
+  ): void {
     for (let i = 0; i < n; i++) {
       const seed = ++this.serial,
         a = seed * 2.39996,
         r = Math.sqrt((seed % 11) / 11) * spread,
         px = x + Math.cos(a) * r,
         pz = z + Math.sin(a) * r,
-        width = 0.04 + ((seed * 7) % 5) * 0.015,
+        width = (0.04 + ((seed * 7) % 5) * 0.015) * large,
         height = 0.018 + ((seed * 5) % 4) * 0.009;
       // Average the four corners so a clod never floats over a kerb or slope.
       const h =
