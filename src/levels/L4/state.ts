@@ -1,4 +1,5 @@
 /** L4 mission state (MissionState.l4): serializable, snapshotted by checkpoints. */
+import type { HouseEmergence } from '../../sim/outbreak/HouseEmergence';
 import { tickFields } from '../../core/ticks';
 /** Serializable L4 controller state. Ticks are sim ticks, 0 = not yet. */
 export interface L4State {
@@ -80,6 +81,7 @@ export interface L4State {
   perimeterCursor: number;
   perimeterPending: number;
   origin: Record<number, number>;
+  churchDoor?: HouseEmergence;
   alarmPending: number;
   alarmCursor: number;
   /** PO 2026-11-30: opening-wave members given the spearhead grace. */ war0Spear?: number;
@@ -177,6 +179,7 @@ export const l4Ticks = tickFields<L4State>({
   issueAt: 'tick',
   gunAt: 'tick',
   turnDueAt: 'tick',
+  churchDoor: { obj: { walking: { each: { obj: { until: 'tick' } } }, next: 'tick' } },
   turnAt: 'tick',
   warAt: 'tick',
   lineBreakAt: 'tick',

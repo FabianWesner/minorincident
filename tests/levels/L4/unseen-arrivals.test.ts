@@ -19,3 +19,26 @@ test('an exposed street mouth still supplies an unseen runner and Alpha', async 
     world.dispose();
   }
 }, 180_000);
+
+test('the turn admits the alarm behind cover and the church runner walks through the door', async () => {
+  const { world, mission } = await loadMission('L4', 1);
+  try {
+    mission.loadCheckpoint('turn');
+    const war = l4Of(mission)!;
+    world.update();
+    expect(war.s.emergedIds).toHaveLength(32);
+    for (const id of war.s.emergedIds) {
+      const body = world.entities.get(id)!;
+      expect(war.infected.director.hiddenFromHer(body.transform)).toBe(true);
+    }
+    const door = war.s.churchDoor!;
+    const runner = world.entities.get(door.ids[0])!;
+    expect(runner.emerging).toBe(true);
+    expect(runner.transform.x).toBeLessThan(door.x);
+    for (let i = 0; i < 120 && runner.emerging; i++) world.update();
+    expect(runner.emerging).toBeFalsy();
+    expect(runner.transform.x).toBeGreaterThan(door.x);
+  } finally {
+    world.dispose();
+  }
+}, 180_000);
