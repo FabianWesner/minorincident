@@ -40,10 +40,15 @@ export const l7Encounters = {
   /** The checkpoint of the long run: taken from `x` on, at the latest at `lastX`. */
   townEdge: { x: 94, z: 15, lastX: 40 },
   /** From `fromX` on everybody between `nearM` and `reachM` of her is sent for her. The escort holds most of them in the
-   * corridor; so many of the street packs she has run past, each at least `lostM` behind, take the alley
-   * instead, which opens beside the bus: in ranks from its first place behind the corner,
-   * `rankM` apart, so that they come one after the other as long as the boarding lasts. */
-  siege: { fromX: -45, everyTicks: 60, nearM: 8, reachM: 90, alley: { x: -78, z: 30, ranks: 5, abreast: 6, rankM: 12, lostM: 60 } },
+   * corridor; so some of the street packs she has run past, each at least `lostM` behind, come by the rear yards instead: a row
+   * of `abreast` from behind the houses every `everyTicks`, as long as the group climbs in. */
+  siege: {
+    fromX: -38,
+    everyTicks: 60,
+    nearM: 8,
+    reachM: 90,
+    yards: { x: -71.5, z: 19, abreast: 4, gapM: 1.3, everyTicks: 100, count: 32, lostM: 45 },
+  },
   // The party forms east of the courier, behind the westbound escape heading.
   // Keep the opening pack close enough to engage at pickup; its east rank
   // still clears the nearest follower by 3 m including both body radii.

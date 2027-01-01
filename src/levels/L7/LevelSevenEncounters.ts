@@ -31,8 +31,8 @@ export interface L7EncounterState {
   passageReady: boolean;
   /** She has reached the edge of the town with her group: a death after it does not cost the whole run. */
   townEdge?: boolean;
-  /** Some of the street packs have taken the alley to the bus. */
-  flanked?: boolean;
+  /** So many of the street packs have come through the rear yards to the bus, and when the next row does. */
+  yards?: { came: number; next: number };
   waitAt: number;
   requestedGroups?: number[];
   /** Street packs still arriving in small groups round their junction (see l7ScatterPoint). */
@@ -595,41 +595,46 @@ export class LevelSevenEncounters {
           ai.release(e);
     }
   }
-  /** At the bus, while the group climbs in: everybody who still lives within reach comes for her, past the noise of the
-   * escort's rifles. Without it seventy stood about the corridor and watched them leave. */
+  /** At the bus, while the group climbs in: the street packs within reach come for her, past the noise of the escort's
+   * rifles; the escort keeps its own fight with those of the corridor. Without it seventy stood about and watched them leave. */
   private besiege(p: Point): void {
     const w = this.world,
       ai = w.systems.infected!,
       { fromX, everyTicks, reachM, nearM } = l7Encounters.siege;
-    if (!this.state.started || p.x > fromX || w.tick % everyTicks || l7DepartureOf(w)?.cinematic) return;
-    this.throughAlley(p);
+    if (!this.state.started || p.x > fromX || l7DepartureOf(w)?.cinematic) return;
+    this.throughYards(p);
+    if (w.tick % everyTicks) return;
     for (const e of ai.active) {
       const pack = e.infected!.pack,
         away = distance(e.transform, p);
-      if (pack < l7Encounters.finalGroup || pack > l7Encounters.firstStreetGroup + 13 || away > reachM || away < nearM) continue;
+      if (pack <= l7Encounters.firstStreetGroup || pack > l7Encounters.firstStreetGroup + 13 || away > reachM || away < nearM) continue;
       if (e.health.current <= 0 || e.corpse || e.hidden || e.pendingAdmission) continue;
       ai.press(e.id, 1, w.tick + 20 * 60);
       ai.rush(e.id, p, w.tick + 20 * 60, true);
     }
   }
-  /** Some of those she has left behind come round by the rear yards: only from so far back in the burning street that nobody misses them there. */
-  private throughAlley(p: Point): void {
+  /** Some of those she has left behind come round by the rear yards, a row at a time and the farthest first: only from so far
+   * back in the burning street that nobody misses them there. */
+  private throughYards(p: Point): void {
     const s = this.state,
       w = this.world,
       ai = w.systems.infected!,
-      { x, z, ranks, abreast, rankM, lostM } = l7Encounters.siege.alley;
-    if (s.flanked) return;
-    s.flanked = true;
-    let n = 0;
-    for (const e of ai.active) {
-      if (n >= ranks * abreast) break;
-      const brain = e.infected!,
-        at = e.transform;
-      if (brain.pack <= l7Encounters.firstStreetGroup || brain.pack > l7Encounters.firstStreetGroup + 13 || infectedTraits(e.archetype)?.alpha) continue;
-      if (e.health.current <= 0 || e.corpse || e.hidden || e.pendingAdmission || (brain.recoverAt ?? -1) >= 0 || brain.human?.mode === 'bite') continue;
-      if (at.x < p.x + lostM) continue;
-      const to = { x: x + ((n % abreast) - (abreast - 1) / 2) * 1.1, z: z - Math.floor(n / abreast) * rankM };
-      if (w.solids.relocate(e, { ...to, y: w.systems.districts!.groundHeight(to.x, to.z) + 0.7 }, 'l7.alley', 3)) n++;
+      { x, z, abreast, gapM, everyTicks, count, lostM } = l7Encounters.siege.yards,
+      way = (s.yards ??= { came: 0, next: w.tick }),
+      { firstStreetGroup } = l7Encounters;
+    if (way.came >= count || w.tick < way.next) return;
+    way.next = w.tick + everyTicks;
+    const lost = ai.active
+      .filter(e => {
+        const { pack, recoverAt, human } = e.infected!;
+        if (pack <= firstStreetGroup || pack > firstStreetGroup + 13 || infectedTraits(e.archetype)?.alpha) return false;
+        if (e.health.current <= 0 || e.corpse || e.hidden || e.pendingAdmission || (recoverAt ?? -1) >= 0) return false;
+        return human?.mode !== 'bite' && e.transform.x >= p.x + lostM;
+      })
+      .sort((a, b) => b.transform.x - a.transform.x || a.id - b.id);
+    for (const [i, e] of lost.slice(0, abreast).entries()) {
+      const at = { x: x + (i - (abreast - 1) / 2) * gapM, z };
+      if (w.solids.relocate(e, { ...at, y: w.systems.districts!.groundHeight(at.x, at.z) + 0.7 }, 'l7.yards', 3)) way.came++;
     }
   }
   /** The courier stands in one of the corridor's two entrances (the east mouth, or the west end round the bus). */
@@ -726,6 +731,7 @@ export class LevelSevenEncounters {
         alarm: { obj: { until: 'tick' } },
         arrivals: { each: { obj: { tick: 'tick' } } },
         trickles: { each: { obj: { next: 'tick' } } },
+        yards: { obj: { next: 'tick' } },
       },
     },
   });

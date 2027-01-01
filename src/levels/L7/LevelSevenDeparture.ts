@@ -368,8 +368,6 @@ export class LevelSevenDeparture {
       t = Math.min(1, since / (cfg.seconds * 60));
     if (w.tick - s.startedAt >= ticks(cfg.doorS)) w.doors.close(vehicleDoorId(s.busId));
     if (since <= 0) {
-      // The last ones in the way step aside while it still stands.
-      this.clearGuards(this.bus.transform.x);
       if (since % 6 === 0) emitEngine(w, s.busId, 0, true);
       return;
     }
