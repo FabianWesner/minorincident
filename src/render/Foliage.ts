@@ -574,9 +574,10 @@ export class Foliage extends Group {
   setWorn(id: string, form: string | null): void {
     const old = this.worn.get(id);
     if (old === form) return;
-    if (old) this.countWorn(old, -1);
+    if (old && old !== 'hedge|bare') this.countWorn(old, -1);
     if (form) {
       this.worn.set(id, form);
+      if (form === 'hedge|bare') return;
       this.countWorn(form, 1);
       if (this.batches.some(b => !b.worn?.has(form))) this.prepareWorn([form]);
     } else this.worn.delete(id);

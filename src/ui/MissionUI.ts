@@ -173,7 +173,11 @@ export class MissionUI {
     this.text(this.subtitle, spoken ?? cinematic?.caption ?? (line ? captionText(this.world, line.id, line.text) : ''));
     attribute(this.subtitle, 'data-line-id', line?.id ?? '');
     this.root.classList.toggle('is-left', street && this.captionSide.of(this.world.tick, this.subtitle.hidden ? '' : this.subtitle.textContent, left));
-    if (this.captionPlace.update(this.world, camera, playing && !film && !street && !cinematic)) this.positionCaptions();
+    // A caption placed before the cut can cover the entire fall.
+    const falling = playing && !film && !cinematic && this.world.entities.get(1)?.survivor?.diedAt != null;
+    const moved = this.root.classList.contains('is-falling') !== falling;
+    this.root.classList.toggle('is-falling', falling);
+    if (this.captionPlace.update(this.world, camera, playing && !film && !street && !cinematic && !falling) || moved) this.positionCaptions();
     // A held result card shows in 'progression' too (levels that continue on their own); the sim phase is unchanged.
     const phase = resultCardVisible(this.world) ? 'result' : state.phase;
     setHidden(this.panel, playing || !!cinematic);

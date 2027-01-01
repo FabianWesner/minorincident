@@ -337,3 +337,20 @@ test('a mark counts as gone only where the boards have broken off', () => {
     dispose();
   }
 });
+
+test.each(['lod0', 'lod2'] as const)('a blast between pictures of one tick strips the bush at %s', band => {
+  const { wear, refs, worn, world, dispose } = wearScene('prop.garden-bush-small', 1, band);
+  try {
+    const queue = world.systems.combat.scenery.pending;
+    const ray = queue.pop()!;
+    wear.prewarmLoad();
+    wear.update(world as never);
+    expect(worn).toHaveLength(0);
+    queue.push({ ...ray, action: 'explosion.grenade', range: 0, blast: 2.6 });
+    wear.update(world as never);
+    expect(refs[0].userData.destructed).toBe(true);
+    expect(worn.at(-1)?.[1]).toBe('hedge|bare');
+  } finally {
+    dispose();
+  }
+});

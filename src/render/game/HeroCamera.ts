@@ -23,6 +23,7 @@ import {
 import { Boom, clearOf, frameFeet, keepInPicture } from './Boom';
 import { aboveLength, abovePitch, OverHeads } from './overHeads';
 import { Reticle } from './Reticle';
+import { fallCover } from './DeathCamera';
 import { FallShot } from './fallShot';
 import { gunPitch, overGun } from './gunSight';
 
@@ -102,6 +103,8 @@ export class HeroCamera {
   private readonly heads = new HeadRoom();
   private readonly over = new OverHeads();
   private readonly fall = new FallShot();
+  levels: readonly Pick<import('../levelView').LevelView, 'object'>[] = [];
+  private cover?: ReturnType<typeof fallCover>;
   private readonly reticle = typeof document === 'undefined' ? undefined : new Reticle();
   private readonly lens = { position: this.shown.position, target: this.target, frame: () => this.shown.fov };
   /** This step went to another place at once: no picture may lie between the two. */
@@ -243,6 +246,7 @@ export class HeroCamera {
     const lies = player.survivor?.diedAt != null && view.streetPreview && !view.streetCutaway && phase !== 'result' && !storyShot(world)?.camera;
     if (!lies || (!fall.active && (this.mode === 'game' || aboard || player.hidden))) {
       if (fall.active) {
+        this.cover = undefined;
         this.suspended = true;
         this.mode = 'game';
         this.release();
@@ -251,11 +255,13 @@ export class HeroCamera {
     }
     if (!fall.active) {
       this.feet.set(focus.x, focus.y - feetOffset, focus.z);
-      fall.begin(world, scenery, shown, this.feet, this.heading, view.streetRoom > 0, view.streetTrim);
+      this.cover = fallCover(this.levels, scenery);
+      const roof = this.cover.occludesSegment(this.eye.copy(this.feet).addScaledVector(up, 1.35), this.probe.copy(this.feet).addScaledVector(up, 4));
+      fall.begin(world, this.cover, shown, this.feet, this.heading, view.streetRoom > 0 || roof, view.streetTrim);
       this.mode = 'behind';
       this.glide = 1;
     }
-    fall.step(world, scenery, shown, behindFraming.foot.fov + portraitWiden(view.camera.aspect), seconds, view.streetTrim);
+    fall.step(world, this.cover, shown, behindFraming.foot.fov + portraitWiden(view.camera.aspect), seconds, view.streetTrim);
     this.present('foot');
     // So close to her she has no body, as before her own eyes. Hidden altogether a fallen figure would not come back.
     if (view.hideBody) {

@@ -1,4 +1,5 @@
 import { Boarding, emptyBoarding, seatHidden, type BoardingSpot } from '../../sim/vehicles/Boarding';
+import { vehicleDoors } from '../../data/vehicleDoors';
 import { L2TruckDrive } from './L2TruckDrive';
 import { Rng } from '../../core/Rng';
 import { l2, l2WeaponPickup } from './data';
@@ -280,6 +281,26 @@ export class LevelTwoRescue {
     if (!s || s.phase !== 'alarm' || !s.crewIds.includes(e.id)) return false;
     return !!crewBoarding(this)?.walk(e, { admit: s.seated });
   }
+  /** Follow the same steps the courier climbs down, mirrored to the market side. */
+  private stepDown(e: EntitySnapshot, end: Point, u: number, height: number): void {
+    const truck = this.world.entities.get(this.s.truckId)!,
+      t = truck.transform,
+      [road, , sill] = vehicleDoors[truck.archetype].way,
+      c = dCos(t.yaw),
+      s = dSin(t.yaw);
+    // Clear the jamb before fanning out to the original running marks.
+    const down = Math.min(1, u * 2),
+      across = Math.max(0, u * 2 - 1),
+      out = sill[2] + (road[2] - sill[2]) * down,
+      x = t.x + c * sill[0] - s * out,
+      z = t.z - s * sill[0] - c * out;
+    e.hidden = false;
+    e.transform.x = x + (end.x - x) * across;
+    e.transform.z = z + (end.z - z) * across;
+    e.transform.y = height + sill[1] * (1 - down);
+    e.transform.yaw = t.yaw + Math.PI / 2;
+    this.world.spatial.set(e.id, e.transform.x, e.transform.z);
+  }
   /** The corgi's boarding (crewBoarding, last aboard) and its exit at the arrival. */
   boardCompanion(e: EntitySnapshot): boolean {
     const s = this.mission.state.l2,
@@ -287,16 +308,11 @@ export class LevelTwoRescue {
     if (!s || !c) return false;
     if (e.health.current <= 0 || e.infected) return false;
     if (s.phase === 'arrived' && e.passengerOf === s.truckId && s.companionExit) {
-      const t = this.world.entities.get(s.truckId)!.transform,
-        elapsed = this.world.tick - s.arrivedAt;
+      const elapsed = this.world.tick - s.arrivedAt;
       const start = ticks(0.8 + s.crewIds.length * 0.6),
         u = Math.max(0, Math.min(1, (elapsed - start) / ticks(0.5)));
       if (elapsed < start) return true;
-      e.hidden = false;
-      e.transform.x = t.x + (s.companionExit.x - t.x) * (0.55 + 0.45 * u);
-      e.transform.z = t.z + (s.companionExit.z - t.z) * (0.55 + 0.45 * u);
-      e.transform.y = 0.3 + 0.45 * (1 - u);
-      this.world.spatial.set(e.id, e.transform.x, e.transform.z);
+      this.stepDown(e, s.companionExit, u, 0.3);
       if (u >= 1) {
         delete e.passengerOf;
         this.world.solids.admit(e, 'l2.companion.exit');
@@ -372,14 +388,9 @@ export class LevelTwoRescue {
         e.civilian.story = { clip: 'npc-stand-up', start: tick };
       }
       const p = s.crewExitTo[i]!,
-        u = Math.min(1, elapsed / ticks(0.6)),
-        weight = u * u * (3 - 2 * u);
+        u = Math.min(1, elapsed / ticks(0.6));
       const y = (world.systems.districts?.groundHeight(p.x, p.z) ?? 0) + 0.7;
-      e.hidden = false;
-      e.transform.x = t.x + (p.x - t.x) * (0.55 + 0.45 * weight);
-      e.transform.z = t.z + (p.z - t.z) * (0.55 + 0.45 * weight);
-      e.transform.y = y + 0.65 * (1 - weight);
-      world.spatial.set(id, e.transform.x, e.transform.z);
+      this.stepDown(e, p, u, y);
       if (u < 1) continue;
       delete e.passengerOf;
       world.solids.admit(e, 'l2.passenger.exit');
@@ -580,15 +591,15 @@ export class LevelTwoRescue {
       s.runKidAt = tick;
       this.mission.radio('L2.runKid');
     }
-    if (s.radioAt && !s.gateClosedAt)
-      for (const id of s.officerIds) {
-        const e = world.entities.get(id),
-          c = e?.civilian;
-        if (!c?.ally || c.ally.targetId) continue;
-        const near = dHypot(player.transform.x - e!.transform.x, player.transform.z - e!.transform.z) < 30;
-        if (near && c.story?.clip !== 'npc-wave-in') c.story = { clip: 'npc-wave-in', start: tick };
-        else if (!near && c.story) c.story = null;
-      }
+    // One forward post calls her through. The other three keep covering the road.
+    const guide = world.entities.get(s.officerIds[1]);
+    const c = guide?.civilian;
+    if (guide && c?.ally) {
+      const signal = s.radioAt && !s.gateClosedAt && !c.ally.targetId &&
+        dHypot(player.transform.x - guide.transform.x, player.transform.z - guide.transform.z) < 30;
+      if (signal && c.story?.clip !== 'npc-wave-in') c.story = { clip: 'npc-wave-in', start: tick };
+      else if (!signal && c.story?.clip === 'npc-wave-in') c.story = null;
+    }
   }
 
   /** Cheat/test path (`completeObjective` in the gap after the doors, the only step without an active objective): fires the radio now. Never used by gameplay or bots. */

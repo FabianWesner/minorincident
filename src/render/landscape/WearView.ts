@@ -1,4 +1,4 @@
-import { Group, Matrix4, Object3D } from 'three/webgpu';
+import { Color, Group, Matrix4, Object3D } from 'three/webgpu';
 import { worldAssets } from '../../content/assets/worldDefinitions';
 import { FIXED_DT } from '../../core/Clock';
 import { actionTraits } from '../../data/actions/catalog';
@@ -25,13 +25,17 @@ interface Target {
   sx: number;
   sy: number;
   sz: number;
-  reach: number; form?: string;
+  reach: number;
+  form?: string;
+  scorched?: boolean;
 }
 interface Track {
   x: number;
   z: number;
   tick: number;
 }
+const ash = new Color('#635144');
+const intact = new Color(0xffffff);
 const leafInks = ['#628b39', '#94b84a', '#3f6a33', '#cfe86c'];
 const splinterInks = ['#b37337', '#ffdc92', '#804132', '#d78441'];
 const bedInks = ['#a55a34', '#d78441', '#b45939', '#4a3526', '#ff8294', '#fff3bb', '#628b39'];
@@ -274,6 +278,12 @@ export class WearView extends Group {
       if (d > radius) return;
       const close = d < radius * 0.62;
       if (t.piece.kind === 'hedge') {
+        // The procedural crown is a separate draw on high detail. Strip it
+        // at the blast centre even when a vehicle flattened the bush first.
+        if (close && !t.scorched) {
+          t.scorched = true;
+          if (t.piece.flattened) this.mark(t);
+        }
         if (t.piece.flattened) return;
         this.localPoint(t, x, 0.7, z, local);
         const ox = Math.max(0, Math.abs(local[0]) - t.dims.x / 2),
@@ -441,7 +451,7 @@ export class WearView extends Group {
           t.ref.userData.destructed = hidden;
           this.district.dirtyEntries.add(t.entry);
         }
-        if (wearKind(t.asset) === 'hedge') this.district.foliage.setWorn(t.piece.id, hidden ? form : null);
+        if (wearKind(t.asset) === 'hedge') this.district.foliage.setWorn(t.piece.id, hidden ? (t.scorched ? 'hedge|bare' : form) : null);
       }
       for (const mesh of batch?.meshes ?? []) {
         this.forms.use(mesh);
@@ -451,7 +461,9 @@ export class WearView extends Group {
           this.local.compose(t.ref.position, t.ref.quaternion, t.ref.scale);
           this.scratch.makeTranslation(t.entry.origin[0], 0, t.entry.origin[1]).multiply(this.local);
           mesh.setMatrixAt(i, this.scratch);
+          if (t.scorched || mesh.instanceColor) mesh.setColorAt(i, t.scorched ? ash : intact);
         }
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
         mesh.instanceMatrix.needsUpdate = true;
         mesh.visible = mesh.count > 0;
       }
@@ -491,7 +503,15 @@ export class WearView extends Group {
       this.tick = world.tick - 1;
       this.player.tick = -1;
     }
-    if (this.tick === world.tick) return;
+    // SceneryView drains the hit queue after every picture. A blast can
+    // arrive between two pictures of the same tick, even while paused.
+    if (this.tick === world.tick) {
+      if (world.systems.combat?.scenery.pending.length) {
+        this.processRays(world, player.transform.x, player.transform.z);
+        if (this.damaged.size) this.syncForms();
+      }
+      return;
+    }
     if (!this.built) {
       if (!this.district.lodBatches.length) return;
       this.bind();

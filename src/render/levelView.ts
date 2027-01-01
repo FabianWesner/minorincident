@@ -71,6 +71,8 @@ export interface StagedCourier {
     right: { x: number; y: number; z: number };
     /** The palms lie flat against it, fingers up, instead of over its edge. */
     flat?: boolean;
+    /** A two-handed tool that passes from this grip to the equipped weapon. */
+    tool?: Object3D;
     /** How far the hands have come there, 0 to 1 (without it: they are there), and how far she bends forward (radians). */
     weight?: number;
     lean?: number;

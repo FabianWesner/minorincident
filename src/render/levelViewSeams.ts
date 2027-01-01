@@ -626,12 +626,12 @@ export const levelViewSeams = {
     reason: 'L9 supplies its authored StagedCourier.downed through this shared contract.',
   },
   'src/render/levelView.ts:StagedCourier.exchange': {
-    dispatch: 'level', levels: ['L4'],
-    reason: 'L4 brings her to the counter for the gun and to the crank of the siren.',
+    dispatch: 'level', levels: ['L2', 'L4'],
+    reason: 'She reaches the axe rack, gun counter or siren before taking hold.',
   },
   'src/render/levelView.ts:StagedCourier.exchange.step': {
-    dispatch: 'level', levels: ['L4'],
-    reason: 'L4 draws her last step up to the counter and to the crank of the siren.',
+    dispatch: 'level', levels: ['L2', 'L4'],
+    reason: 'The last step puts the grips within reach of both hands.',
   },
   'src/render/levelView.ts:StagedCourier.seat': {
     dispatch: 'level', levels: ['L4', 'L10'],
@@ -642,8 +642,8 @@ export const levelViewSeams = {
     reason: 'L4 keeps her pistol away in the peaceful camp while everything else she does goes on.',
   },
   'src/render/levelView.ts:StagedCourier.stowed': {
-    dispatch: 'level', levels: ['L4', 'L5', 'L9'],
-    reason: 'L4, L5 and L9 supply their authored StagedCourier.stowed through this shared contract.',
+    dispatch: 'level', levels: ['L2', 'L4', 'L5', 'L9'],
+    reason: 'The courier puts her weapon away while her hands are occupied.',
   },
   'src/render/levelView.ts:StagedHero.headTarget': {
     dispatch: 'level', levels: ['L4', 'L10'],

@@ -692,6 +692,7 @@ export class Film {
     if (id !== 1) return;
     // The subway has a first-person view of its own, without the street lenses.
     d.firstPerson = eye ? camera : undefined;
+    d.reaching = !!eye && !!(eyes.stage?.exchange || eyes.stage?.hold);
     d.reaction = filmShot?.reaction;
     d.concerned = !!filmShot?.concerned;
   }
@@ -805,9 +806,9 @@ export class Film {
       if (save) skin.local.set(save);
       const pale = !o.e.infected && o.mood?.anger !== undefined ? o.mood.cower : 0;
       if (o.d.row >= 0 && (pale || o.d.pale)) crowd.wear(o.d.row, o.d.colours, (o.d.pale = pale));
-      // Without a head before her own eyes, but with one in her shadow.
+      // Keep the full silhouette in her shadow even when only her arms are visible.
       if (id === 1 && view.eye) for (const m of o.d.model.meshes)
-        if (m.visible && sleeves(m, o.d.skeleton)?.geometry.index?.count !== m.geometry.index?.count) crowd.add(m, o.d.row, 0, 0, 0, 'shade', o.d.row);
+        if (m.visible && sleeves(m, o.d.skeleton, o.d.reaching)?.geometry.index?.count !== m.geometry.index?.count) crowd.add(m, o.d.row, 0, 0, 0, 'shade', o.d.row);
     }
     this.children?.draw(world, crowd);
     this.riders.step(alpha, view, who => this.stocks.has(who));
