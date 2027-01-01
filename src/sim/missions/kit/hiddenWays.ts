@@ -11,7 +11,7 @@ import type { NavGrid } from '../../nav/NavGrid';
 const reachM = 60,
   stepM = 2,
   radius = 0.45,
-  tries = 24;
+  tries = 96;
 const sides = [
   [0, -1],
   [-1, 0],
