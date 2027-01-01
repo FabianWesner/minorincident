@@ -623,8 +623,12 @@ export class LevelOneOutbreak {
     for (const group of groups) {
       if (group.ids.length >= l1v2.street.size) continue;
       if (!ai.population.admits()) return;
-      const cell = ai.nav.nearestCell(group.x + (group.ids.length - 1) * 1.5, group.z, 0.45),
-        at = cell >= 0 && hiddenNear(world, { x: ai.nav.x(cell), z: ai.nav.z(cell) }, l1v2.street.clearM);
+      const cell = ai.nav.nearestCell(group.x + (group.ids.length - 1) * 1.5, group.z, 0.45);
+      if (cell < 0) continue;
+      const home = { x: ai.nav.x(cell), z: ai.nav.z(cell) };
+      // A street in the picture gets nobody more; into another he comes from where she cannot see him, whichever way she looks.
+      if (!ai.director.safe('infected.runner', home)) continue;
+      const at = hiddenNear(world, home, l1v2.street.clearM);
       if (!at) continue;
       // Already-infected street residents have no carried prop to drop at population time.
       const id = outbreak.spawnPedestrian(at, { handProp: null }),
