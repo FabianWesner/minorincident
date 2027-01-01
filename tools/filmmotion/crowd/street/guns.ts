@@ -45,7 +45,7 @@ export class Gunner {
     if (f.mode !== 'up' || f !== this.of) { this.at = undefined; this.who = 0; this.of = f; }
     if (f.mode !== 'up') return void (this.kick = 0);
     // A signalling officer holsters the pistol until he resumes cover.
-    const away = climbs || (f.actor.name === 'beckon' && !a.targetId);
+    const away = climbs || (e.civilian?.story?.clip === 'npc-wave-in' && !a.targetId);
     if (away !== this.away) {
       this.rest();
       this.away = away;
