@@ -25,27 +25,30 @@ export function spawnRoute(controller: LevelTwoRescue): void {
 
 /**
  * Where the next one of a street comes from: its own corner while the picture does not reach there, else further back up that
- * street, else another street of the ambush. Undefined: everything lies in the picture, so he waits.
+ * street, else another street of the ambush. Undefined: everything lies in the picture, so he waits. `shut`: the ways that
+ * had no place for anybody before him in this tick (the search goes over the whole map).
  */
-function unseen(controller: LevelTwoRescue, door: string, goal: Point): Point | undefined {
+function unseen(controller: LevelTwoRescue, door: string, goal: Point, shut: Set<string>): Point | undefined {
   const { world } = controller.mission,
     { nav, director } = world.systems.infected!;
   if (world.tick % 6) return;
   // Where somebody stands already the two would push each other apart, into the picture.
   const hidden = ({ x, z }: Point) =>
     director.offscreen({ x, z }) && world.solids.clear({ x, y: 0.7 + (world.systems.districts?.groundHeight(x, z) ?? 0), z }, 0.4, 0);
-  const corners = [door, ...l2.rescue.ambushDoors.map(([name]) => name).filter(name => name !== door)].map(name =>
-    snapToClear(nav, controller.anchor(name), 0.45),
-  );
-  for (const corner of corners) {
+  for (const name of new Set([door, ...l2.rescue.ambushDoors.map(([name]) => name)])) {
+    const way = `${name} ${goal.x} ${goal.z}`;
+    if (shut.has(way)) continue;
+    const corner = snapToClear(nav, controller.anchor(name), 0.45);
     if (hidden(corner)) return corner;
     const [back] = beyondPicture(world, [corner], goal, 0.45);
     if (hidden(back)) return back;
+    shut.add(way);
   }
 }
 
 export function emergeAmbush(controller: LevelTwoRescue, tick: number): void {
-  const s = controller.s;
+  const s = controller.s,
+    shut = new Set<string>();
   for (const a of s.ambush)
     if (!a.id && tick >= a.at) {
       // Future arrivals wait behind two real conversion slots. Once firefighters
@@ -54,7 +57,7 @@ export function emergeAmbush(controller: LevelTwoRescue, tick: number): void {
       if (!population.admits(1, 'reserved', { cap: population.cap - controller.firefighterTurnReserve() })) continue;
       // Each street runs at the exit nearest to it (the crowd streaming out), not at the courier.
       const [x, z] = l2.rescue.ambushRush[a.door] ?? [-46.5, -38],
-        from = unseen(controller, a.door, { x, z }),
+        from = unseen(controller, a.door, { x, z }, shut),
         id = from && emerge(controller, a.door, { x, z }, undefined, from);
       // Cap/admission pressure defers this identity; it must not cancel an authored arrival.
       if (id) {

@@ -21,6 +21,7 @@ export function updateIssue(war: LevelFourWar): void {
     s.issueAt = world.tick;
     deriveStoryLock(world);
   }
+  if (world.tick - s.issueAt === ticks(l4.calm.saysS)) mission.radio('L4.gun');
   if (world.tick - s.issueAt >= ticks(l4.calm.handOverS)) {
     mission.completeObjective('quartermaster');
     deriveStoryLock(world);

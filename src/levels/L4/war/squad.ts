@@ -62,7 +62,11 @@ export function updateSquad(war: LevelFourWar): void {
   if (!ids.length || !(s.squadTeams ?? 0)) return;
   const allSpawned = (s.squadTeams ?? 0) >= Q.fireteams.length;
   if (!s.squadInAt && allSpawned) {
-    const placed = live.every(e => !e.civilian!.ally!.run),
+    // Whoever ran in first is already fighting and steps about his post: they report when everybody is at his own.
+    const placed = live.every(e => {
+        const { run, post } = e.civilian!.ally!;
+        return !run && dist(e.transform, post!) <= Q.arrivedM;
+      }),
       lastDue = s.sirenAt + ticks(Q.fireteams[Q.fireteams.length - 1].delayS);
     if (placed || tick >= lastDue + ticks(Q.reportS)) {
       s.squadInAt = tick;

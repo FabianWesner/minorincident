@@ -21,9 +21,11 @@ const red = '#d2392c',
 const shaft = { y: 0.98, z: 0.3 },
   round = 0.13,
   apartM = 0.2;
-/** She stands this far before the post; from the edge of the ring she does not come nearer than her step reaches. */
+/** She stands this far before the post and walks there from wherever in the ring she holds it, m/s; a short way takes `onS`.
+ * `stepM`: from the far edge of the ring; somebody who runs off is not held back farther than that. */
 const standsM = 0.68,
-  stepM = 1.25,
+  walkMs = 3,
+  stepM = 2.2,
   onS = 0.3;
 
 function post(low: boolean): Sculpt {
@@ -109,18 +111,18 @@ export class SirenPost extends DistrictDressing {
       on = this.rings(),
       sounds = !!s?.sirenAt && !!s.sirenUntil && world.tick < s.sirenUntil;
     this.last = time;
-    this.weight = Math.max(0, Math.min(1, this.weight + (on ? dt : -dt) / onS));
+    const she = world.entities.get(1)!.transform,
+      [sx, , sz] = this.at(0, 0, standsM),
+      dx = sx - she.x,
+      dz = sz - she.z,
+      far = Math.hypot(dx, dz) || 1;
+    this.weight = Math.max(0, Math.min(1, this.weight + (on ? dt / Math.max(onS, far / walkMs) : -dt / onS)));
     // It gathers speed under her hands and runs down by itself.
     this.spin += ((on && this.weight === 1 ? 9 : sounds ? 5 : 0) - this.spin) * Math.min(1, dt * 3);
     this.turned = (this.turned + this.spin * dt) % (2 * Math.PI);
     this.crank.rotation.x = this.turned;
     if (!this.weight) return this.release();
     const w = this.weight * this.weight * (3 - 2 * this.weight),
-      she = world.entities.get(1)!.transform,
-      [sx, , sz] = this.at(0, 0, standsM),
-      dx = sx - she.x,
-      dz = sz - she.z,
-      far = Math.hypot(dx, dz) || 1,
       k = (Math.min(far, stepM) / far) * w,
       hand = (side: number) => {
         const [x, y, z] = this.at((side * apartM) / 2, shaft.y + round * Math.cos(this.turned), shaft.z + round * Math.sin(this.turned));

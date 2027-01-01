@@ -761,6 +761,10 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** the lines were said on time and shown late, because one queue kept everything in order. A level now declares per line what is urgent, how long it may wait and when it is no longer true (`levels/L*/lineRules.ts`). Compare the tick a line is said with the tick it is shown. A film has its own line, which needs the same rule.
 - **Found:** two soldiers ran shoulder to shoulder for 6 s because their waiting places led to neighbouring posts by the same narrow way. **Apply:** list pairs nearer than 0.85 m over time and draw who waits where by the length of the way, instead of touching the steering.
 - **Mistake:** a general file name in the shared scratchpad (`arch.log`) was written by two lanes at once. **Apply:** begin every scratch file with the name of the lane.
+### 2027-01-01 — L4 again: hands on the gun, and the first step in the camp (lane/l4-story)
+- **Mistake:** I called the hand-over good from a sheet of small pictures; no hand of his was on the gun. His wrists were out of reach behind a counter as high as his shoulders, and a hand that cannot reach just stays short. **Apply:** crop every hand that should hold something at full size, at the start, the middle and the end.
+- **Found:** a layout surface (`layout.surfaces`) raises everybody who stands on it, in the film and in the game. It is the simple way to make somebody taller.
+- **Found:** the crouch after the bus was a figure running 3.2 m/s after the game's place over one metre. And a film that ends in front of her must cut: the glide over her head looks straight down (`View.goBack`).
 
 ### 2027-01-01 — what she carries between two swings, cars on their sides (lane/hold-turn)
 - **Found:** a check of the hold at rest and of single blows passed while the axe stood at her cheek between two blows. Only whole chains with pauses of many lengths showed it, 48 to 119 bad pictures per weapon.
@@ -779,3 +783,4 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** the first attack came at 15.7 s in the passive probe and at 79 s in play. The probe has nobody who shoots. Measure the opening also with the bot and the soldiers that are really there.
 - **Found:** a place for a follower that is worked out from `slot % 3` is shared as soon as there are more followers than places. Count the rank among those who really stand there.
 - **Apply:** a story line has a moment. Every level with a fight has `lineRules`: what is said about a fight is dropped when the fight is over.
+- **Found after the merge (lane/l4-fix):** every new solid needs tests/engine as well as the level's own tests: the hand siren stood in the clear ring of its objective. And a radio report must check what it says: "squad in position" only asked whether the run was over, so any change that shifts the fight could turn its test red.

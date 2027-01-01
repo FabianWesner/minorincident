@@ -289,6 +289,12 @@ function refineTrace(probe: (t: number) => BlockHit | undefined, lo: number, hi:
   }
   return { blocked: true, dist: lo, hit };
 }
+/** The lying body touches no obstacle, and lies outside the room a level keeps free round its convoy vehicles: whoever came to lie
+ * inside that room stood in a solid for everybody who asks the registry. */
+function roomToLie(world: SimWorld, e: EntitySnapshot, boxes: readonly FootprintBox[], x: number, z: number, yaw: number, margin: number): boolean {
+  if (probeFootprint(boxes, x, z, yaw, margin)) return false;
+  return world.solids.clearance.clear({ x, y: e.transform.y, z }, e.combat?.radius ?? 0.35, e);
+}
 /** The nav slide can round a wall end into thin geometry: search nearby clear lying poses, never leaving the body inside. */
 function settleLanding(
   world: SimWorld,
@@ -298,14 +304,14 @@ function settleLanding(
   margin: number,
 ): { x: number; z: number; yaw: number } {
   const all = footprintBoxes(world, e, landing, 4);
-  if (!probeFootprint(all, landing.x, landing.z, yaw, margin)) return { ...landing, yaw };
+  if (roomToLie(world, e, all, landing.x, landing.z, yaw, margin)) return { ...landing, yaw };
   const angles = 16;
   for (let ring = 0.1; ring <= 3.6; ring += 0.1) {
     for (let i = 0; i < angles; i++) {
       const a = (i * Math.PI * 2) / angles,
         x = landing.x + dCos(a) * ring,
         z = landing.z + dSin(a) * ring;
-      if (probeFootprint(all, x, z, yaw, margin)) continue;
+      if (!roomToLie(world, e, all, x, z, yaw, margin)) continue;
       e.transform.x = x;
       e.transform.z = z;
       world.solids.wrote(e, 'combat.fall');
@@ -321,7 +327,7 @@ function settleLanding(
           x = landing.x + dCos(a) * ring,
           z = landing.z + dSin(a) * ring,
           y = yaw + delta;
-        if (probeFootprint(all, x, z, y, margin)) continue;
+        if (!roomToLie(world, e, all, x, z, y, margin)) continue;
         e.transform.x = x;
         e.transform.z = z;
         world.solids.wrote(e, 'combat.fall');
@@ -488,7 +494,7 @@ export function fall(
     move(world, e, back, reboundM);
   } else move(world, e, dir, remaining);
   let landing = { x: e.transform.x, z: e.transform.z };
-  if (probeFootprint(boxes, landing.x, landing.z, yaw, margin)) {
+  if (!roomToLie(world, e, boxes, landing.x, landing.z, yaw, margin)) {
     const settled = settleLanding(world, e, landing, yaw, margin);
     landing = { x: settled.x, z: settled.z };
     yaw = settled.yaw;

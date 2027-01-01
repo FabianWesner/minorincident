@@ -80,6 +80,8 @@ export interface StagedCourier {
   readonly pose: import('../data/survivor').SurvivorState & { shieldPhase?: number; greeting?: import('./characters/motion/briefingPose').Greeting };
   readonly seat?: { x: number; z: number; y: number; yaw: number };
   readonly stowed?: boolean;
+  /** Only her weapon is away: whatever else she does is up to her. */
+  readonly atEase?: boolean;
   readonly downed?: boolean;
 }
 /** A level-authored position, gait and head contact for a rendered hero. */
