@@ -118,6 +118,8 @@ function blowOf(id: string, combo: number) {
   const beat = meleeChains[id]?.[combo] ?? '', side = strikePlanes[beat]?.sweep;
   return /^(overhead|split|chop|driving-blow)$/.test(beat) ? 'overhead' : (side === undefined ? combo % 2 : side > 0) ? 'backhand' : 'forehand';
 }
+/** Seconds for her gun to be up once she aims or the trigger is pressed: the next picture shows it there, and the shot leaves later. */
+const pulled = 1 / 60;
 /** The player: holds what is chosen in the game, aims where she aims there, and strikes, fires, throws and fills up when she does. */
 export class Hands {
   private at?: number[];
@@ -209,7 +211,11 @@ export class Hands {
     const way = due ? shot.aim : run.loadout.state[side].aim, fresh = !this.at;
     this.at ??= [0, 0, 0];
     this.at[0] = x + way.x * 8; this.at[1] = y + 0.3; this.at[2] = z + way.z * 8;
-    if (fresh || (!f.hold && f.actor.name !== 'aim' && f.actor.name !== 'load')) f.aimAt(due ? Math.max(0.05, (shot.activeAt - now) / 60) : 0.1, this.at);
+    if (fresh || (!f.hold && f.actor.name !== 'aim' && f.actor.name !== 'load')) {
+      f.aimAt(pulled, this.at);
+      // Arms with a pistol turn only so far in a tick, as in every blow: with two more it is there.
+      if (!f.hold) for (let k = 0; k < 2; k++) f.tick(1 / 60);
+    }
     return Math.atan2(way.x, way.z);
   }
 }
