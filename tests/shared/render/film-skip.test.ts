@@ -35,3 +35,28 @@ it.skipIf(!known).each(['on her way', 'at rest'])('whoever was moved far while n
     expect(hip()[1], `picture ${i}: not upright`).toBeGreaterThan(high * 0.85);
   }
 });
+
+it.skipIf(!known)('whom a scene gives another place walks there, but after a cut already stands there', () => {
+  const ground = new World();
+  let figure = make('neighbour-man', ground, calm(0, 0, 0));
+  const body = {
+    get figure() { return figure; },
+    shown: { life: {} }, still: false, keep() {}, hold() {}, cut() {}, jumped() {},
+    reset(w: World, x: number, z: number, yaw: number) { figure = make('neighbour-man', w, calm(x, z, yaw)); },
+  } as unknown as Body;
+  const e = { id: 2, transform: { x: 0, y: 0, z: 0, yaw: 0 }, health: { current: 100 }, civilian: { state: 'calm' } } as unknown as EntitySnapshot;
+  const game = { tick: 0, entities: { get: () => e } };
+  const moves = new Moves(game, ground, () => 2);
+  moves.enter(e, 'neighbour-man', body);
+  const rest = { does: 'stand', turn: 0, said: 0, nature: { courage: 0.5, temper: 0.5, company: 0.5, wits: 0.5, expression: 0.5 } } as NonNullable<ReturnType<typeof moves.all.get>>['rest'];
+  moves.all.get(2)!.rest = rest;
+  const go = (n: number) => { for (let i = 0; i < n; i++) { game.tick++; moves.step(1, [0, 4, 5], 1250, 1); } };
+  const off = () => Math.hypot(figure.body.X[0] - 8, figure.body.X[2]);
+  go(30);
+  rest!.place = [8, 0, 0];
+  go(30);
+  expect(off(), 'on foot without a cut').toBeGreaterThan(5);
+  moves.faceAnew();
+  go(1);
+  expect(off()).toBeLessThan(0.25);
+});

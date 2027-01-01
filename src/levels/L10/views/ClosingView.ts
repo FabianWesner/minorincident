@@ -5,7 +5,7 @@ import { epiloguePull } from '../LevelTenEpilogue';
 import { l10Closing } from '../closing';
 
 /** "It is delivered." She sits on the steps in the first sun, the dog's head on her knee, before the view goes up over the land. */
-const both: Shot = { size: 'two', frame: [0.16, 0.82, 62, 1.95, 0.3, 32, -0.1, 0.55] };
+const both: Shot = { size: 'two', frame: [0.14, 0.76, 38, 2.05, 0.55, 31, -0.1, 0.55] };
 const face: Shot = { size: 'close', frame: [0.08, 0.99, 34, 1.35, -0.02, 29, -0.1, 0.7] };
 const beginsAt = 45;
 

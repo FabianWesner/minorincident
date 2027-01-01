@@ -234,7 +234,17 @@ export class Moves<D extends Body = Body> {
     for (const o of this.all.values()) {
       // Of her the worker knows no more than where her joints are.
       const staged = o.hands && eyes.stage?.facingYaw !== undefined ? eyes.stage : undefined;
-      if (!this.mine(o) || (o.hands && !staged) || o.rest || o.blow) continue;
+      if (!this.mine(o) || (o.hands && !staged) || o.blow) continue;
+      if (o.rest) {
+        // Whom a scene has given another place is there by now, and does not walk to it through the new picture.
+        const { place, seat } = o.rest;
+        if (place && !seat && !o.hands && Math.hypot(place[0] - o.d.figure.intent.x, place[1] - o.d.figure.intent.z) > 1) {
+          const [x, z, yaw] = place;
+          this.stand(o.d, o.e, { x, z, yaw });
+          Object.assign(o, { x, z, off: [0, 0], settle: undefined, moved: true, by: -1 });
+        }
+        continue;
+      }
       const { d, e } = o, f = d.figure;
       if (f.mode !== 'up' || f.actor.name || this.lying(o)) continue;
       const yaw = staged?.facingYaw ?? facing(e), step = staged?.exchange?.step;
