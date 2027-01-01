@@ -128,7 +128,7 @@ export const levelTwoViews: LevelViews = {
     const views: LevelView[] = [new LevelTwoCamera(host)];
     if (host.world.scenario === 'L2' && host.materials) {
       if (host.districts()) views.push(new Street(host, rescuePaving), new RescueDistrict(host), roadWear(host));
-      const props = new L2Props(host.world, host.materials);
+      const props = new L2Props(host, host.materials);
       const station = new EngineWash(host.materials);
       props.add(station);
       views.push({

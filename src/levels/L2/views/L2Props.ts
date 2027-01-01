@@ -16,14 +16,15 @@ import {
   TorusGeometry,
   Vector3,
 } from 'three/webgpu';
-import { stationApronY, l2, l2Anchors, l2Beacons, l2Station } from '../data';
+import { viewProbes } from '../../../presentation/ViewQa';
+import { stationApronY, l2, l2Anchors, l2Beacons, l2Station, l2WeaponPickup } from '../data';
 import { l2Dressing } from '../layout';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { Materials } from '../../../render/Materials';
 import { paint } from '../../../render/district/signCanvas';
 import { gatePanel } from './gatePanel';
 import { dutyBoard } from './rescuePaving';
-import type { StagedCourier } from '../../../render/levelView';
+import type { LevelViewHost, StagedCourier } from '../../../render/levelView';
 import { axeEdge, axeHead, axeRackParts, axeRackX } from './axeRack';
 import { L2RescueProps } from './L2RescueProps';
 import { markerSurfaceY } from '../../../render/ObjectiveMarker';
@@ -96,6 +97,8 @@ export class L2Props extends Group {
   private readonly gates: { mesh: Mesh; open: [number, number]; closed: [number, number] }[] = [];
   private readonly axe = new Group();
   private readonly tool = new Group();
+  private readonly markerAxe = new Group();
+  private closeAxe?: Group;
   private takingAt?: number;
   private taken = false;
   pickup?: StagedCourier;
@@ -119,13 +122,15 @@ export class L2Props extends Group {
   private readonly frame = new MeshBasicNodeMaterial({ color: '#e9dfc4' });
   private readonly haft = new MeshBasicNodeMaterial({ color: '#c98a4b' });
   readonly rescue: L2RescueProps;
+  private readonly world: SimWorld;
   constructor(
-    private readonly world: SimWorld,
+    private readonly host: LevelViewHost,
     materials: Materials,
   ) {
     super();
     this.name = 'l2-props';
-    this.rescue = new L2RescueProps(world);
+    this.world = host.world;
+    this.rescue = new L2RescueProps(host.world);
     this.add(this.rescue);
     const instanced = (material: MeshBasicNodeMaterial | ReturnType<Materials['get']>, count: number) => {
       const mesh = new InstancedMesh(this.box, material, Math.max(1, count));
@@ -136,7 +141,7 @@ export class L2Props extends Group {
     };
     this.buildBeacons();
     this.lightBars(instanced);
-    this.axeRack(world);
+    this.axeRack(host.world);
     this.marketGlass(instanced);
     this.checkpointGates(materials);
     this.brokenWindows(instanced, materials);
@@ -221,7 +226,7 @@ export class L2Props extends Group {
       const m = new Mesh(part === 'head' || part === 'edge' ? shapes[part] : this.box, materials[part]);
       m.scale.set(...size);
       m.position.set(...at);
-      (part === 'frame' || part === 'board' ? this.axe : this.tool).add(m);
+      (part === 'frame' || part === 'board' ? this.axe : this.markerAxe).add(m);
     }
     // Only the border draws through foreground props, keeping the axe itself legible inside it.
     for (const [y, z, height, width] of [
@@ -237,6 +242,7 @@ export class L2Props extends Group {
       this.glint.add(glow);
     }
     this.add(this.glint);
+    this.tool.add(this.markerAxe);
     this.axe.add(this.tool);
     this.add(this.axe);
   }
@@ -314,6 +320,21 @@ export class L2Props extends Group {
   /** The interaction may finish immediately on a key press. Give both paths
    * the same reach and lift, without delaying the grant or locking input. */
   private liftAxe(taken: boolean): void {
+    const { host } = this;
+    const eyes = __QA_HOOKS__ && !!viewProbes.figures && !!host.view.eye;
+    // The game-size marker has an oversized haft. Use the actual weapon at arm's length.
+    if (eyes && !taken && !this.closeAxe) {
+      const model = host.actions()?.copyOf(l2WeaponPickup);
+      if (model) {
+        this.closeAxe = new Group().add(model);
+        // Hang it by the right grip, shaft upwards, blade along the board.
+        this.closeAxe.rotation.set(0, Math.PI / 2, Math.PI / 2, 'YZX');
+        this.closeAxe.position.set(axeRackX + 0.16, 1.49, 0.38);
+        this.tool.add(this.closeAxe);
+      }
+    }
+    if (this.closeAxe) this.closeAxe.visible = eyes;
+    this.markerAxe.visible = !this.closeAxe?.visible;
     const { tick } = this.world,
       step = this.world.systems.missions?.state.steps.axe,
       player = this.world.entities.get(1)!;
@@ -322,7 +343,7 @@ export class L2Props extends Group {
     this.taken = taken;
     this.pickup = undefined;
     this.tool.visible = !taken;
-    this.tool.position.set(0, 0, 0);
+    this.tool.position.set(0, eyes ? -0.085 : 0, 0);
     if (this.takingAt === undefined) return;
     const t = tick - this.takingAt,
       { x, z } = player.transform,
@@ -338,22 +359,31 @@ export class L2Props extends Group {
       const u = Math.max(0, Math.min(1, (t - start) / (end - start)));
       return u * u * (3 - 2 * u);
     };
-    const reach = ease(0, 18) * (1 - ease(34, 50)),
+    const reach = ease(0, 18) * (1 - ease(eyes ? 40 : 34, 50)),
       lift = ease(19, 27),
       pull = ease(23, 35);
-    this.tool.position.set(0.25 * pull, 0.18 * lift - 0.1 * pull, 0);
-    this.tool.visible = !taken || t < 35;
+    // Keep the rack model in both hands until the grant, even on an immediate key press.
+    const equipped = taken && t >= 35;
+    if (eyes) this.tool.position.set(0.055 * pull, this.tool.position.y + 0.048 * lift - 0.01 * pull, 0);
+    else this.tool.position.set(0.25 * pull, 0.18 * lift - 0.1 * pull, 0);
+    this.tool.visible = eyes || !equipped;
     const centre = this.tool.localToWorld(new Vector3(axeRackX + 0.16, 1.42, 0.38));
+    const stand = eyes ? 0.305 : 0.5;
     this.pickup = {
       pose: player.survivor,
-      stowed: t < 35,
+      stowed: eyes ? !equipped : t < 35,
       facingYaw: l2Station.yaw + Math.PI,
       exchange: { step: {
-        x: (haft.x + 0.5 * Math.cos(l2Station.yaw) - x) * reach,
-        z: (haft.z - 0.5 * Math.sin(l2Station.yaw) - z) * reach,
+        x: (haft.x + stand * Math.cos(l2Station.yaw) - x) * reach,
+        z: (haft.z - stand * Math.sin(l2Station.yaw) - z) * reach,
         weight: reach,
       } },
-      hold: {
+      hold: eyes ? {
+        tool: this.tool,
+        left: { x: centre.x, y: centre.y - 0.05, z: centre.z },
+        right: { x: centre.x, y: centre.y + 0.07, z: centre.z },
+        weight: ease(5, 18) * (1 - ease(35, 42)),
+      } : {
         left: { x: centre.x, y: centre.y + 0.13, z: centre.z },
         right: { x: centre.x, y: centre.y - 0.13, z: centre.z },
         weight: ease(5, 18) * (1 - ease(33, 40)),
@@ -393,7 +423,7 @@ export class L2Props extends Group {
   dispose(): void {
     for (const { mesh } of this.gates) mesh.geometry.dispose();
     for (const mesh of this.children) if (mesh instanceof InstancedMesh) mesh.dispose();
-    for (const part of this.tool.children) if (part instanceof Mesh && part.geometry !== this.box) part.geometry.dispose();
+    for (const part of this.markerAxe.children) if (part instanceof Mesh && part.geometry !== this.box) part.geometry.dispose();
     this.rescue.dispose();
     this.axeRing.geometry.dispose();
     this.axeRing.material.dispose();

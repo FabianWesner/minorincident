@@ -1,5 +1,6 @@
 // Her own body as she sees it: the whole figure as it stands, runs and strikes, hung under the lens by its neck.
 import type { PerspectiveCamera, Vector3 } from 'three/webgpu';
+import type { StagedCourier } from '../../../../src/render/levelView';
 import type { Figure } from '../../core/figure';
 import { clamp, cross, ease, mix, qaxis, qbasis, qmul, qrot, qslerp, unit, wrap, type Vec } from '../../core/math';
 import { Solved } from '../../core/pose';
@@ -24,6 +25,7 @@ export class OwnBody {
   private time = 0;
   /** How far the hands are held for the eye, on a two-handed weapon or empty: a blow is her own, and how far the arms give way. */
   private grip = 0;
+  private liftedAt = -Infinity;
   private push = [0, 0];
   private duck = 0;
   /** How far she leans back for a kick, radians: under a level look the foot would never come into the picture. */
@@ -77,7 +79,7 @@ export class OwnBody {
   }
 
   /** `eye`: where the lens is without the sway of her steps. `fists`: how far she has her hands up, 0 to 1. */
-  draw(f: Figure, tick: number, alpha: number, camera: PerspectiveCamera, eye: Vector3, heading: number, pitch: number, fists: number) {
+  draw(f: Figure, tick: number, alpha: number, camera: PerspectiveCamera, eye: Vector3, heading: number, pitch: number, fists: number, take?: StagedCourier['hold']) {
     const { solve, s, skin, turns, hands } = this, { weapon } = f;
     this.keep(f, tick);
     const { was, now } = this, time = tick + alpha, dt = clamp((time - this.time) / 60, 0, 0.1);
@@ -106,15 +108,36 @@ export class OwnBody {
     }
     this.duck += (Math.min(0.24, low) - this.duck) * (1 - Math.exp(-dt * (low > this.duck ? 40 : 7)));
     hip[1] -= this.duck;
+    if (take) {
+      // As she reaches the handle her shoulders follow the hands.
+      const lean = local(0, 0.015, 0.046);
+      for (let k = 0; k < 3; k++) hip[k] += lean[k] * (take.weight ?? 1);
+    }
     const place = (j: number) => skin.place[j].map((x, k) => x + hip[k]);
     const blade = weapon?.kind === 'one', two = !!weapon && (blade || weapon.kind === 'two'), idle = !f.actor.name;
     this.grip = clamp(this.grip + ((two || !weapon) && (idle || (!weapon && f.actor.bareStrike)) ? dt / 0.16 : -dt / 0.07), 0, 1);
-    const held = weapon && !two ? 0 : two ? this.grip : this.grip * fists, w = held * held * (3 - 2 * held);
+    // A newly equipped handle stays up for a beat, then lowers like the end of a fight.
+    if (take && two) this.liftedAt = time;
+    if (time < this.liftedAt) this.liftedAt = -Infinity;
+    if (two) fists = Math.max(fists, 1 - ease(24, 66, time - this.liftedAt));
+    const guard = weapon && !two ? 0 : two ? this.grip : this.grip * fists;
+    const held = take ? (two ? 1 : take.weight ?? 1) : guard, w = held * held * (3 - 2 * held);
 
     const wrists = hands.map(place), shoulders = B.arm.map(b => place(s.joints.indexOf(b === B.arm[0] ? 'armL' : 'armR')));
     const palms = B.hand.map(b => Array.from(turns.subarray(b * 4, b * 4 + 4)));
-    if (w) this.guard(two ? weapon : undefined, f, eye, hip, local, pitch, wrists, palms, w);
-    this.clear(f, camera, wrists, shoulders, spin, place, local, w, dt);
+    if (w) this.guard(two ? weapon : undefined, f, eye, hip, local, pitch, wrists, palms, w, take);
+    // During the handoff the rack is fixed in the world while she steps
+    // back. Bring the whole grip within reach before solving either arm.
+    if (two && idle && time - this.liftedAt < 66) {
+      const length = (s.upper + s.fore) * 0.995;
+      // A second pass accounts for the shift made by the opposite arm.
+      for (const i of [1, 0, 1, 0]) {
+        const delta = wrists[i].map((x, k) => shoulders[i][k] - x);
+        const excess = 1 - length / Math.hypot(...delta);
+        if (excess > 0) for (const wrist of wrists) for (let k = 0; k < 3; k++) wrist[k] += delta[k] * excess;
+      }
+    }
+    if (!take) this.clear(f, camera, wrists, shoulders, spin, place, local, w, dt);
     for (const i of [0, 1]) {
       const arm = B.arm[i], from = place(hands[i]);
       if (Math.hypot(...from.map((x, k) => x - wrists[i][k])) < 1e-4) continue;
@@ -135,27 +158,41 @@ export class OwnBody {
         qmul(q, lower, Array.from(q));
       }
     }
-    const curl = (two ? 1 : 0.9) * w;
+    const curl = take ? (two ? 1 : ease(0.7, 1, w)) : (two ? 1 : 0.9) * w;
     skin.write(turns, hip, f.solved.collar, [0, 0], [blade ? 0 : curl, curl]);
     for (const j of this.free) {
       const q = skin.local.subarray(j * 4, j * 4 + 4), a = qslerp([], was.local.subarray(j * 4, j * 4 + 4), now.local.subarray(j * 4, j * 4 + 4), alpha);
       if (s.joints[j].startsWith('toe') || !w || (blade && s.joints[j].endsWith('L'))) q.set(a);
       else qslerp(q, a, Array.from(q), w);
     }
-    if (!weapon) bareFist(skin, w);
+    if (!weapon && !take) bareFist(skin, w);
     return skin;
   }
 
   /** Both hands low in the picture: closed for the fists, on the handle for a long stick; a blade needs only the right one. */
-  private guard(stick: Figure['weapon'], f: Figure, eye: Vector3, hip: number[], local: Local, pitch: number, wrists: number[][], palms: number[][], w: number) {
-    const blade = stick?.kind === 'one', axis = unit(blade ? local(0.12, 0.62, 0.78) : local(-0.49, 0.81, 0.32)), drop = Math.sin(pitch - 0.25) * 0.32;
+  private guard(stick: Figure['weapon'], f: Figure, eye: Vector3, hip: number[], local: Local, pitch: number, wrists: number[][], palms: number[][], w: number, take?: StagedCourier['hold']) {
+    const blade = stick?.kind === 'one', drop = Math.sin(pitch - 0.25) * 0.32;
+    let axis = unit(blade ? local(0.12, 0.62, 0.78) : local(-0.49, 0.81, 0.32));
+    let second = stick ? (stick.second ?? 0) * stick.scale * f.sheet.tool : 0;
+    const contact = take?.weight ?? 0;
+    if (take) {
+      const { right, left } = take;
+      const shaft = [right.x - left.x, right.y - left.y, right.z - left.z];
+      second = mix(second, -Math.hypot(...shaft), contact);
+      unit(shaft);
+      axis = unit(axis.map((x, k) => mix(x, shaft[k], contact)));
+    }
     for (const i of blade ? [1] : [0, 1]) {
       const sign = i ? -1 : 1, turn = [0, 0, 0, 1];
-      const grip = blade ? local(-0.24, 0.27 - drop, 0.4) : stick ? local(-0.103, 0.396 - drop, 0.39) : local(sign * 0.16, 0.355 - drop, i ? 0.405 : 0.475);
-      if (stick) {
+      const grip = blade ? local(-0.24, 0.27 - drop, 0.4) : stick || take ? local(-0.103, 0.396 - drop, 0.39) : local(sign * 0.16, 0.355 - drop, i ? 0.405 : 0.475);
+      if (stick || take) {
+        if (take) {
+          const { right } = take, at = [right.x - eye.x, right.y - hip[1], right.z - eye.z];
+          for (let k = 0; k < 3; k++) grip[k] = mix(grip[k], at[k], contact);
+        }
         const z = axis.map(v => -sign * v), x = unit(cross([], local(0, -0.3, -1), z));
         qbasis(turn, x, cross([], z, x), z);
-        if (!i) for (let k = 0; k < 3; k++) grip[k] += axis[k] * (stick.second ?? 0) * stick.scale * f.sheet.tool;
+        if (!i) for (let k = 0; k < 3; k++) grip[k] += axis[k] * second;
       } else qbasis(turn, local(0.9, 0.288 * sign, -0.327 * sign), local(0, -0.75, -0.6614), local(-0.436 * sign, 0.595, -0.675));
       // Keep the other hand up. The punching hand follows the shared contact
       // pose through impact, then comes back to the same guard.
