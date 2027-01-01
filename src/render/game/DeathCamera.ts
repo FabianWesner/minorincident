@@ -41,24 +41,8 @@ export class DeathCamera {
     this.target.set(x, y - 0.3, z);
     this.position.set(x, y + view.radius, z);
     // A probe inside a solid can miss a front-facing surface on the way out.
-    // A level can draw a roof without adding a collider or a district placement.
-    // Collect only on the cut. Ignore invisible variants, markers and effects.
-    const meshes: Mesh[] = [];
-    for (const { object } of levels) {
-      object?.updateWorldMatrix(true, true);
-      object?.traverseVisible(child => {
-        if (child instanceof Mesh && (Array.isArray(child.material) || (child.material.visible && child.material.depthWrite))) meshes.push(child);
-      });
-    }
-    const ray = new Raycaster();
-    const drawn = (from: Vector3, to: Vector3) => {
-      ray.ray.origin.copy(from);
-      ray.ray.direction.subVectors(to, from).normalize();
-      ray.far = from.distanceTo(to);
-      return ray.intersectObjects(meshes, false).length > 0;
-    };
-    const blocked = (to = this.target) =>
-      district.occludesSegment(this.position, to) || district.occludesSegment(to, this.position) || drawn(this.position, to) || drawn(to, this.position);
+    const cover = fallCover(levels, district);
+    const blocked = (to = this.target) => cover.occludesSegment(this.position, to) || district.occludesSegment(to, this.position);
     // Keep an eye-camera handoff close, even through gaps in a canopy.
     if (!this.firstPerson && !blocked() && !this.followBlocked(view, blocked)) {
       if (view.playLens === this.lens) view.playLens = undefined;
@@ -101,4 +85,28 @@ export class DeathCamera {
     }
     return false;
   }
+}
+
+/** Both the fixed shot and the moving street cameras need the level's
+ * own roofs. Build the list once per fall, including one-sided sheets. */
+export function fallCover(levels: readonly Pick<LevelView, 'object'>[], district?: Pick<DistrictOcclusion, 'occludesSegment'>) {
+  const meshes: Mesh[] = [];
+  for (const { object } of levels) {
+    object?.updateWorldMatrix(true, true);
+    object?.traverseVisible(child => {
+      if (child instanceof Mesh && (Array.isArray(child.material) || (child.material.visible && child.material.depthWrite))) meshes.push(child);
+    });
+  }
+  const ray = new Raycaster();
+  const drawn = (from: Vector3, to: Vector3) => {
+    ray.ray.origin.copy(from);
+    ray.ray.direction.subVectors(to, from).normalize();
+    ray.far = from.distanceTo(to);
+    return ray.intersectObjects(meshes, false).length > 0;
+  };
+  return {
+    occludesSegment(from: Vector3, to: Vector3) {
+      return !!district?.occludesSegment(from, to) || drawn(from, to) || drawn(to, from);
+    },
+  };
 }

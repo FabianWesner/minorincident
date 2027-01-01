@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { PerspectiveCamera, Vector3 } from 'three';
+import { Mesh, PerspectiveCamera, PlaneGeometry, Vector3 } from 'three';
 import { smallRoom, View } from '../../../src/render/View';
 import { HeroCamera } from '../../../src/render/game/HeroCamera';
 import { behindFraming, freeReach, passingReach, type PerspectiveMode } from '../../../src/render/game/heroPose';
@@ -605,4 +605,21 @@ test('getting on and off a bicycle, the lens behind her does not jump either', (
   }
   expect(most).toBeGreaterThan(0.005);
   expect(most).toBeLessThan(0.1);
+});
+
+test.each(['behind', 'eyes'] as const)('the %s fall stays beneath a level-owned roof throughout the swing', mode => {
+  const { view, player, hero, tick, allow } = stage();
+  view.streetPreview = true;
+  allow(mode);
+  tick(40);
+  const object = new Mesh(new PlaneGeometry(14, 14));
+  object.rotation.x = -Math.PI / 2;
+  object.position.set(4, 2.65, -3);
+  hero.levels = [{ object }];
+  player.survivor!.diedAt = 7;
+  for (let i = 0; i < 110; i++) {
+    tick();
+    expect(view.playLens!.position.y).toBeLessThan(object.position.y);
+  }
+  expect(view.eye).toBeUndefined();
 });
