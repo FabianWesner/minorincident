@@ -689,7 +689,7 @@ export class DistrictView extends Group {
     }
     return this.wreckSupport;
   }
-  private readonly support = (x: number, z: number) => this.vehicleSupportAt(x, z);
+  readonly support = (x: number, z: number) => this.vehicleSupportAt(x, z);
   private vehicleSupportAt(x: number, z: number): number | null {
     return this.vehicleField().height(x, z, this.world.pavingHeight(x, z) + 0.1) ?? this.groundAt(x, z);
   }
