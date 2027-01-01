@@ -1,3 +1,4 @@
+import { opening } from './opening';
 import { Group, Mesh } from 'three/webgpu';
 import { doorSwingS } from '../../../data/buildingDoors';
 import { palette } from '../../../data/palette';
@@ -65,10 +66,16 @@ export function wreckDoors(host: LevelViewHost): LevelView {
       group.position.set(at.x, 0, at.z);
       group.rotation.y = door.wreck.yaw;
       object.add(group);
-      return [{ key, wings, group, wreck: door.wreck }];
+      const cut = opening(host, leaf.wings === 2 ? 'veh.school-bus' : 'veh.military-truck',
+        { x: at.x - at.nx * depth / 2, z: at.z - at.nz * depth / 2 }, door.wreck.yaw,
+        half * 2, leaf.from, leaf.to, depth + 0.14);
+      return [{ key, wings, group, wreck: door.wreck, cut }];
     });
   return {
     object,
+    scenery() {
+      for (const { cut } of doors) cut.scenery!();
+    },
     update() {
       const { world } = host;
       const gone = host.districts()?.occlusion.cutPlacements ?? [];
@@ -84,6 +91,7 @@ export function wreckDoors(host: LevelViewHost): LevelView {
       }
     },
     dispose() {
+      for (const { cut } of doors) cut.dispose();
       object.traverse(o => {
         if (o instanceof Mesh) o.geometry.dispose();
       });
