@@ -1,4 +1,4 @@
-import { megaShowing } from './mega/showing';
+import { megaShowing, megaShowingOf } from './mega/showing';
 import { l10PursuitOf } from './services';
 import { CureFront } from './CureFront';
 import { LevelTenEpilogue } from './LevelTenEpilogue';
@@ -8,6 +8,7 @@ import { FinalePower } from './finaleBeats';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Mission } from '../../sim/missions/Mission';
 import { dHypot } from '../../core/deterministicMath';
+import { deriveStoryLock } from '../../sim/level/worldFlags';
 import { respawnHold } from '../../sim/missions/Respawn';
 import { groundBurn } from '../../sim/status/Status';
 import { resetMegaPhase } from './mega/phaseReset';
@@ -125,8 +126,12 @@ export class LevelTenFinale {
     const distance = dHypot(player.transform.x - console.x, player.transform.z - console.z);
     if (distance <= trapRadius && player.transform.y <= 2 && !respawnHold(world) && mega)
       this.consoleTrap(console, mega);
-    const showing = state.counters['mega-showing-left'] ?? 0;
-    if (showing) state.counters['mega-showing-left'] = world.storyLock?.skip || respawnHold(world) ? 0 : showing - 1;
+    const showing = megaShowingOf(state);
+    if (showing && showing.scene !== 'reveal') {
+      const over = (showing.elapsed >= megaShowing.least && world.storyLock?.skip) || respawnHold(world);
+      state.counters['mega-showing-left'] = over ? 0 : showing.left - 1;
+      if (!state.counters['mega-showing-left']) deriveStoryLock(world);
+    }
     this.updateHold(console, player, pressed, distance);
     this.updateMegaArrival(mega, console);
     if (
