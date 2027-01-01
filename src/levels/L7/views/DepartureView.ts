@@ -17,7 +17,7 @@ import { l7Bus } from '../corridor';
 import { l7DepartureOf } from '../services';
 
 /** From beside the door, a little to its rear: its open leaf stands at the front edge and would hide the steps. */
-const steps: Shot = { size: 'wide', frame: [0.1, 1.08, -112, 6, 0.65, 38, -0.5, 0.5], inside: true };
+const steps: Shot = { size: 'wide', frame: [1.35, 1, -132, 4.9, 1.35, 50, -0.25, 0.5], inside: true };
 const glass: Shot = { size: 'close', frame: [0, 2.21, 62, 2, -0.13, 27, -0.35, 0.66], inside: true };
 const road: Shot = { size: 'wide', frame: [3, 1.9, 158, 15, 3.4, 40, 9, 0.35] };
 /** While the mission still runs on: the burning city behind them, over the heads of those who ran after the bus. */
@@ -77,10 +77,27 @@ export class DepartureView implements LevelView {
       floor = bus.transform.y - 0.7;
     // The camera looks across the fight. Protect the entire run at the cut, including the low strip where the dog runs.
     // Leave room for an outstretched arm and the time it takes somebody approaching from the side to fade.
-    this.scene.shots.clearPath ??= Array.from({ length: Math.ceil(long / 0.55) + 1 }, (_, i) => {
-      const p = on(path, i * 0.55);
-      return { x: p.x, y: floor + p.up + 0.85, z: p.z + 1, height: 2.4 };
-    });
+    const shots = this.scene.shots;
+    if (!shots.clearPath) {
+      const spacing = 0.6, spans = Math.ceil(long / spacing);
+      // Sightlines just beyond the path, padded at both ends. Test the dog separately:
+      // a foreground head can hide him without covering enough of a standing person.
+      const strip = [];
+      for (let i = -2; i <= spans + 2; i++) {
+        const p = on(path, i * spacing);
+        const x = p.x + (Math.max(0, -i) - Math.max(0, i - spans)) * spacing;
+        for (const up of [0, 0.95]) {
+          const y = floor + p.up + up;
+          strip.push({
+            x: x + (x - shots.position.x) * 0.4,
+            y: y + (y - shots.position.y) * 0.4,
+            z: p.z + (p.z - shots.position.z) * 0.4,
+            height: 2.1,
+          });
+        }
+      }
+      shots.clearPath = strip;
+    }
     this.scene.stage.play(1, { at: [her.x, her.z, her.yaw], rise: her.up, does: 'stand', take: 0, since, mood: { fear: 0.2, resolve: 0.4 } });
     this.host.presentCourierStage({ pose: { ...this.host.world.entities.get(1)!.survivor!, animation: 'idle' }, stowed: true });
     this.staged = true;
