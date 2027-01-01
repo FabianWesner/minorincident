@@ -1,5 +1,6 @@
 import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Vector3 } from 'three/webgpu';
 import type { FacadeState, Fracture } from '../../sim/destruction/FacadeDamage';
+import { appendSmallDebris, type DebrisContext } from './debrisPieces';
 
 const cube = new BoxGeometry().toNonIndexed(),
   point = new Vector3(),
@@ -10,18 +11,9 @@ const stone = [0xa68f7e, 0x726257, 0x54454a, 0xc19776];
 type Size = { x: number; y: number; z: number };
 type Lane = (x: number, z: number, radius: number) => number | undefined;
 
-function blocks(vertices: number[], colors: number[], lane?: Lane, hull?: Size) {
+function blocks(vertices: number[], colors: number[], lane?: Lane) {
   return (x: number, y: number, z: number, w: number, h: number, d: number, tint: number, tilt = 0, yaw = 0) => {
     const radius = Math.hypot(w, h, d) * 0.5;
-    // A chair or wreck can move after the hit. Keep its loose pieces on the remaining hull.
-    if (hull) {
-      const r = Math.min(radius, Math.min(hull.x, hull.z) * 0.45);
-      x = Math.max(r - hull.x / 2, Math.min(hull.x / 2 - r, x));
-      z = Math.max(r - hull.z / 2, Math.min(hull.z / 2 - r, z));
-      w *= r / radius;
-      h *= r / radius;
-      d *= r / radius;
-    }
     const paving = lane?.(x, z, radius);
     if (paving !== undefined) {
       h = 0.022;
@@ -49,12 +41,12 @@ function blocks(vertices: number[], colors: number[], lane?: Lane, hull?: Size) 
 }
 
 /** One flat-shaded buffer of exposed brickwork, room reveals and inert rubble per damaged model. */
-export function ruinDetails(state: FacadeState, size: Size, lane?: Lane): BufferGeometry {
+export function ruinDetails(state: FacadeState, size: Size, lane?: Lane, context?: DebrisContext): BufferGeometry {
   const vertices: number[] = [],
     colors: number[] = [];
   const block = blocks(vertices, colors);
   const big = state.role === 'facade' || state.role === 'shed';
-  const debris = blocks(vertices, colors, lane, big ? undefined : size);
+  const debris = blocks(vertices, colors, lane);
   const room = ({ at, normal, bounds, kind }: Fracture) => {
     const a = normal[0] ? 0 : 2,
       b = 2 - a,
@@ -114,13 +106,14 @@ export function ruinDetails(state: FacadeState, size: Size, lane?: Lane): Buffer
       );
     }
   };
-  if (state.collapsed) {
-    const unit = Math.min(big ? 0.85 : 0.38, Math.min(size.x, size.z) * 0.36);
-    for (let i = 0; i < (big ? 110 : 14); i++) {
+  if (!big) appendSmallDebris(vertices, colors, state, size, context);
+  else if (state.collapsed) {
+    const unit = Math.min(0.85, Math.min(size.x, size.z) * 0.36);
+    for (let i = 0; i < 110; i++) {
       const x = Math.sin(45 * i) * size.x * 0.5,
         z = Math.cos(17 * i) * size.z * 0.5;
       const h = unit * (0.25 + 0.24 * Math.cos(i));
-      const beam = big && i % 10 === 1;
+      const beam = i % 10 === 1;
       debris(
         x,
         h + unit * (beam ? 0.98 : 0.41),
@@ -133,14 +126,7 @@ export function ruinDetails(state: FacadeState, size: Size, lane?: Lane): Buffer
         i,
       );
     }
-  } else
-    for (const c of state.cuts)
-      if (!c.remaining) {
-        if (state.role === 'facade' || state.role === 'shed') room(c);
-        else
-          for (let j = 0; j < 8; j++)
-            debris(c.at[0] + Math.sin(j) * 0.35, 0.13, c.at[2] + Math.cos(j) * 0.38, 0.18, 0.09, 0.16, stone[j % 4], j, j);
-      }
+  } else for (const c of state.cuts) if (!c.remaining) room(c);
   const geometry = new BufferGeometry()
     .setAttribute('position', new Float32BufferAttribute(vertices, 3))
     .setAttribute('color', new Float32BufferAttribute(colors, 3));
