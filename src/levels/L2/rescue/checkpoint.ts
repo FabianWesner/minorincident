@@ -1,5 +1,5 @@
 /**
- * L2 checkpoint: clearing lurkers, the trapped panic, the checkpoint zone and gate, relief and mercy. Functions of
+ * L2 checkpoint: the far figures, the trapped panic, the checkpoint zone and gate, relief and mercy. Functions of
  * the LevelTwoRescue controller.
  */
 import { l2 } from '../data';
@@ -14,18 +14,37 @@ import { type LevelTwoRescue, RING, WALLS, hash, SHOUTS } from '../LevelTwoRescu
 import { actorRadius } from '../../../sim/world/SolidRegistry';
 import { glassClip, playCue, say } from './phases';
 
-export function clearLurkers(controller: LevelTwoRescue): void {
-  for (const id of controller.s.lurkers ?? []) {
-    controller.world.spatial.delete(id);
-    controller.world.entities.delete(id);
+/**
+ * The doors open: the far figures she has been looking at are the first of the ambush (they count as members of its first street),
+ * and whoever is out of her sight is gone.
+ */
+export function lurkersAttack(controller: LevelTwoRescue): void {
+  const { s, world } = controller,
+    ai = world.systems.infected!,
+    [street] = l2.rescue.ambushDoors[0],
+    [x, z] = l2.rescue.ambushRush[street];
+  for (const id of s.lurkers ?? []) {
+    const e = world.entities.get(id),
+      member = s.ambush.find(a => !a.id && a.door === street);
+    if (!e) continue;
+    if (!member || ai.director.unwatched(e.transform) || !ai.population.admits(1, 'reserved')) {
+      world.spatial.delete(id);
+      world.entities.delete(id);
+      continue;
+    }
+    e.civilian!.story = null;
+    controller.outbreak().turnNow(e);
+    member.id = id;
+    s.ambushIds.push(id);
+    ai.rush(id, { x, z }, world.tick + ticks(30), true);
   }
-  controller.s.lurkers = [];
+  s.lurkers = [];
 }
 
 /**
  * Until the doors open (PO 10-08 "there is no emergency"): the people behind the glass panic on desynced loops, muffled
  * banging and screams come through the glass, the crew shouts and heaves on the chains, the radio crackles, and the town
- * gets louder around the forecourt: distant screams, a car alarm, a snarl, figures crossing a far street end that vanish.
+ * gets louder around the forecourt: distant screams, a car alarm, a snarl, figures coming round the corner of a far street end.
  */
 export function trappedPanic(controller: LevelTwoRescue, tick: number): void {
   const s = controller.s,
@@ -73,7 +92,7 @@ export function trappedPanic(controller: LevelTwoRescue, tick: number): void {
       const from = snapToClear(controller.world.systems.infected!.nav, { x: x0, z: z0 }, 0.4),
         to = snapToClear(controller.world.systems.infected!.nav, { x: x1, z: z1 }, 0.4);
       const id = controller.outbreak().spawnPedestrian(from, {
-        walkSpeed: 1.05,
+        walkSpeed: 1.6,
         yaw: -dAtan2(to.z - from.z, to.x - from.x),
         schedule: [
           { activity: 'walk', anchor: 'l2/lurk', target: to, ticks: 1 },

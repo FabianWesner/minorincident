@@ -18,7 +18,8 @@ import { emitGunfire } from '../../sim/missions/kit/props';
 import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { RespawnRelief, takeCalmCheckpoints } from '../../sim/missions/kit/relief';
-import { doorUsable, recordEmergence } from '../../sim/missions/kit/emergence';
+import { recordEmergence } from '../../sim/missions/kit/emergence';
+import { hiddenNear } from '../../sim/missions/kit/hiddenWays';
 import { blockerIds } from './ids';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 import { spawnTruck, kinematic, parkNav, spawnStation, spawnCheckpoint, spawnCorpses, spawnTrapped } from './rescue/cast';
@@ -26,7 +27,7 @@ import { crewBoarding, takeAxe, board, routeInfo, nearRoute, offRoute, ride } fr
 import { spawnRoute, emergeAmbush, emerge, retireDistantAmbush } from './rescue/ambush';
 import type { OpenDoorway } from '../../sim/npc/walkOut';
 import { alarmPhase, arrivedPhase, doorsOpenPhase, standClear, tripsUpdate, playCue } from './rescue/phases';
-import { clearLurkers, trappedPanic, checkpointGate, relief, mercy } from './rescue/checkpoint';
+import { lurkersAttack, trappedPanic, checkpointGate, relief, mercy } from './rescue/checkpoint';
 
 export const NAV_TRUCK = blockerIds.navTruck;
 /** Prepare streets during break-away, before the unchanged25m radio trigger. */
@@ -255,6 +256,7 @@ export class LevelTwoRescue {
     }
     if (id === 'doors' && !this.s.doorsOpenAt) this.openDoors();
   }
+  private readonly besideRoute = (p: Point): boolean => !nearRoute(this, p);
   private alarm(): void {
     if (this.s.phase !== 'calm') return;
     const { world } = this.mission,
@@ -265,7 +267,7 @@ export class LevelTwoRescue {
       const p = offRoute(this, snapToClear(this.world.systems.infected!.nav, { x, z }, 0.4));
       let q = offRoute(this, snapToClear(this.world.systems.infected!.nav, { x: p.x + 6, z: p.z }, 0.4));
       if (nearRoute(this, { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 })) q = offRoute(this, snapToClear(this.world.systems.infected!.nav, { x: p.x + 2, z: p.z + 2 }, 0.4));
-      this.outbreak().spawnPedestrian(p, { waypoints: [p, q] });
+      this.outbreak().spawnPedestrian(hiddenNear(world, p, l2.rescue.emergence.ambushClearM, this.besideRoute) ?? p, { waypoints: [p, q] });
     }
     this.s.phase = 'alarm';
     this.s.alarmAt = tick;
@@ -410,7 +412,6 @@ export class LevelTwoRescue {
     s.doorsOpenAt = tick;
     for (const id of ['door-front', 'door-loading']) this.wall(id, false);
     for (const id of leaves) this.wall(id, true);
-    clearLurkers(this);
     s.say = null;
     for (const door of ['l2-door-front', 'l2-door-loading']) playCue(this, 'prop.break', this.anchor(door), 1);
     world.events.emit({ type: 'gate.changed', tick, id: 'l2-door-front', open: true });
@@ -436,6 +437,7 @@ export class LevelTwoRescue {
     // slot. Later admissions wait behind bites during the turn window.
     for (const [door, count] of l2.rescue.ambushDoors)
       for (let i = 0; i < count; i++) s.ambush.push({ id: 0, door, at: tick + ticks(0.05 + i * 0.45 + (k++ % 3) * 0.1) });
+    lurkersAttack(this);
     emergeAmbush(this, tick);
     if (!this.mission.state.states['doors-open']) this.mission.setState('doors-open', true);
     this.mission.requestCheckpoint('doors');
@@ -485,19 +487,19 @@ export class LevelTwoRescue {
   emergePending(all = false): void {
     const { world } = this.mission,
       s = this.s,
-      ai = world.systems.infected!,
-      p = world.entities.get(1)!.transform;
+      ai = world.systems.infected!;
     if (!all && world.tick % 10 !== 0) return;
     let spawned = 0;
     for (const q of s.pending as Pending[]) {
       if (q.id > 0 || q.id === -1 || (!all && spawned >= 2)) continue;
       const a = this.anchor(q.door);
       // Route corners use the director's normal 18 m exclusion: a courier waiting at the truck
-      // is only 22 m from the first corner. The full silhouette must still be outside the frame.
+      // is only 22 m from the first corner.
       const exclusionM = q.door.startsWith('l2-route-edge-') ? l2.rescue.emergence.routeEdgeExclusionM : l2.rescue.emergence.exclusionM;
-      if (!doorUsable(ai.director, a, p, exclusionM)) continue;
+      const from = hiddenNear(world, a, exclusionM);
+      if (!from) continue;
       const cluster = q.id === -2,
-        id = emerge(this, q.door, q.home, q.home);
+        id = emerge(this, q.door, q.home, q.home, from);
       if (!id) {
         if (!ai.population.admits(1, 'reserved')) break;
         continue;

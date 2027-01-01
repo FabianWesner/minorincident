@@ -49,5 +49,8 @@ test('the people in the market run out through the opening, round the open leave
   expect(leapt).toEqual([]);
   expect(through).toEqual([]);
   expect(Math.min(...out.values())).toBeLessThan(60);
-  expect(out.size).toBe(s.trappedIds.length);
+  // Whoever is still in there was caught in the opening by the first infected, and lies in it.
+  const caught = s.trappedIds.filter(id => !out.has(id)).map(id => w.entities.get(id)!.civilian!.state);
+  expect(caught.filter(state => state !== 'down')).toEqual([]);
+  expect(out.size).toBeGreaterThanOrEqual(s.trappedIds.length - 1);
 }, 120_000);
