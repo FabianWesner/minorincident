@@ -103,6 +103,8 @@ export const levelSixPresentation: LevelPresentation = {
       const l6 = s.l6;
       if (l6.phase === 'shelter') return `${fallback} · rest while you can`;
       if (l6.phase === 'first' || l6.phase === 'fails') return `${l6.overrunAt ? 'The hall is lost' : fallback} · Retreat in ${clock(retreatAt(l6) - w.tick)}`;
+      if ((l6.phase === 'retreat' || l6.phase === 'exit') && !l6.survivors.some(r => r.status === 'following' || r.status === 'out'))
+        return 'Reach the street';
       if (l6.phase === 'retreat') {
         const p = w.entities.get(1)!.transform;
         const gate = l6.gates.find(
@@ -116,9 +118,11 @@ export const levelSixPresentation: LevelPresentation = {
       }
       return undefined;
     },
-    resultCard: () => ({
+    resultCard: mission => ({
       title: 'Night. Still alive.',
-      detail: 'The group is out of the tunnels. Above, Fairhaven burns.',
+      detail: mission.state.l6?.survivors.some(r => r.status === 'out')
+        ? 'The group is out of the tunnels. Above, Fairhaven burns.'
+        : 'Above, Fairhaven burns.',
       button: 'Continue',
       campaignEnd: true,
     }),
