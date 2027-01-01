@@ -51,7 +51,10 @@ export class DeathCamera {
     }
     // Try the usual diagonal first. At a wall, try the other corners before
     // pulling in. Probe beyond the lens to leave room for the near plane.
+    let best = Infinity;
+    const chosen = new Vector3();
     for (const height of [3.6, 2.8, 2.1, 1.5]) {
+      if (!best) break;
       for (let i = 0; i < 4; i++) {
         const angle = view.azimuth + (i * Math.PI) / 2;
         this.position
@@ -63,11 +66,23 @@ export class DeathCamera {
         // meshes. Leave room below the lens for the foreground of the shot.
         this.probe.copy(this.position).lerp(this.target, 0.3);
         if (solids && !solids.clear(this.probe, 0.5, player.id, false)) continue;
-        this.position.lerp(this.target, 0.09);
-        view.playLens = this.lens;
-        view.freeLine = true;
-        return true;
+        let covered = 0;
+        for (const offset of [-0.38, 0.38]) {
+          this.probe.set(Math.cos(angle) * offset, -0.15, -Math.sin(angle) * offset).add(this.target);
+          if (blocked(this.probe)) covered++;
+        }
+        if (covered < best) {
+          best = covered;
+          chosen.copy(this.position);
+        }
+        if (!best) break;
       }
+    }
+    if (Number.isFinite(best)) {
+      this.position.copy(chosen).lerp(this.target, 0.09);
+      view.playLens = this.lens;
+      view.freeLine = true;
+      return true;
     }
     this.position.set(x, y + 1, z + 0.1);
     view.freeLine = false;

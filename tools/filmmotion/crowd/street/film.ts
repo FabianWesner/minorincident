@@ -791,6 +791,8 @@ export class Film {
       // A late crowd pose can still cross the lens after the boom tested
       // the simulation. Check the interpolated actor, including hats.
       if (view.streetLevel && id !== 1 && !first && !this.stage.roles.has(id)) {
+        // On a retry a turning follower can lean into the eye even with the hips outside the clearance circle.
+        if (view.eye && this.head(id, v3) && v3.distanceToSquared(eye) < 0.42 ** 2) continue;
         const dx = o.d.at(0, t) - eye.x, dz = o.d.at(2, t) - eye.z;
         if (dx * dx + dz * dz < 0.62 ** 2 && Math.abs(eye.y - o.d.at(1, t) - 0.48) < 0.82) continue;
       }
