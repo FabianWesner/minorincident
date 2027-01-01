@@ -111,7 +111,7 @@ export function levelFourLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
     // The cellar yard: the player arrives at the stair foot, the brace socket is on the back wall (model local (-3.1, -0.4), yaw pi/2).
     if (inner) {
       const [cx, , cz] = inner.position;
-      layout.anchors['l4-cellar-in'] = { position: [cx + 0.3, 0, cz - 2.4], yaw: 0 };
+      layout.anchors['l4-cellar-in'] = { position: [cx + 0.3, 0, cz - 1.4], yaw: 0 };
       // Keep the enlarged ring at zoom 1.5 clear of the cellar's back wall.
       layout.anchors['l4-brace'] = { position: [cx - 0.4, 0, cz + 2.2], yaw: 0 };
     }
