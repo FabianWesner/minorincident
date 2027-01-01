@@ -77,7 +77,8 @@ interface VariantOptions {
   low: boolean;
   outfit: 'survivor' | 'courier';
   skin: boolean;
-  sleeveSkins: import('../../presentation/levelViewConfig').CourierViewConfig['sleeveSkins'];
+  /** Articulated field sleeves for the views in which her hands come close to the lens. */
+  sleeveSkins: Readonly<Record<'female' | 'male', string>> | undefined;
   /** Asset id of the carried story prop (on the backpack socket); undefined = none. */
   storyProp: string | undefined;
   headAccessories: readonly import('../../presentation/levelViewConfig').HeadAccessory[];

@@ -110,8 +110,8 @@ export class HeroCamera {
   /** This step went to another place at once: no picture may lie between the two. */
   cut = false;
   private readonly cycle = (): void => {
-    const { perspective, ownEyes } = this.view;
-    perspective?.choose(ownEyes ? (perspective.mode === 'behind' ? 'eyes' : 'behind') : nextMode[perspective.mode]);
+    const { perspective } = this.view;
+    perspective?.choose(nextMode[perspective.mode]);
   };
   constructor(
     readonly world: SimWorld,
@@ -197,7 +197,7 @@ export class HeroCamera {
       this.release();
       return;
     }
-    let chosen = view.ownEyes && view.perspective.mode === 'game' ? 'eyes' : view.perspective.mode;
+    let chosen = view.perspective.mode;
     const landing = this.stepsDown(seconds, !!passenger);
     // The lens cannot come out of the cab with her: it looks on from outside, then it is in her eyes beyond the door.
     if (landing && chosen === 'eyes') chosen = 'behind';

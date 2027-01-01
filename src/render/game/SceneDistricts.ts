@@ -72,8 +72,8 @@ export class SceneDistricts {
       .join('|');
     if (!districts) return undefined;
     // Beside the models at the placements (DistrictAssets.useModels) these two are built into the shared resources.
-    const { tiledWalls, courierLettering } = this.host.config().district;
-    return JSON.stringify([districts, tiledWalls, courierLettering]);
+    const { tiledWalls, courierLettering, section } = this.host.config().district;
+    return JSON.stringify([districts, tiledWalls, courierLettering, section]);
   }
   districts: DistrictView | null = null;
   postFx: PostFx | null = null;
@@ -119,7 +119,7 @@ export class SceneDistricts {
       viewConfigOf(this.host.world).courier.storyProp,
       characterVariants.slice(0, budget),
       this.host.config().courier.headAccessories,
-      this.host.config().courier.sleeveSkins ?? (this.host.view.perspective ? fieldSleeves : undefined),
+      this.host.view.perspective ? fieldSleeves : undefined,
     );
     // Actor models download and bake while the district loads (they do not depend on it).
     const actors = this.host.actors.start(character);
@@ -173,7 +173,7 @@ export class SceneDistricts {
           (this.environment ??= new Environment(this.host.renderer)),
         ),
         district = this.host.config().district,
-        materials = new Materials(lighting, this.host.renderer, district.tiledWalls),
+        materials = new Materials(lighting, this.host.renderer, district.tiledWalls, district.section),
         registry = new DistrictAssets(materials, this.host.renderer, undefined, undefined, district.courierLettering),
         phase = materials.wind;
       this.districtResources = { lighting, materials, registry, phase, grassMaterial: Grass.material(materials, phase) };

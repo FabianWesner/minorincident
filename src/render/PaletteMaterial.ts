@@ -4,7 +4,7 @@ import { canopyLight } from './lighting/surfaceLight';
 import { tideSurface } from './GroundTide';
 import { courierForegroundOn, courierXray } from './characters/courierDepth';
 import { weatherSurface, trackMask, weatherMaterialFlags } from './WeatherView';
-import { MeshLambertNodeMaterial, NodeUpdateType, Vector3, type Texture, type Node, type Color } from 'three/webgpu';
+import { BackSide, DoubleSide, FrontSide, MeshLambertNodeMaterial, NodeUpdateType, Vector3, type Texture, type Node, type Color } from 'three/webgpu';
 import {
   sharedUniformGroup,
   Fn,
@@ -34,6 +34,8 @@ import { paletteTokens, type PaletteToken } from '../data/palette';
 import type { Lighting } from './Lighting';
 import { bloodSplatMask, cloudShadowMask, noise, surfaceDetail } from './SurfaceDetail';
 import { keepTrim, placementShadow, seeThroughKeep, seeThroughKeepBoss, seeThroughKeepHull, seeThroughKeepPlacedHull } from './SeeThrough';
+import { sectionFill, sectionKeep } from './SectionCut';
+import type { SectionPlan } from '../presentation/levelViewConfig';
 import { hashArray, hashString } from 'three/src/nodes/core/NodeUtils.js';
 
 export interface ShadingMasks {
@@ -104,6 +106,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
   private outputFor: (mode: number, corpse?: boolean) => Node;
   private readonly newCopy: () => PaletteMaterial;
   private weatherMode = -1;
+  private _section?: { plan: SectionPlan; open: boolean };
   /** Constructor inputs of the output graph (underscore: not part of the program cache key). */
   private readonly _graph;
   constructor(
@@ -223,7 +226,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
       const ownHue = surface.div(luminance(surface).max(0.02)).mul(luminance(result));
       const bodyColour = this.figureFillNeutral.mul(body).mul(fresnel.oneMinus()).mul(0.85);
       result.assign(mix(result, ownHue, bodyColour));
-      const ceiling = mix(0.1, __QA_HOOKS__ ? lighting.nightSight.mul(0.06).add(0.05) : 0.05, lighting.undergroundDarkness).add(this.animalNightRead.mul(0.3));
+      const ceiling = mix(0.1, lighting.nightSight.mul(0.06).add(0.05), lighting.undergroundDarkness).add(this.animalNightRead.mul(0.3));
       result.mulAssign(mix(1, ceiling.div(luminance(result).max(ceiling)), body));
     }
     if (lighting.wetLegs && !corpse && (this.movingFigure.value || this.figureFill.value))
@@ -576,17 +579,18 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
           .mul(normalWorld.y.abs().mul(0.45).add(0.55))
           .mul(positionWorld.y.smoothstep(0.15, 0.3))
           .toVar();
-        if (__QA_HOOKS__) {
-          // Each way a surface faces has its own share, so that edges show where a floor meets a wall.
-          const form = normalWorld.abs().dot(vec3(0.62, 1, 0.42)).clamp(0.4, 1);
-          const person = max(this.movingFigure, figureFillAmount.greaterThan(0).select(1, 0));
-          const near = mix(reach.smoothstep(27, 13), reach.smoothstep(38, 25).mul(1.5), person);
-          emergency.assign(max(emergency, surface.max(vec3(0.07)).mul(vec3(0.17, 0.23, 0.31)).mul(form).mul(near).mul(lighting.nightSight)));
-        }
+        // Each way a surface faces has its own share, so that edges show where a floor meets a wall.
+        const form = normalWorld.abs().dot(vec3(0.62, 1, 0.42)).clamp(0.4, 1);
+        const person = max(this.movingFigure, figureFillAmount.greaterThan(0).select(1, 0));
+        const near = mix(reach.smoothstep(27, 13), reach.smoothstep(38, 25).mul(1.5), person);
+        emergency.assign(max(emergency, surface.max(vec3(0.07)).mul(vec3(0.17, 0.23, 0.31)).mul(form).mul(near).mul(lighting.nightSight)));
         const dark = max(mix(vec3(0.045, 0.065, 0.09).mul(luminance(result)).add(0.002), result, colour), emergency);
         const lamp = cone.mul(atEye.select(1.16, 0)).mul(distance.smoothstep(0.15, 1.9));
         const reflection = surface.max(vec3(0.075)).mul(lamp).mul(normalView.z.abs().clamp(0.32, 1));
         result.assign(mix(result, dark.add(reflection), lighting.undergroundDarkness));
+        // Outside the rooms: dark earth, whatever lamp shines beyond the wall.
+        const earth = vec3(0.022, 0.028, 0.037).mul(luminance(surface));
+        result.assign(mix(result, earth, positionWorld.y.smoothstep(0.15, 0.3).oneMinus().mul(lighting.nightSight)));
       });
   }
   private courierGrade(
@@ -676,6 +680,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
     // Their frozen copies need the same shared corpse graph for each weather mode.
     copy._corpseOutputs = this._corpseOutputs;
     copy._outputs = corpse ? this._corpseOutputs : this._outputs;
+    copy._section = this._section;
     copy.weatherMode = -1;
     copy.setWeatherMode(this.weatherMode);
     return copy;
@@ -703,14 +708,18 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
     if (mode === this.weatherMode) return;
     this.weatherMode = mode;
     const reveal = this.userData.seeThrough ?? false,
-      key = `${mode}:${reveal}`;
+      section = this._section,
+      key = `${mode}:${reveal}${section ? `:${section.open}` : ''}`;
     let output = this._outputs.get(key);
     if (!output) {
       const base = this.outputFor(mode);
-      output = reveal
+      output = reveal || section
         ? Fn(() => {
-            Discard(surfaceMask(reveal).not());
-            return base;
+            if (reveal) Discard(surfaceMask(reveal).not());
+            if (!section) return base;
+            const solid = this.side === DoubleSide;
+            Discard(sectionKeep(section.plan, section.open && !reveal, solid).not());
+            return solid ? sectionFill(base as Node<'vec4'>) : base;
           })()
         : base;
       this._outputs.set(key, output);
@@ -725,6 +734,20 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
       if (reveal) Discard(surfaceMask(reveal).not());
       return vec4(rgb, this.fade);
     })();
+  }
+  /** Scenery of rooms that are sawn open from above. A `closed` model shows its inside as the surface of the cut; `open`: it also
+   * makes way for her. */
+  sawn(plan: SectionPlan | undefined, open = false, closed = true): this {
+    if (!plan || this._section) return this;
+    this._section = { plan, open };
+    if (closed && this.side === FrontSide) {
+      this.side = DoubleSide;
+      this.shadowSide = BackSide;
+    }
+    const mode = this.weatherMode;
+    this.weatherMode = -1;
+    this.setWeatherMode(mode);
+    return this;
   }
   /** Keep the see-through wrapper on every weather graph. */
   seeThrough(enabled: Reveal = true): this {

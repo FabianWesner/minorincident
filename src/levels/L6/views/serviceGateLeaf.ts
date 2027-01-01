@@ -52,10 +52,18 @@ export const serviceGateObjects: InteractionObjectFactory = {
  * during play (fresh copies per model rebuilt all four leaf materials on every LOD change, 60 builds in one L6 run).
  * The view disposes them with itself. */
 function prepare(object: Object3D, copies: MaterialCopies): void {
+  // The leaf stands open along the walkway, an arm's length from the lens behind her: in the pale concrete of its GLB it filled the
+  // left third of the picture. Its bars take the gate's own dark teal.
+  let steel: PaletteMaterial | undefined;
+  object.traverse(node => {
+    if (node instanceof Mesh && node.material instanceof PaletteMaterial && node.material.name === 'pal_backpackTeal') steel = node.material;
+  });
   object.traverse(node => {
     if (!(node instanceof Mesh)) return;
-    const swap = (material: import('three').Material) =>
-      material instanceof PaletteMaterial ? copies(material, 'gate-leaf', source => source.frozenCopy().seeThrough(false)) : material;
+    const swap = (authored: import('three').Material): import('three').Material => {
+      const material = (authored.name === 'pal_sidewalk' && steel) || authored;
+      return material instanceof PaletteMaterial ? copies(material, 'gate-leaf', source => source.frozenCopy().seeThrough(false)) : material;
+    };
     node.material = Array.isArray(node.material) ? node.material.map(swap) : swap(node.material);
   });
 }

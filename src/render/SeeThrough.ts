@@ -53,6 +53,8 @@ export const seeThrough = {
    * horizontal support faces retain at least .45 m. 0.42 in the metro, whose rails rise 0.4 m above the track bed she walks on: a lower band sliced the
    * rail web and crown into a saw-tooth around her. */
   keepBand: uniform(0.22).setGroup(renderGroup),
+  /** 1 while rooms under a roof are sawn open for the view from above (SectionCut.ts). */
+  section: uniform(0).setGroup(renderGroup),
   /** Legacy boss-mask diagnostic: the current Alpha-sized Mega stays opaque. */
   bossStrength: uniform(0).setGroup(renderGroup),
   /** Boss hole radius in screen heights (the boss hole is about a courier wide, not a survivor group). */
