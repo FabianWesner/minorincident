@@ -2,6 +2,7 @@
  * L6 phase steps of one tick: the shelter phase, the retreat pause, entry arrivals, the retreat wave, gates and
  * checkpoints (steps of LevelSixSubway.update).
  */
+import { gateLines } from '../dialogue';
 import { l6, l6Doors, l6InjuryLines } from '../data';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { L6State } from '../state';
@@ -247,10 +248,13 @@ export function retreatWave(controller: LevelSixSubway, k: L6Tick, tail: number)
 
 /** The exit and the service gates the column passes. */
 export function retreatGates(controller: LevelSixSubway, k: L6Tick): void {
-  const { s, w, t, p } = k;
+  const { s, w, t, p } = k,
+    say = (id: keyof typeof gateLines, forTicks: number) => {
+      controller.mission.state.subtitle = { id, text: gateLines[id], until: t + forTicks };
+    };
   if (s.phase === 'exit' && s.survivors.some(r => r.status === 'out')) {
     // Keep the escape leg legible while the column passes the open gate one by one.
-    controller.mission.state.subtitle = { id: 'l6-survivors-safe', text: 'The survivors are safe.', until: t + 120 };
+    say('l6-survivors-safe', 120);
   }
   if (
     !s.pushHintShown &&
@@ -270,18 +274,14 @@ export function retreatGates(controller: LevelSixSubway, k: L6Tick): void {
         // The horde is through: the breach is open for good and the pursuers follow the courier.
         gate.brokenAt = t;
         w.events.emit({ type: 'l6.gate-broken', tick: t, id: gate.id });
-        controller.mission.state.subtitle = { id: 'l6-gate-broken', text: 'They broke through the gate. Keep moving!', until: t + 180 };
+        say('l6-gate-broken', 180);
         continue;
       }
       // PO 12-16: shut solid for at least five seconds, whatever bashes it.
       if (t - gate.closedAt < holdTicks) e.health.current = e.health.max;
       else if (!gate.buckling && e.health.current < e.health.max * 0.6) {
         gate.buckling = true;
-        controller.mission.state.subtitle = {
-          id: 'l6-gate-buckling',
-          text: 'The gate is buckling. They are coming through!',
-          until: t + 180,
-        };
+        say('l6-gate-buckling', 180);
       }
       if (w.inputFrame.interact && dist(p, LevelSixSubway.gateWait(gate.x)) < 1.7) w.systems.barricades!.braceGate(gate.id);
       continue;
@@ -291,10 +291,10 @@ export function retreatGates(controller: LevelSixSubway, k: L6Tick): void {
     const waiting = past && !controller.closable(gate);
     const line = controller.mission.state.subtitle;
     if (waiting && (!line || line.until <= t || line.id === 'l6-gate-wait'))
-      controller.mission.state.subtitle = { id: 'l6-gate-wait', text: 'Waiting for the group…', until: t + 30 };
+      say('l6-gate-wait', 30);
     const clear = past && !waiting && controller.doorwayClear(gate);
     if (past && !waiting && !clear && (!line || line.until <= t || line.id === 'l6-gate-blocked'))
-      controller.mission.state.subtitle = { id: 'l6-gate-blocked', text: 'Clear the gateway so it can shut!', until: t + 30 };
+      say('l6-gate-blocked', 30);
     if (clear) {
       gate.hold++;
       // The companion check steps a dog standing in the doorway through (a side effect), so it runs only at the close.
