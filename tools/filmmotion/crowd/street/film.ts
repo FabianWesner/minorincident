@@ -546,6 +546,8 @@ export class Film {
   things(props: RoutineProps) {
     for (const [id, o] of this.all) if (!o.laid && o.rest?.thing !== undefined) this.held.lay(o.d, o.rest, id, props, o.e, this.world.tick);
     this.held.end(props);
+    const her = this.all.get(1);
+    if (her) eyes.courier?.shoulder(her.d);
   }
   private seen(e: EntitySnapshot) {
     if (e.id === 1 && (eyes.courier?.passenger || eyes.courier?.mark)) return true;
