@@ -46,6 +46,7 @@ import { boards, Rests } from './rest';
 import { Held } from './things';
 import { LensVeil } from './lensVeil';
 import type { RoutineProps } from '../../../../src/render/npc/RoutineProps';
+import { levelConfig } from '../../../../src/presentation/levelPresentation';
 import { deferred } from '../../../../src/presentation/deferred';
 import { Moves, type One } from './moves';
 import { casting, film as kinds, eyes } from './given';
@@ -686,9 +687,9 @@ export class Film {
   }
   private visibleAtEye(view: View, e: EntitySnapshot, present: boolean) {
     const { x, y, z } = e.transform;
-    // The breach Alphas are visible down the street before they reach the crowd's distance cutoff.
-    const breach = e.infected?.alphaType && this.world.systems.missions?.state.l4?.alphaIds.includes(e.id);
-    return inPicture(view, x, y, z, !!e.civilian?.survivor || !!breach, present);
+    const mission = this.world.systems.missions;
+    const distant = e.infected?.alphaType && mission && levelConfig(this.world.level).crowd.distantAlpha?.(mission.state, e.id);
+    return inPicture(view, x, y, z, !!e.civilian?.survivor || !!distant, present);
   }
   /** What this picture asks of a body beside its moves. */
   private direct(id: number, { d, e }: One<Doll>, { filmShot, eye, camera }: View) {

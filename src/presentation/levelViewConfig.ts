@@ -20,6 +20,8 @@ type CrowdTier = 'lod0' | 'lod1' | 'lod2';
 export interface CrowdViewConfig {
   /** Evacuations can put calm, scripted actors in danger before their AI reacts. */
   readonly civilianAlarm?: (mission: Readonly<MissionState>) => boolean;
+  /** Actors visible down the street before they reach the usual crowd range. */
+  readonly distantAlpha?: (mission: Readonly<MissionState>, id: number) => boolean;
   /** Only the level's cast registers with the infected crowd (worlds without a level register every definition). */
   readonly castOnly: boolean;
   /** The infected crowd registers the runner, the mission actors and the cast below, never the civilian roles. */
