@@ -737,14 +737,16 @@ export class Film {
     if (went || !this.all.size) {
       const come: [EntitySnapshot, string][] = [];
       let wait = 0;
+      // Whom a scene is about is there in its first picture.
+      const stars = view.filmShot?.players;
       understudies.begin();
       for (const e of world.entities.iterate()) {
-        const far = Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z), who = this.all.has(e.id) || !this.seen(e) || ((e.id !== 1 || !staged) && far > near && !this.visibleAtEye(view, e, false) && !this.awaited(view, e)) ? undefined : filmed(e, true);
+        const far = Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z), who = this.all.has(e.id) || !this.seen(e) || ((e.id !== 1 || !staged) && far > near && !stars?.has(e.id) && !this.visibleAtEye(view, e, false) && !this.awaited(view, e)) ? undefined : filmed(e, true);
         if (who && understudies.gives(e.id, !this.order || this.order.admitted(who))) { come.push([e, who]); if (far > 18 || this.moves.dead(e)) wait++; }
       }
       const all = this.pictures < 4 || wait > 12;
       let came = 0;
-      for (const [e, who] of come) if (all || !(Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z) > 18 || this.moves.dead(e)) || !came++) this.enter(e, who); else understudies.waits(e.id);
+      for (const [e, who] of come) if (all || stars?.has(e.id) || !(Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z) > 18 || this.moves.dead(e)) || !came++) this.enter(e, who); else understudies.waits(e.id);
       understudies.end();
       if (all) this.moves.lay(1e9);
       this.every = all;
