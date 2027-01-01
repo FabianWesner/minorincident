@@ -720,6 +720,8 @@ def kit_dispersal_console(s):
             "schoolBusYellow" if side < 0 else "tealLight",
             bevel=0,
         )
+        # Pressed in close-up at the end: low draws the last of the three models even there.
+        s.cyl("knob", (0.424, 1.244 * side, 1.137), 0.102, 0.125, "survivorRed", seg=6 if s.lod == 2 else 8)
         if s.lod < 2:
             s.box(
                 "key tray",
@@ -730,8 +732,6 @@ def kit_dispersal_console(s):
                 bevel=0,
             )
             s.box("foot", (0.59, 1.387 * side, 0.537), (0.134, 0.146, 0.82), "silver", bevel=0)
-            # Pressed in close-up at the end, so it stays in the picture on low.
-            s.cyl("knob", (0.424, 1.244 * side, 1.137), 0.102, 0.125, "survivorRed", seg=8)
             if not s.lod:
                 for j in range(3):
                     s.box(
