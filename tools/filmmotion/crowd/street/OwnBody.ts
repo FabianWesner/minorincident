@@ -8,7 +8,7 @@ import { B, type Skeleton } from '../../core/skeleton';
 import { fingerOf, Skinning } from '../../core/skinning';
 import { bareFist } from '../../core/bareFist';
 import type { Seen } from '../../page/doll';
-import { EyeArms } from './eyeArms';
+import { EyeArms, type Around } from './eyeArms';
 import { EyeGrip } from './eyeGrip';
 import { along, between, isBlow, type Frame } from './eyeStances';
 import type { Weapon } from '../../core/weapons';
@@ -40,7 +40,9 @@ export class OwnBody {
   private readonly holds: EyeGrip;
   /** The weapon in the picture and how it lies in her hand; nothing: as the figure outside has it. */
   seen?: Seen;
+  reachAt = -Infinity;
   private tick = -1;
+  private fell = false;
   private time = 0;
   /** How far the empty hands are held for the eye: a blow is her own, and how far the arms give way. */
   private grip = 0;
@@ -97,21 +99,25 @@ export class OwnBody {
   turned(body: number) { return Array.from(this.turns.subarray(body * 4, body * 4 + 4)); }
   /** Knocked down she does not see herself lie below her own eyes. */
   gone(f: Figure) {
+    this.fell = true;
     this.seen = this.skin.slide = undefined;
     this.skin.local.set(f.skin.local);
     this.skin.hip.splice(0, 3, f.skin.hip[0], f.skin.hip[1] - 50, f.skin.hip[2]);
     return this.skin;
   }
 
-  /** `eye`: where the lens is without the sway of her steps. `fists`: how far she has her hands up, 0 to 1; `fights`: she needs what she holds;
+  /** `eye`: where the lens is without the sway of her steps. `fists`: how far she has her hands up, 0 to 1; `around`: whether she needs what she holds;
    * `take`: a tool that she lifts off its place with both hands. */
-  draw(f: Figure, tick: number, alpha: number, camera: PerspectiveCamera, eye: Vector3, heading: number, pitch: number, fists: number, fights = fists > 0, take?: Take) {
+  draw(f: Figure, tick: number, alpha: number, camera: PerspectiveCamera, eye: Vector3, heading: number, pitch: number, fists: number, around: Around = { fights: fists > 0 }, take?: Take) {
     const { solve, s, skin, turns, hands, arms } = this;
     this.keep(f, tick);
     const { was, now } = this, time = tick + alpha, dt = clamp((time - this.time) / 60, 0, 0.1);
-    this.time = time;
+    const elsewhere = this.fell || time < this.time - 1 || time > this.time + 60;
+    if (time < this.time || take || f.actor.name) this.reachAt = -Infinity;
+    this.time = time; this.fell = false;
     if (take) arms.take(f);
-    else arms.step(f, dt, fights, (1 - alpha) / 60);
+    else if (elsewhere) arms.begin(f, around);
+    else arms.step(f, dt, around, (1 - alpha) / 60);
     // Her hands hold it for the eye, or are empty for it; else it is the figure's own.
     const held = arms.level && arms.weapon, weapon = arms.level ? arms.weapon : f.weapon;
     skin.slide = undefined;
@@ -176,11 +182,33 @@ export class OwnBody {
     // arms about the line of the shoulders so the hands stay on the handle.
     if (weapon && idle) this.sink(local, pitch);
     const curl = take ? ease(0.7, 1, w) : 0.9 * w;
-    skin.write(turns, hip, f.solved.collar, [0, 0], [curl, curl]);
+    const reach = this.reach(hip, eye, heading, pitch, slide);
+    skin.write(turns, hip, f.solved.collar, [0, 0], [mix(curl, 0.15, reach), curl]);
     this.fingers(alpha, w);
-    if (!weapon && !take) bareFist(skin, w);
+    if (!weapon && !take) bareFist(skin, w * (1 - reach));
     skin.slide = slide;
     return skin;
+  }
+  /** The left hand opens and comes up into the bottom of the picture. Keep the right grip and walking pose. */
+  private reach(hip: number[], eye: Vector3, heading: number, pitch: number, slide?: number[][]) {
+    const age = this.time - this.reachAt;
+    if (age < 0 || age >= 30) return 0;
+    const w = ease(0, 12, age) * (1 - ease(15, 30, age));
+    const { s, solve, turns } = this, arm = B.arm[0];
+    const look = qmul([], qaxis([], 0, 1, 0, Math.PI / 2 - heading), qaxis([], 1, 0, 0, pitch));
+    const shoulder = this.skin.place[s.joints.indexOf('armL')];
+    const target = qrot([], look, [0.12, -0.04, 0.44]).map((v, k) => v + eye.getComponent(k));
+    for (let k = 0; k < 3; k++) {
+      solve.at[arm][k] = shoulder[k] + hip[k];
+      if (slide) slide[0][k] *= 1 - w;
+    }
+    solve.reach(arm, target, s.upper, s.fore, qrot([], look, [1, -1, -0.3]), true, 1);
+    const palm = qmul([], look, qaxis([], 1, 0, 0, 1.4));
+    for (let b: number = arm; b <= B.hand[0]; b++) {
+      const q = turns.subarray(b * 4, b * 4 + 4);
+      qslerp(q, Array.from(q), b === B.hand[0] ? palm : solve.Q[b], w);
+    }
+    return w;
   }
   /** Toes as the figure has them, fingers between its own and those of the grip. */
   private fingers(alpha: number, w: number) {
@@ -194,10 +222,10 @@ export class OwnBody {
   /** What she fights with, at its place in the picture, in her own hands. */
   private armed(f: Figure, weapon: Weapon, camera: PerspectiveCamera, eye: Vector3, heading: number, pitch: number, hip: number[], alpha: number, dt: number, take?: Take) {
     const { skin, turns, s, arms } = this, frame = qaxis([], 0, 1, 0, Math.PI / 2 - heading), local = (x: number, y: number, z: number) => qrot([], frame, [x, y, z]);
-    const look = qmul([], frame, qaxis([], 1, 0, 0, pitch)), narrow = clamp(camera.aspect / 1.4, 0.4, 1), w = ease(0, 1, arms.level);
+    const look = qmul([], frame, qaxis([], 1, 0, 0, pitch)), narrow = clamp(camera.aspect / 1.4, 0.4, 1); // It comes up from below the picture in hands that already hold it: between a hanging arm and this one a gun would pass right at the lens.
+    const w = 1;
     const out = (o: Frame): Frame => ({ at: qrot([], look, [o.at[0] * narrow, o.at[1], o.at[2]]).map((v, k) => v + eye.getComponent(k)) as number[], turn: Array.from(qmul([], look, o.turn)) });
     const target = f.actor.target, mark = target && Array.from(qrot([], qconj([], look), target.map((v, k) => v - eye.getComponent(k))));
-    if (w < 1 && !f.actor.name) { this.sink(local, pitch); skin.write(turns, [0, 0, 0], f.solved.collar, [0, 0], [0, 0]); }
     const place = (joint: string) => skin.place[s.joints.indexOf(joint)].map((x, k) => x + hip[k]);
     const held = arms.frame(f, mark), size = weapon.scale * f.sheet.tool;
     if (take && !this.lifted) {
@@ -209,7 +237,9 @@ export class OwnBody {
     if (lifted && (lifted.way += dt / (isBlow(f.actor.name) ? 0.08 : 0.36)) >= 1) this.lifted = undefined;
     const seen = out(lifted ? between(lifted.from, held, ease(0, 1, lifted.way)) : held);
     const { slide, inHand } = this.holds.pose(f, weapon, seen, w, arms, turns, place, local, out(freeHand));
-    skin.write(turns, hip, f.solved.collar, [0, 0], [weapon.kind === 'pistol' ? 0.75 : weapon.kind === 'long' ? 0.6 : 1, arms.open ? 0.1 : weapon.kind === 'thrown' ? 0.6 : 0.95]);
+    const reach = this.reach(hip, eye, heading, pitch, slide);
+    const curl = weapon.kind === 'pistol' ? 0.75 : weapon.kind === 'long' ? 0.6 : 1;
+    skin.write(turns, hip, f.solved.collar, [0, 0], [mix(curl, 0.15, reach), arms.open ? 0.1 : weapon.kind === 'thrown' ? 0.6 : 0.95]);
     this.fingers(alpha, w);
     skin.slide = slide;
     s.joints.forEach((_, j) => { const i = armOf(s.carrier[j]); if (i >= 0) for (let k = 0; k < 3; k++) skin.place[j][k] += slide[i][k]; });
@@ -217,7 +247,7 @@ export class OwnBody {
     const right = s.joints.indexOf('handR');
     this.palmAt.fromArray(qrot([], this.turned(B.hand[1]), s.grip[1]).map((v, k) => v + skin.place[right][k]));
     // Seen from the lens as it is in this picture: a flash is asked for after she has turned on.
-    const lens = new Matrix4().copy(camera.matrixWorldInverse), from = weapon.kind === 'one' || weapon.kind === 'two' ? this.holds.point.bind(this.holds, weapon, size, out(held)) : this.holds.point.bind(this.holds, weapon, size, out(arms.ready(f)));
+    const lens = new Matrix4().copy(camera.matrixWorldInverse), from = weapon.kind === 'one' || weapon.kind === 'two' ? this.holds.point.bind(this.holds, weapon, size, out(held)) : this.holds.point.bind(this.holds, weapon, size, arms.steady ? seen : out(arms.ready(f)));
     this.aims = p => at.fromArray(from(p)).applyMatrix4(lens).applyMatrix4(camera.matrixWorld);
     return skin;
   }

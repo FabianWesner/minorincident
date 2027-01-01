@@ -68,6 +68,7 @@ export const levelFourPresentation: LevelPresentation = {
       castOnly: true,
       heroTiers: true,
       futureAlphas: true,
+      distantAlpha: (state, id) => !!state.l4?.alphaIds.includes(id),
       // Sprinters always wear a shared soldier/civilian/suit skin: their unused default batch need not delay loading.
       castRoles: () => l4InfectedArchetypes.filter(id => id !== 'infected.sprinter'),
       castLooks: [...l4InfectedLooks, ...l4FirefighterLooks],

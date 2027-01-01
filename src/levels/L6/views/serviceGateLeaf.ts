@@ -14,13 +14,16 @@ const gateLeaf: InteractionObjectView = {
     return registry.loadAsset(assetId, lod);
   },
   prepare,
-  pose(entity, object) {
+  pose(entity, object, world) {
     object.position.set(entity.transform.x, entity.transform.y, entity.transform.z);
     object.rotation.y = entity.transform.yaw;
     const leaf = object.getObjectByName('gate');
     if (!leaf) return;
     const b = entity.barricade;
-    leaf.rotation.y = b?.intact ? 0 : -Math.PI / 2;
+    // Use the actual latch tick so a paused picture, a LOD swap or a restore keeps the same hinge angle.
+    const closedAt = world.systems.missions?.state.l6?.gates.find(g => g.id === entity.id)?.closedAt;
+    const t = !b?.intact ? 0 : closedAt ? Math.min(1, Math.max(0, (world.tick - closedAt) / 30)) : 1;
+    leaf.rotation.y = (-Math.PI / 2) * (1 - t * t * (3 - 2 * t));
     // PO 12-16 telegraph: a shut gate jolts on every blow and buckles as it loses HP.
     const data = object.userData as { hitTick?: number; jolt?: number };
     if (b?.intact && b.hitTick !== data.hitTick) {
@@ -47,7 +50,7 @@ export const serviceGateObjects: InteractionObjectFactory = {
   },
 };
 
-/** Frozen, solid (no see-through) copies of the gate materials. They come from InteractionView's shared copies: the
+/** Frozen copies of the gate materials. They come from InteractionView's shared copies: the
  * prewarmed LODs, each LOD swap and each checkpoint restore draw the same instances, so no swap builds the graphs again
  * during play (fresh copies per model rebuilt all four leaf materials on every LOD change, 60 builds in one L6 run).
  * The view disposes them with itself. */
@@ -62,7 +65,7 @@ function prepare(object: Object3D, copies: MaterialCopies): void {
     if (!(node instanceof Mesh)) return;
     const swap = (authored: import('three').Material): import('three').Material => {
       const material = (authored.name === 'pal_sidewalk' && steel) || authored;
-      return material instanceof PaletteMaterial ? copies(material, 'gate-leaf', source => source.frozenCopy().seeThrough(false)) : material;
+      return material instanceof PaletteMaterial ? copies(material, 'gate-leaf', source => source.frozenCopy().seeThrough()) : material;
     };
     node.material = Array.isArray(node.material) ? node.material.map(swap) : swap(node.material);
   });

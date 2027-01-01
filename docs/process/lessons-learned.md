@@ -827,3 +827,10 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** models that are cut need a surface for the cut. Their back faces are drawn in one dark tone; in the other views they stay undrawn, so Behind and Eyes cost nothing more.
 - **Found:** a lamp beyond a wall lights the ground out there. What lies outside the rooms is dark earth whatever shines on it.
 - **Apply:** the pale thing at the edge of the picture was not the wall next to it. Before repainting a part, hide it once and see whether the thing goes away.
+
+### 2027-01-01 — what she holds, second look (lane/eyes-weapon)
+- **Found:** `gunReady.ticks` stays above zero as long as she is ready to fire. "The trigger is pressed" is a ranged action that is running and not resolved.
+- **Found:** blending between a hanging arm and an aimed one swings the gun right past the lens: a pistol filled half of the picture for three frames. What comes into the picture comes from below it, already in the hand (`eyeArms.ts`).
+- **Found:** hands looked open because the handles are thicker (3.1 cm) than the fist closes: the fingertips ended inside the wood. The curl follows the radius of the handle (`round` in `core/weapons.ts`).
+- **Apply:** a prop that changes from a scene into her hand needs one owner per picture: the stage tells which object it `gives`, and that one is hidden in the picture in which the figure holds its own.
+- **Apply:** look at the first shot and at a pick-up tick by tick, and log per tick who holds the model; at 60 pictures a second nobody sees which of the two was missing.

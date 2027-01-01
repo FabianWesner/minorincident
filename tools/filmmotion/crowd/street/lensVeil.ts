@@ -8,12 +8,15 @@ import type { Doll } from '../../page/doll';
  * neck is when he does not stand upright, and whether he is about to hit her. */
 export type Stander = { id: number; x: number; y: number; z: number; height: number; chest?: number; neck?: Vector3; threat: boolean };
 type Box = { left: number; right: number; low: number; high: number; depth: number };
-type Seen = { away: boolean; shown: number; time: number };
+/** `away`: 0 stays, 1 is seen through (beside her and partly before her), 2 goes. */
+type Seen = { away: number; shown: number; time: number };
 
 /** Goes from here on, as a share of her that he covers or of the picture that he takes; comes back below the second number. */
 const hers = [0.3, 0.15], picture = [0.16, 0.1];
 /** Metres that he is nearer to the lens than she is, to go and to come back. */
 const nearer = [0.35, 0.2];
+/** Right beside her and before a part of her: half of him stays, attacker or not. So much of her, and so much nearer, and when he is whole again. */
+const beside = { half: 0.56, hers: [0.15, 0.05], nearer: [0.12, 0.04] };
 /** Seconds to go, to come back, and for somebody who draws back his arm to be seen again. */
 const goes = 0.2, comes = 0.35, warns = 0.08;
 /** So much of him stays while he is about to hit her: less, the more of the picture he takes from `small` to `large`, or she would not see past him. */
@@ -58,8 +61,8 @@ export class LensVeil {
   of(who: Stander): number {
     const { her, all, time } = this;
     if (!her) return 1;
-    const old = all.get(who.id), size = this.covers(who, her, !!old?.away), away = size > 0;
-    const to = !away ? 1 : who.threat ? mix(warning.most, warning.least, ease(warning.small, warning.large, size)) : 0;
+    const old = all.get(who.id), { away, size, over } = this.covers(who, her, old?.away ?? 0);
+    const to = !away ? 1 : away === 1 ? beside.half : who.threat ? Math.min(over ? beside.half : 1, mix(warning.most, warning.least, ease(warning.small, warning.large, size))) : 0;
     // Who was not in the picture before has nothing to fade from.
     if (!old) { all.set(who.id, { away, shown: to, time }); return to; }
     const dt = time - old.time, step = dt / (to < old.shown ? goes : who.threat ? warns : comes);
@@ -68,13 +71,14 @@ export class LensVeil {
     return old.shown;
   }
 
-  /** How much of the picture he takes, 0 to 1, if he has to go. */
-  private covers(who: Stander, her: Box, away: boolean) {
-    const k = away ? 1 : 0, box = this.box(who);
-    if (!box || her.depth - box.depth < nearer[k]) return 0;
+  /** Whether he has to go, how much of the picture he takes, 0 to 1, and whether he is before her. */
+  private covers(who: Stander, her: Box, was: number): { away: number; size: number; over: boolean } {
+    const k = was === 2 ? 1 : 0, n = was ? 1 : 0, box = this.box(who), near = box ? her.depth - box.depth : 0;
+    if (!box || near < beside.nearer[n]) return { away: 0, size: 0, over: false };
     const over = overlap(box.left, box.right, her.left, her.right) * overlap(box.low, box.high, her.low, her.high);
     const size = (overlap(box.left, box.right, -1, 1) * overlap(box.low, box.high, -1, 1)) / 4;
-    return over > hers[k] * (her.right - her.left) * (her.high - her.low) || size > picture[k] ? Math.max(1e-6, size) : 0;
+    const share = over / ((her.right - her.left) * (her.high - her.low)), before = share > beside.hers[n];
+    return { away: near >= nearer[k] && (share > hers[k] || size > picture[k]) ? 2 : before ? 1 : 0, size, over: before };
   }
   /** Where he is in the picture, from his feet to his hair; nothing: behind the lens. */
   private box({ x, y, z, height, chest = 0, neck }: Omit<Stander, 'id' | 'threat'>): Box | undefined {

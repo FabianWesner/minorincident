@@ -2,7 +2,7 @@
  * checkpoint restores) shares one frozen copy per source material from the view's SharedMaterialCopies, so no swap builds
  * the leaf graphs again during play, and the view's teardown disposes each copy once. */
 import { describe, expect, test } from 'vitest';
-import { BoxGeometry, Mesh } from 'three/webgpu';
+import { BoxGeometry, Group, Mesh } from 'three/webgpu';
 import { PaletteMaterial } from '../../src/render/PaletteMaterial';
 import { releaseGateLeaf, serviceGateObjects } from '../../src/levels/L6/views/serviceGateLeaf';
 import type { AssetRegistry } from '../../src/render/assets/registry';
@@ -30,6 +30,18 @@ function paletteSource() {
 }
 
 describe('L6 service gate leaf diagnostics', () => {
+  test('the leaf swings for thirty ticks from the latch, even on a fresh model', () => {
+    const gate = serviceGateObjects.forArchetype('l6.service-gate')!;
+    const e = { id: 8, transform: { x: 90, y: 0.6, z: 15, yaw: 0 }, barricade: { intact: true }, health: { current: 1, max: 1 } } as EntitySnapshot;
+    for (const [tick, angle] of [[100, -Math.PI / 2], [115, -Math.PI / 4], [130, 0], [200, 0]]) {
+      const leaf = new Group();
+      leaf.name = 'gate';
+      const world = { tick, systems: { missions: { state: { l6: { gates: [{ id: 8, closedAt: 100 }] } } } } };
+      gate.pose(e, new Group().add(leaf), world as unknown as Parameters<typeof gate.pose>[2]);
+      expect(leaf.rotation.y).toBeCloseTo(angle);
+    }
+  });
+
   test('one prepare per load; every model of a source material shares one frozen copy, disposed once with the view', async () => {
     const { source, counts } = paletteSource();
     const object = new Mesh(new BoxGeometry(1, 1, 1), source);

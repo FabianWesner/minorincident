@@ -49,6 +49,15 @@ test('an infected who is about to hit her is there again at once', () => {
   expect(shown[60 + 8]).toBeGreaterThanOrEqual(0.55);
   expect(shown.at(-1)).toBeGreaterThanOrEqual(0.55);
 });
+test('right beside her and a little before her he is half seen through, also while he strikes, and whole again beside her', () => {
+  for (const threat of [false, true]) {
+    expect(walk(() => [0.4, 0.25], 1, () => threat).at(-1)).toBeCloseTo(0.56, 2);
+    expect(walk(() => [0.75, 0], 1, () => threat).at(-1)).toBe(1);
+  }
+  const shown = walk(t => [0.75 - 0.35 * Math.sin(t), 0.25 * Math.sin(t)], Math.PI);
+  expect(Math.min(...shown)).toBeCloseTo(0.56, 2);
+  expect(shown.at(-1)).toBe(1);
+});
 test('in the other views and in films nobody goes', () => {
   const veil = new LensVeil();
   veil.begin(behind(), 1, undefined);

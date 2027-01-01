@@ -670,7 +670,7 @@ export class InteractionView extends Group {
   /** Pose a device/pickup/barricade object from its entity (gate leaf, open doors, barricade slot dressing and hit shake). */
   private placeObject(e: EntitySnapshot, object: Object3D, player: EntitySnapshot | undefined, levelObject = this.levelObject(e)): void {
     const pickup = e.pickup && 'kind' in e.pickup ? e.pickup : undefined;
-    if (levelObject) levelObject.pose(e, object);
+    if (levelObject) levelObject.pose(e, object, this.world);
     else object.position.set(e.transform.x, e.barricade ? 0 : pickup ? e.transform.y - 0.3 : 0, e.transform.z);
     if (levelObject) {
       object.visible = !pickup?.collected && !(pickup && e.hidden) && !e.destructible?.broken && !e.hazard?.exploded;

@@ -54,10 +54,11 @@ export class Tape {
   /** Where it stands after the picture: what the game's bars, spots and shots ask for, and how it is drawn until the next. */
   state(o: One) {
     const { figure: f } = o.d, { X } = f.body, at = endsOf(o.who, f.s.joints);
-    let n = this.begin(is.state, o.e.id, 18 + at.length * 3 + X.length);
+    let n = this.begin(is.state, o.e.id, 19 + at.length * 3 + X.length);
     const d = this.data;
     d[n++] = +o.out; d[n++] = o.laid; d[n++] = o.still; d[n++] = o.span; d[n++] = o.by; d[n++] = o.phase; d[n++] = +o.armed; d[n++] = +o.d.still;
     d[n++] = modes.indexOf(f.mode); d[n++] = f.since; d[n++] = +f.dead; d[n++] = +f.body.asleep; d[n++] = +f.light; d[n++] = f.actor.name ? does.indexOf(f.actor.name) : -1;
+    d[n++] = Number((f.repose?.sits ?? 0) >= 0.03);
     for (let k = 36; k < 40; k++) d[n++] = f.drawn[k];
     for (const j of at) for (let k = 0; k < 3; k++) d[n++] = f.skin.place[j][k];
     d.set(X, n);
@@ -102,6 +103,7 @@ export function play(d: Float64Array, of: (id: number) => One<Player> | undefine
     } else {
       o.out = !!d[i++]; o.laid = d[i++]; o.still = d[i++]; o.span = d[i++]; o.by = d[i++]; o.phase = d[i++]; o.armed = !!d[i++]; o.d.still = !!d[i++];
       f.mode = modes[d[i++]]; f.since = d[i++]; f.dead = !!d[i++]; f.body.asleep = !!d[i++]; (f as { light: boolean }).light = !!d[i++]; f.actor.name = does[d[i++]];
+      o.seated = !!d[i++];
       for (let k = 36; k < 40; k++) f.drawn[k] = d[i++];
       for (const j of endsOf(o.who, f.s.joints)) for (let k = 0; k < 3; k++) f.skin.place[j][k] = d[i++];
       for (let k = 0; k < f.body.X.length; k++) f.body.X[k] = d[i++];

@@ -1,3 +1,4 @@
+import { viewProbes } from '../../../presentation/ViewQa';
 import { canvasCloth } from './camp';
 import { sitHipHeight } from '../../../sim/district/seats';
 import { InstancedMesh, Matrix4 } from 'three/webgpu';
@@ -114,7 +115,8 @@ export class ShelterBeds {
   private readonly marks = new Map<number, ShelterMark>();
   private readonly poses = new Map<number, Transform>();
   private readonly matrix = new Matrix4();
-  private occupancy = -1;
+  private readonly beds = restBays.map(() => ({ id: 0, foldAt: -Infinity, height: 0 }));
+  private tick = -1;
   readonly mesh;
 
   constructor(private host: LevelViewHost) {
@@ -127,6 +129,11 @@ export class ShelterBeds {
   update() {
     const world = this.host.world;
     const actors = world.systems.missions?.state.l6?.survivors;
+    if (world.tick < this.tick) for (const bed of this.beds) {
+      bed.id = 0;
+      bed.foldAt = -Infinity;
+    }
+    this.tick = world.tick;
     let occupied = 0;
     for (let i = 0; actors && i < actors.length; i++) {
       const actor = actors[i];
@@ -146,16 +153,30 @@ export class ShelterBeds {
         continue;
       }
       this.poses.set(actor.id, pose);
-      if (entity.civilian?.story?.clip === 'death-side' && mark.bay >= 0) occupied |= 1 << mark.bay;
+      if (entity.civilian?.story?.clip === 'death-side' && mark.bay >= 0) {
+        occupied |= 1 << mark.bay;
+        this.beds[mark.bay].id = actor.id;
+      }
     }
     this.host.npcs()?.setStagedPoses(this.poses);
-    if (occupied === this.occupancy) return;
-    this.occupancy = occupied;
+    let changed = false;
     for (let index = 0; index < restBays.length; index++) {
       const [x, z] = restBays[index];
-      const height = occupied & (1 << index) ? 1 : foldedScale;
+      const bed = this.beds[index];
+      // The simulation releases everybody together. Each drawn body rolls up and gets to its feet in its own time.
+      if (occupied & (1 << index)) bed.foldAt = Infinity;
+      else if (bed.id && !viewProbes.figures?.seated?.(bed.id)) {
+        bed.foldAt = world.tick;
+        bed.id = 0;
+      }
+      const t = Math.min(1, Math.max(0, (world.tick - bed.foldAt) / 24));
+      const height = 1 - (1 - foldedScale) * t * t * (3 - 2 * t);
+      if (bed.height === height) continue;
+      bed.height = height;
+      changed = true;
       this.mesh.setMatrixAt(index, this.matrix.makeScale(1, height, 1).setPosition(x, hallFloor * (1 - height), z));
     }
+    if (!changed) return;
     this.mesh.instanceMatrix.needsUpdate = true;
     this.mesh.computeBoundingSphere();
   }
