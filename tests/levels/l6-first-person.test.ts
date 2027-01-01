@@ -91,36 +91,47 @@ test('nobody but a seated or carried person comes within 1.2 m of the first-pers
 // PO 12-17 "I am still much higher than the other people here. Feels like I'm twice as high. This is totally wrong." The lens eye was
 // 1.64 m over her floor in the tunnel (1.96 m on the stairs); it is her real eye socket now, so an adult's eyes are level with hers.
 test('the first-person eye is the courier eye height over her floor and level with the adults around her', async () => {
-  (globalThis as { document?: unknown }).document ??= { createElement: () => ({ dataset: {}, setAttribute() {}, remove() {} }) };
-  const { PlatformView } = await import('../../src/levels/L6/views/PlatformView');
+  (globalThis as { document?: unknown }).document ??= { createElement: () => ({ isConnected: true, style: {}, dataset: {}, setAttribute() {}, remove() {} }) };
+  const { HeroCamera } = await import('../../src/render/game/HeroCamera');
+  const { View } = await import('../../src/render/View');
   const { heroineStandingHeight } = await import('../../src/render/npc/figureHeight');
   expect(eyeHeight).toBeGreaterThan(1.38);
   expect(eyeHeight).toBeLessThan(1.42);
+  // Since 2027-01-01 the lens is the shared one of every level, which sits 7 cm under that socket.
+  const lensHeight = eyeHeight - 0.07;
   const problems: string[] = [];
   for (const cp of ['gate-90', 'mid-tunnel', 'exit-platform']) {
     const { world, mission } = await loadMission('L6' as never, 1);
     mission.loadCheckpoint(cp);
-    const view: Record<string, unknown> = { setStreet() {} };
-    const lens = new PlatformView({ view, world } as never);
+    const view = new View();
+    view.reset(world.entities.get(1)!.transform);
+    view.streetPreview = true;
+    view.setStreet(2.3);
+    view.perspective = { mode: 'eyes', choose() {} };
+    const lens = new HeroCamera(world, view);
     const districts = world.systems.districts!;
-    const eye = () => {
+    const look = () => {
       const player = world.entities.get(1)!;
-      lens.camera({ player } as never);
-      return lens.position.y - districts.supportBelow(player.transform.x, player.transform.z, player.transform.y);
+      for (let i = 0; i < 90; i++) lens.advance(player, player.transform, 1 / 60);
+      return view.playLens!.position.y;
+    };
+    const eye = () => {
+      const { x, y, z } = world.entities.get(1)!.transform;
+      return look() - districts.supportBelow(x, z, y);
     };
     for (let t = 0; t < 5; t++) world.update();
     const onFloor = eye();
-    if (Math.abs(onFloor - eyeHeight) > 0.01) problems.push(`${cp}: eye ${onFloor.toFixed(2)} m over her floor`);
+    if (Math.abs(onFloor - lensHeight) > 0.01) problems.push(`${cp}: eye ${onFloor.toFixed(2)} m over her floor`);
     // Step down into the track bed right behind the column: her eye is level with an adult survivor's (same floor).
     const row = mission.state.l6!.survivors.find(r => r.status === 'following' && !world.entities.get(r.id)!.civilian?.pet)!;
     const s = world.entities.get(row.id)!.transform;
     missionControls(world).teleport('player', { x: s.x - 1.4, z: s.z });
     for (let t = 0; t < 3; t++) world.update();
     const p = world.entities.get(1)!.transform;
-    lens.camera({ player: world.entities.get(1)! } as never);
+    const hers = look();
     const adultEye = districts.supportBelow(s.x, s.z, s.y) + 0.93 * heroineStandingHeight;
-    if (Math.abs(lens.position.y - adultEye) > 0.1)
-      problems.push(`${cp}: eye ${lens.position.y.toFixed(2)} vs adult eye ${adultEye.toFixed(2)} (courier at ${p.x.toFixed(1)},${p.z.toFixed(1)})`);
+    if (Math.abs(hers - adultEye) > 0.1)
+      problems.push(`${cp}: eye ${hers.toFixed(2)} vs adult eye ${adultEye.toFixed(2)} (courier at ${p.x.toFixed(1)},${p.z.toFixed(1)})`);
     // On the escalator stairs the eye follows the steps, nothing extra (the capsule rides ~7 cm over the 29 degree step line,
     // and the drawn body with it).
     if (cp === 'exit-platform') {
@@ -128,7 +139,7 @@ test('the first-person eye is the courier eye height over her floor and level wi
         missionControls(world).teleport('player', { x, z: 15 });
         for (let t = 0; t < 3; t++) world.update();
         const stair = eye();
-        if (Math.abs(stair - eyeHeight) > 0.1) problems.push(`stairs x${x}: eye ${stair.toFixed(2)} m over the step`);
+        if (Math.abs(stair - lensHeight) > 0.1) problems.push(`stairs x${x}: eye ${stair.toFixed(2)} m over the step`);
       }
     }
   }

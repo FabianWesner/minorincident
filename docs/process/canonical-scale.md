@@ -39,8 +39,8 @@ Natural size variety (trees, bushes, hedges, rubble, debris) is not listed: thos
 ## Radar
 
 Top-down levels: the radar range follows the visible ground width (`radarScale.ts`, 30 m at the standard framing, zoom 1).
-First-person lenses (L6 platform view, L9 cab, any `View.playLens`): a fixed 30 m range (`radarCameraFactor`), the top-down
-default-zoom feel. From above (L9 since 2027-01-01) the range follows the ground width as in every level; behind the vehicle it is the fixed one. Before, the L9 cab followed the follow rig under it and read 41-46 m on ramp jumps and drive speed.
+Lenses at her height (eyes, behind, L9 cab, any `View.playLens`): a fixed 30 m range (`radarCameraFactor`), the top-down
+default-zoom feel. From above (L6 and L9 too since 2027-01-01) the range follows the ground width as in every level; behind the vehicle it is the fixed one. Before, the L9 cab followed the follow rig under it and read 41-46 m on ramp jumps and drive speed.
 
 ## Seated figures follow the seat height
 

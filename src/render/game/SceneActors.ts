@@ -473,6 +473,7 @@ export class SceneActors {
     this.syncMountedGun(alpha);
     this.syncVehicleGun();
     this.interactions?.update(this.host.camera);
+    if (this.npcs) this.npcs.filming = !!this.host.view.showingFilm;
     this.npcs?.update(this.host.camera, alpha, this.host.view.lodCamera);
     this.contactShadows?.update(alpha, this.npcs, this.character);
     this.accessories?.finish();

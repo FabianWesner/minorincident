@@ -64,7 +64,7 @@ Check each item at high quality (the PO's setting) and again at low, zoom 1.5, W
 - A shot or cut object keeps its own material, colour and shape; only holes, marks and removed pieces change (no brick pattern on boards, no blocky swap). (PO 2026-12-21 "also the wall itself changes")
 - Alphas lose heads (never get up again), arms (weaker attacks) and legs (slower), like ordinary infected. (PO 2026-12-21)
 - Machine gun bullets behave like pistol bullets, only faster (incl. wall marks, no rifle severs). (PO 2026-12-21)
-- First person (L6): held weapons stay fixed on the body/screen whatever direction you look. (PO 2026-12-21)
+- Her own eyes (any level; L6 and L9 are no longer fixed to them, PO 2027-01-01): held weapons stay fixed on the body/screen whatever direction you look. (PO 2026-12-21)
 - No hangs (single frames > 100 ms) during fights with many downed bodies and scenery hits; L4 seed 1 line-break as reference. (PO 2026-12-21)
 - The corgi picks up medkits even at full health, stores one in its backpack and brings it when health drops below 50 %. (PO 2026-12-21)
 - The courier never jumps/teleports when surrounded by infected; pushes are continuous. (PO 2026-12-21)

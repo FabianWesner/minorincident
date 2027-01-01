@@ -52,7 +52,7 @@ class LevelSixHatches extends Group {
       hatch.name = `l6-entry-${entry.door}`;
       hatch.position.set(source.x, 0.6, source.z < 15 ? 11.65 : 18.35);
       hatch.rotation.y = source.z < 15 ? 0 : Math.PI;
-      const steel = materials.fromVertexColors('hatch-steel');
+      const steel = materials.fromVertexColors('hatch-steel').sawn(materials.section, true);
       hatch.add(new Mesh(this.frame, steel));
       leaf.add(new Mesh(this.grille, steel));
       const signal = new Mesh(this.led, entry.door % 2 ? this.teal : this.white);
@@ -76,7 +76,7 @@ class LevelSixHatches extends Group {
         this.add(ring);
       }
     this.wall = bulkhead(low);
-    const concrete = materials.fromVertexColors('gate-bulkhead', true);
+    const concrete = materials.fromVertexColors('gate-bulkhead', true).sawn(materials.section, true);
     for (const x of l6.gates) {
       const wall = new Mesh(this.wall, concrete);
       wall.name = `l6-gate-bulkhead-${x}`;

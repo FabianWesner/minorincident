@@ -90,7 +90,7 @@ export class SceneReveal {
   updateOcclusion(current: Transform | undefined, room?: Vector4): void {
     let subject: Box3 | undefined, revealCompanion: { x: number; y: number; z: number } | undefined;
     revealFront(this.view.camera, revealAnchor(this.view, current), room, this.view.heroLevel);
-    applySolidReveal(this.world, current);
+    applySolidReveal(this.world, this.view, current);
     if (current) {
       const objective = levelOcclusion(this.world, this.districts, current);
       revealCompanion = this.subject.update(this.world, {

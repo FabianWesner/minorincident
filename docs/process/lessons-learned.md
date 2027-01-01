@@ -805,3 +805,10 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** a place for a follower that is worked out from `slot % 3` is shared as soon as there are more followers than places. Count the rank among those who really stand there.
 - **Apply:** a story line has a moment. Every level with a fight has `lineRules`: what is said about a fight is dropped when the fight is over.
 - **Found after the merge (lane/l4-fix):** every new solid needs tests/engine as well as the level's own tests: the hand siren stood in the clear ring of its objective. And a radio report must check what it says: "squad in position" only asked whether the run was over, so any change that shifts the fight could turn its test red.
+
+### 2027-01-01 — L6 from above (lane/l67-story)
+
+- **Found:** a round opening over her is not enough for rooms under ground: ceiling and beams beside it still hide the fight and the infected. A level with a `district.section` plan (`src/render/SectionCut.ts`) is drawn in the Game view like a model that is sawn open: one fixed height, the walls on the lens's side knee-high. Nothing depends on where she stands, so nothing flickers.
+- **Found:** models that are cut need a surface for the cut. Their back faces are drawn in one dark tone; in the other views they stay undrawn, so Behind and Eyes cost nothing more.
+- **Found:** a lamp beyond a wall lights the ground out there. What lies outside the rooms is dark earth whatever shines on it.
+- **Apply:** the pale thing at the edge of the picture was not the wall next to it. Before repainting a part, hide it once and see whether the thing goes away.

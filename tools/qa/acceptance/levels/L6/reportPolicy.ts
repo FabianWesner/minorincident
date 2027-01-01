@@ -33,5 +33,14 @@ export const reportPolicy: ReportPolicy = {
   scopedReviews: { 'L6-07': null },
   forceSubjective: [],
   expectedClause: [],
-  historical: null,
+  historical: {
+    match: /^L6-15$/,
+    value: {
+      level: 'L6',
+      status: 'NOT CHECKED',
+      value: 'New PO criterion of 2027-01-01 (three views); no historical qualification.',
+      evidence: [],
+      method: 'Measure the complete criterion on current source at both qualities; keep browser clauses open until reviewed.',
+    },
+  },
 };
