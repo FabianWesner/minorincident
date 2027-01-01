@@ -3,6 +3,8 @@ import { l10PursuitOf } from './services';
 import { publishCombatStaging } from './combatStaging';
 import { cureEscapeGaps, cureFringeCheckpoint, cureHangar, cureHangarConversation, insideCureHangar } from './data/story';
 import { megaAlpha } from './mega/constants';
+import { hangarTalk } from './hangarBriefing';
+import { megaInSight, megaShowing } from './mega/showing';
 import { cure } from './district';
 import { allyState, isHealthySurvivor } from '../../sim/npc/types';
 import { armyAllies } from '../../data/allyRoster';
@@ -47,16 +49,20 @@ export class LevelTenStory {
     }
     const sameTick = this.lastUpdateTick === world.tick;
     this.lastUpdateTick = world.tick;
+    if (!state.states['story-initialized']) {
+      state.states['story-initialized'] = true;
+      state.states['sam-alive'] = !!this.savedSam();
+      this.say('L10.farmstead', 360);
+    }
     const mega = l10PursuitOf(world)?.entity();
-    // The reveal is keyed to the first actual camera sighting, not the offscreen spawn.
+    // The reveal waits until it can be shown, and only says what is seen: near, on open ground, in the nominal picture.
     // Its complete/duration flags live in MissionState, so later checkpoint restores cannot replay it.
     if (
       !state.states['mega-reveal-seen'] &&
+      !state.states['cure-installed'] &&
       mega &&
       mega.health.current > 0 &&
-      !mega.infected?.hidden &&
-      dHypot(mega.transform.x - p.transform.x, mega.transform.z - p.transform.z) <= 40 &&
-      world.systems.infected?.director.inFrame(mega.transform, 1, true)
+      megaInSight(world, mega)
     ) {
       state.states['mega-reveal-seen'] = true;
       state.states['mega-reveal-active'] = true;
@@ -66,13 +72,8 @@ export class LevelTenStory {
     }
     if (state.states['mega-reveal-active']) {
       const elapsed = ++state.counters['mega-reveal-ticks'];
-      if (elapsed === 120) this.say('L10.mega-identity', 180);
-      if (elapsed >= 300) state.states['mega-reveal-active'] = false;
-    }
-    if (!state.states['story-initialized']) {
-      state.states['story-initialized'] = true;
-      state.states['sam-alive'] = !!this.savedSam();
-      this.say('L10.farmstead', 360);
+      if (elapsed === megaShowing.named) this.say('L10.mega-identity', megaShowing.reveal - megaShowing.named);
+      if (elapsed >= megaShowing.reveal || world.storyLock?.skip) state.states['mega-reveal-active'] = false;
     }
     for (const find of cureWeaponPickups)
       if ([...(p.weapons?.LEFT.rack ?? []), ...(p.weapons?.RIGHT.rack ?? [])].some(slot => slot.id === find.action))
@@ -115,7 +116,13 @@ export class LevelTenStory {
       world.systems.chunks?.resident(cureHangar.centre.x, cureHangar.centre.z)
     )
       this.spawnCast();
+    if (state.steps.cure?.status === 'active') state.states['cure-handed'] = true;
     if (state.steps.research?.status !== 'active' || !insideCureHangar(p.transform)) return;
+    if (hangarTalk(this.mission) && world.storyLock?.skip) {
+      state.counters['hangar-line'] = cureHangarConversation.length;
+      state.counters['hangar-line-ticks'] = 0;
+      state.subtitle = null;
+    }
     const index = state.counters['hangar-line'],
       line = cureHangarConversation[index];
     if (!line) {

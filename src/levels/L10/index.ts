@@ -1,3 +1,5 @@
+import { hangarTalk } from './hangarBriefing';
+import { megaShowingOf } from './mega/showing';
 import { megaProfiles } from './mega/profile';
 import { megaAlpha } from './mega/constants';
 import { l10PursuitOf } from './services';
@@ -119,9 +121,11 @@ export class L10Controller implements LevelController {
     const pursuit = l10Services(this.mission.world!).pursuit;
     return pursuit ? { megaPursuit: pursuit } : {};
   }
-  /** From 8 s into the cure front the epilogue holds the courier's input (credits skip through it) until it is done. */
+  /** While the picture is with the Mega, and while Voss talks to her, she stands still. From 8 s into the cure front the epilogue holds the courier's input (credits skip through it) until it is done. */
   story(): StoryShot | null {
     const { cureFront, epilogue } = this.mission.state;
+    if (megaShowingOf(this.mission.state)) return storyBeat('l10-mega');
+    if (hangarTalk(this.mission)) return storyBeat('l10-hangar');
     return cureFront && cureFront.elapsed >= 8 * 60 && epilogue?.phase !== 'done' ? storyBeat('l10-epilogue') : null;
   }
   /** The finale's states as level-neutral world flags: the released cure calms every hostile, the installed cure makes the

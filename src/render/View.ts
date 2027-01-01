@@ -208,6 +208,10 @@ export class View {
   private goBack(from: NonNullable<View['returning']>, seconds: number): boolean {
     const { camera, playLens } = this;
     if (!from.elapsed && playLens && !this.freeWayBack?.(from.position, camera.position, from.rotation.angleTo(camera.quaternion))) return false;
+    // From in front of her the way over everything would look straight down at the ground.
+    const { cameraTarget: aim } = this,
+      ax = from.position.x - from.target.x, az = from.position.z - from.target.z, bx = camera.position.x - aim.x, bz = camera.position.z - aim.z;
+    if (!from.elapsed && !playLens && ax * bx + az * bz < 0.5 * Math.hypot(ax, az) * Math.hypot(bx, bz)) return false;
     from.elapsed += seconds;
     const t = Math.min(1, from.elapsed / 0.4);
     const weight = 1 - t * t * (3 - 2 * t);

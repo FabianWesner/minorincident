@@ -3,6 +3,7 @@
  * camera, emitted into the shared smoke puff pool (`Blasts.addPuffSource`); during the playable epilogue the bank is drawn as a
  * feathered ground plane.
  */
+import { releasedFor } from './releaseScene';
 import { Rng } from '../../../core/Rng';
 import type { LevelView, LevelViewHost } from '../../../render/levelView';
 import type { Blasts } from '../../../render/vfx/Blasts';
@@ -35,7 +36,7 @@ export class CureMist implements LevelView {
     const world = this.host.world,
       state = world.systems.missions?.state,
       front = state?.cureFront;
-    if (!front) return;
+    if (!front || releasedFor(front.elapsed / 60) < 0) return;
     const low = blasts.quality === 'low';
     if (front.elapsed < 8 * 60) {
       const origin = front.fronts[0],

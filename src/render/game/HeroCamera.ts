@@ -24,6 +24,7 @@ import { Boom, clearOf, frameFeet, keepInPicture } from './Boom';
 import { aboveLength, abovePitch, OverHeads } from './overHeads';
 import { Reticle } from './Reticle';
 import { FallShot } from './fallShot';
+import { gunPitch, overGun } from './gunSight';
 
 const nextMode: Record<PerspectiveMode, PerspectiveMode> = { game: 'behind', behind: 'eyes', eyes: 'game' };
 const glideSeconds = 0.4;
@@ -382,11 +383,14 @@ export class HeroCamera {
     const tilt = load ? (riding ? 0.1 : 0.18) : 0;
     this.lookDown += (tilt - this.lookDown) * (1 - Math.exp(-9 * seconds));
     const height = preview ? eyeHeight - 0.07 : eyeHeight;
+    if (preview && this.world.systems.mountedGun?.mounted) this.pitch = Math.min(gunPitch[1], Math.max(gunPitch[0], this.pitch));
     const eye = this.wanted.position.copy(this.feet).addScaledVector(up, height);
     if (preview) this.clear.place(this.world, eye, seconds, this.glide === 0);
     else clearEye(this.world, eye);
     lookDirection(this.heading, Math.min(pitchLimits.eyes[1], this.pitch + this.lookDown), this.wanted.forward);
-    if (preview && carrier === 'foot') {
+    const gun = preview ? this.world.systems.mountedGun : null;
+    if (gun?.mounted) overGun(gun, eye, this.wanted.forward);
+    else if (preview && carrier === 'foot') {
       // The capsule can stop beside a post or another face with the
       // near plane almost touching it. Make space along the same sightline.
       const forward = this.side.set(Math.cos(this.heading), 0, Math.sin(this.heading));

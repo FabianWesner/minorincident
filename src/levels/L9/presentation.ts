@@ -65,7 +65,12 @@ export const levelNinePresentation: LevelPresentation = {
     district: {},
     hud: {
       /** Player-facing labels of the retry checkpoints (after "Retry from"). */
-      checkpointNames: { start: 'the crossing', 'crossing-start': 'the crossing', 'outskirts-approach': 'the outskirts' },
+      checkpointNames: {
+        start: 'the crossing',
+        'crossing-start': 'the crossing',
+        'river-road': 'the river road',
+        'outskirts-approach': 'the outskirts',
+      },
     },
     actors: {
       modelAssets: { 'veh.fuel-truck': 'veh.bowser' },

@@ -117,9 +117,6 @@
   "prop.l10-shovel:lod0:": "/assets/statics/prop.l10-shovel.lod0.base.f456f07e14bc39ae.bin.gz",
   "prop.l10-shovel:lod1:": "/assets/statics/prop.l10-shovel.lod1.base.6c9419ae55930e87.bin.gz",
   "prop.l10-shovel:lod2:": "/assets/statics/prop.l10-shovel.lod2.base.482211aff44eec4a.bin.gz",
-  "kit.dispersal-console:lod0:": "/assets/statics/kit.dispersal-console.lod0.base.745addf48024a6fe.bin.gz",
-  "kit.dispersal-console:lod1:": "/assets/statics/kit.dispersal-console.lod1.base.195d0b6f6bdef1c2.bin.gz",
-  "kit.dispersal-console:lod2:": "/assets/statics/kit.dispersal-console.lod2.base.bfcc9844d8b96941.bin.gz",
   "kit.dispersal-fan-housing:lod0:": "/assets/statics/kit.dispersal-fan-housing.lod0.base.05687f7bd39e4c22.bin.gz",
   "kit.dispersal-fan-housing:lod1:": "/assets/statics/kit.dispersal-fan-housing.lod1.base.f45811aef9dd88f0.bin.gz",
   "kit.dispersal-fan-housing:lod2:": "/assets/statics/kit.dispersal-fan-housing.lod2.base.776aa933de8b00ac.bin.gz",
@@ -177,5 +174,8 @@
   "veg.corn-block:lod2:": "/assets/statics/veg.corn-block.lod2.base.e02ad44f9c4d74f8.bin.gz",
   "bld.cure-guard-post:lod1:": "/assets/statics/bld.cure-guard-post.lod1.base.dd4c4b189969685f.bin.gz",
   "bld.cure-guard-post:lod2:": "/assets/statics/bld.cure-guard-post.lod2.base.80736b2e58a7e6b3.bin.gz",
-  "veh.courier-van:lod1:": "/assets/statics/veh.courier-van.lod1.base.b7b24ab1e19ab5d5.bin.gz"
+  "veh.courier-van:lod1:": "/assets/statics/veh.courier-van.lod1.base.b7b24ab1e19ab5d5.bin.gz",
+  "kit.dispersal-console:lod0:": "/assets/statics/kit.dispersal-console.lod0.base.745addf48024a6fe.bin.gz",
+  "kit.dispersal-console:lod1:": "/assets/statics/kit.dispersal-console.lod1.base.044fe376e6aaa376.bin.gz",
+  "kit.dispersal-console:lod2:": "/assets/statics/kit.dispersal-console.lod2.base.17c9cee8df951a3f.bin.gz"
 }

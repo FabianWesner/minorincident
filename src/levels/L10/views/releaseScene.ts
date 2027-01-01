@@ -11,8 +11,11 @@ type Point = { x: number; z: number };
 const montageAt = 8,
   montageNext = 12;
 /** The light may not stand shorter than this before he wakes. */
-const lightUntil = 4.4,
-  pressed = 0.75;
+const lightUntil = 4.4;
+/** Her hand lies over the button when she lets go of everything else; now it goes down. Nothing glows before (`released`). */
+const pressed = 0.5;
+/** Seconds since the button went down, for whatever is drawn of the cure. */
+export const releasedFor = (sinceRelease: number): number => sinceRelease - pressed;
 const smooth = (from: number, to: number, t: number) => {
   const k = Math.max(0, Math.min(1, (t - from) / (to - from)));
   return k * k * (3 - 2 * k);
@@ -44,8 +47,9 @@ export class ReleaseScene {
     end: number,
     private readonly body?: Point,
   ) {
-    this.press = { x: console.x + 0.46, z: console.z + 1.3 * end };
-    this.stands = { x: console.x + 0.93, z: console.z + 1.3 * end };
+    // The red button as tools/blender/sslib/minigun_cure.py has it.
+    this.press = { x: console.x + 0.424, z: console.z + 1.244 * end };
+    this.stands = { x: console.x + 0.88, z: console.z + 1.244 * end };
     this.cuts = this.first(montageAt);
   }
   private first(until: number): Cut[] {
@@ -105,10 +109,11 @@ export class ReleaseScene {
       };
     }
     // The thumb shakes until the button is down.
-    const down = smooth(pressed - 0.12, pressed, t),
+    const down = smooth(pressed - 0.14, pressed, t),
       shake = (1 - down) * 0.012,
-      up = 0.1 * (1 - down) + 0.05 * smooth(1.2, 1.6, t),
-      wrist = [press.x - 0.08 + shake * Math.sin(t * 37), floor + 1.25 + up + shake * Math.sin(t * 43), press.z + shake * Math.sin(t * 31)];
+      // From above, the wrist behind the button's edge, so that the palm comes down on it.
+      up = 0.07 * (1 - down) + 0.05 * smooth(1.2, 1.6, t),
+      wrist = [press.x + 0.12 + shake * Math.sin(t * 37), floor + 1.27 + up + shake * Math.sin(t * 43), press.z + shake * Math.sin(t * 31)];
     const shut = smooth(1.85, 2.1, t) * (1 - smooth(3.2, 3.5, t));
     return {
       take: 1,

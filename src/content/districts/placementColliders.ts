@@ -29,6 +29,12 @@ const platformTreads: Aabb[] = Array.from(
   { length: 15 },
   (_, i) => ({ min: [4 + 0.28 * i, 0, -0.65], max: [4 + 0.28 * (i + 1) + 0.02, 2.9 - 0.2 * i, 0.65] }) as Aabb,
 );
+/** The round step of boards on which the gunner walks round the mounted gun (`minigun.stepM` above its foot at 3 m). */
+const gunStep: Aabb[] = [
+  [1.42, 0.5],
+  [1.08, 1.08],
+  [0.5, 1.42],
+].map(([x, z]): Aabb => ({ min: [-2 - x, 3.08, -z], max: [-2 + x, 3.38, z] }));
 const platformSolids: Aabb[] = [
   ...[-3.6, 3.6].flatMap(x => [-1.8, 1.8].map(z => ({ min: [x - 0.15, 0, z - 0.15], max: [x + 0.15, 2.92, z + 0.15] }) as Aabb)),
   { min: [-4.05, 3.08, -2.05], max: [4.05, 4.1, -1.95] },
@@ -36,8 +42,8 @@ const platformSolids: Aabb[] = [
   { min: [-4.05, 3.08, -2.05], max: [-3.95, 4.1, 2.05] },
 ];
 const dispersalPlatform = {
-  boxes: platformSolids.concat(platformDeck, platformTreads),
-  walkable: new Set<Aabb>([platformDeck, ...platformTreads]),
+  boxes: platformSolids.concat(platformDeck, platformTreads, gunStep),
+  walkable: new Set<Aabb>([platformDeck, ...platformTreads, ...gunStep]),
 };
 // Northgate is an enterable stairway with a separately animated exit gate.
 // Retain its two baked side walls while leaving the stairs and gate passage open.

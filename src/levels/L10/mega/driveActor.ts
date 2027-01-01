@@ -6,12 +6,14 @@ import { alerted } from '../../../sim/ai/infected/awareness';
 import { turnToward, roarTelegraph } from '../../../sim/ai/infected/archetypeBrain';
 import { l10PursuitOf } from '../services';
 import { driveFinaleMega } from './entrance';
+import { poseMega } from './showing';
 /** Pursuit notice, long-range support acquisition and global movement at the authored infected step. */
 export function drivePursuer(world: SimWorld, e: EntitySnapshot): boolean | undefined {
   const b = e.infected!;
   if (!b.pursuit) return undefined;
   const sys = world.systems.infected!,
     finalePursuit = l10PursuitOf(world);
+  if (poseMega(world, e)) return true;
   // Finale entrance: held outside the wall until 80 %, then heads for the console cable before the ordinary fight.
   if (finalePursuit) {
     const staged = driveFinaleMega(world, finalePursuit, e);

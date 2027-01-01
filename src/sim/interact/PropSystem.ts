@@ -13,7 +13,7 @@ import { actor, actorRadius } from '../world/actorContact';
 import { boxContact, type Contact } from '../world/SolidGeometry';
 import { tolerance } from '../world/solidTypes';
 import { maxContactStepM } from '../body/motion';
-import { pushLoose, type CourierPush } from './courierPush';
+import { pushLoose, ramAll, type CourierPush } from './courierPush';
 
 /** Plain pose mirror of a body: render sync and snapshots never touch WASM. Quaternion is x, y, z, w. */
 export interface PropPose {
@@ -560,6 +560,8 @@ export class PropSystem {
     const length = dHypot(input.move.x, input.move.z),
       before = this.pushed;
     this.pushed = undefined;
+    const bike = this.world.systems.vehicles?.bicycle.entity?.bicycle;
+    if (bike?.mounted) return ramAll(p.transform, this.items, bike, this.world.tick, this.contact);
     if (!length || this.world.systems.vehicles?.active != null || p.riding !== undefined) return 1;
     const nx = input.move.x / length,
       nz = input.move.z / length;

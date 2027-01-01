@@ -39,7 +39,7 @@ function heading(from: Point, to: Point) {
   return { nx: x / d, nz: z / d };
 }
 /** A survivor leaves his hiding place on his own feet: down from the door of the wreck he sat in, `round` the house from its back, or through its front door. */
-export function comeOut(world: SimWorld, e: EntitySnapshot, hide: Point, out: Point, { round, door: wreck }: Pick<L5Survivor, 'round' | 'door'>): void {
+export function comeOut(world: SimWorld, e: EntitySnapshot, hide: Point, out: Point, { round, past = [], door: wreck }: Pick<L5Survivor, 'round' | 'door' | 'past'>): void {
   const { tick } = world;
   if (wreck) {
     const door = wreckDoorway(wreck),
@@ -53,7 +53,7 @@ export function comeOut(world: SimWorld, e: EntitySnapshot, hide: Point, out: Po
       { ...door, half: wreck.half, depth: 0.7, inside: wreck.inside + 0.5 },
       {
         at: tick + ticks(doorSwingS),
-        path: [{ x: door.x + nx * wreck.clear, z: door.z + nz * wreck.clear }, out],
+        path: [{ x: door.x + nx * wreck.clear, z: door.z + nz * wreck.clear }, ...past.slice(0, -1).map(([x, z]) => ({ x, z })), out],
         speed: climbMs,
         floor: wreck.floor,
         steps: to - from,

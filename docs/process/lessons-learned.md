@@ -761,6 +761,10 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** the lines were said on time and shown late, because one queue kept everything in order. A level now declares per line what is urgent, how long it may wait and when it is no longer true (`levels/L*/lineRules.ts`). Compare the tick a line is said with the tick it is shown. A film has its own line, which needs the same rule.
 - **Found:** two soldiers ran shoulder to shoulder for 6 s because their waiting places led to neighbouring posts by the same narrow way. **Apply:** list pairs nearer than 0.85 m over time and draw who waits where by the length of the way, instead of touching the steering.
 - **Mistake:** a general file name in the shared scratchpad (`arch.log`) was written by two lanes at once. **Apply:** begin every scratch file with the name of the lane.
+### 2027-01-01 — L4 again: hands on the gun, and the first step in the camp (lane/l4-story)
+- **Mistake:** I called the hand-over good from a sheet of small pictures; no hand of his was on the gun. His wrists were out of reach behind a counter as high as his shoulders, and a hand that cannot reach just stays short. **Apply:** crop every hand that should hold something at full size, at the start, the middle and the end.
+- **Found:** a layout surface (`layout.surfaces`) raises everybody who stands on it, in the film and in the game. It is the simple way to make somebody taller.
+- **Found:** the crouch after the bus was a figure running 3.2 m/s after the game's place over one metre. And a film that ends in front of her must cut: the glide over her head looks straight down (`View.goBack`).
 
 ### 2027-01-01 — what she carries between two swings, cars on their sides (lane/hold-turn)
 - **Found:** a check of the hold at rest and of single blows passed while the axe stood at her cheek between two blows. Only whole chains with pauses of many lengths showed it, 48 to 119 bad pictures per weapon.
@@ -781,3 +785,12 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Apply:** a slot with a reach of 0.4 m and a rule "not yet in line beyond 0.4 m" can wait for each other for ever. Aim at the middle, not at the edge of the rule, and run the bot to the end.
 - **Apply:** before moving a spawn behind a door add the way to the clock: the doors burst 4 s earlier, and the first bite falls where it fell.
 
+### 2027-01-01 — the story of L10 and L9 (lane/l10-story)
+- **Found:** the "hard dark sausage of smoke" in the L9 sunset was the barrel cluster of the roof gun's copy in the cab, black before the sky. A tester names what he takes a thing for; ask the picture what it is (hide objects one by one) before changing what he named.
+- **Found:** eyebrows became shards only with a feeling on the face: the shapes lift the skin up to 2.4 mm further than the brows lying half a millimetre above it. Judge a face in its strongest expressions, not at rest (`tools/filmlab/brows.ts`).
+- **Found:** a ridden cargo bike stood still before every loose crate: `pushSpeed` returns early for whoever is riding. The first version of the cure sat behind that return as well; only a test that rides into a crate showed it (`tests/engine/bike-push.test.ts`).
+- **Apply:** an announcement ("X is coming") belongs to a check whether X is in the picture. Otherwise wait, or let the lens show it (`src/levels/L10/mega/showing.ts`).
+- **Found:** an actor whose driver rests keeps the way he has on: the Mega ran four metres out of its own entrance while it "stood". Reset the locomotion when somebody has to stand for a picture, and look at the first half second in steps of a quarter.
+- **Found:** on LOW she pressed a button that was not there: the console's first low-detail model left it out, and the second as well, which LOW draws even in close-up. What a film shows from near belongs into all three. A model that stands in the town is drawn from its bake: run `npm run assets:bake-statics -- <id>` after `assets:build`.
+- **Apply:** a thing cloned from the heroine's own model stays out of the lens: with a film figure its layers are off. Set `layers.set(0)` on the copy.
+- **Found after the merge (lane/l4-fix):** every new solid needs tests/engine as well as the level's own tests: the hand siren stood in the clear ring of its objective. And a radio report must check what it says: "squad in position" only asked whether the run was over, so any change that shifts the fight could turn its test red.

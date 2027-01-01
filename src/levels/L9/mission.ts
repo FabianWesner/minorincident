@@ -23,7 +23,7 @@ export function levelNineMission(resolve: (district: DistrictId, name: string) =
     items: [],
     states: ['crash-started', 'crash-impacted', 'crash-finished'],
     counters: [],
-    checkpoints: ['crossing-start', 'mid-crossing', 'evac-point', 'bridge', 'outskirts-approach'],
+    checkpoints: ['crossing-start', 'river-road', 'mid-crossing', 'evac-point', 'bridge', 'outskirts-approach'],
     steps: [
       {
         id: 'approach',

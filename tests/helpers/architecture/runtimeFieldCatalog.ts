@@ -561,6 +561,9 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/render/shots.ts:Sees.free': 'Whether the lens may stand at a point, asked by the shot camera while it looks for its place.',
   'src/render/shots.ts:Sees.covered': 'Scenery without collision between the lens and a point, asked by the shot camera while it looks for its place.',
   'src/render/shots.ts:Point3.y': 'Height of a point that the shot camera looks from or at.',
+  'src/render/shots.ts:Point.x': 'Place of a point that the shot camera looks from or at.',
+  'src/render/shots.ts:Point.z': 'Place of a point that the shot camera looks from or at.',
+  'src/render/FilmScene.ts:Take.sees': 'Whom one picture of a scene has to show, handed to the shot camera while it looks for its place.',
   'src/core/InputFrame.ts:InputFrame.brake':
     'Logical vehicle-brake input, supplied by ordinary input devices and consumed by the common driving step.',
   'src/core/InputFrame.ts:InputFrame.drive': 'Logical vehicle axes carried by the common input frame for every driving device.',

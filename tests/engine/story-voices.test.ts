@@ -63,8 +63,8 @@ function booth(loaded = true) {
 }
 const line = (id: string, at = 0) => ({ id, text: id, at, until: at + 60 });
 
-/** Everybody in the hangar speaks; she stays text. */
-const hangarVoices = cureHangarConversation.map(([id]) => id as string).filter(id => id !== 'L10.courier-carried');
+/** Everybody in the hangar speaks; she stays text, and so does what Voss says about the way until its shorter wording is recorded. */
+const hangarVoices = cureHangarConversation.map(([id]) => id as string).filter(id => !['L10.courier-carried', 'L10.voss-delivery'].includes(id));
 
 test('the line table: every entry has a subtitle, a declared cue in the level bank, a ledger recipe and a master of that length', () => {
   const table = levelTenAudio.lineVoices!;
@@ -213,8 +213,8 @@ function hangarRun(voiced: boolean, leaveS: number, chaseS: number) {
 
 test('a courier who leaves the hangar takes no voice along: it fades, the rest is text, and the chase lines come as without voices', () => {
   for (const [leave, from] of [
-    [37.5, 42],
-    [40, 60],
+    [29.2, 33.7],
+    [31.7, 51.7],
     [20, 24],
   ]) {
     const read = hangarRun(false, leave, from),

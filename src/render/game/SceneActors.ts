@@ -310,7 +310,7 @@ export class SceneActors {
     if (this.bicycle) this.host.scene.add(this.bicycle);
     await this.host.levelScene.add('actors');
   }
-  syncMountedGun(): Promise<void> | undefined {
+  syncMountedGun(alpha = 1): Promise<void> | undefined {
     const gun = this.host.world.systems.mountedGun;
     // The finale gun follows the existing predictive chunk ring; R1 does not fetch an R7 weapon mesh.
     if (!gun || (this.host.world.systems.chunks && !this.host.world.systems.chunks.resident(gun.placement.x, gun.placement.z))) {
@@ -330,7 +330,7 @@ export class SceneActors {
       );
       this.host.scene.add(this.mountedGunView);
     }
-    this.mountedGunView?.update();
+    this.mountedGunView?.update(alpha, this.host.view.streetLevel ? this.host.view.eye : undefined);
     return this.mountedGunView?.ready();
   }
   /** The driver-fired roof gun of a vehicle (world.vehicleGun), parented to the drawn hull. */
@@ -457,6 +457,7 @@ export class SceneActors {
     coach?.update(alpha);
     if (figures && this.character) {
       const { world, view, hideCourier, courier } = this.host;
+      this.mountedGunView?.update(alpha, view.streetLevel ? view.eye : undefined);
       figures.presentCourier(this.character, hideCourier || view.hideBody,
         courier.stage, this.bicycle, {
           world, alpha, streetEyes: view.streetLevel && !!view.eye, glance: view.eye?.glance, steps: view.streetLevel ? stepShare(view) : 0, camera: this.host.camera, gun: this.mountedGunView ?? undefined, vehicles: this.vehicles, car: this.filmCar, coach: coach?.courierSeat() ?? undefined, mark: this.filmMark,
@@ -465,7 +466,7 @@ export class SceneActors {
     this.crowd?.update(this.host.view, alpha);
     this.actions?.update();
     if (!coach) this.entityAssets?.update(alpha);
-    this.syncMountedGun();
+    this.syncMountedGun(alpha);
     this.syncVehicleGun();
     this.interactions?.update(this.host.camera);
     this.npcs?.update(this.host.camera, alpha, this.host.view.lodCamera);
@@ -566,7 +567,7 @@ export class SceneActors {
     // after the full warm-up. Its white vertex-colour mesh then linked on first
     // camera entry (especially low WebGL). Include it in the same loading pass.
     await this.syncMountedGun();
-    this.mountedGunView?.update();
+    this.mountedGunView?.update(1, this.host.view.streetLevel ? this.host.view.eye : undefined);
     await this.syncVehicleGun();
   }
   disposeActorViews(): void {

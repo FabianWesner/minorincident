@@ -85,7 +85,7 @@ export class L9Controller implements LevelController {
    * level's own update take the checkpoint, so the snapshot holds the same state as a driven run.
    */
   seekCheckpoint(id: string): boolean {
-    const order = ['mid-crossing', 'evac-point', 'bridge', 'outskirts-approach'],
+    const order = ['river-road', 'mid-crossing', 'evac-point', 'bridge', 'outskirts-approach'],
       target = order.indexOf(id);
     const w = this.mission.world,
       level = this.level,
@@ -112,7 +112,8 @@ export class L9Controller implements LevelController {
     for (const [i, cp] of order.entries()) {
       if (i > target) break;
       if (reached(cp)) continue;
-      if (cp === 'mid-crossing') stage(l9Course.railX + 2, onRoute('road', l9Course.railX + 2));
+      if (cp === 'river-road') stage(l9Course.roadX + 2, onRoute('road', l9Course.roadX + 2));
+      else if (cp === 'mid-crossing') stage(l9Course.railX + 2, onRoute('road', l9Course.railX + 2));
       else if (cp === 'evac-point') stage(l9Course.evacuation.x, l9Course.evacuation.z);
       // The hand-off countdown is the only wait before the bridge checkpoint: its clock is moved to zero.
       else if (cp === 'bridge' && driving.state.evacuationAt !== null) driving.state.evacuationAt -= l9Course.evacuation.defendTicks;

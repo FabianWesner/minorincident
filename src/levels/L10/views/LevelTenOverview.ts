@@ -9,7 +9,7 @@ import {
   PlaneGeometry,
   SphereGeometry,
 } from 'three/webgpu';
-import { positionGeometry, positionWorld } from 'three/tsl';
+import { positionGeometry, positionView, positionWorld } from 'three/tsl';
 import { Sculpt } from '../../../render/props/Sculpt';
 import { aerialMap, valley } from './valley';
 import { Rng } from '../../../core/Rng';
@@ -33,6 +33,8 @@ export const overviewLandmarks = new Set([
 ]);
 
 const mistClouds = 22;
+/** The first sun on the land, as the light of the last scenes has it. */
+const dawn = new Color(palette.mustardLight).lerp(new Color(palette.orange), 0.25).multiplyScalar(0.8);
 const groveRadiusM = 110;
 const crownCount = 3200;
 
@@ -116,7 +118,7 @@ export class LevelTenOverview extends Group {
     this.visible = false;
     const map = aerialMap(world.districts[0].layout.roads.edges);
     const terrain = new PlaneGeometry(valley.extentM, valley.extentM);
-    this.landscape = new Mesh(terrain, new MeshBasicNodeMaterial({ map, fog: false }));
+    this.landscape = new Mesh(terrain, new MeshBasicNodeMaterial({ map, color: dawn, fog: false }));
     this.landscape.rotation.x = -Math.PI / 2;
     this.landscape.position.set(valley.centreX, -0.04, 0);
     this.buildings = rooftops(world);
@@ -127,7 +129,9 @@ export class LevelTenOverview extends Group {
       .smoothstep(0.05, 0.95)
       .oneMinus()
       .pow(1.5)
-      .mul(noise(positionWorld.xz.mul(0.009)).mul(0.09).add(0.07));
+      .mul(noise(positionWorld.xz.mul(0.009)).mul(0.09).add(0.07))
+      // Banks near the lens would wash out the whole picture.
+      .mul(positionView.z.negate().smoothstep(500, 1600));
     this.mist = new InstancedMesh(new SphereGeometry(1, 16, 8), vapour, mistClouds);
     this.mist.frustumCulled = false;
     this.add(this.landscape, this.buildings, this.forest, this.mist);

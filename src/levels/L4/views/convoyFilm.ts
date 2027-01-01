@@ -17,8 +17,8 @@ const aisle: Shot = { size: 'two', inside: true, frame: [0, 2.24, -41, 1.75, 0.2
 const glass: Shot = { size: 'close', inside: true, frame: [0, 2.21, 62, 2, -0.13, 27, -0.35, 0.66] };
 const square: Shot = { size: 'wide', frame: [0, 1.7, -72, 9.5, -0.5, 36, 0, 0.5] };
 const down: Shot = { size: 'two', frame: [0.6, 1.25, 38, 4.6, 0.5, 36, -0.2, 0.6] };
-/** Seconds in which she steps down: from above the coach would stand before her. */
-const downS = 1.3;
+/** Seconds in which she steps down and looks round: from above the coach would stand before her. */
+const downS = 2.5;
 
 /** Her seat at the right-hand window, in the coach's own frame. */
 const seat = { forward: 1.28, right: 0.86 };
@@ -96,9 +96,33 @@ export class ConvoyFilm {
     );
   }
   private arrived(): void {
-    this.film.follow(this.getsOff(), this.stepsDown);
+    const t = this.film.follow(this.getsOff(), this.stepsDown);
+    // The tents, the people, the town hall: she takes it in before she goes anywhere.
+    if (t !== undefined)
+      this.film.shots.cast.set(
+        1,
+        part(t, [
+          [1, { nod: 0.12, browUp: 0.2 }],
+          [1.5, { nod: -0.08, turn: 0.45, glance: 0.15, browUp: 0.6 }],
+          [1.9, { nod: -0.08, turn: 0.4, glance: 0.1, browUp: 0.6 }],
+          [2.45, { nod: -0.1, turn: -0.35, glance: -0.1, browUp: 0.7, smile: 0.35 }],
+        ]),
+      );
+    this.atEase();
     if (this.poses.size) this.wave(false);
   }
+  /** In the peaceful camp her pistol stays away, unless she wants it. */
+  private atEase(): void {
+    const { world } = this.host,
+      s = this.state!,
+      pose = world.entities.get(1)!.survivor,
+      { left, right, aim } = world.inputFrame,
+      calm = s.phase === 'plaza' && !s.issueAt && !!pose && !pose.attack && !left.held && !right.held && !aim;
+    if (calm) this.host.presentCourierStage({ pose, stowed: true, atEase: true });
+    else if (this.eased) this.host.presentCourierStage(undefined);
+    this.eased = calm;
+  }
+  private eased = false;
   /** Whoever stands about on the pavement turns to the coach once and waves. */
   private wave(filmed: boolean): void {
     const { world } = this.host,
@@ -120,5 +144,6 @@ export class ConvoyFilm {
   }
   dispose(): void {
     this.film.stop();
+    if (this.eased) this.host.presentCourierStage(undefined);
   }
 }

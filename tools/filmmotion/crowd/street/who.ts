@@ -1,5 +1,6 @@
 // Whom a body of the game becomes. Animals stay as they are.
 import type { SimWorld } from '../../../../src/sim/root/SimWorld';
+import type { FigureTable } from '../../../../src/render/characters/film/figureTable';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import palettes from '../../../filmfig/kit/palettes.json' with { type: 'json' };
 import { turned, type Area } from '../../../filmlab/crowd';
@@ -106,6 +107,14 @@ function standIn(e: EntitySnapshot): string | undefined {
   return e.civilian!.adult === false ? 'trial-kid' : people[e.id % people.length];
 }
 
+const ones = new WeakMap<FigureTable, Set<string>>();
+/** Whether this file is the figure of one single person, whom everybody has to know again. */
+function isOne(table: FigureTable, file: string): boolean {
+  let files = ones.get(table);
+  if (!files) ones.set(table, (files = new Set(Object.values(table).flatMap(f => (f.one ? [f.file, f.turned ?? f.file] : [])))));
+  return files.has(file);
+}
+
 type Colours = Partial<Record<Area, string>>;
 const light = (c: string) => [0.2126, 0.7152, 0.0722].reduce((s, k, i) => s + k * (parseInt(c.slice(1 + i * 2, 3 + i * 2), 16) / 255) ** 2.2, 0), made = new Map<string, Float32Array>();
 /** Half as bright, and dirt over it. */
@@ -121,6 +130,7 @@ export function worn(who: string, sick: boolean, id: number, was?: Colours, role
   if (casting?.table) {
     const world = street()?.live.world;
     if (world && e && identityOf(world, e)) return;
+    if (isOne(casting.table, who)) return;
     // A look that is another one's figure in other colours: the Mega under the ash of the bridge.
     const look = e && casting.table[lookOf(e)]?.palette;
     if (look) return turned((palettes.looks as Record<string, Colours>)[look], was);

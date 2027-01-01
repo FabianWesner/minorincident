@@ -118,7 +118,7 @@ export const l4 = {
         // Between their posts: from the square n2 and n3 ran round to them on the same narrow way.
         ['n1', 'n2', [-24.5, -15.6]],
         ['s1', 's2', [-24.5, 15.6]],
-        ['e1', 'e3', [-14.7, -8.5]],
+        ['e3', 'e2', [-14.6, 6.6]],
         ['w2', 'w3', [-30.6, 7]],
       ] as readonly (readonly [string, string, P])[],
       coffee: [
@@ -131,7 +131,8 @@ export const l4 = {
         ['s3', [-19.5, 16.2], [-13.8, 16.2]],
         // On the outer side of the parked column, where his post is: from the square he and e1 ran round it shoulder to shoulder.
         ['t2', [-7.4, -16], [-7.4, -6.5]],
-        ['e2', [-13.8, 9.5], [-13.8, 2.5]],
+        // Never at the door of the bus: she steps down there.
+        ['e1', [-14.7, -10.8], [-14.7, -7]],
       ] as readonly (readonly [string, P, P])[],
       /** Seconds a patrol stops at each end, looking out. */
       patrolLookS: 5,
@@ -141,7 +142,11 @@ export const l4 = {
     issueS: 0.6,
     /** Then he takes the gun from the counter and hands it to her: how long, and where she stands for it. */
     handOverS: 3.2,
-    counter: [-24.4, 0.6] as P,
+    /** When he says his few words. */
+    saysS: 0.4,
+    counter: [-24.4, 0.42] as P,
+    /** He stands on a step behind the counter, high enough to reach over it: middle, half sides, top. */
+    step: { x: -26.02, z: 0.42, halfX: 0.34, halfZ: 0.6, topM: 0.46 },
   },
   /** E06 section 5.3 campaign gun the army issues (its stats: 'weapon.army-mg' in src/data/actions/catalog.ts). */
   machineGun: { id: 'weapon.army-mg' },
@@ -413,8 +418,8 @@ export const l4 = {
     // PO 2026-12-17: the abandoned armoury truck (the cellar key) stands in the parking lane at the south-east end of Lakeshore,
     // past Metro Road (was on Harbor Street behind the town hall, -30, -41.6). Clear of the lamp (64, 42) and the shop fronts (z 40.3).
     truck: { asset: 'veh.military-truck', x: 70, z: 43.3, yaw: 0 },
-    /** The hand siren (views/sirenPost.ts), beside the middle of the ring; `half`: its foot, which nobody walks through. */
-    sirenMast: { x: -2.6, z: 24.35, half: 0.27, topM: 2.6 },
+    /** The hand siren (views/sirenPost.ts), just outside the clear ring; `half`: its foot, which nobody walks through. */
+    sirenMast: { x: -2.29, z: 24.2, half: 0.27, topM: 2.6 },
     keyS: 0.8,
     sirenS: 1.2,
     /** PO 2026-12-17 ("Pick up MP. 30s of free fighting. The situation gets worse. 1. Checkpoint: ring the sirene"): the siren control
@@ -473,7 +478,7 @@ export const l4ConvoyGate = { x: l4.perimeter.x1, z: [6.15, 9.2, 12.25] } as con
 
 /** Soldier posts (hold positions with the direction they face), in the order the controller spawns them. */
 export const l4Posts: readonly { name: string; at: P; face: P; role: 'qm' | 'line' | 'hmg' | 'truck' | 'gate' }[] = [
-  { name: 'qm', at: [-26.1, 0.6], face: [-18, 0.6], role: 'qm' },
+  { name: 'qm', at: [-25.95, 0.4], face: [-18, 0.4], role: 'qm' },
   { name: 'n1', at: [-27, -15.8], face: [-27, -30], role: 'line' },
   { name: 'n2', at: [-22, -15.8], face: [-22, -30], role: 'line' },
   { name: 'n3', at: [-17, -15.8], face: [-17, -30], role: 'line' },

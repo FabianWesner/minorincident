@@ -20,7 +20,6 @@ export class CabTrim {
   private readonly hinge = new Group();
   private readonly side = uniform(1);
   private halfWidth = 0;
-  private readonly step = new Mesh(this.box, this.trim);
 
   constructor() {
     this.wheel.name = 'filmWheel';
@@ -31,13 +30,9 @@ export class CabTrim {
     back.position.set(-0.15, 0.08, 0);
     this.bench.add(base, back);
     this.wheel.add(column);
-    this.step.scale.set(0.72, rides.gun.step, 0.68);
-    this.step.position.set(-rides.gun.back, rides.gun.step / 2 - 0.95, 0);
   }
 
-  update(cab?: Cab, pivot?: Object3D) {
-    if (pivot && this.step.parent !== pivot) pivot.add(this.step);
-    if (!pivot) this.step.removeFromParent();
+  update(cab?: Cab) {
     if (this.seat !== cab?.seat) this.fit(cab);
     if (!this.hinge.parent) return;
     const door = cab?.door ?? 0;

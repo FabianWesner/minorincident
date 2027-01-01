@@ -86,6 +86,8 @@ export interface L5Survivor extends RosterSurvivor {
   round?: readonly P[];
   /** Out through this door of the wreck. */
   door?: WreckDoor;
+  /** Past the courier, by these places into the open: between her and the wreck the wreck would cover him. The last one is where he stands and speaks. */
+  past?: readonly P[];
   /** Reachable discovery anchor: the sound, interaction and reveal all use ringAt. */
   prompt: string;
   outAt: P;
@@ -104,6 +106,10 @@ const hiding: Record<RosterSurvivor['key'], Omit<L5Survivor, keyof RosterSurvivo
     ringAt: [truck.x, truck.z - 3.1],
     // The burned-out column stands a little out of line (aftermathLayout.ts).
     door: { wreck: { x: truck.x, z: truck.z, yaw: truck.yaw + 0.06 }, along: 0.67, across: 1.29, half: 0.55, floor: 1.16, steps: [-0.15, 0.75], inside: 0.95, clear: 0.9, leaf: { from: 1.02, to: 2.76, colour: 'olive', wings: 1 } },
+    past: [
+      [truck.x + 1.2, truck.z - 2.8],
+      [truck.x + 1.2, truck.z - 4.7],
+    ],
     prompt: 'Hold still or press E: open the truck cab',
     cue: { id: 'L5.cue.dale', text: 'Someone is banging on metal inside the army truck on the plaza.' },
     found: "You… you're real. Take me with you.",
@@ -151,7 +157,7 @@ const hiding: Record<RosterSurvivor['key'], Omit<L5Survivor, keyof RosterSurvivo
     found: 'Thank God. I lost my rifle in the fighting. Take me with you.',
   },
 };
-export const l5Survivors: readonly L5Survivor[] = survivorRoster.map(s => ({ ...s, ...hiding[s.key], outAt: hiding[s.key].ringAt }));
+export const l5Survivors: readonly L5Survivor[] = survivorRoster.map(s => ({ ...s, ...hiding[s.key], outAt: hiding[s.key].past?.at(-1) ?? hiding[s.key].ringAt }));
 
 export const l5Fires: readonly { at: P; r: number; deep?: boolean }[] = [
   { at: [-20, 24.6], r: 1.2 },

@@ -1,4 +1,5 @@
 import { storyCast } from '../../presentation/storyCast';
+import { lineRules } from './lineRules';
 import { dHypot } from '../../core/deterministicMath';
 import { pedestrianBodies } from '../../data/npcs';
 import { l10PursuitOf } from './services';
@@ -73,6 +74,8 @@ function consoleCrowd(world: SimWorld): readonly string[] {
 export const levelTenPresentation: LevelPresentation = {
   cast: storyCast(
     [
+      { look: 'person.voss', matches: (world, e) => world.systems.missions?.state.actors['hangar-voss'] === e.id },
+      { look: 'person.ruiz', matches: (world, e) => world.systems.missions?.state.actors['hangar-ruiz'] === e.id },
       {
         look: 'person.reyes',
         matches(world, e) {
@@ -208,6 +211,7 @@ export const levelTenPresentation: LevelPresentation = {
     },
   },
   story: {
+    line: (_world, id) => lineRules[id],
     speaking: (world, id) => {
       const subtitle = world.systems.missions?.state.subtitle;
       if (!subtitle) return false;

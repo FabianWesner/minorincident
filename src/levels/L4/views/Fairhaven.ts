@@ -1,3 +1,4 @@
+import { l4 } from '../data';
 import { fairDrapery, hall } from './fairDrapery';
 import { hardwareName } from '../../../render/district/ShopFloor';
 import { checkInLights, hardwareFascia, northRow, reliefPools, shopFront, streetColours } from './reliefRoute';
@@ -39,6 +40,9 @@ function lamp(s: Sculpt, x: number, y: number, z: number) {
   s.box(cream, [x, y + 0.161, z + 0.073], [0.057, 0.088, 0.007]);
 }
 
+/** The middle of the supply counter, whose front is to the east. */
+const desk = { x: -25.2, z: 0.6 };
+
 /** Fit the quartermaster's equipment to the folding desk. The centre
  * of the mat is reserved for the original story prop. */
 function supply(low: boolean) {
@@ -59,6 +63,12 @@ function supply(low: boolean) {
       s.box(sun, [k * 0.953, 0.15, z], [0.092, 0.106, 0.088]);
     }
   }
+  // The step the quartermaster stands on: two planks on a crate.
+  const { step } = l4.calm,
+    [w, d] = [2 * step.halfZ, 2 * step.halfX],
+    [cx, cz] = [desk.z - step.z, step.x - desk.x];
+  for (const k of [-1, 1]) s.box('#a9794c', [cx, step.topM - 0.025, cz + (k * d) / 4], [w, 0.05, d / 2 - 0.02]);
+  s.box('#7d5636', [cx, (step.topM - 0.05) / 2, cz], [w - 0.06, step.topM - 0.05, d - 0.06]);
   // Folded blankets bound with webbing over the issued field case.
   for (let i = 0; i < 3; i++) {
     s.box([sea, '#89a49b', '#c1ccad'][i], [-0.512, 1.128 + i * 0.09, 0.013], [0.523, 0.103, 0.371], low ? 0 : 0.039);
@@ -91,8 +101,7 @@ export class Fairhaven extends DistrictDressing {
     this.floor('square', paint(low ? 1024 : 1792, low ? 1550 : 2712, harbourSquare), -17, 6.75, 38, 57.5, 0.058, 0);
     this.model(seafarers(low), memorial.x, memorial.z, east);
     this.sign(paint(504, 188, plaque), memorial.x + memorial.depth, memorial.plateY, memorial.z, 1.35, 0.518, east);
-    const deskX = -25.2,
-      deskZ = 0.6;
+    const { x: deskX, z: deskZ } = desk;
     this.model(supply(low), deskX, deskZ, east);
     this.sign(paint(880, 240, cityFlag), deskX + standard.faceZ, standard.panelY, deskZ, standard.width, standard.height, east);
     this.sign(

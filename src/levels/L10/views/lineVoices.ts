@@ -7,7 +7,6 @@ export const lineVoices: Readonly<Record<string, number>> = {
   'L10.voss-stay': 2.22,
   'L10.sam-delivery': 1.53,
   'L10.voss-intro': 2.91,
-  'L10.voss-delivery': 15.25,
   'L10.ruiz': 6.42,
   'L10.voss-prototype': 3.45,
   'L10.sam-coming': 1.79,

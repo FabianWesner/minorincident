@@ -6,6 +6,7 @@ import {
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { attribute, float } from 'three/tsl';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { wholeBrows } from './brows';
 import { balls, holes, lidEdge, prepare, restPositions, type Ball } from './prepare';
 import type { Area } from './crowd';
 import { type Fitted, fittedOf } from '../filmpack/fitted';
@@ -196,6 +197,8 @@ if (Math.max(...open) > 0.5) console.warn(`EYEBALL NOT CLOSED: mesh "${m.name}" 
   const q = new URLSearchParams(location.search);
   const hasEye = f.meshes.some(m => kindOf(m) === 'eye');
   const made = new Map<string, ReturnType<typeof filmMaterial>>();
+  const face = f.meshes.find(m => m.name === 'face');
+  for (const m of f.meshes) if (m.name === 'whiskers' && face && f.eyes[0] && !far) wholeBrows(m, face, f.eyes[0].centre.y);
   /** Wounds look the same on everybody: one material, one shader, however many are cut. */
   const forever = (shared.kept ??= new Map());
   for (const m of f.meshes) {
