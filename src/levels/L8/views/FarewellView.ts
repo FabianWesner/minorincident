@@ -10,6 +10,7 @@ import { l8Of } from '../access';
 import { Farewell, farewellAt } from './farewell';
 import { Keys } from './keys';
 
+type Point = { x: number; z: number };
 /** Whoever stands this near turns to him. */
 const witnessM = 14;
 /** Plays Major Hale's farewell while the simulation holds its story shot. */
@@ -33,6 +34,8 @@ export class FarewellView implements LevelView {
       her = world.entities.get(1);
     const t = this.film.step(({ shots }) => {
       if (!zoo || !hale || !her) return undefined;
+      // The paths run between railings: the lens stays on his side of them.
+      shots.reset(1, (from, to) => this.railed(from, to));
       const both = (shots.players = new Set([1, hale.id])),
         at = clearing(world, hale.transform, 1.9, both),
         elephant = world.entities.get(zoo.animals[2]);
@@ -65,6 +68,17 @@ export class FarewellView implements LevelView {
     this.keys.visible = true;
     this.keys.position.fromArray(keys.at);
     this.keys.rotation.set(0, 0.6, keys.swing);
+  }
+  /** A fence or a wall stands between the lens and him. */
+  private railed(from: Point, to: Point): boolean {
+    const { solids } = this.host.world,
+      length = Math.hypot(to.x - from.x, to.z - from.z),
+      steps = Math.ceil(length / 0.15);
+    for (let i = 1; i < steps; i++) {
+      const k = i / steps;
+      if (!solids.clear({ x: from.x + (to.x - from.x) * k, y: 1, z: from.z + (to.z - from.z) * k }, 0.05, 1, false)) return true;
+    }
+    return false;
   }
   dispose(): void {
     this.film.stop();

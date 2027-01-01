@@ -1,11 +1,14 @@
 import { Color, Group, Mesh, SphereGeometry } from 'three/webgpu';
 import type { Materials } from '../../../render/Materials';
 
-/** The jacket is dark and wet where the tusk met Major Hale's side: flat blots across local Z, most of them under his hand. */
+const tilt = 0.93;
+
+/** The jacket is dark and wet where the tusk met Major Hale's side: flat blots that face up and towards -Z, most of them under his hand. */
 export class Stain extends Group {
   private readonly blot = new SphereGeometry(1, 14, 8);
   constructor(materials: Materials) {
     super();
+    const blots = new Group();
     const wet = materials.fromColor('zoo-jacket-wet', new Color('#3b1f1b'));
     for (const [x, y, wide, high] of [
       [0, 0, 0.058, 0.04],
@@ -17,8 +20,10 @@ export class Stain extends Group {
       const part = new Mesh(this.blot, wet);
       part.scale.set(wide, high, 0.022);
       part.position.set(x, y, 0);
-      this.add(part);
+      blots.add(part);
     }
+    blots.rotation.x = tilt;
+    this.add(blots);
     this.visible = false;
   }
   dispose(): void {

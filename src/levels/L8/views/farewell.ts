@@ -27,7 +27,7 @@ const takes = 3.6,
 /** Her hand and his meet here, above his chest. */
 const meeting: Vec = [-0.3, 0.44, 0.34];
 /** His left side, where the tusk went in. He keeps his hand on it. */
-const side: Vec = [-0.1, 0.2, -0.175];
+const side: Vec = [-0.1, 0.262, -0.11];
 
 const wide: Shot = { size: 'wide', frame: [0.3, 1, 158, 7.2, 0.15, 31, -1.1, 0.4] };
 const push: Shot = { size: 'two', frame: [0.35, 1.05, 48, 2.7, 0.12, 33, -0.25, 0.5] };
@@ -89,13 +89,13 @@ export class Farewell {
         z = -0.32 - 0.62 * push,
         lift = 1.06 - 0.05 * push,
         // Hardly has he pushed her when one hand goes to his side.
-        hurt = between([-0.13, lift, z], [-0.17, 0.74, -0.08], smooth(1.9, 2.35, t));
+        hurt = between([-0.13, lift, z], [-0.17, 0.74, -0.08], smooth(1.55, 1.85, t));
       return {
         at: this.spot(0, 0, Math.PI / 2),
         does: 'stand',
         since: zero,
         watch: her,
-        grips: [...this.point(hurt), ...this.point([0.13, lift - 0.25 * smooth(2, 2.5, t), z + 0.3 * smooth(2, 2.5, t)])],
+        grips: [...this.point(hurt), ...this.point([0.13, lift - 0.25 * smooth(1.9, 2.3, t), z + 0.3 * smooth(1.9, 2.3, t)])],
         mood: { resolve: 0.7, fear: 0.5, pain: 0.8 * smooth(1.8, 2.2, t), guard: 1 },
       };
     }
@@ -103,7 +103,7 @@ export class Farewell {
       falls = smooth(gone, gone + 0.7, t);
     let right = between([-0.05, 0.3, 0.22], [meeting[0] - 0.015, meeting[1] - 0.095, meeting[2] - 0.035], reach);
     right = between(right, [0.02, 0.1, 0.33], falls);
-    const held: Vec = [side[0] - 0.05, side[1] + 0.07 - 0.04 * falls, side[2] + 0.01];
+    const held: Vec = [side[0] - 0.05, side[1] + 0.03 - 0.04 * falls, side[2] - 0.03];
     const left = between(
       held,
       [meeting[0] + 0.075, meeting[1] - 0.07, meeting[2] - 0.045],
@@ -173,7 +173,7 @@ export class Farewell {
   }
   /** The dark place on his jacket under his hand, from the moment he lies. */
   wound(t: number): { at: number[]; yaw: number } | undefined {
-    return t < farewellAt.down + 0.35 || t > farewellAt.hers ? undefined : { at: this.point(side), yaw: this.angle };
+    return t < down || t > farewellAt.hers ? undefined : { at: this.point(side), yaw: this.angle };
   }
   /** Somebody of the group, standing at this place: when the Major falls they turn to him one after the other. */
   witness(t: number, zero: number, hale: number, at: Point & { yaw: number }, n: number): FilmRole {
@@ -185,7 +185,7 @@ export class Farewell {
       does: 'stand',
       since: zero,
       watch: turned ? hale : undefined,
-      mood: { fear: turned ? 0.25 : 0.4, grief: 0.5 * smooth(farewellAt.keys, farewellAt.hers, t) },
+      mood: { fear: 0.4, grief: 0.45 * smooth(begins, begins + 0.5, t) + 0.35 * smooth(farewellAt.keys, farewellAt.hers, t), guard: 1 },
     };
   }
   /** Where the ring of the keys is and how far it swings; nothing while he still has them in his pocket. */
