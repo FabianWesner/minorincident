@@ -1,5 +1,16 @@
 import { readFileSync } from 'node:fs';
-import { BoxGeometry, Mesh, MeshBasicNodeMaterial, Object3D, Raycaster, Scene, Texture, Vector3, type BufferGeometry } from 'three/webgpu';
+import {
+  BoxGeometry,
+  Group,
+  Mesh,
+  MeshBasicNodeMaterial,
+  Object3D,
+  Raycaster,
+  Scene,
+  Texture,
+  Vector3,
+  type BufferGeometry,
+} from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { expect, test } from 'vitest';
@@ -139,5 +150,41 @@ test.each([...levelIds])('%s production model keeps its original shader and unto
       });
     materials.dispose();
     light.dispose();
+  }
+});
+
+test('a chair shot while it is out of sight leaves pieces that can be drawn when it is back', () => {
+  const box = new BoxGeometry(0.5, 0.9, 0.5).translate(0, 0.45, 0),
+    surface = new MeshBasicNodeMaterial(),
+    model = new Group().add(new Mesh(box, surface)),
+    ref = new Object3D(),
+    id = 'chair';
+  ref.scale.setScalar(0);
+  ref.userData = { placementId: id };
+  const hero = new InstancedGroup(model, [ref]);
+  const entry = { id: 'prop.folding-chair', refs: [ref], origin: [0, 0], radius: 1, hero, bands: ['lod0'] } as unknown as LodBatch;
+  const state: FacadeState = {
+    id,
+    role: 'fixture',
+    blasts: 0,
+    revision: 1,
+    collapsed: false,
+    cuts: [{ kind: 'patch', at: [0, 0.8, 0.25], normal: [0, 0, 1], bounds: { min: [-0.3, 0.4, -0.5], max: [0.3, 1.2, 1] }, remaining: 0 }],
+  };
+  // It stands 10 cm below the slab around its foot.
+  const world = { nav: { min: [0, 0], cellSize: 1, width: 0, height: 0 }, supportBelow: () => 0.1 } as unknown as DistrictWorld;
+  const view = new FacadeView(world),
+    marks = new SceneryView();
+  try {
+    view.sync({ revision: 1, states: new Map([[id, state]]) } as FacadeDamage, [entry], new Set(), new Vector3(), marks);
+    const pieces = view.children.find(c => c instanceof Mesh) as Mesh;
+    expect(pieces.geometry.getAttribute('position').count).toBeGreaterThan(0);
+    expect([...pieces.geometry.getAttribute('position').array].every(Number.isFinite)).toBe(true);
+  } finally {
+    view.dispose();
+    marks.dispose();
+    hero.dispose();
+    box.dispose();
+    surface.dispose();
   }
 });

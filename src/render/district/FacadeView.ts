@@ -313,7 +313,8 @@ export class FacadeView extends Group {
   private pavingUnder(ref: Object3D, origin: readonly number[]): number {
     const { x, y, z } = ref.position;
     const rise = this.world.supportBelow(x + origin[0], z + origin[1], y) - y;
-    return rise > 0 && rise < 0.25 ? rise / ref.scale.y : 0;
+    // A thing out of sight is drawn with no size at all.
+    return rise > 0 && rise < 0.25 ? rise / (ref.scale.y || 1) : 0;
   }
   private embers(ruin: Ruin, fx: VfxState): void {
     ruin.lastFx = fx.time;

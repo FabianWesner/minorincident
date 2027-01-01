@@ -7,6 +7,7 @@ import { SceneryView } from './district/SceneryView';
 import { CutawayWalls } from './district/CutawayWalls';
 import { DistrictFire } from './district/DistrictFire';
 import { parkedGap } from './district/parkedContact';
+import { restPlacement, sameTurn } from './district/wheelSeat';
 import { assetView } from '../assets/viewTraits';
 import { districtLodState, districtPlaceholderDraws, wreckGroundGaps } from './district/diagnostics';
 import { DistrictMechanisms } from './district/DistrictMechanisms';
@@ -19,6 +20,7 @@ import {
   Matrix4,
   Sphere,
   type PerspectiveCamera,
+  Quaternion,
   Vector3,
   InstancedMesh,
   Mesh,
@@ -469,16 +471,11 @@ export class DistrictView extends Group {
       if (this.overview) band = 'lod2';
       entry.bands[index] = band;
       // A damaged placement still tracks this tier, but draws in its own batch.
+      const selected = band === 'lod2' ? far : band === 'lod1' ? near : hero,
+        vehicle = worldAssets[entry.id].category === 'vehicle';
+      if (vehicle || !ref.userData.destructed)
+        restPlacement(ref, selected, origin, vehicle, this.support, () => this.propGap(entry, ref, selected, true));
       if (ref.userData.destructed) continue;
-      const selected = band === 'lod2' ? far : band === 'lod1' ? near : hero;
-      if (ref.userData.propEnabled && (ref.userData.propContactDirty || ref.userData.propContactBatch !== selected)) {
-        ref.position.y = ref.userData.propSimY;
-        // Preserve body rotation; the selected mesh's seat/back can support a tipped chair.
-        const gap = this.propGap(entry, ref, selected, true);
-        if (Number.isFinite(gap)) ref.position.y -= ref.userData.propAwake ? Math.min(0, gap) : gap;
-        ref.userData.propContactDirty = false;
-        ref.userData.propContactBatch = selected;
-      }
       (selected === hero ? selectedRefs.hero : selected === near ? selectedRefs.near : selectedRefs.far).push(ref);
     }
     this.syncPartition(entry, hero, selectedRefs.hero);
@@ -569,10 +566,7 @@ export class DistrictView extends Group {
         Math.abs(ref.userData.propSimY - py) < 1e-4 &&
         Math.abs(ref.position.z - z) < 1e-4 &&
         ref.userData.propAwake === item.awake &&
-        Math.abs(ref.quaternion.x - q[0]) < 1e-5 &&
-        Math.abs(ref.quaternion.y - q[1]) < 1e-5 &&
-        Math.abs(ref.quaternion.z - q[2]) < 1e-5 &&
-        Math.abs(ref.quaternion.w - q[3]) < 1e-5
+        sameTurn(ref.userData.propSimTurn, q)
       )
         continue;
       ref.userData.propSimY = py;
@@ -580,7 +574,8 @@ export class DistrictView extends Group {
       ref.userData.propContactDirty = true;
       this.propUploads++;
       ref.position.set(x, py, z);
-      ref.quaternion.set(q[0], q[1], q[2], q[3]);
+      // The drawn car leans on a kerb; the body does not.
+      ref.quaternion.copy((ref.userData.propSimTurn ??= new Quaternion()).set(q[0], q[1], q[2], q[3]));
       // Ground contact is resolved in partition against the LOD that will actually be drawn.
       this.dirtyEntries.add(entry);
     }
@@ -694,6 +689,7 @@ export class DistrictView extends Group {
     }
     return this.wreckSupport;
   }
+  private readonly support = (x: number, z: number) => this.vehicleSupportAt(x, z);
   private vehicleSupportAt(x: number, z: number): number | null {
     return this.vehicleField().height(x, z, this.world.pavingHeight(x, z) + 0.1) ?? this.groundAt(x, z);
   }
