@@ -17,7 +17,7 @@ import { l7Bus } from '../corridor';
 import { l7DepartureOf } from '../services';
 
 /** From beside the door, a little to its rear: its open leaf stands at the front edge and would hide the steps. */
-const steps: Shot = { size: 'wide', frame: [0.1, 1.25, -112, 5.2, 0.5, 38, -0.5, 0.5], inside: true };
+const steps: Shot = { size: 'wide', frame: [0.1, 1.08, -112, 6, 0.65, 38, -0.5, 0.5], inside: true };
 const glass: Shot = { size: 'close', frame: [0, 2.21, 62, 2, -0.13, 27, -0.35, 0.66], inside: true };
 const road: Shot = { size: 'wide', frame: [3, 1.9, 158, 15, 3.4, 40, 9, 0.35] };
 /** While the mission still runs on: the burning city behind them, over the heads of those who ran after the bus. */
@@ -75,6 +75,12 @@ export class DepartureView implements LevelView {
       her = on(path, gone),
       dog = on(path, gone + run.dogM),
       floor = bus.transform.y - 0.7;
+    // The camera looks across the fight. Protect the entire run at the cut, including the low strip where the dog runs.
+    // Leave room for an outstretched arm and the time it takes somebody approaching from the side to fade.
+    this.scene.shots.clearPath ??= Array.from({ length: Math.ceil(long / 0.55) + 1 }, (_, i) => {
+      const p = on(path, i * 0.55);
+      return { x: p.x, y: floor + p.up + 0.85, z: p.z + 1, height: 2.4 };
+    });
     this.scene.stage.play(1, { at: [her.x, her.z, her.yaw], rise: her.up, does: 'stand', take: 0, since, mood: { fear: 0.2, resolve: 0.4 } });
     this.host.presentCourierStage({ pose: { ...this.host.world.entities.get(1)!.survivor!, animation: 'idle' }, stowed: true });
     this.staged = true;
@@ -83,6 +89,7 @@ export class DepartureView implements LevelView {
   }
   /** At the window, the dog beside her. */
   private sit(bus: EntitySnapshot, t: number): void {
+    this.scene.shots.clearPath = undefined;
     if (this.staged) {
       this.scene.stage.play(1, undefined);
       this.host.presentCourierStage(undefined);
@@ -111,6 +118,7 @@ export class DepartureView implements LevelView {
     this.host.presentHeroStages(this.heroes);
   }
   private stop(): void {
+    this.scene.shots.clearPath = undefined;
     this.scene.stop();
     if (this.heroes.size) {
       this.heroes.clear();

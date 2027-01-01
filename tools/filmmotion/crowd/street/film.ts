@@ -704,6 +704,7 @@ export class Film {
   private aboard = false;
   /** Who fades out because he stands between the lens and her. */
   private readonly veil = new LensVeil();
+  private readonly pathVeils: LensVeil[] = [];
   /** Who is on in this picture, and as whom; before the game's crowd draws the others. */
   private went = 0; private every = false; private turned = false;
   /** Whoever is not loaded yet stays with the game's crowd. */
@@ -797,7 +798,11 @@ export class Film {
     if (first) this.rehearse(mid); else if (this.pictures === 4 && this.extras.length) for (const d of this.extras.splice(0)) d.dispose();
     for (const d of this.extras) d.crowd(1, crowd);
     const incoming = this.touches.recent(1);
-    this.veil.begin(camera, world.tick / 60 + alpha / 60, player && view.streetLevel && view.behind && !view.filmShot && !player.e.hidden && !eyes.courier?.passenger && !first ?
+    const time = (world.tick + alpha) / 60, path = view.filmShot?.clearPath;
+    // Keep the Behind history separate: on a cut there is no previous picture to fade from.
+    if (!path || view.filmShot?.cut) this.pathVeils.length = 0;
+    path?.forEach((point, i) => (this.pathVeils[i] ??= new LensVeil()).begin(camera, time, point));
+    this.veil.begin(camera, time, player && view.streetLevel && view.behind && !view.filmShot && !player.e.hidden && !eyes.courier?.passenger && !first ?
       { x: player.d.at(0, alpha), y: player.d.at(1, alpha), z: player.d.at(2, alpha), height: player.d.model.height } : undefined);
     for (const [id, o] of this.all) if (!o.laid && !(id === 1 && eyes.tooNear && !first)) {
       const t = o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha;
@@ -807,12 +812,17 @@ export class Film {
       if (passenger?.walkOut?.floor && passenger.survivor && world.tick - passenger.survivor.foundAt < 6) continue;
       // A late crowd pose can still cross the lens after the boom tested
       // the simulation. Check the interpolated actor, including hats.
-      if (view.streetLevel && id !== 1 && !first && !this.stage.roles.has(id)) {
+      if ((view.streetLevel || path) && id !== 1 && !first && !this.stage.roles.has(id)) {
         // On a retry a turning follower can lean into the eye even with the hips outside the clearance circle.
         if (view.eye && this.head(id, v3) && v3.distanceToSquared(eye) < 0.42 ** 2) continue;
         const dx = o.d.at(0, t) - eye.x, dz = o.d.at(2, t) - eye.z;
         if ((!view.behind || o.d.figure.dead) && dx * dx + dz * dz < 0.62 ** 2 && Math.abs(eye.y - o.d.at(1, t) - 0.48) < 0.82) continue;
-        if (!o.d.figure.dead) crowd.veil = this.veil.figure(id, o.d, [o.d.at(0, t), o.d.at(1, t), o.d.at(2, t)], !!o.e.infected && assaultOf(world, o.e)?.on === 1);
+        if (!o.d.figure.dead) {
+          const hip = [o.d.at(0, t), o.d.at(1, t), o.d.at(2, t)];
+          if (path) {
+            for (const veil of this.pathVeils) crowd.veil = Math.min(crowd.veil, veil.figure(id, o.d, hip));
+          } else crowd.veil = this.veil.figure(id, o.d, hip, !!o.e.infected && assaultOf(world, o.e)?.on === 1);
+        }
       }
       this.direct(id, o, view);
       const hit = incoming.find(h => h.by === id && player && !this.between(o.d, player.d));
