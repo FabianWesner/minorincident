@@ -48,8 +48,12 @@ export function wreckDoors(host: LevelViewHost): LevelView {
           return mesh;
         },
         frame = new Sculpt(6),
-        high = leaf.to - leaf.from;
-      frame.box('#0c0b0e', [0, leaf.from + high / 2, 0], [2 * half, high, 0.03]);
+        high = leaf.to - leaf.from,
+        depth = door.inside + 0.42;
+      frame.box('#0c0b0e', [0, leaf.from + high / 2, -depth], [2 * half, high, 0.03]);
+      for (const side of [-1, 1])
+        frame.box(uiDark, [side * (half + 0.02), leaf.from + high / 2, -depth / 2], [0.05, high, depth]);
+      frame.box(soot, [0, leaf.from - 0.03, -depth / 2], [2 * half, 0.05, depth]);
       for (const side of [-1, 1]) frame.box(uiDark, [side * (half + 0.02), leaf.from + high / 2, 0.02], [0.05, high + 0.08, 0.06]);
       frame.box(uiDark, [0, leaf.to + 0.02, 0.02], [2 * half + 0.09, 0.05, 0.06]);
       frame.box(uiDark, [0, leaf.from - 0.03, 0.05], [2 * half + 0.05, 0.05, 0.14]);
