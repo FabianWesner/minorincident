@@ -1,6 +1,7 @@
 /** The moments at which the game shows the Mega: its introduction on the road, its way in through the wall, its hands on the
  * console. The courier stands still for as long as the picture is away from her, and nobody starts a blow at her. */
 import { dAtan2, dHypot } from '../../../core/deterministicMath';
+import { resetResponse } from '../../../core/MotionResponse';
 import type { InfectedSpecialMove } from '../../../data/infected';
 import type { MissionState } from '../../../sim/missions/types';
 import type { SimWorld } from '../../../sim/root/SimWorld';
@@ -65,6 +66,8 @@ export function poseMega(world: SimWorld, e: EntitySnapshot): boolean {
     move: InfectedSpecialMove = cable ? 'alpha.ground-slam' : 'alpha.roar';
   if (b.specialAttack?.attackId !== poseId(e)) {
     world.systems.infected!.cancelSpecial(e.id);
+    // It stands at once: with the way it still had on, it ran four metres out of the picture.
+    if (e.locomotion) resetResponse(e.locomotion);
     b.specialAttack = {
       move,
       attackId: poseId(e),
