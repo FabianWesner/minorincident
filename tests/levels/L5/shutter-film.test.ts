@@ -1,3 +1,4 @@
+import { l5Of } from '../../../src/levels/L5/access';
 import { afterEach, expect, test, vi } from 'vitest';
 import { loadMission } from '../../../tools/sim-runner/load';
 import { l5 } from '../../../src/levels/L5/data';
@@ -72,4 +73,25 @@ test('she looks back, the shutter comes down, then it is dark; a key ends it at 
   expect(stationOccupants.map(e => e.id)).toEqual(watched.ids);
   expect(stationOccupants).toHaveLength(l5.metro.occupants);
   expect(stationOccupants.some(e => e.hidden)).toBe(false);
+}, 180_000);
+
+test('a live attacker on the stairs keeps the shutter open without being swept outside', async () => {
+  const { world, mission } = await loadMission('L5', 1),
+    s = mission.state.l5!,
+    door = mission.def.anchors['l5-metro-shutter'],
+    ai = world.systems.infected!;
+  mission.completeObjective('emerge');
+  for (let i = 0; i < 720; i++) world.update();
+  mission.completeObjective('look');
+  for (let i = 0; i < 360; i++) world.update();
+  expect(s.phase).toBe('metro');
+  const attacker = ai.active.find(e => !e.hidden && e.health.current > 0)!;
+  const controller = l5Of(mission)!;
+  for (const depth of [1.5, 3.8, 5.1]) {
+    Object.assign(attacker.transform, { x: door.x, z: door.z - depth });
+    controller['shutter']();
+    expect(s.shutterAt).toBe(0);
+    expect(attacker.transform.z).toBe(door.z - depth);
+    expect(controller['intruder']()).toBe(true);
+  }
 }, 180_000);

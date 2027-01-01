@@ -570,6 +570,7 @@ export class LevelFiveAftermath {
     const group = this.following(),
       inside = group.filter(({ e }) => this.sheltering(e)).length;
     if (!s.metroAt) return group.length ? `Survivors in ${inside}/${group.length}` : 'Go down the stairs';
+    if (this.intruder()) return 'Clear the stairs';
     // l5-finale: no countdown ("Stay on the stairs · 3 s" read as an order to wait for nothing); the group is the wait.
     if (inside < group.length) return `Wait for the survivors · ${inside}/${group.length} in`;
     for (const e of this.world.entities.iterate())
@@ -634,8 +635,7 @@ export class LevelFiveAftermath {
       s = this.s,
       tick = world.tick;
     const door = this.anchor('l5-metro-shutter');
-    if (s.shutterAt) return;
-    this.sweepIntruders();
+    if (s.shutterAt || this.intruder()) return;
     if (!world.systems.npcs!.companion.insideBeforeClosing(door, { x: door.x, z: door.z - 2 })) return;
     s.shutterAt = tick;
     s.phase = 'shelter';
@@ -646,26 +646,18 @@ export class LevelFiveAftermath {
     this.mission.radio('L5.shutter');
     world.events.emit({ type: 'l5.shutter', tick });
   }
-  /** The descending shutter already blocks infected; sweep any intruder back onto the street. */
-  private sweepIntruders(): void {
+  /** Leave the fight live until the whole stairwell and the path of the leaf are clear. */
+  private intruder(): boolean {
     const door = this.anchor('l5-metro-shutter');
-    for (const e of this.world.systems.infected!.active) {
-      const radius = e.combat?.radius ?? 0.4;
-      if (Math.abs(e.transform.x - door.x) > door.radius + radius || e.transform.z < door.z - 5 || e.transform.z > door.z + 0.2 + radius)
-        continue;
-      this.world.systems.infected!.cancelSpecial(e.id);
-      e.transform.z = door.z + 0.2 + radius + 0.05;
-      e.infected!.path.length = 0;
-      e.infected!.goal = -1;
-      e.combat!.attacking = false;
-      if (e.locomotion) {
-        e.locomotion.vx = e.locomotion.vz = e.locomotion.ax = e.locomotion.az = 0;
-      }
-      this.world.spatial.set(e.id, e.transform.x, e.transform.z);
-    }
+    return this.world.systems.infected!.active.some(e => {
+      if (e.hidden || e.health.current <= 0) return false;
+      const radius = e.combat?.radius ?? 0.4,
+        dx = Math.abs(e.transform.x - door.x),
+        depth = door.z - e.transform.z;
+      return depth >= -0.2 - radius && depth <= 5.63 && dx <= door.radius + radius;
+    });
   }
   private sealEntrance(): void {
-    this.sweepIntruders();
     this.shutterNavigation(true);
   }
   /** Cheat/test completion of the last step: everybody who still follows is carried in, the shutter closes now. */
