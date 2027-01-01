@@ -8,42 +8,22 @@ import { l8Of } from '../../../src/levels/L8/access';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import { loadLevel } from '../../../tools/sim-runner/load';
 import { runLevel } from '../../../tools/sim-runner/levels';
-
-const farM = 80;
+import { inSight, watchArrivals } from '../../helpers/arrivals';
 
 test('nobody comes into being in sight of her, and the first are close to her within 20 s of the breach', async () => {
-  const known = new Set<number>(),
-    seen: string[] = [],
+  const arrivals = watchArrivals(),
     near = { afterS: Infinity, m: 10 };
-  let arrived = 0,
-    last = { tick: 0, x: 0, z: 0 },
-    dog: { x: number; z: number } | undefined;
-  const watch = (w: SimWorld) => {
+  const onTick = (w: SimWorld) => {
+    arrivals.look(w);
     const zoo = l8Of(w.systems.missions)!,
-      director = w.systems.infected!.director,
-      her = w.entities.get(1)!.transform,
-      off = (at: { x: number; z: number }) => Math.hypot(at.x - her.x, at.z - her.z);
-    // A retry sets both of them down anew, behind a dark screen.
-    if (off(last) > 2 || w.tick < last.tick) dog = undefined;
-    last = { tick: w.tick, x: her.x, z: her.z };
-    for (const e of w.entities.iterate()) {
-      const at = `${e.archetype} ${e.transform.x.toFixed(1)},${e.transform.z.toFixed(1)}, ${off(e.transform).toFixed(0)} m from her`;
-      if (e.companion && !e.passengerOf && !e.hidden) {
-        if (dog && Math.hypot(e.transform.x - dog.x, e.transform.z - dog.z) > 1 && !director.hiddenFromHer(e.transform, 0.6)) seen.push(at);
-        dog = { x: e.transform.x, z: e.transform.z };
-      }
-      if (e.infected && !known.has(e.id) && zoo.state.arrivals.some(a => a.id === e.id && a.tick >= w.tick - 1)) {
-        arrived++;
-        if (off(e.transform) < farM && !director.hiddenFromHer(e.transform)) seen.push(at);
-      }
-      if (e.infected) known.add(e.id);
-      if (e.infected && e.health.current > 0 && !e.hidden && off(e.transform) < near.m)
+      her = w.entities.get(1)!.transform;
+    for (const e of w.systems.infected!.active)
+      if (e.health.current > 0 && !e.hidden && Math.hypot(e.transform.x - her.x, e.transform.z - her.z) < near.m)
         near.afterS = Math.min(near.afterS, (w.tick - zoo.state.breachedAt) / 60);
-    }
   };
-  await runLevel('L8', 'complete', 1, 300, 'auto', undefined, undefined, 0, { onTick: watch });
-  expect(arrived).toBeGreaterThan(40);
-  expect(seen).toEqual([]);
+  await runLevel('L8', 'complete', 1, 300, 'auto', undefined, undefined, 0, { onTick });
+  expect(arrivals.come.filter(a => a.infected).length).toBeGreaterThan(40);
+  expect(inSight(arrivals.come)).toEqual([]);
   expect(near.afterS, 'the first within 10 m, seconds after the breach').toBeLessThanOrEqual(20);
 }, 400_000);
 

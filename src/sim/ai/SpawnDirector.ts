@@ -258,22 +258,34 @@ export class SpawnDirector {
    */
   hiddenFromHer(position: { x: number; z: number }, tall = 1.9, floorY = 0): boolean {
     const her = this.ai.world.entities.get(1)?.transform;
-    if (!her) return false;
-    const walls = opaqueWalls(this.ai.world.systems.districts?.districts ?? []);
+    return !!her && this.hiddenFrom(her, position, tall, floorY);
+  }
+  /** The same for somebody who stood at `her` (the middle of her body, as `transform`), or up to `stepM` from there. */
+  hiddenFrom(her: Place, position: { x: number; z: number }, tall = 1.9, floorY = 0, stepM = 0): boolean {
+    const { walls } = this;
+    // An empty arena has nothing to hide behind: there the picture alone decides.
+    if (!walls.length) return true;
+    // Mostly one and the same wall hides all of him.
+    let last: CoverWall | undefined;
     for (const [dx, up, dz] of lookouts) {
-      const from = { x: her.x + dx, y: her.y - 0.7 + up, z: her.z + dz };
+      const from = { x: her.x + dx + Math.sign(dx) * stepM, y: her.y - 0.7 + up, z: her.z + dz + Math.sign(dz) * stepM };
       for (const ox of silhouetteOffsets)
         for (const oz of silhouetteOffsets)
           for (const y of [0.1, tall]) {
             const to = { x: position.x + ox, y: floorY + y, z: position.z + oz };
-            if (!walls.some(wall => sightBlocked(from, to, wall))) return false;
+            if (last && sightBlocked(from, to, last)) continue;
+            last = walls.find(wall => sightBlocked(from, to, wall));
+            if (!last) return false;
           }
     }
     return true;
   }
-  /** Whether there is anything at all to stand behind. */
-  private get walled(): boolean {
-    return opaqueWalls(this.ai.world.systems.districts?.districts ?? []).length > 0;
+  private hiding?: { districts: readonly District[]; walls: CoverWall[] };
+  /** All there is to stand behind. */
+  private get walls(): CoverWall[] {
+    const districts = this.ai.world.systems.districts?.districts ?? [];
+    if (this.hiding?.districts !== districts || !this.hiding.walls.length) this.hiding = { districts, walls: opaqueWalls(districts) };
+    return this.hiding.walls;
   }
   /** `safe` in every view: nobody sees him come into being, neither in the picture of the game nor from where she stands. */
   unseen(id: string, position: { x: number; z: number }): boolean {
@@ -282,7 +294,7 @@ export class SpawnDirector {
   /** Nobody would see a body `tall` metres high at this place come or go: it is behind something, or `far` away. */
   unwatched(position: { x: number; z: number }, floorY = 0, tall = 1.9, far = farM): boolean {
     if (!this.offscreen(position, floorY)) return false;
-    return !this.walled || this.fromHer(position) >= far || this.hiddenFromHer(position, tall, floorY);
+    return this.fromHer(position) >= far || this.hiddenFromHer(position, tall, floorY);
   }
   private fromHer({ x, z }: { x: number; z: number }): number {
     const { transform } = this.ai.world.entities.get(1)!;

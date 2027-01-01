@@ -26,7 +26,7 @@ export interface HidingPlaces {
 export const hiders = {
   /** They are placed while she is this far off (m), out of the picture and behind a corner: from her own height one sees farther than from above. */
   fromM: 12,
-  toM: 19,
+  toM: 34,
   /** One or two infected within `threatM`, none nearer than `clearM`: it needs a moment to get there. */
   threatM: 12,
   clearM: 6.5,
@@ -60,8 +60,11 @@ function unfit(world: SimWorld, at: { x: number; z: number }) {
 
 /** Along the street, whichever way she looks. */
 function seen(world: SimWorld, { at, who }: HidingPlace, her: EntitySnapshot) {
-  const { nav } = world.systems.infected!;
-  return who.some((_, k) => nav.visible(her.transform, { x: at[0] + k * hiders.apartM, z: at[1] }, 0));
+  const { nav, director } = world.systems.infected!;
+  return who.some((_, k) => {
+    const spot = { x: at[0] + k * hiders.apartM, z: at[1] };
+    return nav.visible(her.transform, spot, 0) || !director.hiddenFromHer(spot);
+  });
 }
 
 function loneThreat(world: SimWorld, at: { x: number; z: number }) {
