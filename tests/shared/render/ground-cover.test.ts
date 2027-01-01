@@ -149,6 +149,13 @@ test('worn crowns exist only for hedge references and stay quiet until worn', ()
       flat = worn.find(mesh => mesh.name === 'worn-crown:hedge|flat')!;
     expect([bite.count, bite.visible]).toEqual([1, true]);
     expect([flat.count, flat.visible]).toEqual([0, false]);
+    foliage.setWorn('hedgeA', 'hedge|bare');
+    foliage.update(view);
+    expect(hedgeBatch.mesh.count).toBe(1);
+    expect(worn.every(mesh => !mesh.visible && mesh.count === 0)).toBe(true);
+    foliage.setWorn('hedgeA', null);
+    foliage.update(view);
+    expect(hedgeBatch.mesh.count).toBe(2);
   } finally {
     foliage.dispose();
     material.dispose();
