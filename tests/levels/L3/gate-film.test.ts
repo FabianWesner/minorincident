@@ -47,6 +47,7 @@ test('the film at the army checkpoint leaves the game as it is, watched, skipped
   expect(skipped.filmed).toBeLessThan(122);
   expect(skipped.unseen).toBe(0);
   expect(skipped.hash).toBe(watched.hash);
-  expect(alone.filmed).toBeGreaterThan(60);
-  expect(alone.filmed).toBeLessThan(60 * 3.5);
+  // Without a squad: the gate, her face and the buses, without the picture of the officers.
+  expect(alone.filmed).toBeGreaterThan(60 * 6);
+  expect(alone.filmed).toBeLessThan(watched.filmed - 60 * 2);
 }, 180_000);

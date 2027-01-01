@@ -19,6 +19,12 @@ async function arena() {
   w.tick = 100;
   return { w, outbreak, her, spawn: (x: number, z = 0) => w.systems.infected!.spawn('infected.runner', { x: her.x + x, z: her.z + z }, { state: 'idle' }) };
 }
+/** A house between her and the place. */
+function corner(w: SimWorld, her: { x: number; z: number }) {
+  const { nav } = w.systems.infected!;
+  (nav.walls as { x: number; y: number; z: number; halfX: number; halfY: number; halfZ: number }[]).push({ x: her.x + 8, y: 1.5, z: her.z, halfX: 1, halfY: 1.5, halfZ: 4 });
+  nav.rebake();
+}
 const people = (w: SimWorld) => [...w.entities.iterate()].filter(e => e.civilian?.panic);
 
 test('a place on her way is filled once, with the natures it asks for, near one or two infected only', async () => {
@@ -28,6 +34,9 @@ test('a place on her way is filled once, with the natures it asks for, near one 
   hidersStep(w, outbreak, places, used);
   expect(people(w)).toHaveLength(0); // nobody to hide from
   spawn(26);
+  hidersStep(w, outbreak, places, used);
+  expect(people(w)).toHaveLength(0); // from her own height she would see them come out of nothing
+  corner(w, her);
   hidersStep(w, outbreak, places, used);
   hidersStep(w, outbreak, places, used);
   const [bold, sociable, timid] = people(w);
@@ -44,6 +53,7 @@ test('a place stays empty beside a crowd, right under an infected, and while she
   for (const [infected, away] of [[[24, 25, 26], 16], [[21], 16], [[24], hiders.fromM - 2]] as const) {
     const { w, outbreak, her, spawn } = await arena(),
       used: number[] = [];
+    corner(w, her);
     for (const x of infected) spawn(x);
     hidersStep(w, outbreak, { most: 1, places: [{ at: [her.x + away, her.z], who: ['bold'] }] }, used);
     expect(used).toEqual([]);

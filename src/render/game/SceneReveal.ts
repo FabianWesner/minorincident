@@ -58,22 +58,25 @@ export class SceneReveal {
   threatDistance(at: { x: number; z: number }): number {
     return presentationOf(this.world).actor?.threatDistance?.(this.world, at) ?? Infinity;
   }
-  /** Camera-facing pin over the courier when bodies or a story shot would hide her. */
+  /** Camera-facing pin over the courier when bodies would hide her. Never in a film. */
   updateCourierMark(alpha: number, carPose: ReturnType<typeof carTransitionPose>): void {
     const current = this.world.entities.get(1)?.transform,
       previous = this.world.previousPlayer;
     if (!this.actors.courierMark || !current) return;
     const walking = (this.world.entities.get(1) as { riding?: number } | undefined)?.riding === undefined && !carPose;
+    // In the street only what stands between the lens and her hides her; through her own eyes nothing does.
+    const { heroLevel, eye } = this.view;
     const nearbyBodies =
-      bodiesOccludeCourier(this.view.camera.position, current, this.world.entities.iterate(), this.world) || this.nearLargeCorpse(current);
+      bodiesOccludeCourier(this.view.camera.position, current, this.world.entities.iterate(), this.world, heroLevel) ||
+      (!heroLevel && (this.nearLargeCorpse(current) || crowdSurroundsCourier(current, this.world.entities.iterate(), crowdPinRadiusM)));
     const bodyBoss = presentationOf(this.world).actor?.occludesCourier?.(this.world, this.view.camera.position, current) ?? false;
     this.actors.courierMark.visible =
       this.courierOverlaysVisible &&
       courierPinWanted(
         walking,
         !this.world.entities.get(1)?.hidden,
-        !this.view.storyShot || this.view.spot === 'scene-lab',
-        nearbyBodies || bodyBoss || crowdSurroundsCourier(current, this.world.entities.iterate(), crowdPinRadiusM),
+        !this.view.showingFilm && (!this.view.storyShot || this.view.spot === 'scene-lab'),
+        !eye && (nearbyBodies || bodyBoss),
       );
     const x = lerp(previous?.x ?? current.x, current.x, alpha),
       z = lerp(previous?.z ?? current.z, current.z, alpha);

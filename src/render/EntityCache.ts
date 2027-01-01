@@ -19,6 +19,9 @@ export class EntityCache<V> implements Iterable<[number, V]> {
   constructor(
     private readonly clock: EpochClock,
     private readonly onDrop?: (value: V, id: number) => void,
+    /** Whether a value still fits whoever has this id after a restore. What fits stays, so that it is in the first picture
+     * after a death: a large model that is built anew is missing until it is loaded and compiled. */
+    private readonly fits?: (value: V, id: number, owner: unknown) => boolean,
   ) {}
 
   /** The value for `id`; undefined when absent or held for another owner (the stale value is dropped). */
@@ -88,10 +91,9 @@ export class EntityCache<V> implements Iterable<[number, V]> {
     const first = this.epoch === undefined;
     this.epoch = now;
     if (first) return;
-    const dropped = this.onDrop ? [...this.items] : [];
-    this.items.clear();
-    this.owners.clear();
-    for (const [id, value] of dropped) this.onDrop!(value, id);
+    const dropped = [...this.items].filter(([id, value]) => !this.fits?.(value, id, this.owners.get(id)));
+    for (const [id] of dropped) this.forget(id);
+    if (this.onDrop) for (const [id, value] of dropped) this.onDrop(value, id);
   }
 }
 

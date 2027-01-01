@@ -29,6 +29,7 @@ export class DeathCamera {
       const cut = view.playLens === this.lens || (this.death != null && !!view.eye);
       this.firstPerson = !!view.eye;
       if (view.playLens === this.lens) view.playLens = undefined;
+      view.freeLine = false;
       this.death = undefined;
       return cut;
     }
@@ -42,6 +43,7 @@ export class DeathCamera {
     // Keep an eye-camera handoff close, even through gaps in a canopy.
     if (!this.firstPerson && !blocked() && !this.followBlocked(view, district)) {
       if (view.playLens === this.lens) view.playLens = undefined;
+      view.freeLine = false;
       return false;
     }
     // Try the usual diagonal first. At a wall, try the other corners before
@@ -60,10 +62,12 @@ export class DeathCamera {
         if (solids && !solids.clear(this.probe, 0.5, player.id, false)) continue;
         this.position.lerp(this.target, 0.09);
         view.playLens = this.lens;
+        view.freeLine = true;
         return true;
       }
     }
     this.position.set(x, y + 1, z + 0.1);
+    view.freeLine = false;
     view.playLens = this.lens;
     return true;
   }

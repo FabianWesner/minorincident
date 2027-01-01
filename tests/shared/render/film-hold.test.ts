@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { carries, guardClearance, handled, inGame, known, quietScenes, type Handled } from '../../../tools/filmmotion/checkHold';
+import { carries, foes, guardClearance, handled, inGame, known, pauses, quietScenes, type Handled } from '../../../tools/filmmotion/checkHold';
 import { weapons } from '../../../tools/filmmotion/core/weapons';
 import { find } from '../../../tools/filmmotion/recipes';
 
@@ -30,6 +30,18 @@ describe('what they carry by a handle', () => {
       }
     }, 180_000);
   }
+});
+
+// A tester saw the axe stand at her cheek between two swings. The whole of every chain, twice round, held down, clicked and as slow as
+// it still goes on, at nobody and at somebody near: what she strikes with stays 6 cm from her face, and its blade from the locks.
+describe('between two swings', () => {
+  const scenes = pauses.flatMap(gap => ['', ...foes.map(foe => ` foe ${foe}`)].map(foe => `pause ${gap}${foe}`));
+  for (const name of ['axe', 'bat', 'crowbar', 'shovel'] as const)
+    it.skipIf(!known)(`the ${name} stays clear of her head`, async () => {
+      const all = await carries(name, inGame(), undefined, scenes);
+      expect(all).toHaveLength(scenes.length);
+      for (const held of all) expect.soft(held.close.map(([tick, m]) => `tick ${tick}: ${(m * 100).toFixed(1)} cm`), held.scene).toEqual([]);
+    }, 180_000);
 });
 
 describe('one hand free, tool clear of face through ±30°', () => {

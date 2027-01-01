@@ -1,4 +1,4 @@
-import { Group, Mesh, Vector3, Quaternion, type BufferGeometry } from 'three/webgpu';
+import { Group, Mesh, Vector3, Quaternion, type BufferGeometry, type Object3D } from 'three/webgpu';
 import { AssetRegistry } from '../../../render/assets/registry';
 import { catalog } from '../../../data/actions/catalog';
 import { l9Course as cfg } from '../data';
@@ -9,10 +9,25 @@ import { l9Of } from '../access';
 import { roofBag, swingArm } from './viaduct';
 import { span, spanBays } from '../../../render/district/crossingSite/span';
 import { jump, boost } from './jumpWorks';
+import { pressedM, rollOntoSide } from '../../../render/district/parkedContact';
 
 const { count: spanCount, length: spanLength, deckHeight } = spanBays;
 const fallDelayTicks = 14,
   fallDurationTicks = 35;
+
+/** Crushed cars around the jump of the wreck pile, from its middle; one lies on its side. */
+export const wreckPile = [
+  { dx: 8.5, dz: -6.4, yaw: 0.15 },
+  { dx: 14.5, dz: -6.2, yaw: 2.6, onSide: true },
+  { dx: -9, dz: -5.6, yaw: 1.2 },
+];
+export const pileAsset = 'veh.saloon';
+/** Puts one of them on level ground at `x`, `z`. */
+export function placeWreck(wreck: Object3D, size: { y: number; z: number }, x: number, z: number, { yaw, onSide }: (typeof wreckPile)[number]): void {
+  wreck.position.set(x, 0, z);
+  wreck.rotation.y = yaw;
+  if (onSide) rollOntoSide(wreck, size, pressedM);
+}
 
 /** Only pieces that move with the vehicle, change state or share the
  * driveable surfaces' exact geometry. Static signs belong to the district. */
@@ -73,14 +88,9 @@ export class L9Props extends Group {
     // The wreck-pile jump reads as one: crushed cars flank its landing block (render only, outside the flight path). All on the far (north) side; one on the camera side drew see-through when it stood between the camera and the APC.
     const pile = cfg.ramps.find(r => r.id === 'wreck-pile');
     if (pile)
-      for (const [dx, dz, yaw, roll] of [
-        [8.5, -6.4, 0.15, 0],
-        [14.5, -6.2, 2.6, 0.35],
-        [-9, -5.6, 1.2, 0],
-      ] as const) {
-        const wreck = await this.registry.loadAsset('veh.saloon', 'lod1', 'wrecked');
-        wreck.position.set(pile.x + dx, roll ? 0.5 : 0, pile.z + dz);
-        wreck.rotation.set(roll, yaw, 0);
+      for (const car of wreckPile) {
+        const wreck = await this.registry.loadAsset(pileAsset, 'lod1', 'wrecked');
+        placeWreck(wreck, this.registry.definition(pileAsset).dimensions, pile.x + car.dx, pile.z + car.dz, car);
         wreck.traverse(node => {
           if (node instanceof Mesh) node.castShadow = node.receiveShadow = true;
         });

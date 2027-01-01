@@ -63,8 +63,8 @@ export const runtimeFieldSeams = {
     reason: 'L2 and L8 initialize authored vehicle motion through the common braking state.',
   },
   'src/sim/outbreak/Outbreak.ts:PedestrianOptions.child': {
-    levels: ['L2', 'L8'],
-    reason: 'L2 and L8 author child civilians through the common pedestrian factory.',
+    levels: ['L8'],
+    reason: 'L8 authors child civilians through the common pedestrian factory.',
   },
   'src/sim/npc/types.ts:Civilian.ordered': { levels: ['L2'], reason: 'L2 marks the people from the market, who run as the rescue sends them.' },
   'src/sim/npc/types.ts:Civilian.eyesGlow': {
@@ -72,8 +72,8 @@ export const runtimeFieldSeams = {
     reason: 'L2 stages infected cast eyes; L10 supplies its cured actor appearance.',
   },
   'src/sim/npc/types.ts:Civilian.adult': {
-    levels: ['L2', 'L10'],
-    reason: 'L2 and L10 supply adult or child cast identity to the common civilian actor record.',
+    levels: ['L10'],
+    reason: 'L10 supplies the adult cast identity of its cured actors to the common civilian actor record.',
   },
   'src/sim/level/worldFlags.ts:PopulationPolicy.strict': {
     levels: ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L10'],

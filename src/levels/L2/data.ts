@@ -14,7 +14,7 @@ type P = readonly [number, number];
 /** L2's market shifts west to keep the rebuilt checkout's current collider clear of the east-side ambush approach. */
 const l2MarketShiftX = -0.7;
 /** Behaviour of a trapped person at the glass (see `l2.rescue.atGlass`). */
-export type GlassRole = 'bang' | 'press' | 'plead' | 'look' | 'cower' | 'hug' | 'child';
+export type GlassRole = 'bang' | 'press' | 'plead' | 'look' | 'cower' | 'hug';
 export const l2WeaponPickup = 'weapon.fire-axe' as const;
 export const l2 = {
   marketShiftX: l2MarketShiftX,
@@ -89,7 +89,7 @@ export const l2 = {
         [-52.3, -46.0, 0, 'plead'],
         [-52.85, -42.2, 0, 'look'],
         [-53.05, -43.85, 0, 'hug'],
-        [-52.5, -43.8, 0, 'child'],
+        [-52.5, -43.8, 0, 'cower'],
         [-52.95, -40.6, 0, 'cower'],
         [-55.05, -39.1, -Math.PI / 2, 'bang'],
         [-56.35, -39.1, -Math.PI / 2, 'press'],
@@ -97,7 +97,7 @@ export const l2 = {
         [-53.65, -39.0, -Math.PI / 2, 'look'],
         [-56.0, -40.0, -Math.PI / 2, 'cower'],
         [-58.7, -39.7, -Math.PI / 2, 'hug'],
-        [-58.7, -39.05, -Math.PI / 2, 'child'],
+        [-58.7, -39.05, -Math.PI / 2, 'cower'],
         // The full trapped population is present in the glass scene, including
         // the rear rows; low uses the first20 identities, high all30.
         [-53.45, -45.2, 0, 'plead'],
@@ -258,7 +258,8 @@ export const l2 = {
   checkpoint: {
     gateX: 76,
     gateZ: [24.6, 35.6] as P,
-    holdS: 2,
+    /** From the shut gate to the end of the level: the time of the closing film (views/bridgeFilm.ts), watched or skipped. */
+    holdS: 6,
     officers: 4,
     civilians: 8,
     shootM: 15,

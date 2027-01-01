@@ -53,6 +53,7 @@ export const levelSeams = {
     'appearance.asset': { levels: ['L2'], reason: 'The opening dresses the neighbour on the first bench as Mrs. Alvarez after the bench group is cast.' },
     'appearance.origin': { levels: ['L4'], reason: 'The war convoy marks the inherited bus appearance provenance.' },
     'civilian.dangerUntil': { levels: ['L8'], reason: 'Civilians waiting outside an open L8 arena gate show fear while they back off from an arena animal.' },
+    'civilian.adult': { levels: ['L10'], reason: 'The cure writes the adult identity of the person the infected was.' },
     'civilian.gore': { levels: ['L10'], reason: 'The cure reconstructs civilian visual state from the infected actor.' },
     'survivor.attack': { levels: ['L9'], reason: 'The crossing resets the courier attack during its crash transition.' },
     'survivor.carrying': { levels: ['L1'], reason: 'The opening story assigns the courier package during its delivery.' },
@@ -383,7 +384,7 @@ export const levelSeams = {
           levels: ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'],
           reason: 'Every campaign controller supplies its population policy through this shared lifecycle contract.',
         },
-        story: { levels: ['L1', 'L2', 'L4', 'L7', 'L8', 'L9', 'L10'], reason: 'L1,2,4,7,8,9,10 The listed controllers implement this mission lifecycle callback for their own mission; shared Mission invokes it by contract.' },
+        story: { levels: ['L1', 'L2', 'L4', 'L5', 'L7', 'L8', 'L9', 'L10'], reason: 'L1,2,4,5,7,8,9,10 The listed controllers implement this mission lifecycle callback for their own mission; shared Mission invokes it by contract.' },
         keepsWorldOnDeath: { levels: ['L1', 'L4'], reason: 'L1,4 The listed controllers implement this mission lifecycle callback for their own mission; shared Mission invokes it by contract.' },
         onEntitiesRestored: { levels: ['L1'], reason: 'L1 repairs its tutorial state after checkpoint entity restoration.' },
         onRestored: {

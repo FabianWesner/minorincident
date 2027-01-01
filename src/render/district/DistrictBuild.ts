@@ -32,7 +32,7 @@ import type { DistrictAssets } from '../assets/DistrictAssets';
 import type { Materials } from '../Materials';
 import { anchorsFor, placedLightId } from '../../data/placedLights';
 
-import { restOnGround, rollOntoSide } from './parkedContact';
+import { layOnSide, restOnGround } from './parkedContact';
 import { worldAssets } from '../../content/assets/worldDefinitions';
 import type { PaletteToken } from '../../data/palette';
 import { InstancedGroup } from '../InstancedGroup';
@@ -434,7 +434,7 @@ async function buildOneDistrict(parts: DistrictParts, deps: DistrictBuildDeps, d
         ref.rotation.y = parking[2];
       }
       restOnGround(parts.ground, ref, id, d.origin);
-      if (rolled?.includes(ref.userData.placementId)) rollOntoSide(ref, worldAssets[id].dimensions);
+      if (rolled?.includes(ref.userData.placementId)) layOnSide(parts.ground, ref, id, d.origin);
     }
   }
   for (const { tokens, refs } of crowns.values()) deps.foliage.addCrowns(refs, tokens, d.origin);

@@ -1,4 +1,6 @@
 import { comeOut } from './comeOut';
+import { farCall } from './farCalls';
+import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { action } from '../../data/actions/catalog';
 import { levelFiveDialogue as dialogue } from './dialogue';
 import { l5, l5DroppedWeapons, l5Fires, l5Loadout, l5SearchRunner, l5Survivors, l5Wanderers, l5WeaponPickup } from './data';
@@ -75,10 +77,14 @@ export class LevelFiveAftermath {
   private get s(): L5State {
     return this.mission.state.l5!;
   }
-  /** True while the screen is dark for the cellar exit (UI fade, like TrapRescue.fading). */
+  /** True while the screen is dark for the cellar exit, and behind the closed shutter (UI fade, like TrapRescue.fading). */
   get fading(): boolean {
     const s = this.mission.state.l5;
-    return !!s && s.phase === 'cellar' && !!s.emergeFadeAt;
+    return !!s && ((s.phase === 'cellar' && !!s.emergeFadeAt) || (!!s.shutterAt && this.world.tick >= s.shutterAt + ticks(l5.metro.darkS)));
+  }
+  /** From the shutter on the picture tells the rest. */
+  story(): StoryShot | null {
+    return this.mission.state.l5?.shutterAt && this.mission.state.phase === 'playing' ? storyBeat('l5-shutter') : null;
   }
   private get world() {
     return this.mission.world;
@@ -226,6 +232,9 @@ export class LevelFiveAftermath {
       e.civilian!.pauseUntil = NEVER;
       e.civilian!.story = { clip: i % 3 ? 'npc-gesture' : 'idle', start: this.world.tick - i * 13 };
       e.civilian!.floorY = 0.15;
+      // They wait below: from the street one sees none of them.
+      e.hidden = true;
+      this.world.spatial.delete(id);
       this.s.stationIds.push(id);
     }
   }
@@ -431,7 +440,7 @@ export class LevelFiveAftermath {
     const out = snapToClear(this.world.systems.infected!.nav, this.anchor(`l5-ring-${r.key}`), 0.4),
       c = e.civilian,
       sv = c.survivor!;
-    comeOut(world, e, this.anchor(`l5-hide-${r.key}`), out, l5Survivors.find(p => p.key === r.key)?.round);
+    comeOut(world, e, this.anchor(`l5-hide-${r.key}`), out, l5Survivors.find(p => p.key === r.key)!);
     c.pauseUntil = 0;
     c.path.length = 0;
     c.goal = -1;
@@ -447,9 +456,17 @@ export class LevelFiveAftermath {
     r.hold = 0;
     s.found++;
     world.events.emit({ type: 'l5.found', tick, key: r.key, id: r.id, count: s.found });
-    this.mission.radio(`L5.found.${r.key}`);
+    r.speaks = true;
     this.mission.requestCheckpoint(`survivor-${s.found}`);
     this.checkAccounted();
+  }
+  /** They speak once they stand outside. */
+  private greetings(): void {
+    for (const r of this.s.survivors) {
+      if (!r.speaks || this.entity(r.id)?.civilian?.walkOut) continue;
+      delete r.speaks;
+      if (r.status === 'following') this.mission.radio(`L5.found.${r.key}`);
+    }
   }
   /** Found, dead or turned: all five accounted for, the Metro station is the destination. */
   private checkAccounted(): void {
@@ -707,16 +724,19 @@ export class LevelFiveAftermath {
     if (state.marker === 'l5-plaza') this.mission.setMarker(null);
     if (s.phase !== 'cellar') {
       this.losses();
+      this.greetings();
       this.chain();
       this.cues();
+      farCall(this.mission, s);
       this.checkAccounted();
       this.metro();
       s.infectedMax = Math.max(s.infectedMax, world.systems.infected.population.living);
-      if (s.shutterAt && tick >= s.shutterAt + 120 && this.mission.state.gates['l5-metro-shutter']) {
+      if (s.shutterAt && tick >= s.shutterAt + ticks(l5.metro.shutterS) && this.mission.state.gates['l5-metro-shutter']) {
         this.mission.setGate('l5-metro-shutter', false);
         this.shutterNavigation(true);
+        world.events.emit({ type: 'l5.shut', tick });
       }
-      if (s.shutterAt && !s.doneAt && !this.mission.state.gates['l5-metro-shutter'] && tick >= s.shutterAt + ticks(3)) this.done();
+      if (s.shutterAt && !s.doneAt && !this.mission.state.gates['l5-metro-shutter'] && tick >= s.shutterAt + ticks(l5.metro.overS)) this.done();
     }
     this.gloom();
   }
@@ -741,7 +761,7 @@ export class LevelFiveAftermath {
     return {
       survivors: keys,
       rescuedSurvivors: s ? s.survivors.filter(r => r.status === 'sheltered').map(r => structuredClone(this.entity(r.id)!)) : [],
-      stationOccupants: s ? s.stationIds.map(id => structuredClone(this.entity(id)!)) : [],
+      stationOccupants: s ? s.stationIds.map(id => ({ ...structuredClone(this.entity(id)!), hidden: false })) : [],
     };
   }
   /** Checkpoint restore: shift the timeline. Entities (survivors, infected, corpses, pickups) come back from the snapshot. */

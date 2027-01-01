@@ -17,16 +17,17 @@ export const coversFace = (at: { x: number; y: number }, size: { width: number; 
 
 const feetM = 0.7,
   headM = 0.95;
-/** Head and chest of everybody in the picture: a caption that belongs to nobody stands beside them. `project`: a place in the world in screen coordinates -1..1. */
+/** Head and chest of everybody in the picture: a caption that belongs to nobody stands beside them. `project`: a place in the world in screen coordinates -1..1. `only`: this one alone. */
 export function figureRects(
   world: { entities: Pick<SimWorld['entities'], 'iterate'> },
   project: (x: number, y: number, z: number) => readonly number[],
   width: number,
   height: number,
+  only?: number,
 ): PromptRect[] {
   const rects: PromptRect[] = [];
   for (const e of world.entities.iterate()) {
-    if (e.hidden || e.corpse || !(e.id === 1 || e.civilian || e.infected || e.companion)) continue;
+    if ((only !== undefined && e.id !== only) || e.hidden || e.corpse || !(e.id === 1 || e.civilian || e.infected || e.companion)) continue;
     const { x, y, z } = e.transform,
       top = project(x, y + headM, z),
       foot = project(x, y - feetM, z);

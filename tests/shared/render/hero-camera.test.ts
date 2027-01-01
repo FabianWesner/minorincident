@@ -158,6 +158,46 @@ test('death and level lenses go first', () => {
   expect(view.cycleCamera).toBeUndefined();
 });
 
+test.each(['behind', 'eyes'] as const)('she falls before the same camera: %s stays with her, above her, and gives way afterwards', mode => {
+  const { view, player, tick, allow } = stage();
+  view.streetPreview = true;
+  allow(mode);
+  tick(40);
+  const feet = player.transform.y - 0.72,
+    last = view.playLens!.position.clone(),
+    lowest = Math.min(last.y, feet + 1.35);
+  player.survivor!.diedAt = 7;
+  for (let i = 0; i < 110; i++) {
+    tick();
+    const { position } = view.playLens!;
+    expect(position.distanceTo(last)).toBeLessThan(0.12);
+    // Never lower than her shoulders: nobody looks up her legs.
+    expect(position.y).toBeGreaterThan(lowest - 0.15);
+    last.copy(position);
+  }
+  expect(last.y - feet).toBeGreaterThan(2.4);
+  expect(Math.hypot(last.x - player.transform.x, last.z - player.transform.z)).toBeLessThan(3);
+  // She is drawn, seen from outside.
+  expect(view.eye).toBeUndefined();
+  expect(view.hideBody).toBe(false);
+  player.survivor!.diedAt = null;
+  tick(60);
+  expect(view.perspective!.mode).toBe(mode);
+  expect(!!view.eye).toBe(mode === 'eyes');
+});
+
+test('the lens over a fallen heroine stays on her side of a wall', () => {
+  const wall = (at: { x: number }) => at.x > 3.4;
+  const { view, player, tick, allow } = stage(wall);
+  view.streetPreview = true;
+  allow('eyes');
+  tick(40);
+  player.survivor!.diedAt = 7;
+  tick(110);
+  expect(view.playLens!.position.x).toBeGreaterThan(3.4);
+  expect(view.playLens!.position.distanceTo(new Vector3(4, 0.72, -3))).toBeGreaterThan(1.5);
+});
+
 test('the setting is off until the address asks for it, then remembers the camera', () => {
   const data = new Map<string, string>();
   const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
@@ -444,6 +484,39 @@ test('turning back brings the lens round behind her while her way stays straight
     last = s.hero.heading;
   }
   expect(angle(s.hero.heading - back)).toBeCloseTo(0, 5);
+});
+
+test('a turn back is over in 0.6 s: she runs towards the lens for less than half a second and never through it', () => {
+  for (const mode of ['open', 'left', 'right'] as const) {
+    // She looks along +x. A wall runs beside her, 1.2 m to one side.
+    const wall = (z: number) => (mode === 'left' ? z < -4.2 : mode === 'right' ? z > -1.8 : false);
+    const s = stage(at => !wall(at.z));
+    s.view.streetPreview = true;
+    s.player.transform.yaw = 0;
+    s.allow('behind');
+    s.tick(60);
+    s.hero.turnBack();
+    const way = s.hero.course;
+    let towards = 0,
+      side = 0;
+    for (let i = 0; i < 60; i++) {
+      s.player.transform.x += (Math.cos(way) * 4.4) / 60;
+      s.player.transform.z += (Math.sin(way) * 4.4) / 60;
+      walk(s, 0, 1, 1);
+      expect(angle(s.hero.course - way)).toBeCloseTo(0, 5);
+      const lens = s.view.camera.position,
+        { x, z } = s.player.transform;
+      if ((lens.x - x) * Math.cos(way) + (lens.z - z) * Math.sin(way) > 0) towards++;
+      if (Math.abs(lens.z - z) > Math.abs(side)) side = lens.z - z;
+      expect(Math.hypot(lens.x - x, lens.y - 1.4, lens.z - z)).toBeGreaterThan(0.9);
+      expect(wall(lens.z)).toBe(false);
+      if (i === 35) expect(Math.abs(angle(s.hero.heading - way))).toBeLessThan(0.02);
+    }
+    expect(towards).toBeLessThan(30);
+    // It goes round on the side where there is no wall.
+    if (mode === 'left') expect(side).toBeGreaterThan(1.5);
+    if (mode === 'right') expect(side).toBeLessThan(-1.5);
+  }
 });
 
 test('in a seat her eyes look around while the vehicle turns under her', () => {

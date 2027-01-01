@@ -33,6 +33,8 @@ export function levelOcclusion(world: SimWorld, districts: DistrictView | null, 
   const occlusion = presentationOf(world).camera?.occlusion?.(world, current);
   if (districts) {
     districts.occlusion.wholeBuildings = !!occlusion?.wholeBuildings;
+    // A level that says when buildings go as a whole never shows a vehicle cut open, whatever it answers here.
+    districts.occlusion.wholeVehicles = occlusion?.wholeBuildings !== undefined;
     if (occlusion?.keepWhole !== undefined) districts.occlusion.keepWhole = occlusion.keepWhole;
     if (occlusion?.keepRoof !== undefined) districts.occlusion.keepRoof = occlusion.keepRoof;
   }

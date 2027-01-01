@@ -6,7 +6,8 @@ import { Solved, swingTwist } from './pose';
 import { B, type Skeleton } from './skeleton';
 import type { World } from './world';
 
-export function lift(t: Solved, pose: Solved, shown: Float64Array, hip: number[], world: World, extent: [number, number], scale: number, home: number) {
+/** `share`: how much of it is laid on. */
+export function lift(t: Solved, pose: Solved, shown: Float64Array, hip: number[], world: World, extent: [number, number], scale: number, home: number, share = 1) {
   const { s, Q, at } = t, a = B.arm[1], h = B.hand[1], length = extent[0] * scale, radius = extent[1] * scale;
   t.sticks[1] = true;
   const turn = (b: number) => shown.subarray(4 * b, 4 * b + 4);
@@ -36,7 +37,7 @@ export function lift(t: Solved, pose: Solved, shown: Float64Array, hip: number[]
   };
   const from = palm(), axis = along(), low = floor(from, axis);
   const target = Math.max(pitch(from[1] - low), axis[1] + Math.max(0, pitch(hanging + 0.015) - axis[1]) * home);
-  if (target <= axis[1]) return;
+  if (!share || target <= axis[1]) return;
   const gap = (p: number[], d: number[]) => p[1] + length * d[1] - radius * Math.sqrt(Math.max(0, 1 - d[1] ** 2)) - floor(p, d);
   for (const b of [10, 11, 12, 13, 14, 15]) t.put(b);
   const body = [0, 1, 2, 3, 10, 11, 12, 13, 14, 15].map(b => at[b]);
@@ -79,7 +80,8 @@ export function lift(t: Solved, pose: Solved, shown: Float64Array, hip: number[]
       }
     }
   }
-  shown.set(best, 4 * a);
+  // After a blow it comes in with the way home: at once, a stick still pointing low would be thrown up beside the head for a few pictures.
+  for (let b = a; b <= h; b++) qslerp(turn(b), turn(b), best.subarray(4 * (b - a), 4 * (b - a) + 4), share);
 }
 
 /** One hand beside the thigh. This is the last adjustment, like lift:

@@ -6,6 +6,7 @@ import { viewConfigOf } from '../presentation/levelPresentation';
 import { assetView } from '../assets/viewTraits';
 import { VehicleChassis } from './vehicles/VehicleChassis';
 import { VehicleBumps } from './vehicles/vehicleBumps';
+import { paintVehicle } from './vehicles/vehiclePaint';
 import type { Car, CarState, Occupancy, VehicleRecord as Record } from './vehicles/types';
 import type { LevelViews } from './levelView';
 import { carDoorWeight, carTransitionTicks } from './characters/carTransition';
@@ -17,7 +18,6 @@ import { SubjectOcclusion } from './SubjectOcclusion';
 import { clearChassis, inChassis, occupiedCab } from './game/chassisClearance';
 import { seeThroughKeepHull } from './SeeThrough';
 import type { Node } from 'three/webgpu';
-import { paletteTokens } from '../data/palette';
 // Adapted from Bruno Simon folio-2025 VisualVehicle.js (MIT, 41046b5): wheel pivots/suspension and lamps.
 import {
   Box3,
@@ -26,7 +26,6 @@ import {
   Group,
   Mesh,
   MeshBasicNodeMaterial,
-  MeshLambertNodeMaterial,
   Quaternion,
   TorusGeometry,
   Vector3,
@@ -34,11 +33,11 @@ import {
 } from 'three/webgpu';
 import { productionObstacleAssets } from './EntityAssets';
 import { AssetRegistry } from './assets/registry';
+import { PaletteMaterial } from './PaletteMaterial';
 import { atLeast } from '../assets/types';
 import { disposeTransportCab, openTransportCab, prepareTransportModel, registerVehicleImpacts } from './transportModel';
 import { vehiclePlaceholder } from './assets/vehiclePlaceholder';
-import { color, Fn, mix, positionGeometry, sin, uniform } from 'three/tsl';
-import { PaletteMaterial } from './PaletteMaterial';
+import { Fn, uniform } from 'three/tsl';
 import type { VehicleFeedbackEvent } from './vfx/VehicleFeedback';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { View } from './View';
@@ -64,9 +63,18 @@ export class VehicleView extends Group {
   private readonly registry: AssetRegistry;
   private readonly epoch = (): number => this.world.entities.restoreEpoch;
   /** The active record per car id (always one of the car's `variants`; the car state releases it). */
-  private readonly records = new EntityCache<Record>(this.epoch);
-  /** Everything else a car id holds; a restore epoch releases every car's state, `dropCar` one car's. */
-  private readonly cars = new EntityCache<CarState>(this.epoch, state => this.releaseCar(state));
+  private readonly records = new EntityCache<Record>(this.epoch, undefined, (_, id) => this.cars.has(id));
+  /** Everything else a car id holds. After a restore the car that stands there again keeps all its models, the rest is released
+   * (`dropCar`: one car's). */
+  private readonly cars = new EntityCache<CarState>(
+    this.epoch,
+    state => this.releaseCar(state),
+    (state, id, kind) => {
+      const stays = this.kind(id) === kind;
+      if (stays) this.renew(id, state);
+      return stays;
+    },
+  );
   /** Immutable wheel-local samples are identical for copies of the same shell. */
   private readonly chassis: VehicleChassis;
   /** Seated copies survive checkpoint restores; changed looks reload from their assets. */
@@ -84,7 +92,7 @@ export class VehicleView extends Group {
   private readonly chassisRotation = new Quaternion();
   /** Hit and run-over bumps of the drawn bodies; a level cab lens reads the same poses. */
   readonly bumps = new VehicleBumps();
-  private readonly pending = new EntityCache<Promise<void>>(this.epoch);
+  private readonly pending = new EntityCache<Promise<void>>(this.epoch, undefined, (_, id, kind) => this.kind(id) === kind);
   constructor(
     private readonly world: SimWorld,
     private readonly materials: Materials,
@@ -212,59 +220,6 @@ export class VehicleView extends Group {
       for (const [on, value] of saved) on.value = value;
     };
   }
-  private paintModel(model: Object3D, id: number, mask: Node): Record['paint'] {
-    const paint: Record['paint'] = [];
-    const copies = this.car(id).paintCopies;
-    model.traverse(node => {
-      if (!(node instanceof Mesh)) return;
-      const convert = (material: import('three').Material) => {
-        const emissive =
-          material.name.startsWith('emi_') || material.userData.emissiveStrength > 0 || material instanceof MeshBasicNodeMaterial;
-        if (
-          !(material instanceof PaletteMaterial) &&
-          !(material instanceof MeshLambertNodeMaterial) &&
-          !(material instanceof MeshBasicNodeMaterial)
-        )
-          return material;
-        let copy = copies.get(material);
-        if (!copy) {
-          if (emissive)
-            copy =
-              material instanceof PaletteMaterial ? material.frozenCopy() : Object.assign(material.clone(), { bloodCoverage: uniform(0) });
-          else if (material instanceof PaletteMaterial) {
-            const token = material.name.startsWith('pal_') ? material.token : paletteTokens[this.materials.nearest(material.color)];
-            copy = this.materials.uniqueWorld(token, material.vertexColors);
-            copy.transparent = material.transparent;
-            copy.opacity = material.opacity;
-            copy.depthWrite = material.depthWrite;
-            copy.forceSinglePass = material.forceSinglePass;
-            copy.side = material.side;
-            (copy as PaletteMaterial).fade.value = material.fade.value;
-          } else {
-            const owned = Object.assign(material.clone(), { bloodCoverage: uniform(0), char: uniform(0) });
-            const grain = sin(positionGeometry.x.mul(127.1).add(positionGeometry.y.mul(311.7)).add(positionGeometry.z.mul(74.7)))
-              .mul(43758.5453)
-              .fract();
-            // Retain imported color, vertex colors and lighting while adding the surface mask.
-            owned.colorNode = mix(
-              mix(uniform(owned.color), color('#b3121f'), grain.lessThan(owned.bloodCoverage).select(1, 0)),
-              color('#1d1a18'),
-              owned.char,
-            );
-            copy = owned;
-          }
-          // Include unlit lenses/trim and install once before warm-up. A uniform
-          // switches every retained LOD without rebuilding programs in play.
-          (copy as unknown as import('three/webgpu').NodeMaterial).maskNode = mask;
-          copies!.set(material, copy);
-        }
-        if (!emissive && !paint.includes(copy)) paint.push(copy);
-        return copy;
-      };
-      node.material = Array.isArray(node.material) ? node.material.map(convert) : convert(node.material);
-    });
-    return paint;
-  }
   private async addCar(id: number, requestedLod?: AssetQuality, activate = true, decayOverride?: string): Promise<void> {
     const car = this.world.systems.vehicles!.cars.get(id)!,
       def = car.physics.def;
@@ -285,12 +240,13 @@ export class VehicleView extends Group {
     const model = atLeast(this.registry.definition(asset).status, 'integrated')
       ? await this.registry.loadAsset(asset, lod, shell)
       : vehiclePlaceholder(def, this.materials.get(def.view?.placeholderPaint ?? (def.emergency ? 'picketWhite' : 'survivorRed')));
-    if (this.disposed) return;
+    // Meanwhile a restore can have given this number to another car.
+    if (this.disposed || this.kind(id) !== def.id) return;
     model.userData.assetId = def.asset;
     prepareTransportModel(model, def);
     const state = this.car(id);
     const reveal = (state.reveal ??= carReveal());
-    const paint = this.paintModel(model, id, reveal.mask);
+    const paint = paintVehicle(model, this.materials, state.paintCopies, reveal.mask);
     if (!decay) openTransportCab(model, def);
     registerVehicleImpacts(model, def, id);
     const parent = new Group();
@@ -366,7 +322,7 @@ export class VehicleView extends Group {
     if (activate) {
       const previous = this.records.get(id);
       if (previous) previous.parent.visible = false;
-      this.records.set(id, record);
+      this.records.set(id, record, def.id);
     }
     const feedback = this.cars.get(id)?.feedback;
     if (feedback) this.feedback(feedback, this.bloodEnabled);
@@ -380,16 +336,32 @@ export class VehicleView extends Group {
       Object.assign(cached.feel, previous.feel);
     }
     cached.parent.visible = true;
-    this.records.set(id, cached);
+    this.records.set(id, cached, this.kind(id));
     const feedback = this.cars.get(id)?.feedback;
     if (feedback) this.feedback(feedback, this.bloodEnabled);
   }
   /** Wheel nodes with their cached tyre contact surfaces. */
   /** The state of a car id (created on first use). */
   private car(id: number): CarState {
-    let state = this.cars.get(id);
-    if (!state) this.cars.set(id, (state = { variants: new Map(), paintCopies: new Map() }));
+    const kind = this.kind(id);
+    let state = this.cars.get(id, kind);
+    if (!state) this.cars.set(id, (state = { variants: new Map(), paintCopies: new Map() }), kind);
     return state;
+  }
+  /** Which vehicle has this number: the owner key of everything held for it. */
+  private kind(id: number): string | undefined {
+    return this.world.systems.vehicles?.cars.get(id)?.physics.def.id;
+  }
+  /** The same car after a restore: clean, shut and at rest. */
+  private renew(id: number, state: CarState): void {
+    const { speed } = this.world.systems.vehicles!.cars.get(id)!.entity.vehicle!;
+    state.feedback = undefined;
+    for (const variant of state.variants.values()) {
+      variant.blood = 0;
+      for (const material of variant.paint) material.bloodCoverage.value = 0;
+      variant.doorHeldAt = -carTransitionTicks;
+      Object.assign(variant.feel, { tick: this.world.tick, speed, accel: 0, roll: 0, pitch: 0 });
+    }
   }
   /** Forget every variant built for an id. */
   private dropCar(id: number): void {
@@ -419,12 +391,10 @@ export class VehicleView extends Group {
       const decay = car.entity.vehicle!.decay;
       if (!record || record.lod !== lod || record.decay !== decay) {
         if (!this.pending.has(id)) {
-          this.pending.set(
-            id,
-            this.addCar(id).finally(() => {
-              this.pending.delete(id);
-            }),
-          );
+          const load: Promise<void> = this.addCar(id).finally(() => {
+            if (this.pending.get(id) === load) this.pending.delete(id);
+          });
+          this.pending.set(id, load, this.kind(id));
         }
         record = this.records.get(id);
         if (!record) continue;

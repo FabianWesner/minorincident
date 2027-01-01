@@ -13,6 +13,7 @@ import { RescueDistrict, rescuePaving } from './RescueDistrict';
 import { roadWear } from './roadWear';
 import { EngineWash } from './EngineWash';
 import { L2Props } from './L2Props';
+import { BridgeFilm } from './bridgeFilm';
 import { EngineFilm } from './engineFilm';
 import { StationFilm } from './stationFilm';
 
@@ -43,9 +44,11 @@ const smokeBearing = MathUtils.degToRad(142);
 class LevelTwoCamera implements LevelView {
   private readonly film: EngineFilm;
   private readonly station: StationFilm;
+  private readonly bridge: BridgeFilm;
   constructor(private readonly host: LevelViewHost) {
     this.film = new EngineFilm(host);
     this.station = new StationFilm(host);
+    this.bridge = new BridgeFilm(host);
     // The rack, door frame and sign stand proud of the station collider.
     if (__QA_HOOKS__) {
       const { x, z } = l2Station;
@@ -94,6 +97,7 @@ class LevelTwoCamera implements LevelView {
     if (world.scenario === 'L2') view.zoomFloor = l2RescueView(world, view.playerZoom, zoomFloor, seconds);
     this.station.update();
     this.film.update();
+    this.bridge.update();
   }
   /** Ride focus: a little behind the truck's nose while the courier sits in it on the alarm run. */
   rideFocus(out: Vector3): boolean {
@@ -112,6 +116,7 @@ class LevelTwoCamera implements LevelView {
   dispose(): void {
     this.film.dispose();
     this.station.dispose();
+    this.bridge.dispose();
     this.host.view.streetTrim = undefined;
   }
 }

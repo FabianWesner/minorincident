@@ -63,6 +63,8 @@ const reflectance = (f0, rough, nv) => {
   const a = min(r.x.mul(r.x), exp2(nv.mul(-9.28))).mul(r.x).add(r.y);
   return f0.mul(a.mul(-1.04).add(r.z)).add(a.mul(1.04).add(r.w));
 };
+/** The brightest that metal mirrors without being held back (1: white). */
+const glare = 0.6;
 /** Tilt a normal by a height in metres (Mikkelsen 2010). */
 const bump = (n, height) => {
   const px = dFdx(positionWorld), py = dFdy(positionWorld);
@@ -375,7 +377,11 @@ const surface = (kind: SurfaceClass, maps: Maps, { light, ao }: Shared) => Fn(()
   const matte = albedo.mul(metal.oneMinus());
   out.addAssign(matte.mul(light.keyColor.mul(wrap(kl, w)).mul(ks.x).add(light.rimColor.mul(wrap(rl, w)).mul(rs.x)).add(light.figure(N).mul(bounce(occ, albedo)))));
   const F = mix(vec3(own ? f0 : f0 > 0.5 ? 0.04 : f0), albedo, metal);
-  out.addAssign(light.mirror(reflect(V.negate(), N), rough, ks.x.mul(horizon), rs.x.mul(horizonR), so).mul(reflectance(F, rough, nv)));
+  const shine = light.mirror(reflect(V.negate(), N), rough, ks.x.mul(horizon), rs.x.mul(horizonR), so).mul(reflectance(F, rough, nv)).toVar();
+  // The flat side of a blade shows a whole lamp at once for a single picture of a swing: a white flash. Metal keeps its glints up to
+  // `glare`; beyond it they grow ever slower, towards twice that.
+  const peak = max(shine.r, max(shine.g, shine.b)).max(1e-3), over = peak.sub(glare).max(0);
+  out.addAssign(shine.mul(mix(1, peak.min(glare).add(over.div(over.div(glare).add(1))).div(peak), metal)));
   if (fuzz) {
     // Fibre ends stand off the cloth and light up where it turns away (inverted Gaussian, after Estevez and Kulla 2017).
     const tint = mix(vec3(luminance(albedo)), albedo, 0.65).mul(0.8).add(0.05);

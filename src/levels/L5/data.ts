@@ -11,8 +11,10 @@ export {
   l5Fires,
   l5Metro,
   l5Survivors,
+  wreckDoorway,
   type L5Cover,
   type L5Survivor,
+  type WreckDoor,
 } from '../../content/districts/fairhaven/aftermath';
 import type { HidingPlaces } from '../../sim/outbreak/hiders';
 import { survivorFollow } from '../../data/survivorRoster';

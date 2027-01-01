@@ -38,6 +38,7 @@ import { addHighwayRailJoints } from './highwayRailJoints';
 import { vehicleDoors } from '../../data/vehicleDoors';
 import { embedTrack } from './embeddedTrack';
 import { openFireStationBays } from './fireStationBays';
+import { openShopRoom } from './shopRoom';
 import { vehicleDecayFallback } from './vehicleDecay';
 import { lodHeightSlack, occluderMinHeight } from '../SeeThrough';
 import { fullSizeModel } from './fullSizeModel';
@@ -324,6 +325,7 @@ export class DistrictAssets {
             if (turned > straight) asset.rotation.y = Math.PI / 2;
           }
           openFireStationBays(id, asset);
+          openShopRoom(id, decay, asset);
           embedTrack(id, asset);
           // While a level is playable, batching is sliced over frames (one gate slot per slice).
           if (assetView(id)?.splitRoof) asset.userData.splitRoof = true;

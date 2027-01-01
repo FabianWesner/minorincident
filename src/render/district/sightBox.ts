@@ -55,3 +55,15 @@ export function hidesSubject(hides: (point: Vector3) => boolean, points: Vector3
   for (let i = 0; i < count; i++) if (hides(points[i])) return members.length < 2 || members.some(hidesMember);
   return false;
 }
+
+type Place = { x: number; y: number; z: number };
+const walkerPoint = new Vector3();
+/** Whether her chest is hidden; `y` is the middle of her body. */
+export const hidesChest = (hides: (point: Vector3) => boolean, courier: { x: number; z: number }, y: number): boolean =>
+  hides(walkerPoint.set(courier.x, y + 0.2, courier.z));
+/** The projected group can extend metres beyond either walker. Only their
+ * own centre lines should open a whole building or a terraced storefront. */
+export const hidesWalker = (hides: (point: Vector3) => boolean, courier: { x: number; z: number }, y: number, companion?: Place): boolean =>
+  hidesChest(hides, courier, y) ||
+  hides(walkerPoint.set(courier.x, y - 0.55, courier.z)) ||
+  (!!companion && hides(walkerPoint.set(companion.x, companion.y, companion.z)));

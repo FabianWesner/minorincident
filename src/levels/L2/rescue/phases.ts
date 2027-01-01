@@ -327,9 +327,10 @@ export function glassClip(controller: LevelTwoRescue, role: GlassRole, i: number
     case 'press':
       return glance ? 'npc-glance' : urgent && t < period * 0.4 ? 'npc-bang' : 'npc-press';
     case 'plead':
-      return glance ? 'npc-glance' : 'npc-plead';
+      // Once help is outside they wave it over: a good part of them, never all at once.
+      return glance ? 'npc-glance' : urgent && t < period * 0.6 ? 'npc-wave' : 'npc-plead';
     case 'look':
-      return urgent && t < period * 0.45 ? 'npc-plead' : 'npc-glance';
+      return urgent && t < period * 0.45 ? 'npc-wave' : 'npc-glance';
     case 'hug':
       return 'npc-hug';
     default:

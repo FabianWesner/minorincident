@@ -23,6 +23,7 @@ import {
 import { Boom, clearOf, frameFeet, keepInPicture } from './Boom';
 import { aboveLength, abovePitch, OverHeads } from './overHeads';
 import { Reticle } from './Reticle';
+import { FallShot } from './fallShot';
 
 const nextMode: Record<PerspectiveMode, PerspectiveMode> = { game: 'behind', behind: 'eyes', eyes: 'game' };
 const glideSeconds = 0.4;
@@ -43,9 +44,10 @@ const rideIdleSeconds = 1.2;
 /** Behind her the lens swings after a sideways step at up to this rate, as soon as a finger on the glass has rested. */
 const followRadPerSecond = 1.7;
 const followIdleSeconds = 0.6;
-/** A turn on the spot brings the lens round behind her: eased, and never slower than this. */
-const roundPerSecond = 5;
-const roundRadPerSecond = 1.2;
+/** A turn on the spot brings the lens round behind her in this time: she runs towards it for half of that at most. */
+const roundSeconds = 0.55;
+/** Radians on the way round, to the left and to the right, where the lens looks for room. */
+const roundLooks = [0.7, 1.4, 2.1, 2.8] as const;
 /** How far she can turn her head from the way a vehicle goes that somebody else drives. */
 const seatTurn = 2.4;
 /** How far ahead a shot along the middle of the picture converges when that ray does not meet the ground. */
@@ -68,8 +70,10 @@ export class HeroCamera {
   /** A film showed the ride from outside. Until her feet are on the ground it stays there: seconds for her to rise. */
   private aboard = 0;
   scenery?: DistrictOcclusion;
-  /** What is left of a turn on the spot. */
+  /** What is left of a turn on the spot, how much it was, and how much of its time has gone, 0..1. */
   private round = 0;
+  private turned = 0;
+  private gone = 1;
   /** The way of the vehicle she sits in, last time. */
   private seat: number | undefined;
   private idle = 0;
@@ -86,6 +90,7 @@ export class HeroCamera {
   private readonly pivot = new Vector3();
   private lookDown = 0;
   private readonly dodge = new Vector3();
+  private readonly probe = new Vector3();
   private readonly side = new Vector3();
   private readonly target = new Vector3();
   private readonly aim = { x: 0, z: 0 };
@@ -95,6 +100,7 @@ export class HeroCamera {
   private readonly shake = new WallShake();
   private readonly heads = new HeadRoom();
   private readonly over = new OverHeads();
+  private readonly fall = new FallShot();
   private readonly reticle = typeof document === 'undefined' ? undefined : new Reticle();
   private readonly lens = { position: this.shown.position, target: this.target, frame: () => this.shown.fov };
   /** This step went to another place at once: no picture may lie between the two. */
@@ -125,8 +131,20 @@ export class HeroCamera {
   get glance() {
     return this.mode === 'eyes' && this.seat !== undefined ? { turn: wrap(this.heading - this.seat), down: this.pitch - restPitch } : undefined;
   }
+  /** Her way changes at once and stays; the lens comes after her on the side with more room. */
   turnBack(): void {
-    this.round = wrap(this.round + Math.PI);
+    const left = wrap(this.round + Math.PI),
+      other = left - Math.sign(left) * 2 * Math.PI;
+    this.round = this.turned = Math.abs(Math.abs(left) - Math.PI) < 0.2 && this.roomRound(Math.sign(other)) > this.roomRound(Math.sign(left)) ? other : left;
+    this.gone = 0;
+  }
+  /** Metres free for the lens on its way round her. */
+  private roomRound(side: number): number {
+    const from = this.eye.copy(this.feet).addScaledVector(up, eyeHeight);
+    let room = 0;
+    for (const by of roundLooks)
+      room += freeReach(this.world, this.scenery, from, lookDirection(this.heading + side * by, restPitch, this.probe).negate(), behindFraming.foot.back, this.view.streetTrim);
+    return room;
   }
   /** Where the middle of the picture meets the ground, so shots and throws from her body land under the cross. */
   aimPoint(): { x: number; z: number } {
@@ -160,6 +178,7 @@ export class HeroCamera {
       this.release();
       return;
     }
+    if (this.falls(player, focus, seconds, scenery, !!passenger)) return;
     const scripted = !!storyShot(world)?.camera || player.survivor?.diedAt != null;
     // A checkpoint can respawn inside a different building. A fly-through
     // from the previous roof to the new room would cross its ceiling.
@@ -216,6 +235,35 @@ export class HeroCamera {
     }
     this.present(carrier);
   }
+  /** She dies on foot: the camera stays the one that was chosen until she is up again, and then stands at her new place at once. */
+  private falls(player: EntitySnapshot, focus: { x: number; y: number; z: number }, seconds: number, scenery?: DistrictOcclusion, aboard = false): boolean {
+    const { view, world, fall, shown } = this,
+      phase = world.systems.missions?.state.phase;
+    const lies = player.survivor?.diedAt != null && view.streetPreview && !view.streetCutaway && phase !== 'result' && !storyShot(world)?.camera;
+    if (!lies || (!fall.active && (this.mode === 'game' || aboard || player.hidden))) {
+      if (fall.active) {
+        this.suspended = true;
+        this.mode = 'game';
+        this.release();
+      }
+      return (fall.active = false);
+    }
+    if (!fall.active) {
+      this.feet.set(focus.x, focus.y - feetOffset, focus.z);
+      fall.begin(world, scenery, shown, this.feet, this.heading, view.streetRoom > 0, view.streetTrim);
+      this.mode = 'behind';
+      this.glide = 1;
+    }
+    fall.step(world, scenery, shown, behindFraming.foot.fov + portraitWiden(view.camera.aspect), seconds, view.streetTrim);
+    this.present('foot');
+    // So close to her she has no body, as before her own eyes. Hidden altogether a fallen figure would not come back.
+    if (view.hideBody) {
+      view.eye = this;
+      view.behind = undefined;
+      view.hideBody = false;
+    }
+    return true;
+  }
   private landed = false;
   /** After the film of a ride, until she stands on the ground. */
   private stepsDown(seconds: number, passenger: boolean): boolean {
@@ -247,7 +295,8 @@ export class HeroCamera {
       z = car.transform.z - this.feet.z;
     if (-(Math.cos(this.heading) * x + Math.sin(this.heading) * z) < 0.35 * Math.hypot(x, z)) return;
     const along = wrap(-car.transform.yaw - this.heading);
-    this.round = Math.abs(along) < Math.PI / 2 ? along : wrap(along + Math.PI);
+    this.round = this.turned = Math.abs(along) < Math.PI / 2 ? along : wrap(along + Math.PI);
+    this.gone = 0;
   }
   /** The lens turns with a vehicle that somebody else drives. Through her eyes she looks around from there. */
   private seated(ride?: EntitySnapshot): void {
@@ -306,9 +355,10 @@ export class HeroCamera {
   /** Behind her: round with a turn on the spot, and after her way when it leads to one side. */
   private swing(course: number | undefined, seconds: number): void {
     if (this.round) {
-      const step = Math.min(Math.abs(this.round), Math.max(Math.abs(this.round) * roundPerSecond, roundRadPerSecond) * seconds);
-      this.heading += Math.sign(this.round) * step;
-      this.round -= Math.sign(this.round) * step;
+      this.gone = Math.min(1, this.gone + seconds / roundSeconds);
+      const left = this.turned * (1 - this.gone * this.gone * (3 - 2 * this.gone));
+      this.heading += this.round - left;
+      this.round = left;
       return;
     }
     if (this.idle < followIdleSeconds) return;

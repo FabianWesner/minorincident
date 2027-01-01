@@ -1,4 +1,5 @@
 /** L3 mission state (MissionState.l3): serializable, snapshotted by checkpoints. */
+import type { HouseEmergence } from '../../sim/outbreak/HouseEmergence';
 import { tickFields } from '../../core/ticks';
 /** Serializable L3 controller state. Ticks are sim ticks, 0 = not yet. */
 export interface L3State {
@@ -42,6 +43,8 @@ export interface L3State {
   /** Station waves still waiting at their emergence points (`id` 0 = not yet out). */
   waves: { id: number; dir: 'river' | 'blvd' | 'oak' | 'commerce' | 'station'; source?: 'yard-cover' | 'runner'; at: number; wave: number }[];
   waveIds: number[];
+  /** The station's yard door, and the infected officers on their way out of it. */
+  stationDoor?: HouseEmergence;
   wavesSpawned: number;
   /** Corridor population: segments populated, the planned emergences (with their first visible point for the audit) and ids. */
   populated: boolean[];
@@ -96,6 +99,7 @@ export const l3Ticks = tickFields<L3State>({
   surgeAt: 'tick',
   waves: { each: { obj: { at: 'tick' } } },
   pending: { each: { obj: { at: 'tick' } } },
+  stationDoor: { obj: { walking: { each: { obj: { until: 'tick' } } }, next: 'tick' } },
   squad: { each: { obj: { farSince: 'tick' } } },
   lastShot: { values: 'tick' },
   spills: { values: { obj: { at: 'tick' } } },
