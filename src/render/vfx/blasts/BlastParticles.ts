@@ -3,6 +3,7 @@ import { Blasts } from '../Blasts';
 
 import { airBursts, type BlastFxPreset } from '../../../data/explosions';
 import { particleShape } from '../FxPool';
+import { groundInks } from '../../district/groundInks';
 import { Blast, DEBRIS } from './shared';
 import type { BlastState } from './BlastState';
 import type { BlastServices } from './BlastServices';
@@ -121,7 +122,8 @@ export class BlastParticles {
   debrisBeat(fx: BlastFxPreset, x: number, z: number, ground: number, r: number, now: number, low: boolean): void {
     // Debris chunks: scrap/rubble on ballistic arcs, a third of them glowing hot.
     const chunks = fx.fireball.count && fx.dust ? Math.min(24, Math.round((6 + r * 1.6) * (low ? 0.34 : 1))) : 0;
-    for (let i = 0; i < chunks; i++) this.chunk(x, ground, z, r, i);
+    const inks = chunks ? groundInks(this.state.world, x, z) : undefined;
+    for (let i = 0; i < chunks; i++) this.chunk(x, ground, z, r, i, inks);
     // Beat 4 shockwave: a ground dust ring pushing outward (the E15 ring wave draws the 2r ring).
     const dust = low ? Math.ceil(fx.dust / 2) : Math.round(fx.dust * 1.6);
     for (let i = 0; i < dust; i++) {
@@ -228,7 +230,7 @@ export class BlastParticles {
     this.state.fireballs.count = Math.max(this.state.fireballs.count, slot + 1);
     this.state.fireballs.visible = true;
   }
-  chunk(x: number, ground: number, z: number, r: number, i: number, rng = this.state.rng): void {
+  chunk(x: number, ground: number, z: number, r: number, i: number, inks = groundInks(this.state.world, x, z), rng = this.state.rng): void {
     let slot = this.state.debrisCursor++ % DEBRIS;
     for (let n = 0; n < DEBRIS && this.state.debrisExpiry[slot] > this.state.time; n++) slot = this.state.debrisCursor++ % DEBRIS;
     if (this.state.debrisExpiry[slot] > this.state.time) this.state.poolOverwrites.chunks++;
@@ -244,7 +246,7 @@ export class BlastParticles {
       az = rng.next() - 0.5,
       al = Math.hypot(ax, ay, az) || 1,
       life = land + 2.5 + rng.next() * 2;
-    const color = Blasts.debrisColors[Math.floor(rng.next() * Blasts.debrisColors.length)];
+    const color = Number.parseInt(inks[Math.floor(rng.next() * inks.length)].slice(1), 16);
     this.state.db.dOrigin.setXYZW(slot, x + Math.cos(a) * 0.3, y, z + Math.sin(a) * 0.3, this.state.time);
     this.state.db.dVelocity.setXYZW(slot, Math.cos(a) * out, vy, Math.sin(a) * out, life);
     this.state.db.dSpin.setXYZW(slot, ax / al, ay / al, az / al, 6 + rng.next() * 14);

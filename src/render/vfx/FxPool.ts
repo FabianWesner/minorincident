@@ -31,6 +31,7 @@ import {
   float,
   Fn,
   mix,
+  mx_noise_float,
   positionGeometry,
   sin,
   uniform,
@@ -262,11 +263,20 @@ export class FxPool {
     const edge = float(1).sub(r).max(0).pow(1.5);
     const depth = linearDepth(this.depthNode!).sub(linearDepth()).mul(150).clamp(0, 1);
     const shape = style.y.add(0.5).floor();
-    // Broad lobes move coherently; dust expands within its original maximum footprint.
-    const lobe = sin(p.x.mul(5).add(origin.x))
-      .mul(sin(p.y.mul(5).add(origin.z)))
-      .mul(0.1);
-    const billow = float(1).sub(r.add(lobe).smoothstep(0.45, 0.98));
+    // Each puff has its own outline, by the way it flies: those of one burst share place and time. Broad noise eats it from
+    // the rim, more so the older and thinner it is. The round falloff reaches nothing before the quad ends.
+    const way = n.motion;
+    const own = vec3(
+      origin.x.add(way.x.mul(7.3)).fract().mul(19),
+      origin.z.add(way.z.mul(5.9)).fract().mul(23),
+      way.y.mul(4.7).fract().mul(17).add(n.age.mul(0.3)),
+    );
+    const clod = mx_noise_float(vec3(p.mul(1.35), 0).add(own))
+      .mul(0.6)
+      .add(mx_noise_float(vec3(p.mul(3.1), 4).add(own)).mul(0.17));
+    const round = float(1).sub(r.mul(r)).max(0);
+    const eaten = r.add(clod).add(n.progress.mul(0.22)).smoothstep(0.24, 1.05);
+    const billow = round.mul(round.mul(-0.5).add(1.5)).min(1).mul(eaten.oneMinus()).mul(1.25).min(1);
     const star = float(1)
       .sub(p.x.abs().mul(p.y.abs()).mul(32).add(r.mul(0.7)))
       .clamp(0, 1)

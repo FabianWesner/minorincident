@@ -1,4 +1,5 @@
 import { Mesh, Raycaster, Vector3 } from 'three';
+import { nearHer } from './nearHer';
 import type { LevelView } from '../levelView';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
@@ -41,7 +42,7 @@ export class DeathCamera {
     this.target.set(x, y - 0.3, z);
     this.position.set(x, y + view.radius, z);
     // A probe inside a solid can miss a front-facing surface on the way out.
-    const cover = fallCover(levels, district);
+    const cover = fallCover(levels, district, this.target, view.radius + 1);
     const blocked = (to = this.target) => cover.occludesSegment(this.position, to) || district.occludesSegment(to, this.position);
     // Keep an eye-camera handoff close, even through gaps in a canopy.
     if (!this.firstPerson && !blocked() && !this.followBlocked(view, blocked)) {
@@ -51,7 +52,10 @@ export class DeathCamera {
     }
     // Try the usual diagonal first. At a wall, try the other corners before
     // pulling in. Probe beyond the lens to leave room for the near plane.
+    let best = Infinity;
+    const chosen = new Vector3();
     for (const height of [3.6, 2.8, 2.1, 1.5]) {
+      if (!best) break;
       for (let i = 0; i < 4; i++) {
         const angle = view.azimuth + (i * Math.PI) / 2;
         this.position
@@ -63,11 +67,23 @@ export class DeathCamera {
         // meshes. Leave room below the lens for the foreground of the shot.
         this.probe.copy(this.position).lerp(this.target, 0.3);
         if (solids && !solids.clear(this.probe, 0.5, player.id, false)) continue;
-        this.position.lerp(this.target, 0.09);
-        view.playLens = this.lens;
-        view.freeLine = true;
-        return true;
+        let covered = 0;
+        for (const offset of [-0.38, 0.38]) {
+          this.probe.set(Math.cos(angle) * offset, -0.15, -Math.sin(angle) * offset).add(this.target);
+          if (blocked(this.probe)) covered++;
+        }
+        if (covered < best) {
+          best = covered;
+          chosen.copy(this.position);
+        }
+        if (!best) break;
       }
+    }
+    if (Number.isFinite(best)) {
+      this.position.copy(chosen).lerp(this.target, 0.09);
+      view.playLens = this.lens;
+      view.freeLine = true;
+      return true;
     }
     this.position.set(x, y + 1, z + 0.1);
     view.freeLine = false;
@@ -88,13 +104,21 @@ export class DeathCamera {
 }
 
 /** Both the fixed shot and the moving street cameras need the level's
- * own roofs. Build the list once per fall, including one-sided sheets. */
-export function fallCover(levels: readonly Pick<LevelView, 'object'>[], district?: Pick<DistrictOcclusion, 'occludesSegment'>) {
+ * own roofs. Build the list once per fall, including one-sided sheets: what
+ * stands within `reach` metres of her, as far as the lens goes. */
+export function fallCover(
+  levels: readonly Pick<LevelView, 'object'>[],
+  district: Pick<DistrictOcclusion, 'occludesSegment'> | undefined,
+  her: Vector3,
+  reach = 6,
+) {
   const meshes: Mesh[] = [];
   for (const { object } of levels) {
     object?.updateWorldMatrix(true, true);
     object?.traverseVisible(child => {
-      if (child instanceof Mesh && (Array.isArray(child.material) || (child.material.visible && child.material.depthWrite))) meshes.push(child);
+      if (!(child instanceof Mesh) || !(Array.isArray(child.material) || (child.material.visible && child.material.depthWrite))) return;
+      const near = nearHer(child, her, reach);
+      if (near) meshes.push(near);
     });
   }
   const ray = new Raycaster();
@@ -102,7 +126,7 @@ export function fallCover(levels: readonly Pick<LevelView, 'object'>[], district
     ray.ray.origin.copy(from);
     ray.ray.direction.subVectors(to, from).normalize();
     ray.far = from.distanceTo(to);
-    return ray.intersectObjects(meshes, false).length > 0;
+    return meshes.some(mesh => ray.intersectObject(mesh, false).length > 0);
   };
   return {
     occludesSegment(from: Vector3, to: Vector3) {

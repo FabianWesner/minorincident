@@ -27,12 +27,12 @@ import { dutyBoard } from './rescuePaving';
 import type { LevelViewHost, StagedCourier } from '../../../render/levelView';
 import { axeEdge, axeHead, axeRackParts, axeRackX } from './axeRack';
 import { L2RescueProps } from './L2RescueProps';
+import { LightBars } from './lightBars';
 import { markerSurfaceY } from '../../../render/ObjectiveMarker';
 import { objectiveRingRadius } from '../../../presentation/markerAnchor';
 
 type Box = { x: number; y: number; z: number; sx: number; sy: number; sz: number };
 type Instanced = (material: MeshBasicNodeMaterial | ReturnType<Materials['get']>, count: number) => InstancedMesh;
-const pulseTicks = 15;
 const beaconHeightM = 3.3;
 
 /** The red domes face the apron. Keep the warm reflected cone off the parked cab. */
@@ -49,23 +49,10 @@ function beaconSpill(x: number, z: number) {
   });
 }
 
-function spill(x: number, y: number, z: number, blue = false) {
-  return footprint({
-    type: 'point',
-    color: blue ? 'light_siren_blue' : 'light_siren_red',
-    range: 7.6,
-    intensity: 22,
-    position: [x, y, z],
-    direction: [0, -1, 0],
-    flicker: 'none',
-  });
-}
-
 /** The lamps and their spill share the same world positions and visible phase. */
 export class L2Props extends Group {
   private readonly box = new BoxGeometry(1, 1, 1);
   private readonly red = new MeshBasicNodeMaterial({ color: '#ff2a1a' });
-  private readonly blue = new MeshBasicNodeMaterial({ color: '#2f6bff' });
   private readonly glass = new MeshBasicNodeMaterial({ color: '#cfe8f2' });
   private readonly m4 = new Matrix4();
   private readonly at = new Vector3();
@@ -92,7 +79,7 @@ export class L2Props extends Group {
       side: DoubleSide,
     }),
   };
-  private readonly bars: { mesh: InstancedMesh; boxes: Box[]; lights: FieldLight[] }[] = [];
+  private readonly bars: LightBars;
   /** Per gate: open and closed offsets of its panel. */
   private readonly gates: { mesh: Mesh; open: [number, number]; closed: [number, number] }[] = [];
   private readonly axe = new Group();
@@ -140,7 +127,8 @@ export class L2Props extends Group {
       return mesh;
     };
     this.buildBeacons();
-    this.lightBars(instanced);
+    this.bars = new LightBars(host, this.box);
+    this.add(this.bars);
     this.axeRack(host.world);
     this.marketGlass(instanced);
     this.checkpointGates(materials);
@@ -177,33 +165,9 @@ export class L2Props extends Group {
       this.beacons.push({ root, dome, fan, light: beaconSpill(bx, bz) });
     }
   }
-  // Light bars on every lit police car / ambulance of the dressing and the checkpoint: red and blue halves.
-  private lightBars(instanced: Instanced): void {
-    const red: Box[] = [],
-      blue: Box[] = [];
-    for (const d of l2Dressing)
-      if (d.lit) {
-        const ax = Math.cos(d.yaw ?? 0),
-          az = -Math.sin(d.yaw ?? 0),
-          y = d.assetId === 'veh.police-suv' || d.assetId === 'veh.ambulance' ? 2.2 : 1.75;
-        for (const [side, list] of [
-          [-1, red],
-          [1, blue],
-        ] as const)
-          list.push({ x: d.x - az * side * 0.35 + ax * 0.2, y, z: d.z + ax * side * 0.35 + az * 0.2, sx: 0.3, sy: 0.14, sz: 0.3 });
-      }
-    for (const [material, boxes] of [
-      [this.red, red],
-      [this.blue, blue],
-    ] as const) {
-      const lights = boxes.map(({ x, y, z }) => spill(x, y, z, material === this.blue));
-      this.bars.push({ mesh: instanced(material, boxes.length), boxes, lights });
-    }
-  }
-
   fieldLights(field?: LightField): void {
     if (!field?.active) return;
-    for (const bar of this.bars) if (bar.mesh.visible) for (const light of bar.lights) field.push(light);
+    this.bars.fieldLights(field);
     for (const beacon of this.beacons) if (beacon.root.visible) field.push(beacon.light);
   }
   // The fire axe on its rack, mounted on the station front facing the street: a dark board with a pale frame, a wooden
@@ -308,7 +272,6 @@ export class L2Props extends Group {
     paneMesh.name = 'l2-broken-window-panes';
     this.place(paneMesh, panes);
     this.place(instanced(this.glass, shards.length), shards);
-    for (const { mesh, boxes } of this.bars) this.place(mesh, boxes);
   }
   private place(mesh: InstancedMesh, boxes: Box[]): void {
     boxes.forEach((b, i) => {
@@ -405,10 +368,7 @@ export class L2Props extends Group {
       b.fan.rotation.y = tick * 0.16 + i * 1.7;
       b.dome.scale.setScalar(Math.floor(tick / 12) % 2 ? 1.12 : 1);
     });
-    // Light bars alternate red and blue every quarter second.
-    const phase = Math.floor(tick / pulseTicks) % 2;
-    this.bars[0].mesh.visible = phase === 0;
-    this.bars[1].mesh.visible = phase === 1;
+    this.bars.update(tick);
     this.liftAxe(s.axe);
     const hint = this.world.systems.missions?.state.steps.axe?.status === 'active' && !s.axe;
     this.glint.visible = hint && !this.pickup;
@@ -421,6 +381,7 @@ export class L2Props extends Group {
     }
   }
   dispose(): void {
+    this.bars.dispose();
     for (const { mesh } of this.gates) mesh.geometry.dispose();
     for (const mesh of this.children) if (mesh instanceof InstancedMesh) mesh.dispose();
     for (const part of this.markerAxe.children) if (part instanceof Mesh && part.geometry !== this.box) part.geometry.dispose();
@@ -437,7 +398,6 @@ export class L2Props extends Group {
     this.haft.dispose();
     this.box.dispose();
     this.red.dispose();
-    this.blue.dispose();
     this.glass.dispose();
   }
 }

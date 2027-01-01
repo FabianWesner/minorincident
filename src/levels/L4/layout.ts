@@ -25,11 +25,12 @@ export const l4AlphaEmergence: readonly {
 }[] = [
   // PO 2026-11-30 (L4 initial fight -33 %): 5 high / 4 low; the second line-1 Alpha (nw), the south-west line Alpha and the second armour
   // Alpha (ne) are gone; the west slot, both gun-nest Alphas, the east line Alpha (high) and the armour-beat Alpha remain.
-  // Line 1: one Alpha through the west slot.
+  // Both approaches start around the southwest corner. Farther north the west
+  // block traps the first Alpha, and the eastern approach crosses the army's fire.
   // Q-192: start the announced wall attack during the alarm; the first minute no longer has an internal tent wave.
-  { anchor: 'l4-alpha-west-slot', at: [-46, 21], job: 'west', afterTurnS: 6 },
-  // The two gun-nest Alphas (south-east, north), staggered, then one more at the nests line (high tier only).
-  { anchor: 'l4-alpha-south', edgeId: 'south-east', job: 'south', afterTurnS: 84 },
+  { anchor: 'l4-alpha-west-slot', at: [-47, 37], job: 'west', afterTurnS: 6 },
+  // The two gun-nest Alphas (south, north), staggered, then one more at the nests line (high tier only).
+  { anchor: 'l4-alpha-south', at: [-47, 37], job: 'south', afterTurnS: 84 },
   { anchor: 'l4-alpha-north', edgeId: 'north', job: 'north', afterTurnS: 92 },
   { anchor: 'l4-alpha-east', edgeId: 'east', job: 'line', afterTurnS: 100 },
   // The armour beat: the northwest alley reaches the fallen north line before the
@@ -111,7 +112,7 @@ export function levelFourLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
     // The cellar yard: the player arrives at the stair foot, the brace socket is on the back wall (model local (-3.1, -0.4), yaw pi/2).
     if (inner) {
       const [cx, , cz] = inner.position;
-      layout.anchors['l4-cellar-in'] = { position: [cx + 0.3, 0, cz - 2.4], yaw: 0 };
+      layout.anchors['l4-cellar-in'] = { position: [cx + 0.3, 0, cz - 0.5], yaw: 0 };
       // Keep the enlarged ring at zoom 1.5 clear of the cellar's back wall.
       layout.anchors['l4-brace'] = { position: [cx - 0.4, 0, cz + 2.2], yaw: 0 };
     }

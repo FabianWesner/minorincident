@@ -125,11 +125,11 @@ test('the break-in holds her input only for its picture: a retry and Continue gi
     state.counters['charge-ticks'] = Math.round(3600 * finale.entrance.atFraction) - 1;
     f.tick(3);
     expect(state.states['mega-arrived']).toBe(true);
-    expect(f.world.storyLock).not.toBeNull();
+    expect.soft(f.world.storyLock).not.toBeNull();
     const resume = mission.saveResume();
     expect(resume.checkpoint.state.counters['mega-showing-left']).toBeGreaterThan(0);
     f.tick(30);
-    expect(f.world.storyLock).not.toBeNull();
+    expect.soft(f.world.storyLock).not.toBeNull();
     dieAndWait(f.world, f.tick);
     f.world.debug.god = true;
     f.tick(2);

@@ -4657,6 +4657,56 @@
       "file": "assets/audio/generated/story10-sam-delivery.flac",
       "member": "story10-sam-delivery.flac",
       "sha256": "69c8187b7f139737ad824099fabcf1726c6ea76998a4e3418b03ea6145e6df63"
+    },
+    "generated-story3-dispatch": {
+      "title": "Codex Sound recordings, 2027-01-01: story3-dispatch",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2027-01-01",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story3-dispatch.flac",
+      "member": "story3-dispatch.flac",
+      "sha256": "ad6eea57809b727d576f3f7ff553c3bcae4494605c0a73801e9ebf0b14b1b029"
+    },
+    "generated-story3-army": {
+      "title": "Codex Sound recordings, 2027-01-01: story3-army",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2027-01-01",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story3-army.flac",
+      "member": "story3-army.flac",
+      "sha256": "c1a481b3c06d9f047343fc848352ec9fb49ff839bf081c4c7e702229c7e763b9"
+    },
+    "generated-story10-armory-reyes": {
+      "title": "Codex Sound recordings, 2027-01-01: story10-armory-reyes",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2027-01-01",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-armory-reyes.flac",
+      "member": "story10-armory-reyes.flac",
+      "sha256": "4714cef15d1382e3476dcd2213e992d0c77988b43fdaf6df989564a5ed707092"
+    },
+    "generated-story10-voss-delivery": {
+      "title": "Codex Sound recordings, 2027-01-01: story10-voss-delivery",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2027-01-01",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-voss-delivery.flac",
+      "member": "story10-voss-delivery.flac",
+      "sha256": "14f3560c5b94d70d26cb8c88d8f6bf16238af2e111b3466443b120e5eb193f6e"
+    },
+    "generated-story10-mega-identity-reyes": {
+      "title": "Codex Sound recordings, 2027-01-01: story10-mega-identity-reyes",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2027-01-01",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/story10-mega-identity-reyes.flac",
+      "member": "story10-mega-identity-reyes.flac",
+      "sha256": "45ff7a0d4b1a6152c6419d1f0f60ed8b5e9f86c13764313930556f16fc3044fd"
     }
   },
   "cues": {
@@ -6836,6 +6886,26 @@
     },
     "voice.L10.epilogue-rosa": {
       "source": "generated-story10-epilogue-rosa",
+      "start": 0
+    },
+    "voice.L3.dispatch": {
+      "source": "generated-story3-dispatch",
+      "start": 0
+    },
+    "voice.L3.army": {
+      "source": "generated-story3-army",
+      "start": 0
+    },
+    "voice.L10.armory.reyes": {
+      "source": "generated-story10-armory-reyes",
+      "start": 0
+    },
+    "voice.L10.voss-delivery": {
+      "source": "generated-story10-voss-delivery",
+      "start": 0
+    },
+    "voice.L10.mega-identity.reyes": {
+      "source": "generated-story10-mega-identity-reyes",
       "start": 0
     }
   },

@@ -1,10 +1,12 @@
 import { breachLeg, flankTarget, setBreachLeg, sirenLured } from './actorState';
+import { churchArrival, walkChurch } from './war/church';
 import { onBeat } from '../../core/agent';
 import { keyed } from '../../sim/world/AgentKeys';
 import { alphaTypeFor } from '../../data/alphaTypes';
 import { level4Rules } from './rules';
 import type { InfectedSystem } from '../../sim/ai/infected/InfectedSystem';
 import type { Combat } from '../../sim/combat/Combat';
+import { infectedDef } from '../../data/infected';
 import { survivor } from '../../data/survivor';
 import type { L4BreachSide } from './perimeter';
 import {
@@ -470,6 +472,41 @@ export class LevelFourWar {
     const keep = Math.max(0, spawnHeadroom() - streetReserve(this));
     return ai.population.room('ordinary', { cap: Math.floor(ai.population.cap * this.director.aliveShare()) - keep });
   }
+  /** Keep each wave on its street, rounding the nearest corner when its mouth is exposed. */
+  arrival(at: Point, archetype: string, accepts?: (p: Point) => boolean): Point | undefined {
+    const ai = this.infected,
+      radius = infectedDef(archetype).radius;
+    return findClear(at, { from: 0, to: 42, step: 1.5, rays: 24 }, p =>
+      (!accepts || accepts(p)) && outsidePerimeter(p) && ai.nav.clear(p.x, p.z, radius) &&
+      !ai.active.some(e => !e.hidden && dist(e.transform, p) < radius + (e.combat?.radius ?? 0.4)) &&
+      ai.director.unseen(archetype, p),
+    );
+  }
+  /** Use the ends of the shopping rows. Starting behind the long west
+   * block costs a full circuit before a group can join the fight. */
+  private approach(at: Point, archetype: string, breach: boolean, flank: boolean): Point | undefined {
+    const ai = this.infected,
+      radius = infectedDef(archetype).radius,
+      player = this.world.entities.get(1)!.transform;
+    const corners = flank ? [{ x: 10, z: 10 }, { x: 10, z: 26 }] : [
+      { x: -42.4, z: -8.48 }, { x: -42.4, z: 3.1 }, { x: -39, z: -8.5 },
+      { x: -45, z: -23 }, { x: -39, z: -27 }, { x: -21, z: -26 }, { x: -18, z: -35 },
+      { x: 6, z: -5 }, { x: 6, z: 2.8 }, { x: 10, z: -7 }, { x: 10, z: 1 }, { x: 10, z: 10 },
+      { x: 10, z: 26 }, { x: 10, z: 32 }, { x: 4, z: 40 }, { x: -47, z: 37 },
+    ];
+    // Only the southern street waves stage for the siren. The first three at
+    // a breach and the west flank still need a short route to the courier.
+    const target = !breach && at.x >= l4.perimeter.x0 && this.s.wave >= 2 && !this.s.sirenAt && at.z > 0 ? this.anchor('l4-siren') : player;
+    const cost = (p: Point) => (flank ? dist(player, p) : dist(target, p) + 0.5 * dist(at, p));
+    for (const corner of corners.sort((a, b) => cost(a) - cost(b))) {
+      const spot = findClear(corner, { from: 0, to: 3, step: 1, rays: 12 }, p =>
+        dist(player, p) >= 18 && ai.nav.clear(p.x, p.z, radius) &&
+        !ai.active.some(e => !e.hidden && dist(e.transform, p) < radius + (e.combat?.radius ?? 0.4)) &&
+        ai.director.covered(p),
+      );
+      if (spot) return spot;
+    }
+  }
   emerge(
     at: Point,
     push = false,
@@ -511,7 +548,24 @@ export class LevelFourWar {
     )
       offered = offered.filter(a => a !== 'infected.butcher');
     const archetype = balancedCrowdModel(offered, near, at, seed);
-    // Street-north encounter leader: an Alpha outside the war's alphaIds (no war job), brute/armoured/thrower by the L4 mix.
+    // Once she leaves the quartermaster, bring reinforcements around the
+    // opposite row of shops instead of trailing her from the church.
+    const player = world.entities.get(1)!,
+      velocity = player.survivor!.velocity,
+      quartermaster = this.anchor('l4-quartermaster'),
+      holding = this.s.phase === 'war' && !this.mission.state.states['siren-armed'],
+      flank =
+        holding && !reservedSlot && !this.s.alarmPending &&
+        dHypot(velocity.x, velocity.z) > 0.2 && dist(player.transform, quartermaster) > quartermaster.radius;
+    // Once the siren is ready, keep the church for the west flank.
+    if (!flank && this.s.phase === 'war' && archetype !== 'infected.alpha' && (holding || at.x < l4.perimeter.x0)) {
+      const id = churchArrival(this, archetype);
+      if (id) return id;
+    }
+    const corner = this.s.phase === 'war' ? this.approach(at, archetype, reservedSlot, flank) : undefined;
+    const arrival = corner ?? this.arrival(at, archetype);
+    if (!arrival) return 0;
+    at = arrival;
     const lead = archetype === 'infected.alpha';
     const id = lead
         ? ai.spawn(archetype, at, { state: 'idle', alphaType: alphaTypeFor(level4Rules.infected.alphaMix, seed), yaw: -Math.PI / 2 })
@@ -520,7 +574,7 @@ export class LevelFourWar {
     if (lead && e.combat) e.combat.allyResist = l4.alphas.allyResist;
     // Admission can shift around another body. Validate the admitted pose too,
     // before it is drawn, and retain the caller's quota if that shift exposed it.
-    if (!(ai.director.offscreen(e.transform) || ai.director.occluded(e.transform))) {
+    if (corner ? !ai.director.covered(e.transform) : !ai.director.unseen(archetype, e.transform)) {
       ai.release(e);
       return 0;
     }
@@ -672,6 +726,7 @@ export class LevelFourWar {
     }
     if (s.phase === 'war' || s.phase === 'collapse' || s.phase === 'cellar' || s.phase === 'done') {
       if ((s.phase === 'war' || s.phase === 'collapse') && tick % 10 === 0) this.director.releaseCutOff();
+      walkChurch(this);
       alphas(this);
       waves(this);
       if (s.phase === 'war' || s.phase === 'collapse') followBreachHorde(this);

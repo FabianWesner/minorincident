@@ -1,4 +1,4 @@
-import { FilmScene, type Take } from '../../../render/FilmScene';
+import { FilmScene, walled, type Take } from '../../../render/FilmScene';
 import type { LevelView, LevelViewHost } from '../../../render/levelView';
 import type { Sees, Shot } from '../../../render/shots';
 import { megaShowing, megaShowingOf } from '../mega/showing';
@@ -41,14 +41,7 @@ export class MegaView implements LevelView {
       // No tree and no wall close by the lens on its way, and nothing before the head and the two sides of it.
       open = (x: number, y: number, z: number, m: number) => world.solids.clear({ x, y, z }, m, 1, false),
       roomy: Sees['free'] = p => open(p.x, p.y, p.z, 1.1),
-      hidden: Sees['covered'] = (p, q) => {
-        const far = Math.hypot(q.x - p.x, q.z - p.z) - 0.8;
-        for (let m = 1; m < far; m += 0.3) {
-          const k = m / (far + 0.8);
-          if (!open(p.x + (q.x - p.x) * k, p.y, p.z + (q.z - p.z) * k, 0.2)) return true;
-        }
-        return false;
-      },
+      hidden: Sees['covered'] = (p, q) => walled(world, p, q, { y: p.y, radius: 0.2, step: 0.3, near: 1, short: 0.8 }),
       whole: Sees = {
         at: () => {
           const { x, z } = began.it,

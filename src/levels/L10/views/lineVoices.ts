@@ -30,4 +30,7 @@ export const lineVoices: Readonly<Record<string, number>> = {
   'L10.twist-bravo': 6.3,
   'L10.twist-ruiz': 3.76,
   'L10.epilogue-rosa': 2.06,
+  'L10.armory.reyes': 5.03,
+  'L10.voss-delivery': 8.99,
+  'L10.mega-identity.reyes': 8.7,
 };

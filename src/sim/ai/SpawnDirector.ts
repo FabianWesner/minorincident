@@ -288,6 +288,10 @@ export class SpawnDirector {
     }
     return true;
   }
+  /** Full cover from every ground view and, when supplied, the live follow camera. */
+  covered(position: { x: number; z: number }): boolean {
+    return this.hiddenFromHer(position) && (!this.inFrame(position, 1.3, true) || this.occluded(position));
+  }
   private hiding?: { districts: readonly District[]; walls: CoverWall[] };
   /** All there is to stand behind. */
   private get walls(): CoverWall[] {

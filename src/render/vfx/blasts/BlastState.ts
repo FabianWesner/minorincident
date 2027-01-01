@@ -89,7 +89,6 @@ export class BlastState extends Group {
   flashReduction = false;
   slowMotion = true;
   blasts = 0;
-  static readonly debrisColors = [0x2a2422, 0x4b4038, 0x6e6a64, 0x7c3a22, 0x3b3a3d];
   frameFlames = 0;
   frameGlows = 0;
   frameReserved = 0;

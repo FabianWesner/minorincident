@@ -41,8 +41,6 @@ export const runtimeFieldSeams = {
   'src/sim/ai/types.ts:InfectedSpecialAttack.grabbedId': { levels: ['L10'], reason: 'L10 owns the actor held by its pursuit grab.' },
   'src/sim/ai/types.ts:InfectedSpecialAttack.obstructionUntil': { levels: ['L10'], reason: 'L10 owns its pursuit charge wall-impact recovery deadline.' },
 
-  'src/core/MotionResponse.ts:MotionResponse.ax': { levels: ['L5', 'L10'], reason: 'Authored recovery and coarse-to-detailed pursuit reset ordinary movement acceleration.' },
-  'src/core/MotionResponse.ts:MotionResponse.az': { levels: ['L5', 'L10'], reason: 'Authored recovery and coarse-to-detailed pursuit reset ordinary movement acceleration.' },
   'src/levels/L10/mega/pursuitTypes.ts:MegaPursuitState.mode': { levels: ['L10'], reason: 'L10 owns pursuit phase transitions.' },
   'src/levels/L10/mega/pursuitTypes.ts:MegaPursuitState.stuck': { levels: ['L10'], reason: 'L10 owns pursuit recovery state.' },
   'src/levels/L10/mega/pursuitTypes.ts:MegaPursuitState.stuck.level': { levels: ['L10'], reason: 'L10 owns pursuit recovery escalation.' },
@@ -120,8 +118,8 @@ export const runtimeFieldSeams = {
     reason: 'L9 and L10 stage authored attackers outside active perception before their encounter admits them.',
   },
   'src/sim/ai/Search.ts:SearchPlan.completeApproach': {
-    levels: ['L3', 'L4'],
-    reason: 'L3 and L4 require authored attackers to finish their approach before ordinary search takes over.',
+    levels: ['L3', 'L4', 'L5'],
+    reason: 'L3, L4 and L5 require authored attackers to finish their approach before ordinary search takes over.',
   },
   'src/sim/ai/Search.ts:HumanBrain.hasGoal': {
     levels: ['L1', 'L4', 'L10'],

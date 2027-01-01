@@ -58,12 +58,15 @@ export class ShutterFilm {
       strap = world.systems.districts!.groundHeight(x, z) + 0.93;
     // Her hands hold on to the straps of her bag.
     stage.play(1, { at: [x, z, south], does: 'stand', take: 0, since: s!.shutterAt - 300, grips: [x + 0.15, strap, z + 0.2, x - 0.15, strap, z + 0.2] });
-    for (const r of s!.survivors) {
-      const e = r.status === 'sheltered' ? world.entities.get(r.id) : undefined;
-      if (!e) continue;
-      // They come to where the game has them, one behind the other; whoever is the farthest down is past the lens already.
-      const z = e.transform.z < door.z + lensZ ? door.z + below : e.transform.z + Math.max(0, downS + faceS - t) * walkMs;
-      stage.play(r.id, { at: [e.transform.x, z, north], does: 'stand', take: 0 });
+    const queue = s!.survivors
+      .filter(r => r.status === 'sheltered')
+      .map(r => world.entities.get(r.id)!)
+      .sort((a, b) => b.transform.z - a.transform.z);
+    for (const [rank, e] of queue.entries()) {
+      // The game queue may be on either side. Keep a shoulder-width gap even as they pass her bag.
+      const start = Math.min(e.transform.z, door.z - 1.1 - rank * 0.8);
+      const z = start < door.z + lensZ ? door.z + below - rank * 0.8 : start - t * walkMs;
+      stage.play(e.id, { at: [door.x - 0.55, z, north], does: 'stand', take: 0 });
     }
     shots.cast.set(
       1,
