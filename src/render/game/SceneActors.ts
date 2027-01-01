@@ -1,3 +1,4 @@
+import { filmStage } from '../filmStage';
 import { action } from '../../data/actions/catalog';
 import { walkingSurface } from '../GroundField';
 import type { VfxSettings } from '../vfx/effects/shared';
@@ -416,7 +417,10 @@ export class SceneActors {
       this.host.occlusion.update(this.host.camera, this.host.playerPosition, 0, this.labView.playerMeshes);
     }
     if (this.character) {
-      this.character.visible = !this.host.hideCourier && !this.host.view.hideBody && (carPose ? carPose.visible : !this.host.world.entities.get(1)?.hidden);
+      const { world, view, hideCourier } = this.host,
+        // A passenger is out of the world, but not out of a film that gives her a part.
+        out = world.entities.get(1)?.hidden && !filmStage(world).roles.has(1);
+      this.character.visible = !hideCourier && !view.hideBody && (carPose ? carPose.visible : !out);
       if (viewProbes.figures) {
         this.filmCar = carPose;
         this.filmMark = rosaCourier;
