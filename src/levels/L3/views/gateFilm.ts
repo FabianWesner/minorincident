@@ -19,7 +19,7 @@ const east = (p: Point): Point => ({ x: p.x + 1, z: p.z });
 
 const gate: Shot = { size: 'wide', frame: [0, 1.3, -9, 13.6, 0.35, 32, -0.5, 0.5] };
 const face: Shot = { size: 'close', frame: [0, 1.2, -16, 1.6, 0.05, 26, -0.12, 0.85] };
-const group: Shot = { size: 'two', frame: [0, 1.32, -8, 4.5, 0.08, 34, -0.3, 0.8] };
+const group: Shot = { size: 'two', frame: [0, 1.32, 7, 4.5, 0.08, 34, -0.3, 0.8] };
 const buses: Shot = { size: 'wide', frame: [0, 1.35, -38, 7.6, 0.35, 42, -0.4, 0.5] };
 
 /** How long each picture stands, seconds. */
