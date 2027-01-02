@@ -10,6 +10,9 @@ import { allyState } from '../../../sim/npc/types';
 import { postLine } from '../L4Collapse';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { CivilianActivity, Point } from '../../../sim/npc/types';
+import type { WayIn } from '../../../sim/npc/walkOut';
+import type { SimWorld } from '../../../sim/root/SimWorld';
+import { buildingDoors, doorwayOf } from '../../../data/buildingDoors';
 import { dist, ticks } from '../../../core/maths';
 import { dAtan2, dHypot } from '../../../core/deterministicMath';
 import { type LevelFourWar, WEAPONS } from '../LevelFourWar';
@@ -327,7 +330,7 @@ export function panic(war: LevelFourWar, at: Point): void {
 }
 
 /** Door approach geometry and entry cadence; camp shelters remain outdoors and map edges are shelters here. */
-export function configureRefuges(outbreak: Outbreak): void {
+export function configureRefuges(outbreak: Outbreak, world: SimWorld): void {
   outbreak.exitRefuges.clear();
   outbreak.refugeApproaches.clear();
   outbreak.shelterWaitTicks = 120;
@@ -336,6 +339,21 @@ export function configureRefuges(outbreak: Outbreak): void {
       outbreak.refugeApproaches.set(refuge.id, {
         stopM: 0.02,
         reachM: 0.06,
-        ...(refuge.id.startsWith('refuge-door-camp-') ? {} : { entryWaitTicks: 120 }),
+        ...(refuge.id.startsWith('refuge-door-camp-') ? {} : { entryWaitTicks: 120, doorway: wayIn(world, refuge) }),
       });
+}
+/** Through the door of the building a refuge lies before, if that is one that opens. */
+function wayIn(world: SimWorld, refuge: Point): WayIn | undefined {
+  for (const { decay, origin } of world.systems.districts?.districts ?? [])
+    for (const placement of decay.placements) {
+      const way = doorwayOf(placement, origin);
+      if (!way || dist(way.door, refuge) > 2.5) continue;
+      const { out, door, inside, apron, width } = way;
+      return {
+        door: { ...door, nx: out.x, nz: out.z, half: width / 2, depth: apron, inside: dist(door, inside) + 0.5 },
+        to: inside,
+        floor: buildingDoors[placement.assetId].sill ?? 0,
+        speed: 1.6,
+      };
+    }
 }

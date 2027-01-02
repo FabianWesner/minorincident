@@ -4,6 +4,7 @@ import { onBeat } from '../../core/agent';
 import { keyed } from '../../sim/world/AgentKeys';
 import { alphaTypeFor } from '../../data/alphaTypes';
 import { level4Rules } from './rules';
+import { firstStepM } from '../../sim/ai/SpawnDirector';
 import type { InfectedSystem } from '../../sim/ai/infected/InfectedSystem';
 import type { Combat } from '../../sim/combat/Combat';
 import { infectedDef } from '../../data/infected';
@@ -288,7 +289,7 @@ export class LevelFourWar {
     for (const [k, [x, z]] of l4.campShelters.entries())
       if (!outbreak.refuges.some(r => r.id === `refuge-door-camp-${k + 1}`))
         outbreak.refuges.push({ id: `refuge-door-camp-${k + 1}`, x, z });
-    configureRefuges(outbreak);
+    configureRefuges(outbreak, world);
     derivePopulationPolicy(world);
     reserveSlots(this);
     world.systems.npcs.setAmbient(0);
@@ -479,7 +480,7 @@ export class LevelFourWar {
     return findClear(at, { from: 0, to: 42, step: 1.5, rays: 24 }, p =>
       (!accepts || accepts(p)) && outsidePerimeter(p) && ai.nav.clear(p.x, p.z, radius) &&
       !ai.active.some(e => !e.hidden && dist(e.transform, p) < radius + (e.combat?.radius ?? 0.4)) &&
-      ai.director.unseen(archetype, p),
+      ai.director.unseen(archetype, p, firstStepM),
     );
   }
   /** Use the ends of the shopping rows. Starting behind the long west
@@ -574,7 +575,7 @@ export class LevelFourWar {
     if (lead && e.combat) e.combat.allyResist = l4.alphas.allyResist;
     // Admission can shift around another body. Validate the admitted pose too,
     // before it is drawn, and retain the caller's quota if that shift exposed it.
-    if (corner ? !ai.director.covered(e.transform) : !ai.director.unseen(archetype, e.transform)) {
+    if (corner ? !ai.director.covered(e.transform) : !ai.director.unseen(archetype, e.transform, firstStepM)) {
       ai.release(e);
       return 0;
     }

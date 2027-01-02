@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest';
 import { loadMission } from '../../../tools/sim-runner/load';
 import { l4Of } from '../../../src/levels/L4/access';
+import { runLevel } from '../../../tools/sim-runner/levels';
+import { inSight, watchArrivals } from '../../helpers/arrivals';
 
 test('an exposed street mouth still supplies an unseen runner and Alpha', async () => {
   const { world, mission } = await loadMission('L4', 1);
@@ -70,3 +72,34 @@ test('after the courier leaves the quartermaster, street reinforcements flank fr
     world.dispose();
   }
 }, 180_000);
+
+test.each([2, 9])(
+  'in the whole battle nobody comes into being or is gone before her eyes, and it stays as full (seed %i)',
+  async seed => {
+    const arrivals = watchArrivals(),
+      near = { ticks: 0, sum: 0 };
+    let firstHit = 0,
+      sheltered = 0;
+    const { outcome } = await runLevel('L4', 'complete', seed, 900, 'auto', undefined, undefined, 0, {
+      onTick: w => {
+        if (!near.ticks++) w.events.on('combat.hit', hit => {
+          if ('targetId' in hit && hit.targetId === 1) firstHit ||= w.tick / 60;
+        });
+        arrivals.look(w);
+        const her = w.entities.get(1)!.transform;
+        for (const e of w.systems.infected!.active)
+          if (e.health.current > 0 && Math.hypot(e.transform.x - her.x, e.transform.z - her.z) < 25) near.sum++;
+        sheltered = Math.max(sheltered, [...w.entities.iterate()].filter(e => e.civilian?.schedule?.[1]?.anchor === 'refuge/inside' && e.hidden).length);
+      },
+    });
+    console.log('[l4-unseen]', { seed, within25m: near.sum / near.ticks, firstHit, sheltered });
+    expect(outcome).toBe('complete');
+    expect(inSight(arrivals.come)).toEqual([]);
+    expect(inSight(arrivals.gone)).toEqual([]);
+    expect(arrivals.come.filter(a => a.infected).length, 'infected who came').toBeGreaterThanOrEqual(190);
+    expect(near.sum / near.ticks, 'within 25 m of her, on average').toBeGreaterThan(9);
+    expect(firstHit, 's').toBeLessThan(60);
+    expect(sheltered, 'people who got in somewhere').toBeGreaterThanOrEqual(8);
+  },
+  400_000,
+);

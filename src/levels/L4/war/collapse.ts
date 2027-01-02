@@ -86,7 +86,7 @@ export function retireIdleFor(war: LevelFourWar): boolean {
       continue;
     const d = dist(e.transform, player),
       idle = (b.state === 'idle' || b.state === 'wander') && !['chase', 'bite'].includes(b.human?.mode ?? '');
-    if (!ai.director.offscreen(e.transform, e.transform.y - 0.7)) continue;
+    if (!ai.director.unwatched(e.transform, e.transform.y - 0.7)) continue;
     if (idle && d > far) {
       far = d;
       pick = e;

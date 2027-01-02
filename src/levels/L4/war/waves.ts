@@ -94,7 +94,7 @@ export function retireIdleForSpearhead(war: LevelFourWar, fresh: readonly ('west
       b.specialAttack ||
       e.archetype === 'infected.alpha' ||
       dist(e.transform, player) <= 25 ||
-      !ai.director.offscreen(e.transform, e.transform.y - 0.7)
+      !ai.director.unwatched(e.transform, e.transform.y - 0.7)
     )
       continue;
     ai.release(e);
@@ -137,7 +137,7 @@ export function retireIdleForCollapse(war: LevelFourWar): void {
       b.specialAttack ||
       e.archetype === 'infected.alpha' ||
       dist(e.transform, player) <= 32 ||
-      !ai.director.offscreen(e.transform, e.transform.y - 0.7)
+      !ai.director.unwatched(e.transform, e.transform.y - 0.7)
     )
       continue;
     ai.release(e);
