@@ -1,4 +1,5 @@
 import { applyPopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
+import { cureArrivalSpot, firstArrivalSpot } from './encounters/arrivalSpot';
 import { chargeArrival, chargeAt } from './encounters/assault';
 import { EncounterCohorts, type GroupTick } from './encounters/cohorts';
 import {
@@ -19,7 +20,6 @@ import {
   cureEncounters,
   curePaceEncounters,
   cureEncounterSlots,
-  cureEncounterSpot,
   cureMedkits,
   cureWeaponPickups,
   cureConvoyBarrels,
@@ -27,7 +27,7 @@ import {
   type CureEncounter,
 } from './encounters';
 import { cureAlphaCap, cureAlphaPopulation, cureRegularAlphaCount, type CureRegion } from './alphaContracts';
-import { cureCorgiToy, insideCureHangar } from './data/story';
+import { cureCorgiToy } from './data/story';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { respawnHold, respawnRule } from '../../sim/missions/Respawn';
 import type { EntitySnapshot } from '../../sim/world/types';
@@ -240,7 +240,7 @@ export class LevelTenEncounters {
       const key = slotOf.get(e.id);
       const { behind, away } = stragglerLimits(player.x, key);
       if (e.transform.x > player.x - behind || dHypot(e.transform.x - player.x, e.transform.z - player.z) <= away) continue;
-      if (ai.director.inFrame(e.transform, 1.1, true)) continue;
+      if (!ai.director.unwatched(e.transform, e.transform.y - 0.7)) continue;
       if (key?.startsWith('dispersal-assault:')) continue;
       if (key) this.state.spawned[key] = RETIRED_SLOT;
       ai.release(e);
@@ -381,12 +381,7 @@ export class LevelTenEncounters {
     if (!room() || !chunks.resident(at.x, at.z)) return;
     for (const offset of [-11, -9, -7, -5, -3, -1, 1, 3, 5, 7, 9, 11]) {
       if (!room()) break;
-      const point = cureEncounterSpot(
-        ai.nav,
-        { x: at.x, z: at.z + offset, archetype: 'infected.sprinter' },
-        (x, z) => !insideCureHangar({ x, z }) && chunks.resident(x, z) && ai.director.safe('infected.sprinter', { x, z }),
-        33,
-      );
+      const point = cureArrivalSpot(w, { x: at.x, z: at.z + offset, archetype: 'infected.sprinter' });
       if (!point) continue;
       const id = ai.spawn('infected.sprinter', point, { state: 'chase' });
       ai.pursueTarget(id, 1);
@@ -569,7 +564,6 @@ export class LevelTenEncounters {
   private finaleEntry(courier: EntitySnapshot, stride: number): void {
     const w = this.world,
       ai = w.systems.infected!,
-      chunks = w.systems.chunks!,
       mission = w.systems.missions!;
     const entry = this.state.finaleEntry;
     if (!entry) return;
@@ -615,7 +609,7 @@ export class LevelTenEncounters {
         const tanks = district.layout.colliders.filter(c => c.id.startsWith('kit.dispersal-tank'));
         // The tank's supports leave nav-clear islands under its body. A
         // service arrival admitted there cannot leave the enclosed pocket.
-        const clearTank = (x: number, z: number) =>
+        const clearTank = ({ x, z }: { x: number; z: number }) =>
           !tanks.some(
             c =>
               x + radius > c.aabb.min[0] + district.origin[0] &&
@@ -623,16 +617,7 @@ export class LevelTenEncounters {
               z + radius > c.aabb.min[2] + district.origin[1] &&
               z - radius < c.aabb.max[2] + district.origin[1],
           );
-        const spot = candidates
-          .map(c =>
-            cureEncounterSpot(
-              ai.nav,
-              { ...c, archetype },
-              (x, z) => clearTank(x, z) && !insideCureHangar({ x, z }) && chunks.resident(x, z) && ai.director.safe(archetype, { x, z }),
-              9,
-            ),
-          )
-          .find(Boolean);
+        const spot = firstArrivalSpot(w, archetype, candidates, clearTank);
         if (!spot) {
           this.state.finaleEntryNext = w.tick + 30;
         } else {
@@ -786,8 +771,7 @@ export class LevelTenEncounters {
   private admitCarried(scareReserve: number): void {
     if (!this.carried.size) return;
     const w = this.world,
-      ai = w.systems.infected!,
-      chunks = w.systems.chunks!;
+      ai = w.systems.infected!;
     // Never admit while the courier lies dying: the checkpoint restore rebuilds
     // the world anyway, and a death-window admission would silently consume the
     // carried member it placed.
@@ -802,20 +786,13 @@ export class LevelTenEncounters {
         cureRegularAlphaCount(cureAlphaPopulation(w), member.region) >= cureAlphaCap(member.region);
       if (!room || dogs || alphas) continue;
       const hold = respawnHold(w);
-      const fair = (x: number, z: number) =>
-        !insideCureHangar({ x, z }) &&
-        chunks.resident(x, z) &&
-        ai.director.safe(member.archetype, { x, z }) &&
-        (!hold || dHypot(x - hold.x, z - hold.z) >= hold.radius);
+      const fair = ({ x, z }: { x: number; z: number }) => !hold || dHypot(x - hold.x, z - hold.z) >= hold.radius;
       const group = [...cureEncounters, ...curePaceEncounters].find(g => g.id === member.group);
       const slot = group ? cureEncounterSlots(group).find(s => `${s.key}:0` === key) : undefined;
       const lane = (this.state.laneOffsets ?? {})[member.group] ?? 0;
-      const at =
-        !member.engaged && fair(member.x, member.z)
-          ? { x: member.x, z: member.z }
-          : slot
-            ? cureEncounterSpot(ai.nav, { ...slot, z: slot.z + lane }, fair, 33)
-            : null;
+      // Somebody who had not met her yet comes back where he was, or round the nearest corner there.
+      const from = member.engaged ? slot && { ...slot, z: slot.z + lane } : member;
+      const at = from ? cureArrivalSpot(w, { x: from.x, z: from.z, archetype: member.archetype }, fair) : null;
       if (!at) continue;
       const id = ai.spawn(member.archetype, at, { state: 'chase', encounterRegion: member.region });
       this.state.spawned[key] = id;

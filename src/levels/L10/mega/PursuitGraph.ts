@@ -146,11 +146,17 @@ export class PursuitGraph {
   behind(): { x: number; z: number } {
     const player = this.pursuit.world.entities.get(1)!.transform,
       want = pursuitProfile(this.pursuit.world).startBehindM;
-    const authored =
-      pursuitProfile(this.pursuit.world) === megaProfiles.armouredTrail
-        ? megaIntroduction(player, [...this.nodes.values()], want)
-        : undefined;
-    if (authored) return authored;
+    if (pursuitProfile(this.pursuit.world) === megaProfiles.armouredTrail && this.nodes.size) {
+      // As far back on the trail as it takes for nobody to see it come, whichever way she looks.
+      const { systems } = this.pursuit.world,
+        trail = [...this.nodes.values()];
+      let at = megaIntroduction(player, trail, want)!;
+      for (let more = 4; more <= 32; more += 4) {
+        if (systems.infected!.director.unwatched(at, systems.districts?.groundHeight(at.x, at.z) ?? 0, 4)) break;
+        at = megaIntroduction(player, trail, want + more)!;
+      }
+      return at;
+    }
     if (this.nodes.size) {
       const costs = this.costs(this.nearestNode(player).id);
       let best: PursuitNode | null = null,

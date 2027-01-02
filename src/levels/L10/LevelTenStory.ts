@@ -1,3 +1,4 @@
+import { cureArrivalSpot } from './encounters/arrivalSpot';
 import { levelTenDialogue } from './dialogue';
 import { l10PursuitOf } from './services';
 import { publishCombatStaging } from './combatStaging';
@@ -109,7 +110,7 @@ export class LevelTenStory {
     // never silently count as a successful spectacle.
     // A rider can reach the crate before the radio queue catches up. Stage
     // the throw while the crate is ahead, independently of subtitle timing.
-    if (!state.states['l10-overpass-mega'] && p.transform.x >= 1264 && p.transform.x < 1300) if (this.overpassThrow(p)) return;
+    if (!state.states['l10-overpass-mega'] && p.transform.x >= 1240 && p.transform.x < 1300) if (this.overpassThrow(p)) return;
     if (!state.states['l10-final-call'] && p.transform.x >= 1389) {
       state.states['l10-final-call'] = true;
       l10EncountersOf(world)?.callWave();
@@ -250,24 +251,13 @@ export class LevelTenStory {
       const separation = dHypot(p.transform.x - pursuer.transform.x, p.transform.z - pursuer.transform.z);
       // Hand off this one camera-side stunt only while the actual Mega is
       // far away and offscreen. MegaPursuit retains the persistent actor.
-      if (separation > 35 && world.systems.infected!.director.offscreen(pursuer.transform, pursuer.transform.y - 0.7)) {
+      if (separation > 35 && world.systems.infected!.director.unwatched(pursuer.transform, pursuer.transform.y - 0.7, 4)) {
         const existing = state.actors['l10-overpass-stunt'];
         alpha = existing ? world.entities.get(existing) : undefined;
         if (!alpha?.infected) {
           const crate = { x: 1285, z: 93 };
-          const offsets = [
-            [0, -1],
-            [-1, 0],
-            [1, 0],
-            [0, 1],
-            [-1.5, -1],
-            [1.5, -1],
-            [-1.5, 1],
-            [1.5, 1],
-          ] as const;
-          const spawn = offsets
-            .map(([x, z]) => ({ x: crate.x + x, z: crate.z + z }))
-            .find(at => dHypot(at.x - crate.x, at.z - crate.z) <= 2.8 && world.systems.infected!.nav.clear(at.x, at.z, 0.35));
+          // It sets out where she does not see it, and comes running to the crate.
+          const spawn = cureArrivalSpot(world, { ...crate, archetype: 'infected.alpha' });
           if (!spawn) return true;
           const stuntId = world.systems.infected!.spawn('infected.alpha', spawn, {
             state: 'chase',
@@ -275,10 +265,15 @@ export class LevelTenStory {
           });
           alpha = world.entities.get(stuntId)!;
           delete alpha.infected!.alphaType;
-          alpha.infected!.pursuit = true;
+          world.systems.infected!.pursueTarget(stuntId, 1);
           state.actors['l10-overpass-stunt'] = stuntId;
           state.counters['l10-overpass-stunt-cleanup'] = world.tick + 2400;
         }
+        // Only when she sees it does it throw.
+        const at = alpha.transform;
+        if (world.systems.infected!.director.hiddenFromHer(at, 1.9, at.y - 0.7) || dHypot(p.transform.x - at.x, p.transform.z - at.z) > 24)
+          return true;
+        alpha.infected!.pursuit = true;
         staged = true;
       }
     }

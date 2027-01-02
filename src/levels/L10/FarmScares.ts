@@ -89,7 +89,7 @@ export function updateFarmScares(world: SimWorld, ledger: FarmScareState): void 
     if (!at) continue;
     const available = ai.population.admits();
     const corn = site.id.startsWith('corn-'),
-      safe = corn || ai.director.safe('infected.sprinter', at);
+      safe = corn || ai.director.unseen('infected.sprinter', at);
     if (!entry) {
       const last = Math.max(0, ...Object.values(ledger).map(s => s.due - 90));
       if (
