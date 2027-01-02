@@ -1,3 +1,5 @@
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Vector3 } from 'three/webgpu';
+import { showTerraces } from '../../../src/levels/L3/views/commerceWalls';
 import { expect, test } from 'vitest';
 import { highwaySurfaceHeight } from '../../../src/content/districts/highwayRamp';
 import { viaductDetails } from '../../../src/levels/L3/views/viaduct';
@@ -25,4 +27,23 @@ test('the decorated rails leave both ramps and the painted lane unobstructed', a
   } finally {
     world.dispose();
   }
+});
+
+test('distant trim returns when looking nearby or switching back overhead', () => {
+  const block = new Mesh(new BoxGeometry(36, 2, 4), new MeshBasicMaterial());
+  block.geometry.computeBoundingSphere();
+  const district = new Group();
+  district.position.x = -20;
+  district.add(block);
+  const road = new Vector3(198, 4, 0);
+  showTerraces([block], road);
+  expect(block.visible).toBe(false);
+  // One end of the block is inside the range even though its centre is outside.
+  showTerraces([block], new Vector3(80, 4, 0));
+  expect(block.visible).toBe(true);
+  showTerraces([block], road);
+  showTerraces([block], undefined);
+  expect(block.visible).toBe(true);
+  block.geometry.dispose();
+  block.material.dispose();
 });
