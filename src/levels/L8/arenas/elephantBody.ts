@@ -72,12 +72,13 @@ const spineSlack = 2;
 /** The elephant arena's live, visible animals (healthy or turned) are kept clear every tick after facing, before the
  * contact commit (facing swings the trunk and is part of the footprint). */
 export function installElephantBody(w: SimWorld, elephantIds: () => readonly number[]): () => void {
+  const press: Press = { x: 0, z: 0, since: 0, over: false };
   return w.events.on(
     'sim.tick',
     () => {
       for (const id of elephantIds()) {
         const e = w.entities.get(id);
-        if (e?.infected && e.health.current <= 0 && !e.hidden) goRound(w, e);
+        if (e?.infected && e.health.current <= 0 && !e.hidden) goRound(w, e, press);
         if (!e || e.health.current <= 0 || e.hidden || e.corpse || e.attachedTo !== undefined || e.transform.y > 2) continue;
         keepElephantClear(w, e);
       }
@@ -88,7 +89,7 @@ export function installElephantBody(w: SimWorld, elephantIds: () => readonly num
 
 /** The dead bull is as high as her eyes. He stays lying, and everybody on foot goes round him: whoever gets into his body is
  * moved out of it at a walk, and along him towards his nearer end, so nobody is held at his flank. */
-function goRound(w: SimWorld, bull: EntitySnapshot): void {
+function goRound(w: SimWorld, bull: EntitySnapshot, press: Press): void {
   const fx = dCos(bull.transform.yaw),
     fz = -dSin(bull.transform.yaw);
   for (const id of w.spatial.query({ x: bull.transform.x, z: bull.transform.z, r: lying.half + lying.radius })) {
@@ -103,7 +104,11 @@ function goRound(w: SimWorld, bull: EntitySnapshot): void {
       near = Math.max(-lying.half, Math.min(lying.half, along)),
       off = dHypot(along - near, across),
       deep = lying.radius - off;
-    if (deep <= 0) continue;
+    if (deep <= 0) {
+      if (id === 1) press.over = false;
+      continue;
+    }
+    if (id === 1 && letsHerOver(w, bull, e, press)) continue;
     const step = Math.min(deep, lying.step),
       out = off > 1e-3 ? { a: (along - near) / off, c: across / off } : { a: 0, c: 1 },
       slide = Math.abs(along) < lying.half ? (along < 0 ? -1 : 1) * lying.step * 0.5 : 0,
@@ -116,6 +121,46 @@ function goRound(w: SimWorld, bull: EntitySnapshot): void {
     w.solids.wrote(e, 'l8.dead-bull');
     w.spatial.set(id, at.x, at.z);
   }
+}
+/** How long she has pushed against him without getting on, and whether she is on her way across. */
+interface Press {
+  x: number;
+  z: number;
+  since: number;
+  over: boolean;
+}
+/** Dead between a wall and a barrier he shuts her in (seed 8: seven of eight directions did not move her). Whoever pushes on there
+ * for most of a second gets across him; where there is a way round, she has to take it. */
+function letsHerOver(w: SimWorld, bull: EntitySnapshot, her: EntitySnapshot, press: Press): boolean {
+  if (press.over) return true;
+  const { x, z } = her.transform,
+    { move } = w.inputFrame;
+  if (dHypot(move.x, move.z) < 0.1 || dHypot(x - press.x, z - press.z) > 0.3 || w.tick < press.since) {
+    Object.assign(press, { x, z, since: w.tick });
+    return false;
+  }
+  if (w.tick - press.since < 45) return false;
+  press.since = w.tick;
+  return (press.over = shutIn(w, bull, her));
+}
+/** Going round him from where she stands she comes to a solid on either hand before she is half round. */
+function shutIn(w: SimWorld, bull: EntitySnapshot, her: EntitySnapshot): boolean {
+  const { x, z, yaw } = bull.transform,
+    off = lying.radius + 0.15,
+    round = Array.from({ length: 24 }, (_, i) => {
+      const angle = (i * Math.PI) / 12,
+        along = dCos(angle) * off + (i < 6 || i > 18 ? lying.half : i > 6 && i < 18 ? -lying.half : 0),
+        across = dSin(angle) * off;
+      return { x: x + along * dCos(yaw) + across * dSin(yaw), y: her.transform.y, z: z - along * dSin(yaw) + across * dCos(yaw) };
+    }),
+    near = (p: { x: number; z: number }) => dHypot(p.x - her.transform.x, p.z - her.transform.z),
+    from = round.reduce((best, p, i) => (near(p) < near(round[best]) ? i : best), 0),
+    open = (hand: 1 | -1) => {
+      let n = 1;
+      while (n < 24 && w.solids.clear(round[(from + hand * n + 24) % 24], 0.45, her.id, false)) n++;
+      return n - 1;
+    };
+  return open(1) + open(-1) < 12;
 }
 const lying = { half: 1.5, radius: 1.5, step: 0.09 };
 /** The same body as discs along his spine, for whoever plans a way round him with `clearance` about its own middle. */

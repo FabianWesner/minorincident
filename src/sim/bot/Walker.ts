@@ -134,7 +134,15 @@ export class Walker {
     // Use the player flood's separate workspace: crowd A* cannot starve a re-plan.
     const ok = steerRoute(nav, p, target, this.route, clearance, this.wp, Infinity, true);
     // A failed search is not permission to walk straight through its obstacle.
-    if (!ok) return nav.nearestCell(p.x, p.z, clearance) < 0 ? this.outOfCorner(world, nav, clearance) : null;
+    if (!ok && nav.nearestCell(p.x, p.z, clearance) < 0) return this.outOfCorner(world, nav, clearance);
+    if (!ok && avoidCorpses) {
+      // The bodies close every way: along the plain route she squeezes past between them and the wall.
+      this.reset();
+      const past = this.step(world, target, stop, key);
+      this.reset();
+      return past;
+    }
+    if (!ok) return null;
     const dx = this.wp.x - p.x,
       dz = this.wp.z - p.z,
       d = dHypot(dx, dz) || 1;
