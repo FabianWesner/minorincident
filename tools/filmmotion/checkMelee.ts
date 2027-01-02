@@ -42,11 +42,12 @@ function gap(target: Character, pose: Shot, points: number[][]) {
   }
   return best;
 }
-export function duel(target: Character, id: string, combo: number, distance: number, model: Model, frame?: (a: Shot, b: Shot) => void, { paired = false, facing = 0, sweep = false } = {}) {
+type DuelOptions = { paired?: boolean; ticks?: number; facing?: number; sweep?: boolean; low?: boolean };
+export function duel(target: Character, id: string, combo: number, distance: number, model: Model, frame?: (a: Shot, b: Shot) => void, { paired = false, ticks = paired ? 2 : 1, facing = 0, sweep = false, low = false }: DuelOptions = {}) {
   const w = new World(), hero = 'heroine', f = make(hero, w, calm(0, 0, facing)), r = make(target, w, calm(0, distance, Math.PI));
   if (r.sheet.unharmed || !r.sheet.undead) throw Error(target);
   const def = sweep ? action(id).roundhouse! : comboDefinition(action(id), combo);
-  const beat = sweep ? 'sweep' : meleeChains[id][combo], activeAt = 35 + actionTicks(def.windup);
+  const beat = sweep ? 'sweep' : meleeChains[id]?.[combo] ?? '', activeAt = 35 + actionTicks(def.windup);
   // A victim opposite the starting aim is struck halfway through the sweep.
   const strike = activeAt + (sweep ? Math.ceil(actionTicks(def.active) / 2) - 1 : 0);
   const body = (figure: Figure): Body => ({ figure, get contactModel() {
@@ -54,16 +55,15 @@ export function duel(target: Character, id: string, combo: number, distance: num
       edge: figure.weapon ? model(figure).flatMap(t => t.at) : undefined };
   }, shown: { life: {} }, keep() {}, hold(name) { figure.wield(name === 'none' ? undefined : name); } } as Holder as Body);
   const her = { id: 1, transform: { x: 0, z: 0, yaw: facing - Math.PI / 2 }, survivor: {}, weapons: {}, health: { current: 100 } } as EntitySnapshot;
-  const him = { id: 2, transform: { x: 0, z: distance, yaw: Math.PI / 2 }, infected: { state: 'idle' }, health: { current: 100 } } as EntitySnapshot;
+  const him = { id: 2, transform: { x: 0, z: distance, yaw: Math.PI / 2 }, infected: { state: 'idle', special: low ? 'grab' : undefined }, health: { current: 100 } } as EntitySnapshot;
   const game = { tick: 0, entities: new Map([[1, her], [2, him]]), systems: { combat: { runner: { loadout: { state: {}, current: () => ({ id }) } } } } };
   const moves = new Moves(game, w, () => 2), a = Moves.one(her, hero, body(f)), b = Moves.one(him, target, body(r));
   a.hands = new Hands(a.d, game as unknown as SimWorld);
   moves.all.set(1, a); moves.all.set(2, b);
   let miss = Infinity, pain = 0, speed = 0;
   for (let t = 0, span = 1; t <= activeAt + 15; t += span) {
-    // When the hit is the first of two ticks the audience sees the end
-    // of the second. Sample the same picture that the game presents.
-    span = paired && t >= 34 && (strike - t) % 2 === 0 ? 2 : 1;
+    // Put the hit first in its picture and measure the last pose shown.
+    span = t >= 34 && (strike - t) % ticks === 0 ? ticks : 1;
     game.tick = t + span - 1;
     if (t <= 35 && game.tick >= 35) {
       her.transform.yaw = sweep ? Math.PI / 2 : -Math.PI / 2;

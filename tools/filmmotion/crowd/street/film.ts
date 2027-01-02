@@ -477,7 +477,7 @@ export class Film {
   private async stock(who: string, learnt: Promise<void>[], step: (n:number)=>void, pause:()=>Promise<void> = async()=>{}, background = false) {
       const sorts = this.sorts;
       // One light for each sort: its nodes are part of the shader that all of them share.
-      const sort = who === 'heroine' ? who : kinds[who].ill ? 'ill' : 'well', lit = sorts.get(sort) ?? ({ ...this.shared, light: (this.shared.light as StreetLight).for(who) } as Shared);
+      const sort = who === 'heroine' ? who : kinds[who].ill ? 'ill' : 'well', lit = sorts.get(sort) ?? ({ ...this.shared, crowdHair: who !== 'heroine', light: (this.shared.light as StreetLight).for(who) } as Shared);
       sorts.set(sort, lit);
       this.lit.set(who, lit);
       const baked = readHolds(who);

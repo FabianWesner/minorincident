@@ -41,7 +41,10 @@ export class Shaft {
     const facing = qrot([], Q[2], [0, 0, 1]);
     const yaw = qaxis([], 0, 1, 0, Math.atan2(facing[0], facing[2])), run = gait.run, beat = gait.rightSwing;
     const world = (v: number[]) => qrot([], yaw, v) as number[];
-    const shaft = unit(world([-1, 0.18 + 0.04 * beat, 0.13]));
+    // Tip the end above the right hand. Both wrists still solve on the
+    // same shaft. The normal wind-up takes over as the grip releases.
+    const tuck = ease(0, 1, gait.tuck);
+    const shaft = unit(world([-1 + 0.86 * tuck, 0.18 + 0.04 * beat + 0.8 * tuck, 0.13]));
     const across = unit(cross([], world([0, 0.46, -0.89]), shaft));
     const grip = qbasis([], across, cross([], shaft, across), shaft);
     // A broad belly leaves less reach. Bend the elbows above the belt.
@@ -49,7 +52,9 @@ export class Shaft {
     const broad = ease(0.42, 0.64, s.radius[0] / reach);
     // Slip down before the swing takes the shaft away from the free hand.
     const slide = spread * ease(0.67, 1, this.weight);
-    const offset = world([-gap * 0.5, -reach * (0.54 - 0.18 * broad - 0.11 * run) + 0.012 * beat,
+    // The reversed shovel hangs blade down. Lift its edge clear of the ground.
+    const lift = weapon.reversed ? 0.3 : 0.125;
+    const offset = world([-gap * 0.5 - 0.065 * tuck, lift * tuck - reach * (0.54 - 0.18 * broad - 0.11 * run) + 0.012 * beat,
       0.265 + 0.045 * ease(0.145, 0.185, s.radius[1]) + 0.031 * broad + 0.04 * gap]);
     const right = offset.map((x, c) => x + (at[4][c] + at[7][c]) / 2);
     const palm = (i: number, out: number[]) => {
