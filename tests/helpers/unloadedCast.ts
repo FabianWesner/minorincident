@@ -52,7 +52,7 @@ export function unloadedCast(world: SimWorld, view: View) {
       const who = filmed(e, true);
       // Those are the crowd's anyway.
       if (!who) continue;
-      const plays = !understudies.gives(e.id, order.ready.has(who));
+      const plays = !understudies.gives(e.id, order.ready.has(who), !!e.civilian?.story);
       seen.set(e.id, plays);
       if (plays) {
         canDraw(e, world.entities.get(e.id));
