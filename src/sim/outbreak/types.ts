@@ -116,4 +116,6 @@ export interface RefugeApproach {
   stopM: number;
   reachM: number;
   entryWaitTicks?: number;
+  /** Its door opens: one walks in through it. Without that one is inside only when nobody sees it. */
+  doorway?: import('../npc/walkOut').WayIn;
 }

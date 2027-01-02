@@ -25,6 +25,7 @@ import type { CivilianActivity, CivilianProp, CivilianState, Point } from '../np
 import { countActivePedestrians, HumanTargets } from './humans';
 import { defendHuman } from '../npc/defence';
 import { stepWalkOut } from '../npc/walkOut';
+import { goInside, mayGoIn } from './goInside';
 import { combatHeightReachable } from '../targeting/height';
 import { followSeat, leaveSeat } from '../npc/MorningRoutines';
 import type { SpeedTier, Refuge, RefugeApproach } from './types';
@@ -393,7 +394,7 @@ export class Outbreak {
           other.civilian!.schedule?.[other.civilian!.scheduleStep ?? 0]?.anchor === 'refuge/shelter' &&
           dHypot(other.transform.x - refuge.x, other.transform.z - refuge.z) < distance - 0.05,
       );
-      if (!entering && !ahead && this.world.tick >= (c.panic.doorAt ?? 0)) {
+      if (!entering && !ahead && this.world.tick >= (c.panic.doorAt ?? 0) && mayGoIn(this.world, e, approach)) {
         const nav = this.world.systems.infected!.nav,
           cell = nav.nearestCell(refuge.x, refuge.z, 0.35);
         const entry = { x: nav.x(cell), z: nav.z(cell) };
@@ -488,10 +489,7 @@ export class Outbreak {
       ) {
         c.activityStarted = tick;
         c.activityUntil = tick + Math.max(1, activity.ticks);
-        if (activity.activity === 'inside') {
-          e.hidden = true;
-          this.world.spatial.delete(e.id);
-        }
+        if (activity.activity === 'inside' && !goInside(this.world, e, this.refugeApproaches.get(panic.refuge ?? ''))) this.shelter(e);
       } else if (tick - panic.progressAt > 60) next = true;
     } else if (activity.facing) this.face(e, activity.facing, 0.08);
     if (next || (c.activityUntil && tick >= c.activityUntil)) {

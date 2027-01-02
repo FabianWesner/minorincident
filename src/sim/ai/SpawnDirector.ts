@@ -88,6 +88,8 @@ function onLine(wall: CoverWall): boolean {
 }
 /** Ways and lengths (m) of a next step: a tick, a few ticks. */
 const nextSteps = [0.07, 0.3].flatMap(m => [-1, 0, 1].flatMap(x => [-1, 0, 1].map(z => [x * m, z * m] as const)));
+/** More than somebody moves in his first tick, others push him aside included: set down right at a corner he would be in her sight. */
+export const firstStepM = 0.3;
 /** Level-owned director: admission against the population budget (`ai.population`); scripted requests remain queued until safe. */
 export class SpawnDirector {
   readonly queue: Request[] = [];
@@ -273,8 +275,9 @@ export class SpawnDirector {
     const her = this.ai.world.entities.get(1)?.transform;
     return !!her && this.hiddenFrom(her, position, tall, floorY);
   }
-  /** The same for somebody who stood at `her` (the middle of her body, as `transform`), or up to `stepM` from there. */
-  hiddenFrom(her: Place, position: { x: number; z: number }, tall = 1.9, floorY = 0, stepM = 0): boolean {
+  /** The same for somebody who stood at `her` (the middle of her body, as `transform`), or up to `stepM` from there; he may be
+   * `asideM` off himself. */
+  hiddenFrom(her: Place, position: { x: number; z: number }, tall = 1.9, floorY = 0, stepM = 0, asideM = 0): boolean {
     const { walls } = this;
     // An empty arena has nothing to hide behind: there the picture alone decides.
     if (!walls.length) return true;
@@ -287,9 +290,9 @@ export class SpawnDirector {
       for (const ox of silhouetteOffsets)
         for (const oz of silhouetteOffsets)
           for (const y of [0.1, tall]) {
-            line[3] = position.x + ox;
+            line[3] = position.x + ox + Math.sign(ox) * asideM;
             line[4] = floorY + y;
-            line[5] = position.z + oz;
+            line[5] = position.z + oz + Math.sign(oz) * asideM;
             if (last && onLine(last)) continue;
             last = walls.find(onLine);
             if (!last) return false;
@@ -297,9 +300,14 @@ export class SpawnDirector {
     }
     return true;
   }
-  /** Full cover from every ground view and, when supplied, the live follow camera. */
+  /** Full cover from every ground view, also after her next step, and, when supplied, from the live follow camera. */
   covered(position: { x: number; z: number }): boolean {
-    return this.hiddenFromHer(position) && (!this.inFrame(position, 1.3, true) || this.occluded(position));
+    return this.staysHidden(position, firstStepM) && (!this.inFrame(position, 1.3, true) || this.occluded(position));
+  }
+  /** Hidden where he is, and after a tick in which she moves and he is moved by up to `asideM`. */
+  private staysHidden(position: { x: number; z: number }, asideM: number): boolean {
+    if (!this.hiddenFromHer(position)) return false;
+    return !asideM || this.hiddenFrom(this.ai.world.entities.get(1)!.transform, position, 1.9, 0, 0.15, asideM);
   }
   private hiding?: { districts: readonly District[]; walls: CoverWall[] };
   /** All there is to stand behind. */
@@ -318,9 +326,10 @@ export class SpawnDirector {
   get screened(): boolean {
     return this.screens.length > 0;
   }
-  /** `safe` in every view: nobody sees him come into being, neither in the picture of the game nor from where she stands. */
-  unseen(id: string, position: { x: number; z: number }): boolean {
-    return this.safe(id, position) && (this.hiddenFromHer(position) || this.fromHer(position) >= farM);
+  /** `safe` in every view: nobody sees him come into being, neither in the picture of the game nor from where she stands, nor if he
+   * is `asideM` off. */
+  unseen(id: string, position: { x: number; z: number }, asideM = 0): boolean {
+    return this.safe(id, position) && (this.staysHidden(position, asideM) || this.fromHer(position) >= farM);
   }
   /** Nobody would see a body `tall` metres high at this place come or go: it is behind something, or `far` away. */
   unwatched(position: { x: number; z: number }, floorY = 0, tall = 1.9, far = farM): boolean {
