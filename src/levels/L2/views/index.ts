@@ -118,6 +118,13 @@ class LevelTwoCamera implements LevelView {
       player.transform.y,
       truck.transform.z + Math.sin(truck.transform.yaw) * 2.5,
     );
+    // Keep the rear step above the radio caption, then ease back towards the cab.
+    const boarding = world.systems.vehicles?.transition;
+    if (boarding?.kind === 'enter') {
+      const shift = 2 * (1 - MathUtils.smoothstep(world.tick - boarding.tick, 25, 75));
+      out.x += shift;
+      out.z += shift;
+    }
     return true;
   }
   dispose(): void {
