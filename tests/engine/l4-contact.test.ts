@@ -1292,7 +1292,17 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       c.goal = -1;
     }
     const queued = people.slice(0, assigned.length);
-    for (let tick = 0; tick < 1200 && queued.some(e => !e.hidden); tick++) {
+    // This door stays shut: nobody is gone before it while she can see them. She watches for a while, then leaves.
+    const watching = 600;
+    for (let tick = 0; tick < watching + 1200 && queued.some(e => !e.hidden); tick++) {
+      if (tick === watching) {
+        expect(
+          queued.every(e => !e.hidden),
+          'nobody vanishes before a shut door in her sight',
+        ).toBe(true);
+        world.entities.get(1)!.transform.x = door.x - 90;
+        world.systems.infected!.director.camera.x = door.x - 90;
+      }
       world.tick++;
       world.systems.npcs!.update();
       const idle = queued.filter(
