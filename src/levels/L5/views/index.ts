@@ -60,6 +60,7 @@ class MetroShutter implements LevelView {
 }
 
 class MetroFinaleCamera implements LevelView {
+  private facedExit = false;
   private focus: Vector3 | null = null;
   private readonly offset = new Vector3();
   private readonly film: DaylightFilm;
@@ -71,6 +72,13 @@ class MetroFinaleCamera implements LevelView {
   camera({ player, seconds, companionId }: LevelCameraFrame): void {
     const { world, view } = this.host;
     const metro = world.systems.missions?.state.l5;
+    // Aim once, including when switching out of Game in the cellar. Leave subsequent turns to the player.
+    if (metro?.phase === 'cellar' && view.look && !this.facedExit) {
+      const brace = world.systems.missions!.def.anchors['l5-brace'];
+      const p = player.transform;
+      view.look.turn(Math.atan2(brace.z - p.z, brace.x - p.x) - view.look.heading, 0.16 - view.look.pitch);
+      this.facedExit = true;
+    }
     view.setStreet(metro?.phase === 'cellar' || metro?.metroAt ? smallRoom : 0);
     this.film.update();
     this.ending.update();
