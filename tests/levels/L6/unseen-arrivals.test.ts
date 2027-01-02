@@ -26,7 +26,7 @@ test('the infected step out of the dark behind a hatch, and whoever is taken awa
         if (a.seen && !shut) vanished.push(...inSight([a]));
       }
       gone = arrivals.gone.length;
-      const gate = s.gates.findLast(g => her.x > g.x);
+      const gate = s.gates.filter(g => her.x > g.x).at(-1);
       if (
         w.systems.missions!.state.subtitle?.id === 'l6-gate-wait' &&
         gate &&
