@@ -1615,6 +1615,8 @@ async function l10CarriedRetry(): Promise<void> {
       bystander = ai.spawn(bystanderSlot.archetype, stood);
     encounters.state.spawned[`${killerSlot.key}:0`] = killer;
     encounters.state.spawned[`${bystanderSlot.key}:0`] = bystander;
+    // These two have met her; who still stands at his place is put there again by the checkpoint (LevelTenEncounters.ts).
+    (encounters.state.released ??= []).push(group.id);
     world.events.emit({ type: 'player.died', tick: world.tick, id: 1 });
     for (const id of [killer, bystander]) ai.release(world.entities.get(id)!);
     const anchor = { x: slot.x - 80, z: slot.z };
