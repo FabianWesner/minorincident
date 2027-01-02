@@ -158,7 +158,9 @@ export class OwnBody {
     this.lifted = undefined;
     const idle = !f.actor.name;
     this.grip = clamp(this.grip + (!weapon && (idle || f.actor.bareStrike) ? dt / 0.16 : -dt / 0.07), 0, 1);
-    const up = weapon ? 0 : take ? take.weight ?? 1 : this.grip * fists * (1 - arms.lowered), w = up * up * (3 - 2 * up);
+    // A surprise jab lands before the ordinary guard has finished rising.
+    const ready = actor.bareStrike ? Math.max(fists, ease(0, actor.hitAt, actor.t)) : fists;
+    const up = weapon ? 0 : take ? take.weight ?? 1 : this.grip * ready * (1 - arms.lowered), w = up * up * (3 - 2 * up);
 
     const wrists = hands.map(place), shoulders = B.arm.map(b => place(s.joints.indexOf(b === B.arm[0] ? 'armL' : 'armR')));
     const palms = B.hand.map(b => Array.from(turns.subarray(b * 4, b * 4 + 4)));
@@ -283,7 +285,11 @@ export class OwnBody {
       qbasis(turn, local(0.9, 0.288 * sign, -0.327 * sign), local(0, -0.75, -0.6614), local(-0.436 * sign, 0.595, -0.675));
       const pad = qrot([], turn, this.s.grip[i]), from = [eye.x, hip[1], eye.z], at = Array.from(grip, (v, k) => v + from[k]);
       if (f.actor.punchingHand === i) {
-        const left = f.actor.toHit + late, out = left > 0 ? ease(0.15, 0.01, left) : ease(-0.34, -0.06, left), hit = this.strikes(f, eye, local, pitch, sign);
+        // Use the actual wind-up, then bring the wrist back before the
+        // next shoulder leads. Leave a single clear beat at extension.
+        const left = f.actor.toHit + late;
+        const out = left > 0 ? ease(f.actor.hitAt, 0, left) : ease(-0.18, -0.025, left);
+        const hit = this.strikes(f, eye, local, pitch, sign);
         for (let k = 0; k < 3; k++) at[k] = mix(at[k], hit[k], out);
       }
       for (let k = 0; k < 3; k++) wrists[i][k] = mix(wrists[i][k], at[k] - pad[k], w);
