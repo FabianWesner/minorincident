@@ -49,10 +49,17 @@ export class Answers {
   /** A brief shoulder and head snap before the longer balancing step.
    * Sum in world space so turning never rotates an earlier blow. */
   private recoil(f: Figure, p: Pose, now: number) {
-    let x = 0, z = 0, down = 0, twist = 0, stumble = 0;
+    let x = 0, z = 0, down = 0, twist = 0, stumble = 0, snapX = 0, snapZ = 0;
     for (const b of this.blows) {
       const t = now - b.tick + 1;
       const k = ease(0, 4, t) * (1 - ease(5, 15, t)) - 0.18 * ease(10, 15, t) * (1 - ease(15, 20, t));
+      // Take the shock in the shoulders before the hips catch up. A
+      // sustained grip keeps its slower pull and the existing resistance.
+      if (b.kind !== 'seize' && b.kind !== 'bite' && b.kind !== 'ankle' && b.kind !== 'snap') {
+        const snap = ease(0, 2, t) * (1 - ease(2, 6, t));
+        snapX += b.x * snap;
+        snapZ += b.z * snap;
+      }
       x += b.x * k; z += b.z * k; down += b.down * k;
       const weight = k * Math.min(1, Math.hypot(b.x, b.z, b.down));
       if (b.kind === 'swipe' || b.kind === 'swoop') twist += b.side * weight;
@@ -62,17 +69,19 @@ export class Answers {
     const sn = Math.sin(p[P.yaw]), cs = Math.cos(p[P.yaw]);
     const scale = 1 / Math.max(1, Math.hypot(x, z, down) / 1.25);
     const fore = (x * sn + z * cs) * scale, side = (x * cs - z * sn) * scale;
+    const limit = 1 / Math.max(1, Math.hypot(snapX, snapZ));
+    const pitch = (snapX * sn + snapZ * cs) * limit, roll = (snapX * cs - snapZ * sn) * limit;
     // Turn the struck shoulder away. A low catch breaks the stride
     // and folds the trunk over the catching knee.
     const trip = Math.min(1, stumble * 2);
     p[P.chest + 2] += 0.48 * clamp(twist, -1, 1);
     p[P.hip + 1] -= 0.095 * trip;
     p[P.belly] += 0.14 * fore + 0.34 * trip;
-    p[P.chest] += 0.25 * fore;
+    p[P.chest] += 0.25 * fore + 0.14 * pitch;
     p[P.belly + 1] -= 0.14 * side;
-    p[P.chest + 1] -= 0.25 * side;
-    p[P.head + 1] += 0.31 * fore;
-    p[P.head + 2] -= 0.29 * side;
+    p[P.chest + 1] -= 0.25 * side + 0.14 * roll;
+    p[P.head + 1] += 0.31 * fore - 0.09 * pitch;
+    p[P.head + 2] -= 0.29 * side - 0.09 * roll;
     p[P.hip + 1] -= 0.08 * down * scale;
   }
   private push(f: Figure, tick: number, body: number, at: number[], way: number[], force: number, kind = 'hit') {
