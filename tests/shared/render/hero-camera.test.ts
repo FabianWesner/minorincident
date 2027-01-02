@@ -676,3 +676,41 @@ test.each(['behind', 'eyes'] as const)('the %s fall stays beneath a level-owned 
   }
   expect(view.eye).toBeUndefined();
 });
+
+test.each(['behind', 'eyes'] as const)('a %s retry at a closed door looks along the street only once', mode => {
+  const { view, player, tick, allow, hero } = stage(at => at.x < 10.8);
+  view.streetPreview = true;
+  allow(mode);
+  tick(40);
+  player.survivor!.diedAt = 7;
+  tick(30);
+  Object.assign(player.transform, { x: 10, yaw: 0 });
+  player.survivor!.diedAt = null;
+  tick();
+  expect(Math.abs(Math.sin(hero.heading))).toBeCloseTo(1);
+  expect(player.transform.yaw).toBe(0);
+  hero.turn(-hero.heading, 0);
+  tick();
+  expect(hero.heading).toBeCloseTo(0);
+});
+
+test.each(['behind', 'eyes'] as const)('a knockdown lowers the %s view and releases it as she stands', mode => {
+  const { view, player, tick, allow, hero } = stage();
+  view.streetPreview = true;
+  allow(mode);
+  tick(60);
+  const position = view.playLens!.position;
+  const before = position.y;
+  const pitch = hero.pitch;
+  const floor = () => new Vector3(4, 0.25, -3).project(view.camera).y;
+  const standing = floor();
+  player.survivor!.knockdown = { started: 0, until: 120 };
+  hero.world.tick = 30;
+  tick();
+  if (mode === 'behind') expect(floor()).toBeGreaterThan(standing + 0.3);
+  else expect(position.y).toBeLessThan(before - 0.5);
+  expect(hero.pitch).toBe(pitch);
+  hero.world.tick = 120;
+  tick();
+  expect(floor()).toBeCloseTo(standing, 2);
+});

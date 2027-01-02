@@ -240,3 +240,22 @@ test('vehicles, props and damaged vehicle shells fade without a foundation outli
     wall.dispose();
   }
 });
+
+test('a survivor stepping out across the pavement clears leaves without extending the melee reveal', () => {
+  const subject = new RevealSubject();
+  const current = { x: 0, y: 0.7, z: 0, yaw: 0 };
+  const transform = { ...current, x: 4.5 };
+  const person = { transform, civilian: { survivor: {}, walkOut: { steps: 1 } }, health: { current: 1 } };
+  const world = {
+    entities: { get: (id: number) => id === 2 ? person : undefined, iterate: () => [] },
+    spatial: { query: ({ r }: { r: number }) => r >= transform.x ? [2] : [] },
+  };
+  const update = (fromBehind: boolean) => subject.update(world as unknown as Parameters<RevealSubject['update']>[0], {
+    current, bicycle: null, vehicles: null, entityAssets: null, objective: undefined, seated: false, infectedRadius: 3.2, fromBehind,
+  });
+  update(false);
+  expect(subject.emerging).toBe(transform);
+  expect(subject.subject.max.x).toBeCloseTo(0.55);
+  update(true);
+  expect(subject.emerging).toBeUndefined();
+});

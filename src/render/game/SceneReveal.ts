@@ -111,7 +111,7 @@ export class SceneReveal {
     this.cutHulls.clear();
     this.actors.vehicles?.updateReveal(subject, subject && this.subject.courier, this.cutHulls);
     this.actors.entityAssets?.updateReveal(subject, subject && this.subject.courier, this.cutHulls);
-    this.districts?.updateFoliage(this.view, current, undefined, subject, !this.world.entities.get(1)?.hidden, revealCompanion, this.subject.members);
+    this.districts?.updateFoliage(this.view, current, current && this.subject.emerging, subject, !this.world.entities.get(1)?.hidden, revealCompanion, this.subject.members);
     // Scenes without a DistrictView (Scene Lab asphalt scenes with asset occluders) open the same bounded, immediate reveal.
     if (!this.districts) {
       seeThrough.cover.value = 0;
