@@ -140,6 +140,11 @@ export function viaductDetails(placements: readonly Placement[], low: boolean) {
   const s = new Sculpt(low ? 12 : 20);
   for (const ramp of placements) {
     if (ramp.assetId !== 'kit.highway-onramp') continue;
+    // The sloping kit ends on a diagonal, but the road lip meets it square. Back the open
+    // corner up to the kerb, 1 cm under both surfaces so the asphalt never flickers.
+    const [x, y, z] = highwayPoint(ramp, 1);
+    const side = ramp.yaw > 1 ? -1 : 1;
+    s.box(palette.asphalt, [x - side * 0.85, y - 0.1, z + side * 1.12], [2.12, 0.18, 2.38]);
     bend(s, ramp);
     workLights(s, ramp);
   }

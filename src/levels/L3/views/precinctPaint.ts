@@ -1,5 +1,5 @@
 import { Rng } from '../../../core/Rng';
-import { sunrise } from '../../../render/district/signCanvas';
+import { medicalRing, sunrise } from '../../../render/district/signCanvas';
 
 type Brush = CanvasRenderingContext2D;
 const blue = '#173561',
@@ -39,9 +39,7 @@ export function transit(c: Brush) {
   c.fillRect(0, 256, 750, 104);
   c.fillStyle = white;
   c.fillRect(20, 25, 210, 210);
-  c.fillStyle = '#d24c35';
-  c.fillRect(99, 50, 52, 159);
-  c.fillRect(46, 102, 158, 52);
+  medicalRing(c, 125, 130, 78, blue);
   label(c, 'E V A C', 487, 103, 116, white);
   label(c, 'S U N S E T   G R O V E', 487, 203, 35, amber);
   label(c, 'B U S    0 1     /     0 2', 375, 313, 56, white);

@@ -110,6 +110,13 @@ export function keepTrim() {
   return seeThroughKeep().and(coverage.greaterThan(screenNoise()));
 }
 
+/** A gantry can fill the lens on the way up. Keep the 5.7 m road and the rails beside
+ * the courier intact. This runs on the original deck mesh as well as placed instances. */
+export const keepDeckSign = () =>
+  positionWorld.y.lessThanEqual(seeThrough.floor.add(1.6).max(5.85))
+    .or(seeThrough.strength.lessThan(0.5))
+    .or(positionView.z.negate().smoothstep(3, 5).greaterThan(screenNoise()));
+
 /** Solid occluders use a tighter circle than leaf crowns: a lamp post beside the courier stays whole.
  * They dissolve with an ordered (interleaved gradient noise) dither instead of blending, so
  * they stay opaque, depth-writing and in their batch. Horizontal supports through 0.45 m above the courier's feet (ground, kerbs, lawns, and the deck or stair she stands on) are kept:

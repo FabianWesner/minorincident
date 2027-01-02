@@ -38,9 +38,12 @@ export class FilmLine {
   /** The line on screen. One that no longer `holds` leaves it as soon as nobody speaks it any more. */
   shown(tick: number, holds: (id: string) => boolean = () => true): Readonly<Line> | undefined {
     if (this.line?.lineId !== undefined && tick >= this.voiced && !holds(this.line.lineId)) this.show(undefined);
-    if (this.line && this.waiting.length && tick >= Math.max(this.voiced, this.line.at)) {
+    // The last spoken word can also retire the current caption. Its successor must still get a turn.
+    while (this.waiting.length && tick >= Math.max(this.voiced, this.line?.at ?? 0)) {
       const next = this.waiting.shift()!;
+      if (next.lineId !== undefined && !holds(next.lineId)) continue;
       this.show({ ...next, at: tick, until: tick + Math.max(next.until - next.at, readingTicks(next.text)) });
+      break;
     }
     return this.line && tick >= this.line.at && tick < this.line.until ? this.line : undefined;
   }

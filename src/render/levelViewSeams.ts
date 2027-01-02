@@ -615,6 +615,10 @@ export const levelViewSeams = {
     dispatch: 'level', levels: ['L2', 'L8'],
     reason: 'These packages supply the concrete view lifecycle implementations for their authored scene.',
   },
+  'src/render/levelView.ts:LevelView.rideFocus': {
+    dispatch: 'level', levels: ['L2', 'L8'],
+    reason: 'The fire truck ride and the climb over the fallen bull supply the camera focus for where she is drawn.',
+  },
   'src/render/levelView.ts:LevelView.scenery': {
     dispatch: 'level', levels: ['L5', 'L6', 'L7', 'L8', 'L10'],
     reason: 'These packages supply the concrete view lifecycle implementations for their authored scene.',
@@ -678,7 +682,6 @@ export const levelViewSeams = {
     reason: 'The L3 checkpoint props own their static coach passengers; QA reads them through this view diagnostic port.',
   },
   'LevelView.power': { dispatch: 'level', levels: ['L6'], reason: 'The subway view answers the shared lighting pass with its authored metro circuits.' },
-  'LevelView.rideFocus': { dispatch: 'level', levels: ['L2'], reason: 'The fire truck story ride supplies its authored passenger camera focus.' },
   'LevelView.capture': { dispatch: 'level', levels: ['L9'], reason: 'The rear camera composites the live road into the cab monitor.' },
   'LevelView.captureTarget': { dispatch: 'level', levels: ['L9'], reason: 'Hidden compiles also build the cab monitor pass graphs.' },
   'LevelView.courierPose': { dispatch: 'level', levels: ['L10'], reason: 'The finale supplies the courier pose during its authored cure ending.' },

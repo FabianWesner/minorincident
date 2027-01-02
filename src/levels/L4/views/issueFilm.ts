@@ -13,22 +13,22 @@ import { l4 } from '../data';
 import { issuing } from '../war/issue';
 
 /** Over her shoulder and from above: the gun lies across the picture, and his face is free over it. */
-const both: Shot = { size: 'two', frame: [0.1, 1.28, 138, 3, 0.62, 33, -0.12, 0.6] };
+const both: Shot = { size: 'two', frame: [0.1, 1.39, 138, 3, 0.62, 33, -0.12, 0.6] };
 const hands: Shot = { size: 'detail', frame: [0.1, 1.24, 126, 2.1, 0.85, 32, -0.08, 0.56] };
 const face: Shot = { size: 'close', frame: [0.08, 1.14, 16, 1.75, 0.16, 33, -0.1, 0.64] };
 
 /** The gun lies across the desk before him, its grip towards her right hand: the grip, and the height it lies at. */
 const desk = { x: -25.42, z: 0.24, y: 0.99 },
   /** Held out over the desk. */
-  out = { x: -25.11, y: 1.13 },
+  out = { x: -25.21, y: 1.23 },
   /** Before her chest: ahead of her, and its height. */
   hers = { ahead: 0.27, y: 1.03 },
   scale = longGunHolds['wpn.machine-gun'].scale;
 /** Where he stands behind the desk, on his step, and how far he bends over it. */
-const his = { x: -25.81, z: 0.39 },
-  bend = 0.42;
+const his = { x: -25.78, z: 0.39 },
+  bend = 1.02;
 /** She comes right up to the desk, metres; with the gun she turns away from it, radians. */
-const closer = 0.2,
+const closer = 0.29,
   away = 1.1;
 /** Seconds: his hands are on it, it is held out, hers are on it too, he lets go, she has it before her chest. */
 const at = { his: 0.55, out: 1.1, hers: 1.45, gone: 1.95, down: 2.6 };
@@ -110,8 +110,8 @@ export class IssueFilm {
         y: p.y + 0.02 - far * Math.sin(dip),
         z: p.z + along.z * far * Math.cos(dip) - ahead.z * near,
       }),
-      left = on(grips.stock, -0.03),
-      right = on(grips.front, -0.04);
+      left = on(grips.stock, 0.03),
+      right = on(grips.front, 0.03);
     film.shots.players = new Set([1, s.qmId]);
     film.stage.play(s.qmId, {
       at: [his.x, his.z, 0],

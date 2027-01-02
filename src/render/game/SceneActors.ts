@@ -1,4 +1,4 @@
-import { filmStage } from '../filmStage';
+import { courierClimb, filmStage } from '../filmStage';
 import { action } from '../../data/actions/catalog';
 import { walkingSurface } from '../GroundField';
 import type { VfxSettings } from '../vfx/effects/shared';
@@ -143,10 +143,15 @@ export class SceneActors {
         this.host.quality,
       );
       this.npcs.heroStages = this.heroStages;
+      const { platform, steps } = this.host.config().district;
       this.npcs.street = walkingSurface(
         this.host.ground,
-        (x, z) => this.host.world.systems.districts?.groundHeight(x, z) ?? 0,
-        this.host.config().district.steps,
+        (x, z) => {
+          const ground = this.host.world.systems.districts?.groundHeight(x, z) ?? 0;
+          if (!platform || Math.abs(x - platform.x) > platform.halfX || Math.abs(z - platform.z) > platform.halfZ) return ground;
+          return Math.max(ground, platform.topM);
+        },
+        steps,
       );
     }
     if (this.character)
@@ -384,7 +389,12 @@ export class SceneActors {
         this.npcs?.street,
       );
     }
-    if (this.character && carPose) {
+    const climb = courierClimb(this.host.world);
+    if (this.character && climb) {
+      const bend = Math.min(0.65, climb);
+      this.character.carStep(bend);
+      this.character.position.y += climb - bend * 0.28;
+    } else if (this.character && carPose) {
       this.character.position.set(carPose.x, carPose.y, carPose.z);
       // A short knee/torso compression reads as boarding and a landing without altering the sim capsule.
       this.character.carStep(carPose.crouch);

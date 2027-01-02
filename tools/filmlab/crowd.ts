@@ -184,7 +184,7 @@ export class Crowd {
   protected readonly batches: Record<Way, Map<BufferGeometry, Batch>> = { film: new Map(), picture: new Map(), small: new Map(), shade: new Map(), veil: new Map() };
   /** How much of whoever is added next is there, 0 to 1. His shadow stays whole. */
   veil = 1;
-  /** Before play begins whoever is drawn as `picture` is there as `veil` too, for its shaders. */
+  /** Before play, rehearse fading the light bodies and carried weapons too. Neither necessarily visits `picture`. */
   rehearses = false;
   private readonly twins = new WeakMap<Material, Material[]>();
   /** The first material of each look. */
@@ -354,7 +354,7 @@ export class Crowd {
   /** One more of this mesh, by the bones of a row. `shapes`: what `face` gave back. `by`: whose colours it wears, if not of that row. */
   add(m: Mesh, row: number, pupil = 0.42, shapes = 0, x = 0, way: Way = 'film', by = row) {
     if (way !== 'shade' && way !== 'veil') {
-      if (this.rehearses && way === 'picture') this.add(m, row, pupil, shapes, x + 0.01, 'veil', by);
+      if (this.rehearses && !this.batches.veil.has(m.geometry)) this.add(m, row, pupil, shapes, x + 0.01, 'veil', by);
       if (this.veil < 1) {
         if (this.veil > 0.02) this.add(m, row, pupil, shapes, x + there * this.veil, 'veil', by);
         return;

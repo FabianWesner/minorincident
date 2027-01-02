@@ -445,6 +445,15 @@ export class Repose implements Hands {
       if (this.rest?.pace || this.rest?.bow !== undefined) g.quick = true;
     }
   }
+  /** Brace down over a rounded obstacle, keeping the stride instead of planting both feet on a sill. */
+  private braceDown(bow: number, standing: boolean) {
+    this.sink = 0.48 * bow;
+    if (!standing) this.wish[3] = bow;
+    for (const a of [0, 1]) {
+      this.put(a, 0.14, -0.92, 0.26, [0, -1, 0.2], [0, -0.3, -1], 0.08);
+      this.goals[a].quick = true;
+    }
+  }
   /** Every tick, over the standing pose. */
   write(p: Pose, dt: number, i: Intent, gait: Gait, busy: number[], last: Solved, quiet: boolean) {
     if (this.rest?.does !== 'comfort') this.patTurn = -1;
@@ -462,13 +471,17 @@ export class Repose implements Hands {
       if (holds && r.thing !== undefined) this.carry(r, !on, dt);
       else if (r.grips && r.does !== 'comfort') this.grasp(r.grips);
     } else { this.wish.fill(0); for (const g of this.goals) { g.w = 0; g.shrug = 0; } }
-    // On a car's step both hands hold its frame.
-    if (quiet && r?.rise && r.rise > 0.03) for (const a of [0, 1]) { this.put(a, 0.12, 0.05 + 0.1 * a, 0.72, [0, 0.7, 1], [-0.5, 0, 1], 0.7); this.goals[a].quick = true; }
+    const scramble = quiet && r?.rise && r.bow;
+    if (scramble) this.braceDown(scramble, on);
+    else if (quiet && r?.rise && r.rise > 0.03) for (const a of [0, 1]) { this.put(a, 0.12, 0.05 + 0.1 * a, 0.72, [0, 0.7, 1], [-0.5, 0, 1], 0.7); this.goals[a].quick = true; }
     // Hands that have a place do nothing else.
     gait.seated = this.sits > 0.5;
     gait.quietly = this.goals.some(g => g.w > 0) || this.go > 0 || (on && waiting(r.does));
     this.sit(p, dt, on ? r.seat : undefined, i);
-    if (quiet && (r?.rise || this.rise)) this.climb(p, dt, r?.rise ?? 0, i, r?.sill);
+    if (scramble) {
+      p[P.hip + 1] += r.rise!;
+      for (const leg of P.leg) p[leg + L.ankle + 1] += r.rise!;
+    } else if (quiet && (r?.rise || this.rise)) this.climb(p, dt, r?.rise ?? 0, i, r?.sill);
     // Syllables, with a breath between two groups of them.
     const says = on && r.voice !== undefined ? r.voice : on && (r.does === 'talk' || r.does === 'plead') ? Math.max(0, Math.sin(r.said * 21 + this.odd) * 0.6 + Math.sin(r.said * 13.7) * 0.5) * ease(-0.75, -0.45, Math.sin(r.said * 2.3 + this.odd)) : 0;
     this.voice += (says - this.voice) * follow(24, dt);
