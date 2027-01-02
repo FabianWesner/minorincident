@@ -14,8 +14,9 @@ const barS = 1.4;
 /** How far it is out of its hooks: it falls into them. */
 export const barOut = (t: number) => between(0.85, 0.35, t);
 const bulb: Shot = { size: 'wide', inside: true, frame: [0, 1.85, -62, 1.35, -0.25, 44, -0.15, 0.4] };
-const slide: Shot = { size: 'two', inside: true, frame: [0.1, 0.72, -20, 1.9, 0.25, 44, -0.15, 0.55] };
-const rest: Shot = { size: 'close', inside: true, frame: [0.1, 0.62, -15, 1.5, 0.1, 34, -0.12, 0.6] };
+// From above her shoulder line and across the dog's path, so we see both faces when they meet.
+const slide: Shot = { size: 'two', inside: true, frame: [0.24, 0.77, 46, 2.25, 0.89, 46, -0.12, 0.55] };
+const rest: Shot = { size: 'close', inside: true, frame: [0.27, 0.57, 57, 1.83, 0.85, 39, -0.09, 0.6] };
 
 /** From the middle of the cellar: the wall beside the door, and the lamp. North is -z. */
 const wall = { x: 0.96, z: 2.98 },
