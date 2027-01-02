@@ -340,10 +340,13 @@ const surface = (kind: SurfaceClass, maps: Maps, { light, ao, crowdHair }: Share
       // Under a hat both lamps can be occluded. A broad reflection from
       // above the viewer still follows the normals and the painted strands,
       // even when a dark wardrobe tint has taken the diffuse down to zero.
-      const dark = smoothstep(0.012, 0.095, luminance(out)).oneMinus();
+      // Only hair that is itself nearly black, and in its own hue: on brown and red locks a white veil looks like ash.
+      const most = max(tone.r, max(tone.g, tone.b));
+      const own = mix(vec3(0.88, 0.93, 1), tone.add(0.004).div(most.add(0.004)), smoothstep(0.004, 0.03, most));
+      const dark = smoothstep(0.012, 0.095, luminance(out)).oneMinus().mul(smoothstep(0.03, 0.12, most).oneMinus());
       const facing = dot(G, normalize(V.add(vec3(0, 0.65, 0)))).max(0);
       const soft = facing.mul(facing).mul(0.032).add(0.007);
-      out.addAssign(vec3(0.88, 0.93, 1).mul(soft).mul(glint).mul(dark).mul(occ));
+      out.addAssign(own.mul(soft).mul(glint).mul(dark).mul(occ));
     }
     // Surroundings mirrored by a cylinder: the normal swings towards the eye around the strand.
     const cyl = normalize(mix(N, cross(T, cross(V, T)).normalize(), 0.55));
