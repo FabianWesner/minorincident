@@ -187,6 +187,7 @@ export class HeroCamera {
       this.release();
       return;
     }
+    const retry = this.fall.active;
     if (this.falls(player, focus, seconds, scenery, !!passenger)) return;
     const scripted = !!storyShot(world)?.camera || player.survivor?.diedAt != null;
     // A checkpoint can respawn inside a different building. A fly-through
@@ -206,6 +207,7 @@ export class HeroCamera {
     // The way back up would pass through the roof as well.
     const entering = (this.mode === 'game') !== (chosen === 'game') && view.streetPreview && view.streetRoom > 0;
     this.select(scripted ? 'game' : chosen, player, focus);
+    if (retry && this.mode !== 'game' && !passenger) this.faceOpenGround();
     if (this.suspended || entering || this.landed) {
       this.cut = true;
       this.suspended = false;
@@ -249,6 +251,18 @@ export class HeroCamera {
       }
     }
     this.present(carrier);
+  }
+  /** A rescue checkpoint can face a closed door. Look along the street once on return, leaving subsequent turns alone. */
+  private faceOpenGround(): void {
+    const from = this.eye.copy(this.feet).addScaledVector(up, eyeHeight);
+    const room = (turn: number) =>
+      freeReach(this.world, this.scenery, from, lookDirection(this.heading + turn, 0, this.probe), 3, this.view.streetTrim);
+    if (room(0) >= 1.5) return;
+    for (const turn of [Math.PI / 2, -Math.PI / 2, Math.PI]) {
+      if (room(turn) < 2) continue;
+      this.heading += turn;
+      break;
+    }
   }
   /** She dies on foot: the camera stays the one that was chosen until she is up again, and then stands at her new place at once. */
   private falls(player: EntitySnapshot, focus: { x: number; y: number; z: number }, seconds: number, scenery?: DistrictOcclusion, aboard = false): boolean {
