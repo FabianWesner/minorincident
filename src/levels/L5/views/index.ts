@@ -20,7 +20,7 @@ import { survivorWidget } from './survivorWidget';
 import { Vector3 } from 'three/webgpu';
 import { timeOfDay } from '../../../data/timeOfDay';
 import { distressSignal } from './lastOrders';
-import type { LevelCameraFrame, LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
+import type { LevelCameraFrame, LevelView, LevelViewHost, LevelViews, StagedHero } from '../../../render/levelView';
 
 class MetroGloom implements LevelView {
   private shown = 1;
@@ -61,6 +61,7 @@ class MetroShutter implements LevelView {
 
 class MetroFinaleCamera implements LevelView {
   private facedExit = false;
+  private readonly stairMarks = new Map<number, StagedHero>();
   private focus: Vector3 | null = null;
   private readonly offset = new Vector3();
   private readonly film: DaylightFilm;
@@ -69,9 +70,27 @@ class MetroFinaleCamera implements LevelView {
     this.film = new DaylightFilm(host);
     this.ending = new ShutterFilm(host);
   }
+  /** The 40 cm entrance steps exceed the companion's 35 cm climb limit. On this flight
+   * the street sampler knows the tread height, even when the simulation is on the slab below. */
+  private placeCompanion(id: number): void {
+    const { world } = this.host;
+    const door = world.systems.missions?.def.anchors['l5-metro-shutter'];
+    const dog = id >= 0 ? world.entities.get(id) : undefined;
+    const wasOnSteps = this.stairMarks.size > 0;
+    this.stairMarks.clear();
+    if (dog?.companion && door) {
+      const { x, z, yaw } = dog.transform;
+      const depth = door.z - z;
+      if (Math.abs(x - door.x) <= 2 && depth >= -2.3 && depth <= 4.7) {
+        this.stairMarks.set(id, { x, z, yaw, y: door.y ?? 0, speed: dog.motion?.speed ?? 0, distance: dog.motion?.distance ?? 0 });
+      }
+    }
+    if (wasOnSteps || this.stairMarks.size) this.host.presentHeroStages(this.stairMarks);
+  }
   camera({ player, seconds, companionId }: LevelCameraFrame): void {
     const { world, view } = this.host;
     const metro = world.systems.missions?.state.l5;
+    this.placeCompanion(companionId);
     // Aim once, including when switching out of Game in the cellar. Leave subsequent turns to the player.
     if (metro?.phase === 'cellar' && view.look && !this.facedExit) {
       const brace = world.systems.missions!.def.anchors['l5-brace'];
@@ -136,6 +155,7 @@ class MetroFinaleCamera implements LevelView {
     view.cinematic({ position: this.offset.toArray() as [number, number, number], target: f.toArray() as [number, number, number] });
   }
   dispose(): void {
+    this.stairMarks.clear();
     this.film.dispose();
     this.ending.dispose();
     this.host.view.streetCutaway = false;

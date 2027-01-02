@@ -73,6 +73,8 @@ export class RevealSubject {
     this.subject.max.set(current.x + 0.55, feet + 1.9, current.z + 0.55);
     this.courier.min.set(current.x - 0.35, feet, current.z - 0.35);
     this.courier.max.set(current.x + 0.35, feet + 1.8, current.z + 0.35);
+    // The level camera also needs the companion ID in street views, even without a wider cut.
+    const pet = this.companion(world);
     // Seen from behind, the dog, the attackers and the goal are mostly ahead of her, and a bus fills the street. An opening as
     // wide as all of them took away the fence, the car and the lorry she was heading for. The camera keeps clear of walls itself.
     if (input.fromBehind) {
@@ -103,7 +105,6 @@ export class RevealSubject {
     }
     // The disc also clears the corgi next to her, else its tail dissolves into occluder dots.
     let revealed: Transform | undefined;
-    const pet = this.companion(world);
     if (pet && !pet.hidden && Math.hypot(pet.transform.x - current.x, pet.transform.z - current.z) < 2.6) {
       revealed = pet.transform;
       this.part.min.set(pet.transform.x - 0.5, feet, pet.transform.z - 0.5);
