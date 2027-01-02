@@ -72,7 +72,8 @@
     "clerk": 3061,
     "neighbour-woman": 3686,
     "elder": 4892,
-    "office-woman": 5571
+    "office-woman": 5571,
+    "neighbour-man": 5779
   },
   "L4": {
     "neighbour-woman": 2,
@@ -232,24 +233,24 @@
   },
   "L10": {
     "crawler": 850,
-    "barbecue-infected": 1063,
-    "depot-clerk-infected": 1724,
-    "trial-zombie": 1734,
-    "driver-infected": 2417,
-    "mother-infected": 2423,
-    "jogger-infected": 2839,
-    "mega": 3091,
-    "firefighter-infected": 3230,
-    "football": 3482,
-    "screamer": 3586,
-    "clerk-infected": 4150,
-    "alpha-suit": 4850,
-    "firefighter-b-infected": 4917,
-    "bloated": 5259,
-    "alpha-worker": 6672,
-    "riot-infected": 6975,
+    "clerk-infected": 1069,
+    "trial-zombie": 1075,
+    "jogger-infected": 1105,
+    "driver-infected": 1125,
+    "depot-clerk-infected": 1717,
+    "mega": 3096,
+    "firefighter-infected": 3360,
+    "football": 3490,
+    "screamer": 3592,
+    "mother-infected": 4153,
     "firefighter-c-infected": 4169,
+    "barbecue-infected": 4151,
     "alpha-screamer": 4850,
-    "trial-alpha": 6687
+    "bloated": 5260,
+    "trial-alpha": 6677,
+    "riot-infected": 6656,
+    "firefighter-b-infected": 4169,
+    "alpha-worker": 4850,
+    "alpha-fire": 6378
   }
 }
