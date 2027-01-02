@@ -153,7 +153,11 @@ export const seeThroughKeep = (eligible?: Node<'float'>, deck = false, facing: N
   // rides, 0 for the courier and her corgi on foot: no dither dots over the figures). Shared noise across layers keeps the rest open.
   const retained = hole.mul(seeThrough.retain.oneMinus()).add(seeThrough.retain);
   const silhouette = seeThrough.solidSilhouette.greaterThan(0.5).select(retained.greaterThan(0.5), retained.greaterThan(noise));
-  const ordinary = lens ? keep.and(lens.not()) : keep;
+  // The overhead route sign can fill the lens on the ascent. Fade only high steel and enamel
+  // near the lens. The top of the carriageway is 5.7 m, even when the subject is still below it.
+  const ordinary = deck
+    ? keep.and(cuttable.and(positionWorld.y.greaterThan(5.85)).and(positionView.z.negate().smoothstep(3, 5).lessThan(noise)).not())
+    : lens ? keep.and(lens.not()) : keep;
   // Leave the subject clear as soon as the wall crosses the sight line. The
   // rest of its pixels and shadow return gradually as she rounds a corner.
   // The projected box includes companions and the floor. A high fragment
