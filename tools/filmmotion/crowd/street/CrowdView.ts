@@ -28,7 +28,8 @@ CivilianCrowd.prototype.shotMuzzle = function (id, direction) {
   const o = film()?.all.get(id), up = o?.d.figure.hold;
   // Not yet at the shoulder. Whoever aims already has the barrel where the last picture showed it.
   if (o?.armed && up && up.up < 1) film()!.fires(id);
-  return o?.armed && !o.out ? new Vector3(...(o.d.figure.muzzle as [number, number, number])) : muzzle.call(this, id, direction);
+  // The gunner remains armed while both hands are on a vehicle step. A shot can arrive before the gun is drawn again.
+  return o?.armed && !o.out && o.d.figure.weapon ? new Vector3(...(o.d.figure.muzzle as [number, number, number])) : muzzle.call(this, id, direction);
 };
 
 // The things people hold are drawn with those of the crowd, which empties and fills that list every picture.
