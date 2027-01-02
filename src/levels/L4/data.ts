@@ -137,8 +137,8 @@ export const l4 = {
       /** Seconds a patrol stops at each end, looking out. */
       patrolLookS: 5,
     },
-    /** Radio line (loudspeaker) once the convoy has stopped, and the quartermaster's interact time. */
-    welcomeAtS: 1.5,
+    /** Start the 3.82 s welcome on approach so it finishes even on a direct run to the counter. */
+    welcomeAtS: 9,
     issueS: 0.6,
     /** Then he takes the gun from the counter and hands it to her: how long, and where she stands for it. */
     handOverS: 3.2,

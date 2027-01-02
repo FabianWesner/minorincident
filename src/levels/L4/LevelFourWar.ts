@@ -717,10 +717,12 @@ export class LevelFourWar {
     if (!s) return;
     const tick = world.tick;
     reserveSlots(this);
-    if (s.phase === 'convoy') ride(this);
+    if (s.phase === 'convoy') {
+      if (tick === s.rideAt + ticks(l4.calm.welcomeAtS)) this.mission.radio('L4.welcome');
+      ride(this);
+    }
     convoySound(this, tick);
     if (s.phase === 'plaza') {
-      if (tick === s.arrivedAt + ticks(l4.calm.welcomeAtS)) this.mission.radio('L4.welcome');
       if (s.gunAt && tick >= s.turnDueAt) turn(this);
       else updateIssue(this);
     }
