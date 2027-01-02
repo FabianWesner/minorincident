@@ -48,7 +48,7 @@ export const levelViewSeams = {
   'src/render/LightField.ts:FieldLight.facadeZ': { dispatch: 'level', levels: ['L6'], reason: 'Battery lights need a wall-facing cutoff behind the camp.' },
   'src/render/LightField.ts:FieldLight.x': { dispatch: 'level', levels: ['L7'], reason: 'The evacuation searchlight sweeps its pool along the x axis.' },
   'src/render/LightField.ts:FieldLight.z': { dispatch: 'level', levels: ['L7'], reason: 'The evacuation searchlight sweeps its pool along the z axis.' },
-  'src/render/View.ts:View.streetCutaway': { dispatch: 'level', levels: ['L5', 'L8', 'L10'], reason: 'The metro shutter, the zoo departure, the reveal of the Mega and the closing shot take the picture from the street cameras.' },
+  'src/render/View.ts:View.streetCutaway': { dispatch: 'level', levels: ['L2', 'L5', 'L8', 'L10'], reason: 'Boarding the fire truck, the metro shutter, the zoo departure, the reveal of the Mega and the closing shot take the picture from the street cameras.' },
   'src/render/View.ts:View.returnsTo': { dispatch: 'level', levels: ['L10'], reason: 'The figures at the console stay drawn while the wave is filmed on its own stage far away.' },
   'src/render/View.ts:View.simPointer': { dispatch: 'level', levels: ['L9'], reason: 'From the cab and from behind the vehicle the pointer steers on the follow rig plane.' },
   'src/render/View.ts:View.rideEyes': { dispatch: 'level', levels: ['L9'], reason: 'The crossing has its own lens for the eyes of whoever drives.' },
