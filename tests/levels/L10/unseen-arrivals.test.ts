@@ -11,7 +11,8 @@ test.each([1, 2])(
       gone: Arrival[] = [];
     let seenCome = 0,
       seenGone = 0,
-      down = false;
+      down = false,
+      overpassM: number | undefined;
     const report = await runLevel('L10', 'complete', seed, 1500, 'auto', undefined, undefined, 0, {
       onTick: (w: SimWorld) => {
         arrivals.look(w);
@@ -24,10 +25,15 @@ test.each([1, 2])(
         gone.push(...arrivals.gone.slice(seenGone).filter(a => !staged(a)));
         seenCome = arrivals.come.length;
         seenGone = arrivals.gone.length;
+        if (states['l10-overpass-mega'] && overpassM === undefined) {
+          const mega = w.entities.get(w.systems.missions!.state.actors['l10-overpass-stunt'])!.transform;
+          overpassM = Math.hypot(mega.x - her.transform.x, mega.z - her.transform.z);
+        }
         down = her.health.current <= 0;
       },
     });
     expect(report.completed).toBe(true);
+    expect(overpassM, 'the Mega waits at the overpass and goes for her there').toBeLessThan(10);
     expect(come.filter(a => a.infected).length).toBeGreaterThan(100);
     expect(inSight(come), 'come in sight').toEqual([]);
     expect(inSight(gone), 'gone in sight').toEqual([]);
