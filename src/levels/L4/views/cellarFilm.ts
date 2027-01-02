@@ -16,7 +16,7 @@ export const barOut = (t: number) => between(0.85, 0.35, t);
 const bulb: Shot = { size: 'wide', inside: true, frame: [0, 1.85, -62, 1.35, -0.25, 44, -0.15, 0.4] };
 // From above her shoulder line and across the dog's path, so we see both faces when they meet.
 const slide: Shot = { size: 'two', inside: true, frame: [0.24, 0.77, -48, 2.25, 0.89, 46, -0.12, 0.55] };
-const rest: Shot = { size: 'close', inside: true, frame: [0.27, 0.57, -38, 1.88, 0.76, 39, -0.09, 0.6] };
+const rest: Shot = { size: 'close', inside: true, frame: [0.23, 0.59, -30, 1.58, 0.44, 36, -0.09, 0.6] };
 
 /** From the middle of the cellar: the wall beside the door, and the lamp. North is -z. */
 const wall = { x: 0.96, z: 2.98 },
@@ -78,7 +78,7 @@ export class CellarFilm {
         [2.8, { nod: -0.3, browUp: 0.7, fear: 0.4, open: 0.2 }],
         [4.2, { nod: 0.12, shut: 0.9, browUp: 0.6, frown: 0.5, press: 0.3 }],
         [5, { nod: 0.2, turn: -0.35, browUp: 0.6, frown: 0.35 }],
-        [6, { nod: 0.26, turn: -0.45, tilt: -0.08, browUp: 0.55, smile: 0.28 }],
+        [6, { nod: 0.16, turn: 0.34, tilt: -0.08, browUp: 0.55, smile: 0.28 }],
       ]),
     );
     this.dog(p, t);
@@ -91,10 +91,10 @@ export class CellarFilm {
         x: p.x - 0.46 - away * Math.sin(slant),
         y: 0,
         z: p.z - 0.62 - away * Math.cos(slant),
-        yaw: -north + slant,
+        yaw: -north + slant + 0.65 * between(lands, 5.8, t),
         speed: away ? 0.8 : 0,
         distance: Math.min(t, lands) * 0.8,
-        ...(away ? {} : { headTarget: { x: p.x - 0.2, z: p.z - 0.4, pitch: -0.2 } }),
+        ...(away ? {} : { headTarget: { x: p.x - 0.2, z: p.z - 0.4, pitch: -0.2 + 0.5 * between(lands, 5.8, t) } }),
       };
     this.heroes.clear();
     for (const e of host.world.entities.iterate()) if (e.companion) this.heroes.set(e.id, stage);
