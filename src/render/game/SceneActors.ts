@@ -143,10 +143,15 @@ export class SceneActors {
         this.host.quality,
       );
       this.npcs.heroStages = this.heroStages;
+      const { platform, steps } = this.host.config().district;
       this.npcs.street = walkingSurface(
         this.host.ground,
-        (x, z) => this.host.world.systems.districts?.groundHeight(x, z) ?? 0,
-        this.host.config().district.steps,
+        (x, z) => {
+          const ground = this.host.world.systems.districts?.groundHeight(x, z) ?? 0;
+          if (!platform || Math.abs(x - platform.x) > platform.halfX || Math.abs(z - platform.z) > platform.halfZ) return ground;
+          return Math.max(ground, platform.topM);
+        },
+        steps,
       );
     }
     if (this.character)

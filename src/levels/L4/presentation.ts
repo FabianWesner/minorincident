@@ -44,6 +44,7 @@ export const levelFourPresentation: LevelPresentation = {
     district: {
       decayReferences: true,
       townInstancing: true,
+      platform: l4.calm.step,
     },
     lighting: { indoorGrade: true },
     hud: {

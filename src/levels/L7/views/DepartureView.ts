@@ -25,7 +25,7 @@ const behind: Shot = { size: 'wide', frame: [0, 9, 0, 12, 0, 34, 1.2, 0.4] };
 const glassS = 3.4;
 
 /** Her seat in the coach's own frame (EntityAssets.courierSeat): the window behind the door; the dog has the one beside her. */
-const seat = { forward: 2.5, right: coachSeat.window };
+const seat = { forward: coachSeat.courierForward, right: coachSeat.window };
 /** She sets off so far before the foot of the steps, and is in after so long; the dog is ahead of her. */
 const run = { leadM: 2.6, inS: 2.5, dogM: 1.1 };
 

@@ -13,6 +13,7 @@ async function ride(skipAt?: number) {
       scene = new ConvoyFilm(host),
       war = l4Of(mission)!;
     const result = watch(host, scene, () => war.s.arrivedAt > 0 && world.tick >= war.s.arrivedAt + 30, skipAt);
+    if (!skipAt) expect(mission.state.subtitle?.id).toBe('L4.welcome');
     scene.dispose();
     return { ...result, hurry: !!host.view.hurry };
   } finally {

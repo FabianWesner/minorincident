@@ -96,6 +96,8 @@ export class Gore {
       }
       points.push(best); box.max(v.copy(best).max(lo.copy(best).negate()));
     }
+    // The crowd batches the children. A retry can draw this group before its first crowd pass.
+    if (shared.crowd) piece.visible = false;
     this.root.add(piece);
     const head = limb === 'head', flat = new Vector3(d.x, 0, d.z), out = new Vector3(o.x - trunk.x, 0, o.z - trunk.z);
     if (!head && out.lengthSq() > 1e-4) flat.multiplyScalar(0.25).add(out.normalize());

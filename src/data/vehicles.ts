@@ -132,7 +132,7 @@ export interface VehicleViewTraits {
 }
 // Evacuation coach window glass begins at 1.165 m. Leave room for elbows
 // and hair outside the torso while keeping the seated hips on the cushion.
-export const coachSeat = { window: 0.86, aisle: 0.43, height: 1.64, fit: 0.85 } as const;
+export const coachSeat = { courierForward: 2.5, window: 0.86, aisle: 0.43, height: 1.64, fit: 0.85 } as const;
 
 export const vehicles: readonly VehicleDef[] = [
   // The sedan roof starts at 1.522 m, only 0.652 m above its hip socket.

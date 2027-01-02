@@ -51,7 +51,8 @@ class FullFrameCinematics implements LevelView {
   }
   private readonly world: LevelViewHost['world'];
   async prewarm(): Promise<void> {
-    await this.host.prewarmFutureVehicles([l4.tank.asset, l4.heli.asset]);
+    // The wreck replaces the fuel truck at the line break. Warm its debris mask before Harbor Street.
+    await this.host.prewarmFutureVehicles([l4.tank.asset, l4.heli.asset, 'decay.fuel-truck-crater']);
   }
   story() {
     const light = this.host.lighting();

@@ -24,7 +24,7 @@ export function barHands(host: LevelViewHost, assetId: string, out: number): (Re
     at = (x: number, z: number) => ({ x: p.position[0] + x * cos + z * sin, z: p.position[2] - x * sin + z * cos });
   const { transform } = host.world.entities.get(1)!,
     stands = at(lies.x + 0.36, lies.z),
-    hand = (side: number) => ({ ...at(lies.x + 0.02 + awayM * out, lies.z + side * handsM), y: lies.y + 0.05 + liftM * out });
+    hand = (side: number) => ({ ...at(lies.x + 0.067 + awayM * out, lies.z + side * handsM), y: lies.y + 0.088 + liftM * out });
   return {
     // Facing the door her left hand is towards the stairs of the model.
     hold: { left: hand(1), right: hand(-1) },
