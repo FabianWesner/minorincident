@@ -1,6 +1,7 @@
 """Public works and medical services. Metres, +X outward, Z up."""
 
 import math
+from .ring import mark
 from .heavy_transport import rolling_stock, fascia, lorry_cab
 from .street_furniture import WHITE, STEEL, BLACK, SLATE, HONEY, OAK
 from .street_frontages import lettering
@@ -96,8 +97,7 @@ def infirmary(s):
     s.box("portico", (3.661, 0, 3.057), (0.634, 3.145, 0.386), trim)
     s.box("panel", (3.665, 0, 3.696), (0.197, 1.121, 1.108), wall)
     if not burned:
-        s.box("cross", (3.775, 0, 3.68), (0.07, 0.24, 0.787), STRIPE)
-        s.box("cross", (3.78, 0, 3.68), (0.074, 0.801, 0.25), STRIPE)
+        s.mesh("aid", *mark((3.78, 0, 3.68), .801, .074, count=(24,16,12)[s.lod]), "backpackTeal")
 
 
 def transformers(s):

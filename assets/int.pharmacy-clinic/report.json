@@ -1,7 +1,7 @@
 {
   "id": "int.pharmacy-clinic",
   "tier": "Hero",
-  "triangles": 66700,
+  "triangles": 67100,
   "draw_calls": 29,
   "materials": [
     "emi_picketWhite",

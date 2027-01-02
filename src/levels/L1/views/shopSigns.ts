@@ -1,4 +1,4 @@
-import { box, disc, sea, bone, honey } from '../../../render/district/signCanvas';
+import { box, disc, medicalRing, sea, bone, honey } from '../../../render/district/signCanvas';
 type Brush = CanvasRenderingContext2D;
 
 export function welcome(c: Brush) {
@@ -98,11 +98,10 @@ export function clinic(c: Brush) {
   box(c, 0, 770, 512, 190, '#355873');
   reflection(c);
   disc(c, 256, 454, 149, '#134753ef');
-  box(c, 226, 364, 60, 180, '#c8fff2');
-  box(c, 166, 424, 180, 60, '#c8fff2');
+  medicalRing(c, 256, 454, 90, '#c8fff2');
 }
 
-/** Enamel lettering on the old fascia. Leave its separately powered cross visible. */
+/** Enamel lettering on the old fascia. Leave its separately powered ring visible. */
 export function annexName(c: Brush) {
   const patina = c.createLinearGradient(0, 0, 80, 260);
   patina.addColorStop(0, '#264960');

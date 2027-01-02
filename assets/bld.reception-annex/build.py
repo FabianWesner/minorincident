@@ -16,6 +16,7 @@ from mathutils import Vector
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO / 'tools/blender'))
+from sslib.ring import ring
 from sslib import palette, ao
 
 ASSET = {'id': 'bld.reception-annex', 'category': 'building'}
@@ -184,14 +185,9 @@ def text(word, pos, width, height, token, group='body', side=False):
     return finish(ob, token, group)
 
 
-def cross(pos, size, stem, token, group, emission=False):
-    h, t = size / 2, stem / 2
-    yz = [(-t, -h), (t, -h), (t, -t), (h, -t), (h, t), (t, t),
-          (t, h), (-t, h), (-t, t), (-h, t), (-h, -t), (-t, -t)]
-    verts = [(x, y, z) for x in [-.018, .018] for y, z in yz]
-    faces = [tuple(reversed(range(12))), tuple(range(12, 24))]
-    faces += [(i, (i + 1) % 12, (i + 1) % 12 + 12, i + 12) for i in range(12)]
-    return mesh('Medical cross', verts, faces, pos, token, group, .008, emission)
+def emblem(pos, size, token, group, emission=False):
+    verts, faces = ring(size / 2, .036, (24, 16, 12)[level] if emission else 12)
+    return mesh('Medical ring', verts, faces, pos, token, group, 0, emission)
 
 
 def flower(pos, pink=False):
@@ -412,7 +408,7 @@ def build(detail):
             rod('Pull mount', (2.63, hy, z), (2.73, hy, z), .021, 'brass', name)
         if level == 0:
             box('Door notice', (2.591, y, 1.95), (.011, .27, .35), 'picketWhite', name, .005)
-            cross((2.607, y, 2.00), .13, .039, 'brass', name)
+            emblem((2.607, y, 2.00), .13, 'brass', name)
             for z in [1.81, 1.85]:
                 box('Notice rule', (2.607, y, z), (.008, .18, .010), 'brass', name, 0)
 
@@ -426,16 +422,16 @@ def build(detail):
         for y in [-.84, 1.16]:
             rod('Canopy stay', (2.55, y, 2.56), (3.36, y, 2.72), .025, 'uiDark')
 
-    # Main identity panel: cross badge to the left, warm white lettering to the right.
+    # Main identity panel: ring badge to the left, warm white lettering to the right.
     box('Name fascia rim', (2.625, -.27, 3.31), (.20, 5.15, .99), 'silver', bevel=.05)
     box('Name fascia', (2.750, -.27, 3.31), (.10, 5.04, .88), 'uiDark', bevel=.04)
-    box('Cross enamel', (2.823, -2.21, 3.31), (.07, .76, .77), 'backpackTeal', bevel=.04)
-    cross((2.878, -2.21, 3.31), .49, .17, 'picketWhite', 'sign_cross', True)
+    box('Ring enamel', (2.823, -2.21, 3.31), (.07, .76, .77), 'backpackTeal', bevel=.04)
+    emblem((2.878, -2.21, 3.31), .49, 'picketWhite', 'sign_cross', True)
     if level < 2:
         text('Sunset Grove', (2.821, .18, 3.52), 3.50, .30, 'picketWhite')
         text('Medical Annex', (2.821, .18, 3.13), 3.50, .28, 'picketWhite')
     else:
-        # The medical cross and two pale lines identify the sign at distant scale.
+        # The medical ring and two pale lines identify the sign at distant scale.
         for z, width in [(3.48, 3.25), (3.16, 3.50)]:
             box('Distant sign line', (2.821, .18, z), (.018, width, .075), 'picketWhite', bevel=0)
     if level == 0:

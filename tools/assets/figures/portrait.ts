@@ -363,6 +363,5 @@ function cap(s: Sculpt, x: number, y: number, style: Costume, reverse: boolean) 
   s.egg(panel, [x + 0.201, y + 0.187, 0], [0.031, 0.066, 0.079], 12, pitch(0.35));
   if (guard || fire) return;
   const symbol = reverse ? cream : teal;
-  s.box(symbol, [x + 0.231, y + 0.188, 0], [0.018, 0.087, 0.028], 0.004);
-  s.box(symbol, [x + 0.232, y + 0.188, 0], [0.019, 0.028, 0.088], 0.004);
+  s.medicalRing(symbol, [x + 0.232, y + 0.188, 0], 'x', 0.088, 0.019);
 }

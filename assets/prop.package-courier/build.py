@@ -5,6 +5,7 @@ import bpy
 from mathutils import Vector
 OUT=Path(__file__).resolve().parent
 sys.path.insert(0,str(OUT.parents[1]/'tools/blender'))
+from sslib.ring import badge
 from sslib import palette,ao
 ASSET={'id':'prop.package-courier','category':'prop'}
 p=argparse.ArgumentParser()
@@ -40,8 +41,9 @@ for x in [-.251,.251]:
   for z in ([.045,.39] if L==0 else []):box('corner rivet',(x+(.013 if x>0 else -.013),y,z),(.007,.010,.010),'leatherShadow',.002)
 for z in [.025,.419]:front('edge reinforcement',0,z,.705,.025,'corgiOrangeLight',.257)
 front('medical label',-.177,.227,.285,.35,'canvasTan',.266)
-front('cross upright',-.177,.305,.047,.146,'backpackTeal',.273)
-front('cross horizontal',-.177,.305,.140,.047,'backpackTeal',.274)
+label = badge((.274,-.177,.305), .146, .006, count=(20,16,12)[L])
+label.data.materials.append(palette.mat('backpackTeal'))
+parts.append(label)
 text('town','Sunset Grove',-.177,.194,.034,'tealDark',.279)
 text('courier','Courier',-.177,.152,.041,'tealDark',.279)
 front('cold chain border',.148,.325,.270,.125,'policeBlue',.266)
@@ -93,7 +95,7 @@ for i in range((13,5,3)[L]):front('scanner barcode',.579+i*.009*(1 if L==0 else 
 box('scanner rear lens',(-.081,.635,.34),(.014,.11,.081),'tealDark',.007)
 for o in parts[scanner_start:]:o.location.y+=.28
 root=bpy.data.objects.new('root',None);bpy.context.collection.objects.link(root);root['asset_id']=ASSET['id'];root['forward']='+X'
-root['ss_physics']={'class':'light','mass':4,'friction':.6,'restitution':.08,'centerOfMass':[0,.23,0],'pushable':True,'kickable':True,'vaultable':True,'flammable':True,'barricadeValue':.1,'barricadeHP':20,'sounds':'prop.cardboard'}
+root['ss_physics']={'class':'light','mass':4,'friction':.6,'restitution':.08,'centerOfMass':[0,.23,0],'pushable':True,'kickable':True,'vaultable':True,'flammable':True,'barricadeValue':.1,'barricadeHP':20,'sounds':'prop.cardboard','reset':'spawn'}
 meshes=[]
 for group,label in [(parts[:scanner_start],'body'),(parts[scanner_start:],'scanner')]:
  groups=[(m,[o for o in group if o.data.materials[0]==m]) for m in list(bpy.data.materials)]

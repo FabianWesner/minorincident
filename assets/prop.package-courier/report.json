@@ -2,9 +2,9 @@
   "id": "prop.package-courier",
   "tier": "side",
   "triangles": {
-    "lod0": 9857,
-    "lod1": 689,
-    "lod2": 567
+    "lod0": 9801,
+    "lod1": 793,
+    "lod2": 639
   },
   "draw_calls": 20,
   "materials": [
@@ -32,42 +32,42 @@
     "Standalone preview needs MeshoptDecoder; WebGL2 review used decoded delivery geometry."
   ],
   "file_bytes": {
-    "lod0": 183448,
-    "lod1": 55284,
-    "lod2": 35784
+    "lod0": 759644,
+    "lod1": 93336,
+    "lod2": 77864
   },
   "audit": {
     "model.glb": {
-      "geometry_sha256": "54adc75b00402ace0c1d041a8c6c304c0c869c1f8d4e24f2232daba4ffeb25e2",
+      "file_sha256": "84dd7099f44ecfe4b85a0f8ad62dd37bb8be7dc068e3320ca06b30d398b249e0",
       "finite": true,
       "single_sided": true,
       "colliders": [
         "col:parcel",
         "col:scanner"
       ],
-      "compressed": true,
+      "compressed": false,
       "textures": 0
     },
     "model.lod1.glb": {
-      "geometry_sha256": "6308df36fb8b30f433d432f937336de06b1cf82fc32cdc8a98fe6ebc57ddc025",
+      "file_sha256": "436075f3ec89956bda98c9d9690e000875b67977bad47cc2ef91595181b2c386",
       "finite": true,
       "single_sided": true,
       "colliders": [
         "col:parcel",
         "col:scanner"
       ],
-      "compressed": true,
+      "compressed": false,
       "textures": 0
     },
     "model.lod2.glb": {
-      "geometry_sha256": "1f0c9cabd1b2ec9bd6ca11a0966bf19e762098cf1304c7d9236ea2ad53dc1c46",
+      "file_sha256": "db49c89b3cfbb47b189a48ca480269df0498cde58458b6fe4864d63e4750c04d",
       "finite": true,
       "single_sided": true,
       "colliders": [
         "col:parcel",
         "col:scanner"
       ],
-      "compressed": true,
+      "compressed": false,
       "textures": 0
     }
   },

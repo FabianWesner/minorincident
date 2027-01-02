@@ -3,6 +3,8 @@ Static parts merge by material; doors and wheelchair wheels retain joint pivots.
 """
 import argparse, json, math, sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/blender"))
+from sslib.ring import badge
 import bpy, bmesh
 from mathutils import Vector, Matrix
 HERE = Path(__file__).resolve().parent
@@ -88,10 +90,8 @@ def text(name,word,loc,width,height,mat='policeBlue',parent=interior):
     for v in o.data.vertices: v.co.x*=width/(max(xs)-min(xs)); v.co.y*=height/(max(ys)-min(ys))
     o['lettering']=True
     return finish(o,name,mat,parent)
-def cross(loc,size,mat,parent=interior):
-    x,y,z=loc
-    box('medical_cross_horizontal',(x,y,z),(.06,size,size*.32),mat,parent,.014)
-    box('medical_cross_vertical',(x+.005,y,z),(.065,size*.32,size),mat,parent,.014)
+def emblem(loc,size,mat,parent=interior):
+    finish(badge(loc,size,.065,count=12 if size < .2 else 20),'medical_ring',mat,parent)
 
 def floor_slab(name,loc,size,mat,bevel):
     x,y,z=loc; sx,sy,sz=size
@@ -157,20 +157,21 @@ box('sign_face',(-.272,.96,3.13),(.045,3.51,.83),'policeBlue',bevel=.025)
 text('sunset_lettering','SUNSET',(-.241,.59,3.35),2.22,.30,'signGlow')
 text('pharmacy_lettering','PHARMACY',(-.241,.59,2.98),2.65,.30,'signGlow')
 box('cross_panel',(-.23,2.35,3.14),(.11,.77,.83),'policeBlue')
-cross((-.15,2.35,3.14),.62,'signGlow')
+emblem((-.15,2.35,3.14),.62,'signGlow')
 # Readable health message panel.
 box('care_poster',(-.539,-2.08,1.96),(.025,1.46,1.86),'infectedSkin',bevel=.006)
 for word,z in [('CARE',2.49),('TODAY',2.12),('STRONGER',1.74),('TOMORROW',1.40)]: text('care_'+word,word,(-.515,-2.08,z),1.22,.26)
 
 # Shelving: backs, shelf lips, supports, packed medicines, tiny proud label blocks.
 def carton(x,y,z,w=.22,h=.32,ink='backpackTeal',parent=interior):
+    if ink == 'survivorRed': ink = 'backpackTeal'
     box('medicine_carton',(x,y,z+h/2),(.23,w,h),'picketWhite',parent,.012)
     box('carton_colour_band',(x+.121,y,z+h*.38),(.014,w*.88,h*.38),ink,parent,.006)
     if LOD==2: return
     box('carton_label',(x+.132,y,z+h*.76),(.009,w*.73,h*.20),'picketWhite',parent,.002)
     if LOD==0:
         box('carton_label_mark',(x+.141,y,z+h*.76),(.008,w*.32,.016),ink,parent,.002)
-        cross((x+.143,y,z+h*.37),min(w*.32,h*.24),'picketWhite',parent)
+        emblem((x+.143,y,z+h*.37),min(w*.32,h*.24),'picketWhite',parent)
 def bottle(x,y,z,ink='schoolBusYellow',parent=interior):
     cyl('bottle_body',(x,y,z+.13),.066,.25,ink,parent,n=16)
     cyl('bottle_neck',(x,y,z+.274),.039,.065,ink,parent,n=16)
@@ -278,7 +279,7 @@ sign=interior
 box('a_board',(1.48,1.77,1.01),(.08,.94,1.31),'uiDark',sign,rot=(0,-.12,0))
 box('a_poster',(1.543,1.77,1.01),(.025,.82,1.18),'infectedSkin',sign)
 for word,z in [('FLU',1.43),('SHOTS',1.16),('HERE',.89)]: text('flu_'+word,word,(1.564,1.77,z),.66,.20,parent=sign)
-cross((1.57,1.77,.57),.31,'policeBlue',sign)
+emblem((1.57,1.77,.57),.31,'policeBlue',sign)
 for yy in [1.28,2.26]:
     beam('a_frame_front',(1.58,yy,.32),(1.42,yy,1.69),.028,'uiDark')
     beam('a_frame_rear',(1.05,yy,.32),(1.42,yy,1.69),.028,'uiDark')

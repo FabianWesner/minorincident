@@ -1,31 +1,31 @@
 {
   "id": "bld.apothecary",
   "errors": [],
-  "triangles": 8978,
+  "triangles": 9602,
   "materials": 4,
   "drawCalls": 6,
   "animatedDrawCalls": 0,
-  "fileKB": 598.375,
+  "fileKB": 619.65625,
   "dimensions": [
     6.299999952316284,
     4.173000071197748,
     6.3520002365112305
   ],
-  "hash": "47fa898966547387aa8fa2efdd71fe54b1bb0904d378d9c364a39b1689b7398d",
+  "hash": "3c8d302a4e24d4e81b7d4cc209d6a341d80cfd57c1353a44932817825e2f20d9",
   "runtime": {
     "id": "bld.apothecary",
     "errors": [],
-    "triangles": 8978,
+    "triangles": 9602,
     "materials": 4,
     "drawCalls": 6,
     "animatedDrawCalls": 0,
-    "fileKB": 131.75390625,
+    "fileKB": 136.53125,
     "dimensions": [
       6.300047477229484,
       4.173086003948402,
       6.3520002365112305
     ],
-    "hash": "6c52bc77c8aa991e430a7dfb0777ebe612e1f23d92867dc96591407a5ec71b74"
+    "hash": "b5e346e0ae6bf221cbb3cbf340a6dbaa3455ec275ef8f5b0d92f1d4b4b671b53"
   },
   "nodes": [
     {

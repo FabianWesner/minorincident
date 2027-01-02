@@ -68,6 +68,20 @@ export class Sculpt {
       previous = start;
     }
   }
+  /** Raised first-aid enamel with an open centre, on either face of a panel. */
+  medicalRing(color: string, centre: Point, axis: 'x' | 'y' | 'z', diameter: number, depth: number) {
+    const radius = diameter / 2,
+      inner = radius * 0.66,
+      half = depth / 2,
+      tilt = axis === 'y' ? undefined : new Quaternion().setFromUnitVectors(up, new Vector3().setComponent(axis === 'x' ? 0 : 2, 1));
+    this.profile(color, centre, [
+      [-half, inner, inner],
+      [-half, radius, radius],
+      [half, radius, radius],
+      [half, inner, inner],
+      [-half, inner, inner],
+    ], 16, tilt, false);
+  }
   egg(color: string, centre: Point, radii: Point, sides = this.segments, tilt?: Quaternion) {
     if (this.joint) sides = Math.min(sides, this.segments);
     const rings: Ring[] = [];

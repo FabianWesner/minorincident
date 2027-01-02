@@ -33,8 +33,7 @@ export function deckGeometry(world: LevelViewHost['world'], lamps: LampPowerView
       for (const end of [-1, 1]) {
         s.box(palette.navy, [centre + end * (width * 0.22 - 0.05), max[1] + 0.007, z], [0.045, 0.004, depth - 0.43]);
         const edge = z + end * (depth / 2 - 0.48);
-        s.box(palette.bandage, [centre, max[1] + 0.008, edge], [0.44, 0.005, 0.13]);
-        s.box(palette.bandage, [centre, max[1] + 0.008, edge], [0.13, 0.005, 0.44]);
+        s.medicalRing(palette.bandage, [centre, max[1] + 0.008, edge], 'y', 0.44, 0.005);
       }
     }
     const anchors = anchorsFor(p.assetId);

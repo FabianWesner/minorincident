@@ -1,6 +1,7 @@
 """Street shops. +X faces the pavement. Rear delivery doors and plant
 face the alleys, often the side nearest the camera. All sizes in metres."""
 import math
+from .ring import mark
 from .street_frontages import lettering
 from .street_furniture import turned
 from .precinct import arch
@@ -184,18 +185,15 @@ def apothecary(s):
     for k in (-1,1):
         sail(s,d,k*1.837,2.419,2.033,7,GLASS)
         s.box('bracket',(d+.329,k*2.761,2.973),(.808,.085,.081),INK)
-        for dx,dz in ((.857,.297),(.297,.857)):
-            offset = .014 if dx > dz else 0
-            s.box('cross',(d+.573,k*(2.761+offset),2.917),(dx,.143,dz),GLASS)
-            s.box('border',(d+.573,k*(2.842+offset),2.917),(dx-.073,.032,dz-.073),STONE)
+        segments = (24,16,12)[s.lod]
+        s.mesh('aid', *mark((d+.573,k*2.761,2.917), .857, .143, 'Y', segments), GLASS)
+        s.mesh('border', *mark((d+.573,k*2.842,2.917), .784, .032, 'Y', segments), STONE)
     # Double-sided enamel blade announces the chemist along the alley.
     for face in (-1,1):
         x,y = d*face,1.294
         s.box('blade',(x,y,3.54),(.222,.991,1.079),GLASS)
         s.box('lip',(x,y,4.075),(.243,1.082,.098),STONE)
-        for width,height in ((.733,.216),(.216,.733)):
-            raised = .144 if width>height else .132
-            s.box('inlay',(x+raised*face,y,3.637),(.074,width,height),STONE)
+        s.mesh('inlay', *mark((x+.144*face,y,3.637), .733, .074, count=segments), STONE)
     plant(s,roof,-1.093,.439,h+.074,1)
     for x in (-.918,.882):
         s.box('skylight',(x,-1.603,h+.17),(1.364,1.35,.217),INK,roof)

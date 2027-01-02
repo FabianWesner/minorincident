@@ -1,5 +1,6 @@
 """Civil defence canvas shelters. Dimensions in metres, open ends face +X."""
 import math
+from .ring import mark
 from . import sockets
 from .street_fixtures import flowers
 from .street_furniture import WHITE, BLACK, HONEY, STEEL, turned
@@ -173,8 +174,8 @@ def triage(s):
         s.box('valance',(x+(xa+xb)/2,y+(ya+yb)/2,2.208),
               (3.137,.09,.207) if ya==yb else (.09,3.137,.207),RED)
     s.box('crown',(x,y,2.858),(1.238,1.238,.131),WHITE)
-    s.box('firstAid',(x,y,2.943),(.916,.29,.068),RED)
-    s.box('firstAid',(x,y,2.951),(.294,.934,.067),RED)
+    flat = s.lod == 2
+    s.mesh('firstAid', *mark((x,y,2.984 if flat else 2.951), .934, 0 if flat else .067, 'Z', (24,16,12)[s.lod]), SEA)
     s.box('curtain',(x,y+1.48,1.319),(2.907,.069,1.719),WHITE)
     s.box('bed',(x,y+.392,.733),(.829,1.86,.241),SEA)
     s.box('roll',(x,y+1.033,.879),(.69,.373,.143),CLOTH)
@@ -184,9 +185,9 @@ def triage(s):
             s.tube('canister',(x-.835,y+k*.303,.577),.191,.96,WHITE)
             s.tube('valve',(x-.835,y+k*.303,1.078),.08,.121,SEA)
             s.box('lamp',(x+k*1.11,y-1.6,2.033),(.472,.146,.11),LAMP)
-    s.box('bag',(x+.161,y-.274,1.021),(.516,.362,.31),RED)
-    for w,h in ((.229,.071),(.069,.236)):
-        s.box('aid',(x+.161,y-.458,1.021), (w,.036 if w>h else .046,h),WHITE)
+    s.box('bag',(x+.161,y-.274,1.021),(.516,.362,.31),SEA)
+    verts, faces = mark((x+.161,y-.481 if flat else y-.458,1.021), .236, 0 if flat else .046, 'Y', 12)
+    s.mesh('aid', verts, [f[::-1] for f in faces] if flat else faces, WHITE)
 
 
 def arrivals(s):

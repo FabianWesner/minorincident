@@ -7,6 +7,7 @@ from pathlib import Path
 import bmesh, bpy
 from mathutils import Matrix, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools/blender'))
+from sslib.ring import badge
 from sslib.lod import hard_normals, refresh_normals
 from sslib.distance import tier_argument, export_variant, build_native_lods
 DISTANCE = tier_argument()
@@ -342,10 +343,11 @@ def build_vehicle(level):
         band=plate('front_fender_band',[(1.73,1.01),(2.49,1.01),(2.49,1.32),(1.73,1.32)],s,.015,'teal',STATIC,y_skin=1.009,bevel=.005)
         cut(band,raw_cyl('fender_band_arch',(1.65,0,.46),.582,2.4,'y',64))
         box('fender_marker',(1.78,s*1.022,1.43),(.094,.028,.039),'amber',STATIC,.012)
-        # Medical cross made from one polygon avoids crossing coplanar rectangles.
-        x=-1.86;z=2.03;a=.381;b=.123
-        pts=[(x-b,z-a),(x+b,z-a),(x+b,z-b),(x+a,z-b),(x+a,z+b),(x+b,z+b),(x+b,z+a),(x-b,z+a),(x-b,z+b),(x-a,z+b),(x-a,z-b),(x-b,z-b)]
-        plate('medical_cross_panel',pts,s,.015,'teal',STATIC,y_skin=1.040,bevel=.010)
+        panel = badge((-1.86,s*1.055,2.03), .762, 0 if DISTANCE else .015, 'Y', (24,16,12)[DISTANCE])
+        if DISTANCE and s < 0:
+            panel.data.flip_normals()
+        bpy.context.collection.objects.unlink(panel)
+        finish(panel, 'teal', STATIC, smooth=False)
         def text_side(label,name,center,size,owner):
             if LEVEL==2:return
             cu=bpy.data.curves.new(name,'FONT');cu.body=label;cu.align_x='CENTER';cu.align_y='CENTER';cu.size=size;cu.font=BOLD_FONT;cu.resolution_u= 1 if DISTANCE else (5 if LEVEL==0 else 2);cu.extrude= 0 if DISTANCE else (.004 if LEVEL==0 else 0);cu.bevel_depth= 0 if DISTANCE else (.001 if LEVEL==0 else 0);cu.bevel_resolution=1

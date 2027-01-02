@@ -1,31 +1,31 @@
 {
   "id": "kit.evacuation-lane",
   "errors": [],
-  "triangles": 27498,
+  "triangles": 27578,
   "materials": 7,
   "drawCalls": 12,
   "animatedDrawCalls": 2,
-  "fileKB": 1980.20703125,
+  "fileKB": 1980.76953125,
   "dimensions": [
     14.462025165557861,
     5.926499843597412,
     13.016721248626709
   ],
-  "hash": "9bc5762de8acf02ee82dd1da40b6fdea4c09c4b60e5bd2158077a4a9744df335",
+  "hash": "0af93458ae71905ca2f5354d2046e3a95bc63e9c7b2281c247e66650858b82b0",
   "runtime": {
     "id": "kit.evacuation-lane",
     "errors": [],
-    "triangles": 27498,
+    "triangles": 27578,
     "materials": 7,
     "drawCalls": 12,
     "animatedDrawCalls": 2,
-    "fileKB": 446.4921875,
+    "fileKB": 446.12109375,
     "dimensions": [
       14.462025165557861,
       5.926574722223913,
       13.016572960070572
     ],
-    "hash": "f758d7a5b9e7994928a57b73a11e8408e9513225a3003cf706fcc7eca748848a"
+    "hash": "60c734abbf008537bffe5fa28d620faed443654b78c935628423a6f0ef40e712"
   },
   "nodes": [
     {

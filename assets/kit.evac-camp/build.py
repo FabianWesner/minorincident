@@ -2,6 +2,8 @@
 import bpy, math, sys, argparse, json
 from mathutils import Vector
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/blender"))
+from sslib.ring import badge
 OUT=Path(__file__).resolve().parent
 args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 p=argparse.ArgumentParser(); p.add_argument('--render'); p.add_argument('--render-game'); p.add_argument('--view',default='ref'); p.add_argument('--samples',type=int,default=24); p.add_argument('--width',type=int,default=960); p.add_argument('--height',type=int,default=540); p.add_argument('--glb'); a=p.parse_args(args)
@@ -45,15 +47,10 @@ box('paved foundation',(0,0,.11),(12,12,.22),'sidewalk',.10)
 for t in range(-5,6):
     box('paver joint',(t,0,z+.003),(.012,11.85,.007),'asphalt',0)
     box('paver joint',(0,t,z+.004),(11.85,.012,.007),'asphalt',0)
-def cross(center,axis='Y',scale=1):
+def emblem(center,scale):
     x,y,h=center
-    if axis=='Y':
-        box('medical badge',(x,y,h),(1.06*scale,.035,1.12*scale),'picketWhite',.018)
-        box('red cross vertical',(x,y-.027,h),(.22*scale,.022,.75*scale),'survivorRed',.008)
-        box('red cross horizontal',(x,y-.029,h),(.68*scale,.022,.23*scale),'survivorRed',.008)
-    else:
-        box('medical badge',(x,y,h),(.035,1.06*scale,1.12*scale),'picketWhite',.018)
-        box('red cross',(x+.027,y,h),(.022,.22*scale,.75*scale),'survivorRed',.008); box('red cross',(x+.029,y,h),(.022,.68*scale,.23*scale),'survivorRed',.008)
+    box('medical badge',center,(1.06*scale,.035,1.12*scale),'backpackTeal',.018)
+    finish(badge((x,y-.029,h),.75*scale,.022,'Y'),'tent ring','picketWhite')
 def cot(x,y):
     box('canvas cot',(x,y,z+.57),(1.62,.62,.12),'grass',.04,interior)
     box('cot pillow',(x-.52,y,z+.66),(.36,.51,.13),'picketWhite',.055,interior)
@@ -83,7 +80,7 @@ def tent(x,y,mat):
         for sy in [-1,1]:
             rod('tie down',(x+sx,y+sy*1.31,z+.8),(x+sx,y+sy*1.64,z+.06),.022,'schoolBusYellow',6)
             box('tent peg',(x+sx,y+sy*1.64,z+.06),(.14,.15,.1),'uiDark',.015)
-    cross((x,y-1.455,z+1.04),scale=.9); cot(x+.25,y)
+    emblem((x,y-1.455,z+1.04),scale=.9); cot(x+.25,y)
     for sx in [-1.15,.95]:
         rod('canvas fold',(x+sx-.25,y-1.462,z+.12),(x+sx,y-1.31,e-.08),.018,mat,5)
     box('canvas lower hem',(x,y-1.456,z+.12),(3.45,.022,.08),'asphalt',0)
@@ -106,8 +103,8 @@ for sy in [-.77,.77]:
     box('bench seat',(1.4,sy,z+.51),(2.75,.3,.12),'woodWarm',.025)
     for sx in [-.8,.8]: rod('table A frame',(1.4+sx,sy*1.08,z+.02),(1.4+sx,0,z+1),.075,'woodWarm',6)
 for sx in [-.8,.8]: box('bench support',(1.4+sx,0,z+.39),(.12,1.9,.13),'woodWarm',.01)
-box('first aid case',(1.4,0,z+1.21),(.48,.32,.27),'survivorRed',.035)
-box('aid cross',(1.4,-.169,z+1.23),(.07,.014,.19),'picketWhite',0); box('aid cross',(1.4,-.17,z+1.23),(.19,.014,.07),'picketWhite',0)
+box('first aid case',(1.4,0,z+1.21),(.48,.32,.27),'backpackTeal',.035)
+finish(badge((1.4,-.17,z+1.23),.19,.014,'Y',12),'case ring','picketWhite')
 for x in [.45,2.3]:
     rod('water flask',(x,0,z+1.09),(x,0,z+1.55),.13,'policeBlue',10); rod('flask cap',(x,0,z+1.55),(x,0,z+1.6),.075,'picketWhite',8)
 # Portable toilet with hinged door and segmented curved roof.

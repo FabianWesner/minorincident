@@ -249,11 +249,8 @@ export function stands(compact: boolean) {
 export function entranceLights() {
   const s = new Sculpt(8),
     white = '#ffffff';
-  for (const [w, h] of [
-    [0.172, 0.506],
-    [0.506, 0.172],
-  ])
-    s.box(white, [-2.21, 3.31, 2.92], [w, h, 0.045], 0.017);
+  // The alarm diffuser sits just in front of the Annex sign's enamel ring.
+  s.medicalRing(white, [-2.21, 3.31, 2.92], 'z', 0.506, 0.045);
   s.box(white, [0.16, 2.664, 3.52], [2.088, 0.045, 0.052], 0.014);
   for (const x of [-0.386, 0.71]) s.box(white, [x, 2.602, 3.165], [0.889, 0.047, 0.168], 0.018);
   s.box(white, [1.35, 1.687, 2.683], [0.11, 0.1, 0.02], 0.012);
