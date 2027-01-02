@@ -202,10 +202,10 @@ class Throng extends Crowd {
   private *streamMeshes(stock: Stock) {
     const { initialCuts } = stock;
     const full = initialCuts?.full ?? stock.model.meshes;
-    yield [initialCuts ? undefined : stock.speck, ['small']] as const;
-    yield [initialCuts?.light ?? stock.light, ['small', 'picture']] as const;
+    yield [initialCuts ? undefined : stock.speck, ['small', 'veil']] as const;
+    yield [initialCuts?.light ?? stock.light, ['small', 'picture', 'veil']] as const;
     yield [full, initialCuts ? ['film', 'picture', 'veil'] as const : ['film', 'veil'] as const] as const;
-    for (const meshes of stock.carried?.sizes ?? []) yield [meshes, ['film']] as const;
+    for (const meshes of stock.carried?.sizes ?? []) yield [meshes, ['film', 'veil']] as const;
     // Some openings have no infected at rehearsal. Compile the shared
     // fresh wound against each real target when the first one streams in.
     if (this.freshCuts) return;
