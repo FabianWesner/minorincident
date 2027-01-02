@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Figure } from '../../../tools/filmmotion/core/figure';
+import { newPose, P } from '../../../tools/filmmotion/core/pose';
 import { Answers } from '../../../tools/filmmotion/crowd/street/answers';
 
 test('a blow or a hold without a sound place, direction or force never gets into her body', () => {
@@ -16,4 +17,24 @@ test('a blow or a hold without a sound place, direction or force never gets into
   answers.add({ sourceId: 7, tick: 2, amount: 9, direction: { x: 1, z: 0 } });
   answers.step(f, 2, {});
   expect(hits).toHaveLength(1);
+});
+
+test('a shove moves the chest before the head and keeps its world direction through a turn', () => {
+  const answers = new Answers();
+  const f = {
+    sheet: {}, s: { total: 48 }, gait: { catchStep: () => {} }, hit: () => {},
+  } as unknown as Figure;
+  const shove = { by: 7, kind: 'shove', body: 2, at: [0, 1, 0], way: [0, 0, -1], force: 1, from: 1, until: 1 };
+  answers.step(f, 1, { touches: { of: () => [shove] } });
+  const first = newPose();
+  f.pressure!(first);
+  expect(first[P.chest]).toBeLessThan(0);
+  expect(Math.abs(first[P.head + 1])).toBeLessThan(Math.abs(first[P.chest]));
+  answers.step(f, 2, {});
+  const turned = newPose();
+  turned[P.yaw] = Math.PI;
+  f.pressure!(turned);
+  expect(turned[P.chest]).toBeGreaterThan(0);
+  answers.step(f, 21, {});
+  expect(f.pressure).toBeUndefined();
 });
