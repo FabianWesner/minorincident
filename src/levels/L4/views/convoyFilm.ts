@@ -2,6 +2,7 @@
  * The convoy into Fairhaven, filmed. Why it exists: after the worst day of her life a clean street goes by, people wave,
  * and for the first time she lets go. The shot for it is her face behind the window.
  */
+import { coachSeat } from '../../../data/vehicles';
 import type { LevelViewHost } from '../../../render/levelView';
 import type { StagedPose } from '../../../render/npc/RoutineProps';
 import { part } from '../../../render/acting';
@@ -14,14 +15,14 @@ import { playerBus } from '../war/convoy';
 const corner: Shot = { size: 'wide', frame: [0, 1.75, 24, 8.5, -0.85, 38, 0, 0.5] };
 const street: Shot = { size: 'shoulder', frame: [0, 1.55, -10, 6.6, 0.02, 36, -0.5, 0.5] };
 const aisle: Shot = { size: 'two', inside: true, frame: [0, 2.24, -41, 1.75, 0.26, 34, -0.2, 0.62] };
-const glass: Shot = { size: 'close', inside: true, frame: [0, 2.21, 62, 2, -0.13, 27, -0.35, 0.66] };
+const glass: Shot = { size: 'close', inside: true, frame: [0.12, 2.2, 90, 2.1, 0.08, 26, -0.12, 0.66] };
 const square: Shot = { size: 'wide', frame: [0, 1.7, -72, 9.5, -0.5, 36, 0, 0.5] };
 const down: Shot = { size: 'two', frame: [0.6, 1.25, 38, 4.6, 0.5, 36, -0.2, 0.6] };
 /** Seconds in which she steps down and looks round: from above the coach would stand before her. */
 const downS = 2.5;
 
 /** Her seat at the right-hand window, in the coach's own frame. */
-const seat = { forward: 1.28, right: 0.86 };
+const seat = { forward: coachSeat.courierForward, right: coachSeat.window };
 /** People on the pavement who see the coach coming, metres. */
 const waving = 17;
 
