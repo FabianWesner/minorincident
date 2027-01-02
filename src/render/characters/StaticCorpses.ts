@@ -31,7 +31,8 @@ import { staticInstanceAttributes } from '../StaticInstanceAttributes';
 import { SpatialHash } from '../../sim/spatial/SpatialHash';
 import { corpseLod, distantBodyM } from '../lodPolicy';
 import { appendBodyContact } from '../ContactShadows';
-import { corpseStencil } from './figureStencil';
+import { solidLargeCorpse } from '../../sim/world/SolidRegistry';
+import { frozenStencil } from './figureStencil';
 
 const CELL = 40;
 // Share the frozen shader across civilian pools. Each page owns its geometry and appearance buffers.
@@ -39,6 +40,7 @@ const sharedFrozenMaterials = new WeakMap<PaletteMaterial, { material: PaletteMa
 const interleavedSurfaces = new WeakMap<BufferGeometry, Record<string, BufferGeometry['attributes'][string]>>();
 const corpseNormal = skinnedWoundNormal(normalViewGeometry);
 interface Chunk {
+  large?: boolean;
   mesh: InstancedMesh;
   tint: InstancedBufferAttribute;
   overlay: InstancedBufferAttribute;
@@ -286,6 +288,7 @@ export class StaticCorpses extends Group {
       page = this.createPage(cellKey, source, material, clip, frame, hiddenParts, look?.hidesHair);
     }
     const index = page.keys.length;
+    if (!index) page.large = solidLargeCorpse(e);
     page.mesh.count = index + 1;
     page.mesh.visible = true;
     this.slots.set(instanceKey, { page, index });
@@ -367,7 +370,7 @@ export class StaticCorpses extends Group {
     page.mesh.count = visible;
   }
   /** Retain every corpse, submitting only instances whose complete posed bounds intersect the camera. */
-  cull(frustum: Frustum): void {
+  cull(frustum: Frustum, street = false): void {
     for (const pages of this.chunks.values())
       for (const page of pages) {
         let visible = 0,
@@ -395,6 +398,7 @@ export class StaticCorpses extends Group {
             }
             visible++;
           }
+        if (visible && page.large) frozenStencil(page.mesh.material as MeshLambertNodeMaterial, street);
         page.mesh.count = visible;
         page.mesh.visible = visible > 0;
         if (changed) page.mesh.instanceMatrix.needsUpdate = page.tint.needsUpdate = page.overlay.needsUpdate = true;
@@ -568,7 +572,7 @@ export class StaticCorpses extends Group {
         frozenMaterial.maskNode = material.userData.frozenSurfaceMask ?? null;
       }
       frozenMaterial.normalNode = corpseNormal;
-      corpseStencil(frozenMaterial);
+      frozenStencil(frozenMaterial, false);
       this.frozenMaterials.set(material, frozenMaterial);
     }
     return frozenMaterial;

@@ -2,7 +2,7 @@ import { GreaterEqualStencilFunc, Group, Mesh, MeshLambertNodeMaterial } from 't
 import { expect, test } from 'vitest';
 import { CharacterView } from '../../../src/render/characters/CharacterView';
 import { courierXray } from '../../../src/render/characters/courierDepth';
-import { corpseStencil, livingStencil } from '../../../src/render/characters/figureStencil';
+import { corpseStencil, frozenStencil, livingStencil } from '../../../src/render/characters/figureStencil';
 import type { SceneActors } from '../../../src/render/game/SceneActors';
 import { SceneReveal } from '../../../src/render/game/SceneReveal';
 import { View } from '../../../src/render/View';
@@ -99,4 +99,16 @@ test('in the street she is marked only behind somebody, and never through her ow
   expect(marked(person(10, 0.05, 1.5))).toBe(true);
   view.eye = { heading: 0, pitch: 0, turn: () => {} };
   expect(marked(person(10, 0.05, 1.5))).toBe(false);
+});
+
+test('a frozen body yields to living silhouettes only from above, even after switching back', () => {
+  const body = new MeshLambertNodeMaterial();
+  for (const street of [false, true, false]) {
+    frozenStencil(body, street);
+    expect(body.stencilFunc).toBe(GreaterEqualStencilFunc);
+    expect(body.stencilWriteMask).toBe(0);
+    expect(body.depthTest).toBe(true);
+    for (const pixel of [0, 1, 3])
+      expect((body.stencilRef & body.stencilFuncMask) >= (pixel & body.stencilFuncMask)).toBe(street || pixel === 0);
+  }
 });
