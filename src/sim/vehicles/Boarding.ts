@@ -484,14 +484,7 @@ export class Boarding {
         s.progress[e.id] = { repathed: true };
         return;
       }
-      s.assisting.push(e.id);
-      e.passengerOf = this.order.vehicleId;
-      delete e.locomotion;
-      delete e.motion;
-      delete s.progress[e.id];
-      this.around.delete(e.id);
-      this.signal('survivor-assisted', e.id);
-      return;
+      return this.stepThrough(e);
     }
     if (!w.solids.relocate(e, { ...spot, y: floorY + 0.7 }, 'boarding.recovery', 1)) return;
     dropPath(route);
@@ -507,17 +500,19 @@ export class Boarding {
     }
     if (this.admit(e)) this.signal('survivor-recovered', e.id);
   }
-  /** Every living member of `roster` still outside is placed at the door and handed over now (a level's story fallback). */
+  /** Every living member of `roster` still outside gets in now (a level's story fallback): whom she could see walks straight to
+   * the door, whom nobody sees is there already. */
   admitAll(roster: readonly number[]): void {
-    const w = this.world;
+    const w = this.world,
+      { director } = w.systems.infected!;
     for (const id of roster) {
       const e = w.entities.get(id);
       const s = this.state;
-      if (s.assisting.includes(id) && e) {
-        s.assisting = s.assisting.filter(other => other !== id);
-        delete e.passengerOf;
-      }
       if (outOfPlay(e) || this.owns(e!) || e!.passengerOf !== undefined) continue;
+      if (!director.unwatched(e!.transform, e!.transform.y - 0.7)) {
+        this.stepThrough(e!);
+        continue;
+      }
       const door =
         this.order.handover === 'seat' ? w.systems.vehicles!.passengerDoor(this.order.vehicleId) : (this.order.door ?? this.spot(e!));
       e!.transform.x = door.x;
@@ -526,6 +521,17 @@ export class Boarding {
       s.lastEnterAt = -1e9;
       this.admit(e!);
     }
+  }
+  /** It walks the last way to its spot straight on, whatever stands there, and gets in. */
+  private stepThrough(e: EntitySnapshot): void {
+    dropPath((e.civilian ?? e.companion) as RouteState);
+    this.state.assisting.push(e.id);
+    e.passengerOf = this.order.vehicleId;
+    delete e.locomotion;
+    delete e.motion;
+    delete this.state.progress[e.id];
+    this.around.delete(e.id);
+    this.signal('survivor-assisted', e.id);
   }
   /** HUD status over `roster`: aboard count and the waiting member nearest to the door (else its spot). */
   status(roster: readonly number[]): { aboard: number; total: number; nearest?: EntitySnapshot } {
