@@ -16,7 +16,6 @@ import { keyed } from '../world/AgentKeys';
 import { sideOf } from '../../core/agent';
 import { dropPath } from '../steering/route';
 import { npcStep } from '../locomotion/walk';
-import { hiddenNear } from '../ai/hiddenWays';
 
 export const flight = {
   /** A flight that nets less than `progressM` in this long has stalled. */
@@ -120,9 +119,10 @@ export function stalledFlight(e: EntitySnapshot, tick: number, exit: boolean, le
 /** At the edge of the map: out of her sight he is gone, otherwise he runs on round the nearest corner. With none about he stays. */
 export function leaveMap(world: SimWorld, e: EntitySnapshot): 'gone' | 'on' | 'stay' {
   const { x, y, z } = e.transform,
-    c = e.civilian!;
-  if (world.systems.infected!.director.unwatched({ x, z }, y - 0.7)) return 'gone';
-  const corner = hiddenNear(world, { x: Math.round(x / 2) * 2, z: Math.round(z / 2) * 2 }, 0);
+    c = e.civilian!,
+    { director } = world.systems.infected!;
+  if (director.unwatched({ x, z }, y - 0.7)) return 'gone';
+  const corner = director.cornerNear({ x, z });
   if (!corner) return 'stay';
   c.panic!.target = corner;
   dropPath(c, 'path');
