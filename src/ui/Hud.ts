@@ -45,7 +45,7 @@ export class Hud {
   private readonly heat = this.bar('heat');
   private readonly heatPanel = node('div', 'minigun-heat');
   private readonly companion = node('span', 'corgi-state');
-  private readonly corgiMedkit = node('span', 'corgi-medkit', '✚');
+  private readonly corgiMedkit = node('span', 'corgi-medkit', '○');
   private readonly corgiBadge = node('span', 'corgi-badge', '🐕');
   private readonly detail = node('dialog', 'objective-detail');
   private readonly fullText = node('p', 'objective-full-text');
