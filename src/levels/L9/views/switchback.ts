@@ -46,7 +46,7 @@ export function railway(route: Route) {
   return s;
 }
 
-function guide(s: Sculpt, x: number, z: number, angle: number, k: number) {
+export function guide(s: Sculpt, x: number, z: number, angle: number, k: number) {
   s.profile(
     iron,
     [x, 0, z],

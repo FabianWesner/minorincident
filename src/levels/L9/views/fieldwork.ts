@@ -2,6 +2,7 @@ import { BufferGeometry, Float32BufferAttribute } from 'three/webgpu';
 import { Rng } from '../../../core/Rng';
 import { crossing } from '../../../content/districts/crossing';
 import { Sculpt } from '../../../render/props/Sculpt';
+import { stalks } from './harvest';
 type Brush = CanvasRenderingContext2D;
 type Plot = [number, number, number, number];
 const tileM = 38;
@@ -97,6 +98,20 @@ export function furrows(c: Brush, pan: boolean) {
         c.fill();
       }
   }
+  if (!pan) {
+    // Shallow water collects in the low side of the windrows. A broken
+    // sunset reflection leaves mud showing between adjacent pools.
+    for (const [x, y, width] of [[121, 352, 102], [524, 714, 173], [811, 162, 98]]) {
+      for (let i = 0; i < 13; i++) {
+        const cy = y + (i - 6) * 7;
+        const radius = width * Math.sqrt(1 - ((i - 6) / 7) ** 2);
+        c.beginPath();
+        c.ellipse(x + Math.sin(i * 3) * 17, cy, radius, 6, 0, 0, Math.PI * 2);
+        c.fillStyle = i === 0 || i === 12 ? '#352338ac' : i % 4 === 1 ? '#efb8799e' : '#7996add9';
+        c.fill();
+      }
+    }
+  }
   // Twin sets of harvester treads caught in the headlamps.
   const wear = new Rng(594, 'harvest tracks');
   const treadPitch = size / 128;
@@ -120,7 +135,7 @@ export function furrows(c: Brush, pan: boolean) {
       }
     }
   }
-  for (let i = 0; i < 24600; i++) {
+  for (let i = 0; i < (pan ? 24600 : 3800); i++) {
     const x = rand.next() * size,
       y = rand.next() * size,
       r = rand.next() ** 4 * 7 + 0.7;
@@ -143,12 +158,23 @@ export function margins(low: boolean, station?: { x: number; z: number }) {
     for (const [j, a] of route.detour.slice(0, -1).entries()) {
       const b = route.detour[j + 1];
       if (route.id !== 'road' && (j === 0 || j === route.detour.length - 2)) continue;
+      const field = route.id === 'road' && j > 0 && j < route.detour.length - 2;
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const ux = (b[0] - a[0]) / len,
         uz = (b[1] - a[1]) / len;
       for (let base = 0; base < len; base += 74) {
         const s = new Sculpt(5);
         let planted = false;
+        if (field) {
+          for (let at = base + 5; at < Math.min(base + 74, len - 4); at += 9) {
+            const index = Math.floor(at / 9);
+            const side = index % 2 ? 1 : -1;
+            const x = a[0] + ux * at - uz * side * 8;
+            const z = a[1] + uz * at + ux * side * 8;
+            if (station && Math.hypot(x - station.x, z - station.z) < 9) continue;
+            stalks(s, x, z, -Math.atan2(uz, ux), side, index);
+          }
+        }
         for (let i = base; i < Math.min(base + 74, len); i += 1.03) {
           const side = rand.next() > 0.5 ? 1 : -1;
           const o = side * (4 + rand.next() * 12);
@@ -194,7 +220,7 @@ export function margins(low: boolean, station?: { x: number; z: number }) {
               [0.48, 1.12],
             );
           }
-          if (i % 6 < 1) {
+          if (i % (field ? 18 : 6) < 1) {
             const bloom = dry ? '#dc7a3a' : i % 12 < 1 ? '#fff0c1' : '#f9b144';
             for (let j = 0; j < (low ? 2 : 5); j++) {
               const u = x + Math.sin(j * 3.7) * 0.38,
