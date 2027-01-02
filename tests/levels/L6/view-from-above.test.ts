@@ -22,6 +22,7 @@ test('from above nothing the cut leaves standing hides her for longer than a gla
   const { world } = await loadMission('L6' as never, 1);
   const plan = viewConfigOf(world).district.section!;
   for (const x of [255.869, 256.329]) expect(sectionHeight(plan, x, 15.9)).toBeLessThan(5.87);
+  for (const x of [255.8, 256.1, 256.43]) expect(sectionHeight(plan, x, 18.35)).toBeCloseTo(3.9 + plan.nearOver);
   expect(sectionHeight(plan, 252.4, 15.741)).toBeCloseTo(0.6 + 3.3 / 2 + plan.nearOver);
   const view = new View();
   const route = [[2, -13], [2, 0], [6, 9], [20, 13], [34, 15], [60, 17.3], [240, 17.3], [247, 15], [257, 15], [268, 15]] as const;

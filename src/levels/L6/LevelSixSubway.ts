@@ -162,7 +162,8 @@ export class LevelSixSubway {
     this.power();
     this.w.systems.lightPower?.install(this.w.systems.districts!);
     this.mission.requestCheckpoint('shelter');
-    this.say(this.s.survivors.find(r => r.key === 'rosa' || r.routine === 'treat')?.id ?? 0, l6InjuryLines.treatment);
+    const medic = this.s.survivors.find(r => r.key === 'rosa') ?? this.s.survivors.find(r => r.routine === 'treat');
+    this.say(medic?.id ?? 0, l6InjuryLines.treatment);
     w.events.on('combat.attack', e => {
       if (e.type === 'combat.attack' && e.sourceId === 1 && e.actionId === 'weapon.army-mg' && w.tick - this.s.lastShot >= 30) {
         this.s.lastShot = w.tick;

@@ -63,9 +63,11 @@ function prepare(object: Object3D, copies: MaterialCopies): void {
   });
   object.traverse(node => {
     if (!(node instanceof Mesh)) return;
+    // In Eyes she can brush the open grille. Fade the whole panel at the lens, including the latch.
+    if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
     const swap = (authored: import('three').Material): import('three').Material => {
       const material = (authored.name === 'pal_sidewalk' && steel) || authored;
-      return material instanceof PaletteMaterial ? copies(material, 'gate-leaf', source => source.frozenCopy().seeThrough()) : material;
+      return material instanceof PaletteMaterial ? copies(material, 'gate-leaf', source => source.frozenCopy().seeThrough('trim')) : material;
     };
     node.material = Array.isArray(node.material) ? node.material.map(swap) : swap(node.material);
   });
