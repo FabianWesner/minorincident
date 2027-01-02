@@ -40,6 +40,7 @@ export class BridgeFilm {
   private readonly takes: readonly Take[];
   private scene?: number;
   private moved: number[] = [];
+  private threatened = false;
   constructor(private readonly host: LevelViewHost) {
     this.film = new FilmScene(host);
     const line = (a: Point) => () => ({ a, b: east(a), floor: 0 });
@@ -62,6 +63,7 @@ export class BridgeFilm {
   /** Who of the people behind the line has to make room. */
   private cast(): void {
     const { world } = this.host;
+    this.threatened = false;
     const inPocket = (e: EntitySnapshot) =>
       !!e.civilian &&
       !e.civilian.ally &&
@@ -80,9 +82,22 @@ export class BridgeFilm {
     const { stage, shots } = this.film,
       turned = t >= gateS,
       own = t - gateS;
+    // The side entrance can let pursuers inside. Once she sees one here, keep
+    // her on guard for the rest of the shot, even if an officer knocks it down.
+    this.threatened ||= this.host.world.systems.infected!.active.some(e =>
+      !e.hidden && !e.infected?.hidden && e.health.current > 0 && e.transform.x > gateX &&
+      Math.hypot(e.transform.x - her.x, e.transform.z - her.z) < 5,
+    );
     for (const [i, id] of this.moved.slice(0, aside.length).entries()) {
       const p = aside[i];
-      stage.play(id, { at: [p.x, p.z, Math.atan2(p.z - her.z, her.x - p.x)], does: 'stand', take: 0, since: zero, watch: 1, mood: { relief: 0.4 } });
+      stage.play(id, {
+        at: [p.x, p.z, Math.atan2(p.z - her.z, her.x - p.x)],
+        does: 'stand',
+        take: 0,
+        since: zero,
+        watch: 1,
+        mood: this.threatened ? { fear: 0.5 } : { relief: 0.4 },
+      });
     }
     stage.play(1, {
       at: [her.x, her.z, turned ? 0 : Math.PI - 0.4],
@@ -90,12 +105,17 @@ export class BridgeFilm {
       does: 'stand',
       since: zero,
       watch: turned ? undefined : [gateX, 1.1, 30.4],
-      mood: { relief: turned ? 0.5 : 0, fear: turned ? 0.1 : 0.4 },
+      mood: turned && !this.threatened ? { relief: 0.5, fear: 0.1 } : { relief: 0, fear: 0.4 },
     });
     if (turned)
       shots.cast.set(
         1,
-        part(own, [
+        part(own, this.threatened ? [
+          [0, { browUp: 0.7, fear: 0.55, open: 0.25 }],
+          [0.6, { turn: 0.23, glance: 0.45, fear: 0.65, open: 0.18 }],
+          [1.4, { turn: -0.12, glance: -0.2, browDown: 0.35, press: 0.3 }],
+          [2.1, { nod: -0.04, browDown: 0.4, press: 0.4, fear: 0.35 }],
+        ] : [
           [0, { browUp: 0.7, fear: 0.35, open: 0.25 }],
           [0.7, { nod: 0.1, shut: 1, browUp: 0.6, open: 0.15 }],
           [1.4, { nod: 0.06, browUp: 0.55, press: 0.25 }],
