@@ -15,7 +15,8 @@ export interface NightCast {
 const out: Shot = { size: 'wide', frame: [0.9, 1.6, 164, 4.7, 1.25, 52, -0.6, 0.5] };
 const looksUp: Shot = { size: 'close', frame: [0, 1.34, -24, 1.45, -0.34, 30, -0.1, 0.66] };
 const neighbour: Shot = { size: 'close', frame: [0, 1.4, 26, 1.5, -0.32, 31, -0.1, 0.62] };
-const heads: Shot = { size: 'two', frame: [0.25, 1.22, 34, 2.6, 0.06, 33, -0.2, 0.6] };
+// From the open side of his pointing arm, clear of the courier as she turns.
+const heads: Shot = { size: 'two', frame: [0.85, 1.15, 86, 3.55, 0.58, 38, -0.2, 0.6] };
 const hers: Shot = { size: 'close', frame: [0, 1.31, 28, 1.3, 0, 29, -0.1, 0.7] };
 
 /** Metres she stands from where the scene is, and the others from her: they come out towards +x. */
@@ -58,7 +59,7 @@ export class NightScene {
     const { cast, at, floor } = this,
       since = zero,
       counting = t > walked + 2.5 && cast.others.length > 0,
-      seen = [...cast.others.slice(0, nightCast), ...(cast.counts === undefined ? [] : [cast.counts])],
+      seen = cast.others.slice(0, nightCast),
       next = seen[Math.floor(Math.max(0, t - walked - 2.5) / 0.36) % Math.max(1, seen.length)];
     for (const [id, p] of at) {
       const late = id === cast.her ? 0 : 0.12 * (id % 4),
