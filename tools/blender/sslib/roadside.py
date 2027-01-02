@@ -1,5 +1,6 @@
 """Service equipment, ambulance and the cut ends of a road across a gully."""
 import math
+from .ring import mark
 from . import sockets
 from .heavy_transport import fascia, letter_side, lorry_cab, rolling_stock
 from .motor_pool import coachwork, RED, GLASS
@@ -76,8 +77,7 @@ def ambulance(s):
         y = k*1.171
         s.box('belt',(-1.403,y,1.623),(3.541,.052,.319),RED)
         s.box('stripe',(-1.41,y,1.376),(3.489,.048,.077),HONEY)
-        for w,h in ((.727,.211),(.218,.727)):
-            s.box('aid',(-.407,y,2.349),(w,.068,h),RED)
+        s.mesh('aid', *mark((-.407,y,2.349), .727, .068, 'Y', (24,16,12)[s.lod]), 'backpackTeal')
         for x in (-2.889,.14):
             s.box('flasher',(x,k*.84,3.231),(.376,.269,.282),RED)
         s.box('mirror',(1.918,k*1.278,2.067),(.16,.18,.291),BLACK)

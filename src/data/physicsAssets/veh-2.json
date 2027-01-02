@@ -12,6 +12,6 @@
     "sounds": "vehicle.metal-heavy",
     "boxes": [{ "min": [-2.704999876022339, 0.0024999046325684393, -1.2], "max": [2.6950001239776613, 2.8224999046325685, 1.2] }],
     "source": "public/assets/models/veh.courier-van.glb",
-    "hash": "d6a15c3f80e10df8efe0df19cea1de51ac56441ac418db44aa9ac1af0234ce85"
+    "hash": "ea0e08179348d912ef6822cd5669c2a21bd3d02c82e6a4a9311a298876d7a71e"
   }
 }
