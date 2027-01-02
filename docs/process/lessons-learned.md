@@ -860,3 +860,8 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 ### 2027-01-02 — a level that one seed in eight could not finish (L8, lane/l8-story)
 - **Found:** a cure of 9da685fc gave the dead elephant a long body that puts people out; nobody asked what happens where he falls against a wall. One seed stood there for 20 minutes, and every test was green because they play seeds 1 and 2 for a few minutes only.
 - **Apply:** a body that pushes people away needs an answer for the corner behind it, for her and for the walker of the bots. Measure whole runs of eight seeds after such a change and look at the outcome first, at hits and health second.
+
+### 2027-01-02 — nobody vanishes in plain sight: L4 (lane/l8-story)
+- **Found:** most who went in sight in L4 were not infected let go by the director but residents who were gone in front of a shut refuge door. A refuge whose door opens now takes them in through it (`outbreak/goInside.ts`); before the others they wait until she cannot see them.
+- **Found:** hidden at the tick of arrival is not hidden a tick later: set down at the edge of a wall he is pushed aside by the next one and stands in her sight. `covered` asks with 30 cm to either side.
+- **Failed, then worked (L10):** two more people standing at the field hospital walked off to the fight before it and were gone when she came. Who is to meet her at a place comes from cover when she gets there, if there is a fight within earshot before it.
