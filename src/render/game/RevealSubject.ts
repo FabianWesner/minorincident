@@ -110,21 +110,25 @@ export class RevealSubject {
       this.part.max.set(pet.transform.x + 0.5, feet + 0.8, pet.transform.z + 0.5);
       this.join(this.part);
     }
+    // A doorway across the pavement can be farther away than the melee group.
+    const doorwayRadius = 5.5;
     // A prone body extends along the floor. Keep the reveal local even when a level reveals distant attackers.
     if (!world.entities.get(1)?.hidden)
-      for (const id of world.spatial.query({ x: current.x, z: current.z, r: input.infectedRadius }, this.near, false)) {
+      for (const id of world.spatial.query({ x: current.x, z: current.z, r: Math.max(input.infectedRadius, doorwayRadius) }, this.near, false)) {
         const e = world.entities.get(id);
         if (!e || e.hidden || e.infected?.hidden) continue;
         const { x, y, z } = e.transform;
         const c = e.civilian;
-        if (c?.survivor && c.walkOut?.steps && e.health.current > 0) this.emerging ??= e.transform;
+        const distanceSq = (x - current.x) ** 2 + (z - current.z) ** 2;
+        if (c?.survivor && c.walkOut?.steps && e.health.current > 0 && distanceSq <= doorwayRadius ** 2) this.emerging ??= e.transform;
+        if (distanceSq > input.infectedRadius ** 2) continue;
         const fallen =
           e.health.current <= 0 ||
           e.escort?.state === 'downed' ||
           (e.escort?.knockedUntil ?? 0) > world.tick ||
           (c && (c.state === 'down' || c.state === 'rising' || c.knockedUntil > world.tick));
         if (fallen && (e.infected || e.escort || c?.survivor)) {
-          if ((x - current.x) ** 2 + (z - current.z) ** 2 > 3.2 ** 2) continue;
+          if (distanceSq > 3.2 ** 2) continue;
           this.part.min.set(x - 1.25, y - 0.7, z - 1.25);
           this.part.max.set(x + 1.25, y + 0.1, z + 1.25);
         } else if (e.infected) {
