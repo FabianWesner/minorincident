@@ -1,33 +1,41 @@
 {
   "id": "bld.infirmary",
   "errors": [],
-  "triangles": 2976,
+  "triangles": 3960,
   "materials": 6,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 227.5078125,
+  "fileKB": 296.27734375,
   "dimensions": [
     7.895999908447266,
     5.204999923706055,
     9.694999694824219
   ],
-  "hash": "a0216d238da72bb870fe3d9fc29090c058a0ac719e840e2a16fefb02563c7547",
+  "hash": "588a223e662ac121d0d804987e4f982257641e78341fe0011826c2278a031fca",
   "runtime": {
     "id": "bld.infirmary",
     "errors": [],
-    "triangles": 2976,
+    "triangles": 3960,
     "materials": 6,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 53.96875,
+    "fileKB": 69.42578125,
     "dimensions": [
-      7.895924883336715,
+      7.895880320123325,
       5.204969556679362,
       9.694999694824219
     ],
-    "hash": "d16e4641dd40cf55c6fa348c6d3afdbd82bfed41f6cd265dc458c6254baf77de"
+    "hash": "11296f1073331bc3f0dd49a0910cd849fe72a1c87154270bd5d656df2b9ef9ad"
   },
   "nodes": [
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
     {
       "name": "body_pal_navy",
       "pivot": [
@@ -62,14 +70,6 @@
     },
     {
       "name": "body_pal_silver",
-      "pivot": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "body_pal_survivorRed",
       "pivot": [
         0,
         0,

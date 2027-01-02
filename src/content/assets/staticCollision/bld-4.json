@@ -1,7 +1,7 @@
 {
   "bld.clinic-annex": {
     "source": "public/assets/models/bld.infirmary.glb",
-    "hash": "9d7ec8010da2abd25c27a2f333a2f6657e65014bd3c3133b566d8d5829dc1b91",
+    "hash": "9385a1acc4ffbf2d27dc3864decf3717b77b0274b56b6e228cf816dfa86dfa0a",
     "boxes": [
       { "min": [-3.9, 0.18, -4.9], "max": [3.9, 0.35, -4.8] },
       { "min": [-3.9, 0.18, -4.8], "max": [-3.8, 0.4, 4.8] },
