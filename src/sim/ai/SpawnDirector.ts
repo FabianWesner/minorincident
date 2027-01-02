@@ -19,6 +19,8 @@ interface Request {
   position: { x: number; y?: number; z: number };
   options: InfectedSpawn;
   turning?: boolean;
+  /** He comes only where she cannot see it, whichever way she looks, and looks for such a place himself. */
+  unseen?: boolean;
   /** When he first had to look for another place to come from. */
   since?: number;
 }
@@ -332,6 +334,11 @@ export class SpawnDirector {
     if (!Number.isFinite(position.x) || !Number.isFinite(position.z)) throw new RangeError('Spawn position must be finite');
     this.queue.push({ archetype, position: { ...position }, options: { ...options } });
   }
+  /** As `request`, and she does not see him come, whichever way she looks (`Request.unseen`). */
+  requestUnseen(archetype: string, position: { x: number; y?: number; z: number }, options: InfectedSpawn = {}): void {
+    this.request(archetype, position, options);
+    this.queue[this.queue.length - 1].unseen = true;
+  }
   /** E08 turning is an on-screen transformation, rather than an off-screen population spawn. */
   requestTurn(archetype: string, position: { x: number; z: number }, variant: string): void {
     this.request(archetype, position, { variant, state: 'chase' });
@@ -391,7 +398,7 @@ export class SpawnDirector {
       let at: Request['position'] | undefined;
       if (request.turning) at = this.ai.infectedNav.clear(position.x, position.z, infectedDef(archetype).radius) ? position : undefined;
       else if (this.safe(archetype, position)) {
-        if (this.free(archetype, position)) at = position;
+        if (!request.unseen || this.free(archetype, position)) at = position;
         else {
           if (searches < entries.perTick) at = this.roundTheCorner(request);
           // Nowhere just now: the others first.

@@ -7,7 +7,6 @@ import type { Point } from '../../sim/npc/types';
 import { l7Encounters, l7Rocket } from './data';
 import { l7Corridor } from './corridor';
 import { spawnMedkits } from '../../sim/missions/kit/props';
-import { clearOnNav, findClear } from '../../core/findClear';
 import { policeAllies } from '../../data/allyRoster';
 import { infectedTraits } from '../../data/infected';
 import { level7Rules } from './rules';
@@ -21,6 +20,17 @@ import { applyPopulationPolicy, type PopulationPolicy } from '../../sim/level/wo
 import { dAtan2, dCos, dSin } from '../../core/deterministicMath';
 import { tickFields } from '../../core/ticks';
 import { raiseEscortAlarm, type EscortAlarmState } from '../../sim/npc/escortAlarm';
+import {
+  installStreetResidents,
+  l7ScatterPoint,
+  l7TrickleGapTicks,
+  l7TrickleSize,
+  peopleStreet,
+  scatterOnNav,
+  shuffleAbout,
+  takeTurns,
+  type StreetResidents,
+} from './streetResidents';
 import { arrivingSurvivors } from '../../sim/progression/Campaign';
 
 export interface L7EncounterState {
@@ -37,28 +47,14 @@ export interface L7EncounterState {
   requestedGroups?: number[];
   /** Street packs still arriving in small groups round their junction (see l7ScatterPoint). */
   trickles?: { group: number; remaining: number; cluster: number; next: number; x: number; z: number }[];
+  /** Who stands about in the first streets from the start and has not had his turn. */
+  residents?: StreetResidents[];
   alarm?: EscortAlarmState;
 }
 /** Eighteen metres covers the three-column formation (corridor group check and straggler warnings). */
 /** The concurrent cap (the budget halves levelCap for LOW, yielding the authored 100); get-ups hold their slot. */
 export const l7Population: PopulationPolicy = { levelCap: l7Encounters.concurrentCap, strict: true };
 const l7FollowerRangeM = 18;
-/** PO 2026-12-16: "they're coming in bulks, which is very easy to kill them with a rocket launcher. I think you should
- * let them come from all directions and with low density." A street pack arrives as small groups (2-4) round its
- * junction: group `cluster` on a golden-angle bearing (every direction in turn), 20-34 m out, members 3 m apart across
- * the bearing. Pure function of its inputs (deterministic, tier-free). */
-export function l7ScatterPoint(centre: Point, group: number, cluster: number, member: number, size: number): Point {
-  const across = member - (size - 1) / 2;
-  const bearing = cluster * 2.399963 + (group % 7) * 0.9,
-    ring = 20 + (cluster % 4) * 4.5 + Math.abs(across) * 1.2;
-  const cx = dCos(bearing),
-    cz = dSin(bearing);
-  return { x: centre.x + cx * ring - cz * across * 3, z: centre.z + cz * ring + cx * across * 3 };
-}
-/** Members per small group: 2, 3, 4, 2, ... */
-const l7TrickleSize = (cluster: number) => 2 + (cluster % 3);
-/** Ticks between two small groups of one street pack. */
-const l7TrickleGapTicks = 20;
 /** L7-E1 owns population and physical group passage. Boarding/departure is owned by L7-E2. */
 export class LevelSevenEncounters {
   state: L7EncounterState = { started: false, roster: [], arrivals: [], finalReady: false, passageReady: false, waitAt: 0 };
@@ -70,6 +66,7 @@ export class LevelSevenEncounters {
     private readonly world: SimWorld,
     private readonly carried?: readonly EntitySnapshot[],
   ) {
+    installStreetResidents(world, () => this.state.residents);
     world.events.on('infected.attack', event => {
       if (event.type !== 'infected.attack') return;
       const follower = world.entities.get(event.targetId);
@@ -188,6 +185,10 @@ export class LevelSevenEncounters {
     // admitted it one victim at a time at rocket range and removed all contact.
     this.state.requestedGroups = [l7Encounters.firstStreetGroup];
     this.group(l7Encounters.firstStreetGroup, l7Encounters.streets[0], 28, 3, true);
+    for (const [i, count] of l7Encounters.residents.entries())
+      this.populate(l7Encounters.firstStreetGroup + i + 1, l7Encounters.streets[i + 1]!, count, l7Encounters.advanceAlphaCounts[i]!);
+    const { count: verge, asideM } = l7Encounters.rear;
+    this.populate(l7Encounters.firstStreetGroup + 4, l7Encounters.rear, verge, 0, asideM);
     // Eight ordinary rifle soldiers screen the moving column; eight hold the
     // boarding approach and the heavier corridor.
     // These remain normal, mortal
@@ -224,33 +225,33 @@ export class LevelSevenEncounters {
       p = w.entities.get(1)!.transform,
       due = this.state.trickles?.filter(t => t.remaining > 0 && t.next <= w.tick) ?? [];
     for (const t of due) {
-      // Round the pack's own junction (requested while the column is still on its way there).
-      const anchor = { x: t.x, z: t.z };
-      const size = Math.min(t.remaining, l7TrickleSize(t.cluster));
-      for (let m = 0; m < size; m++) {
-        const at = this.scatterOnNav(l7ScatterPoint(anchor, t.group, t.cluster, m, size), anchor, p),
-          q = this.roadConnected(this.clearPoint(at, 0.35), anchor, 0.35);
-        w.systems.infected!.director.request(
-          'infected.runner',
-          { ...q, y: 0.7 + w.systems.districts!.pavingHeight(q.x, q.z) },
-          { pack: t.group, state: 'idle', yaw: Math.PI },
-        );
-      }
+      const size = Math.min(t.remaining, l7TrickleSize(t.cluster)),
+        street = this.state.residents?.find(r => r.group === t.group);
+      const came = street ? takeTurns(w, street, size, false, this.comeForHer) : 0;
+      if (came < size)
+        for (const at of this.clusterPlaces(t, t.group, t.cluster, size - came, p))
+          w.systems.infected!.director.requestUnseen('infected.runner', at, { pack: t.group, state: 'idle', yaw: Math.PI });
       t.remaining -= size;
       t.cluster++;
       t.next = w.tick + l7TrickleGapTicks;
     }
   }
-  /** A small group's slot inside a block moves toward each fallback in turn (the anchor, then the courier) until a
-   * clear cell is within 4 m. The courier always stands on the nav, so every authored member is admitted. */
-  private scatterOnNav(at: Point, ...fallbacks: Point[]): Point {
-    const clear = clearOnNav(this.world.systems.infected!.nav, 0.35);
-    for (const to of fallbacks)
-      for (let k = 0; k < 6; k++) {
-        const p = { x: at.x + ((to.x - at.x) * k) / 6, z: at.z + ((to.z - at.z) * k) / 6 };
-        if (findClear(p, { from: 0, to: 4, step: 0.5 }, clear)) return p;
-      }
-    return fallbacks.at(-1)!;
+  /** Where the small group `cluster` of a street comes in, round the pack's own junction. */
+  private clusterPlaces({ x, z }: Point, group: number, cluster: number, size: number, courier: Point) {
+    const anchor = { x, z };
+    return Array.from({ length: size }, (_, m) => {
+      const at = scatterOnNav(this.world, l7ScatterPoint(anchor, group, cluster, m, size), anchor, courier),
+        q = this.roadConnected(this.clearPoint(at, 0.35), anchor, 0.35);
+      return { ...q, y: 0.7 + this.world.systems.districts!.pavingHeight(q.x, q.z) };
+    });
+  }
+  private readonly comeForHer = (id: number): void => void this.world.systems.infected!.press(id, 1, this.world.tick + 20 * 60);
+  /** The pack of a street, or `count` of it, on the places its small groups would come in at, `asideM` from the middle of the road. */
+  private populate(group: number, centre: Point, count: number, alphas: number, asideM = 0): void {
+    this.group(group, centre, 0, alphas, true);
+    const places = (cluster: number, size: number) =>
+      this.clusterPlaces(centre, group, cluster, size, centre).filter(at => Math.abs(at.z - centre.z) >= asideM);
+    (this.state.residents ??= []).push(peopleStreet(this.world, group, count, places));
   }
   /** An authored street pack must stand on a cell connected to its own road. A
    * clear cell inside an enclosed frontage strip (the service alleys behind the
@@ -276,7 +277,7 @@ export class LevelSevenEncounters {
   }
   private group(group: number, centre: Point, count: number, alphas: number, resident = false): void {
     const ai = this.world.systems.infected!;
-    const admit = resident ? ai.spawn.bind(ai) : ai.director.request.bind(ai.director);
+    const admit = resident ? ai.spawn.bind(ai) : ai.director.requestUnseen.bind(ai.director);
     // These authored groups occupy the street, including Northgate's raised
     // terraces. Supply their layer explicitly; the generic spawn defaults to
     // ground level so actors beneath an overhead deck remain beneath it.
@@ -284,20 +285,14 @@ export class LevelSevenEncounters {
       const p = this.roadConnected(this.clearPoint(at, radius), centre, radius);
       return { ...p, y: 0.7 + this.world.systems.districts!.pavingHeight(p.x, p.z) };
     };
-    const finalAlphaSpots = [
-      { x: -64, z: 50 },
-      { x: -43, z: 41.7 },
-      { x: -59, z: 41.7 },
-      { x: -49, z: 50 },
-      { x: -54, z: 45 },
-      { x: -47, z: 46 },
-    ];
     const priorAlphas = this.state.arrivals.filter(arrival => arrival.group === group && arrival.alpha).length;
-    if (priorAlphas < alphas) {
+    const street = this.state.residents?.find(r => r.group === group);
+    if (street && !resident) takeTurns(this.world, street, alphas, true, this.comeForHer);
+    else if (priorAlphas < alphas) {
       for (let i = priorAlphas; i < alphas; i++) {
         const at =
           group === l7Encounters.finalGroup
-            ? finalAlphaSpots[i % finalAlphaSpots.length]!
+            ? l7Encounters.finalAlphaSpots[i % l7Encounters.finalAlphaSpots.length]!
             : {
                 x: centre.x + (group === l7Encounters.firstStreetGroup ? 8.5 : 0) + Math.floor(i / 2) * 2.5,
                 z: centre.z + (i % 2 ? 1 : -1) * (3 + Math.floor(i / 2) * 2),
@@ -389,7 +384,7 @@ export class LevelSevenEncounters {
     const rearGroup = l7Encounters.firstStreetGroup + 4;
     if (p.x <= 185 && !requested.includes(rearGroup)) {
       requested.push(rearGroup);
-      this.group(rearGroup, { x: 225, z: 15 }, 70, 0);
+      this.group(rearGroup, l7Encounters.rear, 70, 0);
     }
     for (const [i, centre] of l7Encounters.streets.slice(1).entries()) {
       const group = l7Encounters.firstStreetGroup + i + 11;
@@ -429,6 +424,7 @@ export class LevelSevenEncounters {
     if (!s.started && w.systems.combat!.runner.loadout.activeEntries().some(e => e.id === 'weapon.rocket-launcher')) this.start();
     this.advanceEncounters();
     this.trickle();
+    shuffleAbout(w, s.residents, this.comeForHer);
     this.recordArrivals();
     const finals = s.finalReady ? [] : s.arrivals.filter(a => a.group === l7Encounters.finalGroup);
     s.finalReady ||=
@@ -504,7 +500,7 @@ export class LevelSevenEncounters {
         // starts a pursuit. The shared unrestricted wander can cross half the
         // district during the approach and leave the final corridor empty.
         // Street packs (trickled small groups) and the rear ranks come for the courier on arrival.
-        if (e.infected!.pack > l7Encounters.firstStreetGroup) ai.press(e.id, 1, w.tick + 20 * 60);
+        if (e.infected!.pack > l7Encounters.firstStreetGroup && !e.infected!.scripted) this.comeForHer(e.id);
         const brain = e.infected!.human;
         if (brain) brain.leashM = 5;
         s.arrivals.push({
