@@ -17,9 +17,9 @@ const at = (x: number, z: number): Point => ({ x: gateX + x, z });
 export const marks = { her: at(8.4, 0), officers: [at(6.3, 1.9), at(5.7, 0.9), at(6.1, 2.95), at(4.9, 0.1)] } as const;
 const east = (p: Point): Point => ({ x: p.x + 1, z: p.z });
 
-// A fixed spot above the bus lane. At shoulder height the evacuees could veto every angle,
+// A fixed spot above the centre lane, between the watchtowers. At shoulder height the evacuees could veto every angle,
 // leaving the gameplay camera on empty paving while the actors stood on their marks.
-const gate: Shot = { size: 'wide', inside: true, frame: [0, 1.1, -35, 12, 5.8, 39, -0.5, 0.5] };
+const gate: Shot = { size: 'wide', inside: true, frame: [0, 1.1, -7, 10.7, 3.9, 40, -0.5, 0.5] };
 const face: Shot = { size: 'close', frame: [0, 1.2, -16, 1.6, 0.05, 26, -0.12, 0.85] };
 const group: Shot = { size: 'two', frame: [0, 1.32, 7, 4.5, 0.08, 34, -0.3, 0.8] };
 const buses: Shot = { size: 'wide', frame: [0, 1.35, -38, 7.6, 0.35, 42, -0.4, 0.5] };
@@ -111,6 +111,9 @@ export class GateFilm {
         at: [p.x, p.z, turned ? -inward : Math.PI],
         take: +turned,
         does: i === 1 ? 'listen' : 'stand',
+        // The officer nearest the left edge settles both hands on the belt. The long
+        // change from hands behind the back to arms folded swept through the next face.
+        grips: turned && i === 2 ? [p.x + 0.28, 0.74, p.z - 0.23, p.x + 0.34, 0.76, p.z + 0.12] : undefined,
         since: zero,
         watch: turned ? (!i && theirs > 1.2 ? 1 : next) : [gateX, 1.1, 0],
         mood: { relief: turned ? 0.6 : 0.1 },
