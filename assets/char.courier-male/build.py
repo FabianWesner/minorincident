@@ -9,6 +9,8 @@ from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
+sys.path.insert(0,str(REPO/'tools/blender'))
+from sslib.ring import mark
 SEX = 'male'
 ID = 'char.courier-' + SEX
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -240,10 +242,9 @@ bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier=
 ell('orange cap visor',(centerx+rx*.81,0,rim-.012),(rx*.75,ry*.87,.021),'orange','head',48,16)
 tube('visor piping',[(centerx+rx*.8, -ry*.85,rim-.010),(centerx+rx*1.40,-ry*.60,rim-.010),(centerx+rx*1.56,0,rim-.010),(centerx+rx*1.40,ry*.60,rim-.010),(centerx+rx*.8,ry*.85,rim-.010)],.006,'schoolBusYellow','head')
 ell('cap top button',(centerx,0,top+.005),(.018,.019,.008),'backpackTeal','head',16,8)
-# White front panel is nearly vertical at the bottom; cross pieces stand proud of it.
+# White front panel is nearly vertical at the bottom; the ring stands proud of it.
 crossz=rim+.053; crossx=centerx+rx*.96+.008
-box('medical cross upright',(crossx,0,crossz),(.014,.027,.085),'backpackTeal','head',.004)
-box('medical cross crossbar',(crossx+.002,0,crossz),(.014,.080,.026),'backpackTeal','head',.004)
+mesh('cap ring', *mark((crossx+.002,0,crossz), .085, .014), 'backpackTeal', 'head')
 for angle in [-1.12,1.12,2.30,3.97,5.16]:
     points=[]
     for k in range(1,11):
@@ -459,8 +460,7 @@ def build_lod(detail,output_path):
         cosine=math.cos(math.tau*(j+.5)/seg)
         face.material_index=0 if cosine>.45 else (2 if cosine<-.6 else 1)
     proxyell('distant visor',(centerx+rx*.81,0,rim-.012),(rx*.75,ry*.87,.021),'orange','head',12,4)
-    lowbox('distant cross upright',(crossx,0,crossz),(.014,.027,.085),'backpackTeal','head')
-    lowbox('distant cross bar',(crossx+.002,0,crossz),(.014,.080,.026),'backpackTeal','head')
+    mesh('cap ring', *mark((crossx+.009,0,crossz), .085, 0, count=12), 'backpackTeal', 'head')
     p,size=bounds(['tee.shell' if SEX=='female' else 'courier polo'])
     lowbox('distant orange shirt',p,size,'orange','torso')
     p,size=bounds(['shorts seat' if SEX=='female' else 'cargo_waist'])
