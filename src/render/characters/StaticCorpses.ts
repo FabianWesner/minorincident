@@ -31,7 +31,7 @@ import { staticInstanceAttributes } from '../StaticInstanceAttributes';
 import { SpatialHash } from '../../sim/spatial/SpatialHash';
 import { corpseLod, distantBodyM } from '../lodPolicy';
 import { appendBodyContact } from '../ContactShadows';
-import { solidLargeCorpse } from '../../sim/world/SolidRegistry';
+import { infectedTraits } from '../../data/infected';
 import { frozenStencil } from './figureStencil';
 
 const CELL = 40;
@@ -288,7 +288,7 @@ export class StaticCorpses extends Group {
       page = this.createPage(cellKey, source, material, clip, frame, hiddenParts, look?.hidesHair);
     }
     const index = page.keys.length;
-    if (!index) page.large = solidLargeCorpse(e);
+    if (!index) page.large = !!e.civilian?.enclosureAnimal || !!infectedTraits(e.archetype)?.solidCorpse;
     page.mesh.count = index + 1;
     page.mesh.visible = true;
     this.slots.set(instanceKey, { page, index });
