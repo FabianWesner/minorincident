@@ -69,6 +69,7 @@ export class HeroCamera {
   private mode: PerspectiveMode = 'game';
   private manual = false;
   private suspended = false;
+  private down = 0;
   /** A film showed the ride from outside. Until her feet are on the ground it stays there: seconds for her to rise. */
   private aboard = 0;
   scenery?: DistrictOcclusion;
@@ -187,6 +188,7 @@ export class HeroCamera {
       this.release();
       return;
     }
+    const retry = this.fall.active;
     if (this.falls(player, focus, seconds, scenery, !!passenger)) return;
     const scripted = !!storyShot(world)?.camera || player.survivor?.diedAt != null;
     // A checkpoint can respawn inside a different building. A fly-through
@@ -206,6 +208,7 @@ export class HeroCamera {
     // The way back up would pass through the roof as well.
     const entering = (this.mode === 'game') !== (chosen === 'game') && view.streetPreview && view.streetRoom > 0;
     this.select(scripted ? 'game' : chosen, player, focus);
+    if (retry && this.mode !== 'game' && !passenger) this.faceOpenGround();
     if (this.suspended || entering || this.landed) {
       this.cut = true;
       this.suspended = false;
@@ -219,6 +222,12 @@ export class HeroCamera {
     // The film was the ride: now the lens is at her back at once, not first at the back of the vehicle.
     const ride = view.streetPreview && !(landing && !player.hidden) ? passenger : undefined;
     const carrier = this.follow(player, focus, seconds, ride);
+    const knock = player.survivor?.knockdown;
+    // Drop quickly with her, then ease up over the last second of the get-up.
+    const progress = view.streetPreview && carrier === 'foot' && knock
+      ? Math.max(0, Math.min(1, (world.tick - knock.started) / 18, (knock.until - world.tick) / 60))
+      : 0;
+    this.down = progress * progress * (3 - 2 * progress);
     this.seated(ride);
     this.change(carrier);
     if (landing && this.cut && carrier === 'foot') {
@@ -249,6 +258,18 @@ export class HeroCamera {
       }
     }
     this.present(carrier);
+  }
+  /** A rescue checkpoint can face a closed door. Look along the street once on return, leaving subsequent turns alone. */
+  private faceOpenGround(): void {
+    const from = this.eye.copy(this.feet).addScaledVector(up, eyeHeight);
+    const room = (turn: number) =>
+      freeReach(this.world, this.scenery, from, lookDirection(this.heading + turn, 0, this.probe), 3, this.view.streetTrim);
+    if (room(0) >= 1.5) return;
+    for (const turn of [Math.PI / 2, -Math.PI / 2, Math.PI]) {
+      if (room(turn) < 2) continue;
+      this.heading += turn;
+      break;
+    }
   }
   /** She dies on foot: the camera stays the one that was chosen until she is up again, and then stands at her new place at once. */
   private falls(player: EntitySnapshot, focus: { x: number; y: number; z: number }, seconds: number, scenery?: DistrictOcclusion, aboard = false): boolean {
@@ -412,7 +433,7 @@ export class HeroCamera {
     // A rider looks at the road; the load on the rack and the bar are at the lower edge.
     const tilt = load ? (riding ? 0.1 : 0.18) : 0;
     this.lookDown += (tilt - this.lookDown) * (1 - Math.exp(-9 * seconds));
-    const height = preview ? eyeHeight - 0.07 : eyeHeight;
+    const height = preview ? eyeHeight - 0.07 - this.down * 0.72 : eyeHeight;
     if (preview && this.world.systems.mountedGun?.mounted) this.pitch = Math.min(gunPitch[1], Math.max(gunPitch[0], this.pitch));
     const eye = this.wanted.position.copy(this.feet).addScaledVector(up, height);
     if (preview) this.clear.place(this.world, eye, seconds, this.glide === 0);
@@ -499,6 +520,8 @@ export class HeroCamera {
     if (round) {
       keepInPicture(forward.copy(this.eye).sub(position).normalize(), this.side.copy(this.feet).sub(position));
       if (carrier === 'foot') frameFeet(forward, this.side, this.pitch, this.wanted.fov);
+      // The usual target is several metres ahead. Look at her on the ground without moving the boom through cover.
+      if (this.down) forward.lerp(this.side.addScaledVector(up, 0.25).normalize(), this.down).normalize();
     }
   }
   private blend(seconds: number): void {
