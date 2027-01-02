@@ -1604,6 +1604,8 @@ async function l10CarriedRetry(): Promise<void> {
     vi.spyOn(ai.director, 'unwatched').mockImplementation(apart);
     // Nav is resident only near the crash site at load, so the rule is exercised on the first road group.
     const group = cureEncounters.find(g => g.id === 'crash-bend')!;
+    // She has met them: who still stands at his place is put there anew by the checkpoint and not carried.
+    (encounters.state.released ??= []).push(group.id);
     const [killerSlot, bystanderSlot] = cureEncounterSlots(group);
     const lane = (encounters.state.laneOffsets ?? {})[group.id] ?? 0,
       slot = { x: killerSlot.x, z: killerSlot.z + lane };

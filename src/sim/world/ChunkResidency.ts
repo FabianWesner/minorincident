@@ -315,7 +315,7 @@ export class ChunkResidency {
       for (const record of JSON.parse(saved) as SleepingEntity[]) {
         const e = record.entity;
         const weight = 1;
-        const seen = () => !!record.trimmed && !ai!.director.unwatched(e.transform, e.transform.y - 0.7);
+        const seen = () => !!record.trimmed && !ai!.director.wellHidden(e.transform, e.transform.y - 0.7);
         if (e.infected && !e.corpse && (!ai || !ai.population.admits(weight) || seen())) {
           waiting.push(record);
           continue;
