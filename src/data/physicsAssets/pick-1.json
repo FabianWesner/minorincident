@@ -10,7 +10,7 @@
     "flammable": false,
     "boxes": [{ "min": [-0.125, 9.536743172944284e-9, -0.375], "max": [0.125, 0.7300000095367432, 0.375] }],
     "source": "public/assets/models/pick.medkit.glb",
-    "hash": "4894397fa44410e8587c9652a51f4002dac5fc3e03c289344d8720144a977c71"
+    "hash": "31c1d5e60b07c6a085a755e1b833b1bbb02ca8a057e2b4afd641e271e75db9f2"
   },
   "pick.soda": {
     "class": "light",
