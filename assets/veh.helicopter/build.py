@@ -9,6 +9,7 @@ import bpy, bmesh
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools/blender'))
+from sslib.ring import mark as panel_ring
 from sslib.distance import tier_argument, export_variant, build_native_lods
 DISTANCE = tier_argument()
 if '--lod-only' in sys.argv:
@@ -41,6 +42,7 @@ def mat(token, h, rough=.4, metal=0, emission=0):
         b.inputs['Emission Color'].default_value=color(h); b.inputs['Emission Strength'].default_value=emission
     m.diffuse_color=color(h); M[token if not emission else 'emit_'+token]=m
     return m
+mat('backpackTeal','2f6e6a',.28)
 mat('survivorRed','d9363e',.28); mat('picketWhite','f2e6dc',.35)
 mat('uiDark','25222c',.19,.25); mat('asphalt','5b4f5c',.42,.45)
 mat('sidewalk','b9a4a0',.27,.65); mat('woodWarm','b0703f',.38,.45)
@@ -173,8 +175,12 @@ for s in [-1,1]:
     patch('aft red stripe',-1.52,-.61,s*1.97,s*2.065,'survivorRed',proud=.090,nx=14,nt=3)
     # Conformal medical insignia follows the rear cabin, with distinct offsets.
     patch('medical white panel',-1.54,-.63,s*.90,s*1.96,'picketWhite',proud=.055)
-    patch('medical cross vertical',-1.17,-1.02,s*1.04,s*1.51,'survivorRed',proud=.130,nx=5,nt=12)
-    patch('medical cross horizontal',-1.40,-.78,s*1.20,s*1.34,'survivorRed',proud=.205,nx=14,nt=4)
+    verts, faces = panel_ring((0,0,0), .62, 0 if DISTANCE else .02, count=(24,16,12)[DISTANCE])
+    if DISTANCE and s > 0:
+        faces = [f[::-1] for f in faces]
+    points = [surf(-1.09+u, s*1.27-v*.76, .13-depth*s) for depth,u,v in verts]
+    mesh('cabin shell ring',points,faces,'backpackTeal',smooth=False)
+
     mark=text('RESCUE','RESCUE',(-1.04,s*.90,1.33),.22,'survivorRed',s)
     bpy.context.view_layer.update()
     for vertex in mark.data.vertices:

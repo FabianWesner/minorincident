@@ -1,7 +1,7 @@
 import { Group, type Object3D } from 'three';
 import { buildingDoors } from '../../../data/buildingDoors';
 import type { DistrictView } from '../../../render/DistrictView';
-import { box, disc, honey, bone, sea } from '../../../render/district/signCanvas';
+import { box, disc, medicalRing, honey, bone, sea } from '../../../render/district/signCanvas';
 import { reflection, shop } from './shopSigns';
 
 type Brush = CanvasRenderingContext2D;
@@ -91,8 +91,7 @@ export function reception(side: number) {
     for (const y of [438, 457, 541]) box(c, 0, y, 384, y === 457 ? 74 : 7, '#ecfff4c9');
     for (const x of [67, 192, 317]) {
       disc(c, x, 493, 24, '#298094');
-      box(c, x - 5, 478, 10, 30, '#dcfff6');
-      box(c, x - 15, 488, 30, 10, '#dcfff6');
+      medicalRing(c, x, 493, 15, '#dcfff6');
     }
     reflection(c);
   };
@@ -114,7 +113,7 @@ export function hall(c: Brush) {
     box(c, x, 26, 104, 15, '#ffffff', 6);
     box(c, x + 6, 43, 92, 4, '#529dc6');
   }
-  // Two ward doors with round windows, cabinets, and the desk with the cross.
+  // Two ward doors with round windows, cabinets, and the desk with the ring.
   for (const x of [150, 760]) {
     box(c, x, 150, 116, 300, '#2589aa');
     box(c, x + 8, 158, 100, 292, '#63bbd0');
@@ -124,7 +123,6 @@ export function hall(c: Brush) {
   box(c, 346, 322, 332, 128, '#298094', 9);
   box(c, 336, 310, 352, 16, '#ecfff4', 5);
   disc(c, 512, 388, 33, '#dcfff6');
-  box(c, 505, 367, 14, 42, '#298094');
-  box(c, 491, 381, 42, 14, '#298094');
+  medicalRing(c, 512, 388, 21, '#298094');
   box(c, 0, 450, 1024, 30, '#1a6c87');
 }

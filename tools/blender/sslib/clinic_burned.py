@@ -2,13 +2,13 @@
 
 The L1 lab accident blows the annex windows out and burns it; L2 (a few hours later, same town) shows the aftermath.
 Built from the integrated base exports (model.glb / model.lod1.glb / model.lod2.glb), never re-modelled, so it reads
-as the same building at the game camera: same shell, sign and cross, bollards, paving and fence line, every node,
+as the same building at the game camera: same shell, sign and ring, bollards, paving and fence line, every node,
 pivot and collider anchor at its base transform.
 
 Damage (Blender +X front, Z up, metres):
 - soot: vertex colours (the base AO layer) darken with height and above every opening; flame-shaped soot plumes
   (explicit overlay polygons, readable on the coarse LOD1/LOD2 walls) climb from the windows and doors;
-- glazing blown: every window and door pane becomes a dark void; the lamp and the cross are unlit;
+- glazing blown: every window and door pane becomes a dark void; the lamp and the ring are unlit;
 - doors blown: the right leaf hangs open off its hinge, the left is pushed half open;
 - awning burned off: the canvas is gone, two charred frame bars sag down;
 - roof partly collapsed: a ragged hole over the front-left room with charred joists, a slab sagging into it and a dark
@@ -146,7 +146,7 @@ def swap_material(obj, token):
 
 
 def blow_glazing():
-    """Every pane is gone (dark void), the lamp is dead, the cross is unlit and sooted."""
+    """Every pane is gone (dark void), the lamp is dead, the ring is unlit and sooted."""
     for obj in [o for o in bpy.context.scene.objects if o.type == 'MESH']:
         if not obj.data.materials[0].name.startswith('emi_'):
             continue

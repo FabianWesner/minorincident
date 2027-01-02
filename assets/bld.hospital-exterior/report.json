@@ -1,7 +1,7 @@
 {
   "id": "bld.hospital-exterior",
   "tier": "Hero",
-  "triangles": 85300,
+  "triangles": 85404,
   "draw_calls": 26,
   "materials": [
     "emi_windowGlow",

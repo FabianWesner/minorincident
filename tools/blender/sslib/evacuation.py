@@ -2,6 +2,7 @@
 Authored heights refer to the unchanged layout posts. All lengths in metres."""
 import json
 import math
+from .ring import mark
 from pathlib import Path
 from . import palette, sockets
 from .street_frontages import lettering
@@ -133,8 +134,7 @@ def canopy(s):
     if s.lod<2:
         for j in SIDES:
             s.box('strap',(1.179,y+.652*j,2.124),(.099,.094,.349),DARK)
-            for i in (-1,1):
-                s.box('cross',(x,y+j*1.369,1.016),(.683 if i==1 else .166,.094,.166 if i==1 else .683),WHITE)
+            s.mesh('aid', *mark((x,y+j*1.369,1.016), .683, .094, 'Y', 16), WHITE)
         s.box('floor',(1.285,y,.05),(.631,1.626,.1),STEEL)
 
 

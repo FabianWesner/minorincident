@@ -1,5 +1,6 @@
 """Fittings in the service alcoves, facing positive X."""
 import math
+from .ring import mark
 from . import sockets, palette
 from .subway_fixtures import light
 
@@ -38,6 +39,5 @@ def cold_case(s):
                 s.box('shoe',(.23*k,side*.369,.136),(.078,.081,.208),INK)
         face=k*.257
         s.box('badge',(face,0,.348),(.026,.335,.325),IVORY)
-        for w,h in ((.202,.072),(.071,.207)):
-            s.box('firstAid',(k*.274,0,.348),(.019,w,h),JADE)
+        s.mesh('firstAid', *mark((k*.274,0,.348), .207, .019, count=(20,16,12)[s.lod]), JADE)
     s.box('grip',(0,0,.966),(.083,.493,.063),GOLD)

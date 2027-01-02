@@ -61,7 +61,7 @@
       { "min": [-4.788165092468262, 2.1599595451354983, -0.26], "max": [-0.7881650924682617, 2.679959545135498, 0.26] }
     ],
     "source": "public/assets/models/veh.helicopter.glb",
-    "hash": "70cef665f32cb1fb50b8285464cc32b9ae4223d2e364fb031987bd036dc81845"
+    "hash": "41d07d2ca09640fada79d47784589456d600cf383930d395b9dfb89fa6a3cbf9"
   },
   "veh.train-freight": {
     "class": "heavy",

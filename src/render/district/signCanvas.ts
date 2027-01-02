@@ -24,6 +24,13 @@ export function disc(c: Brush, x: number, y: number, r: number, color: string) {
   c.arc(x, y, r, 0, Math.PI * 2);
   c.fill();
 }
+export function medicalRing(c: Brush, x: number, y: number, radius: number, color: string) {
+  c.beginPath();
+  c.arc(x, y, radius, 0, Math.PI * 2);
+  c.arc(x, y, radius * 0.66, 0, Math.PI * 2, true);
+  c.fillStyle = color;
+  c.fill('evenodd');
+}
 export function box(c: Brush, x: number, y: number, w: number, h: number, color: string, r: number | number[] = 0) {
   c.fillStyle = color;
   c.beginPath();

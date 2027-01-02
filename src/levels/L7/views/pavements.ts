@@ -1,5 +1,5 @@
 import { Rng } from '../../../core/Rng';
-import { bone, box, disc, honey } from '../../../render/district/signCanvas';
+import { bone, box, disc, medicalRing, honey } from '../../../render/district/signCanvas';
 import { palette } from '../../../data/palette';
 
 type Ink = CanvasRenderingContext2D;
@@ -34,8 +34,7 @@ export function civicSquare(c: Ink) {
     c.rotate(Math.PI / 16);
     box(c, -0.52, 4.82, 1, 1.31, i % 4 ? granite[i % 5] : honey, 0.076);
   }
-  box(c, -1.7, -0.54, 3.4, 1.08, bone);
-  box(c, -0.54, -1.7, 1.08, 3.4, bone);
+  medicalRing(c, 0, 0, 1.7, bone);
   c.restore();
   for (const [x, z, r] of [
     [7, 9, 6],

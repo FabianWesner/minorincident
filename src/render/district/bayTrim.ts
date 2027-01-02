@@ -73,8 +73,7 @@ export function station() {
   s.box(shadow, [0, 0.49, 0.044], [7.82, 0.148, 0.11]);
   // Raised first aid enamel on the centre post.
   s.box('#137267', [0, 1.68, 0.093], [0.699, 0.702, 0.143], 0.056);
-  s.box(linen, [0, 1.68, 0.172], [0.397, 0.135, 0.02]);
-  s.box(linen, [0, 1.68, 0.175], [0.135, 0.397, 0.02]);
+  s.medicalRing(linen, [0, 1.68, 0.175], 'z', 0.397, 0.02);
   return s;
 }
 

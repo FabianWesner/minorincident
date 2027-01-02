@@ -1,31 +1,31 @@
 {
   "id": "veh.rescue-unit",
   "errors": [],
-  "triangles": 8118,
+  "triangles": 8326,
   "materials": 7,
   "drawCalls": 7,
   "animatedDrawCalls": 0,
-  "fileKB": 565.71875,
+  "fileKB": 573.2265625,
   "dimensions": [
     6.700922966003418,
     3.371999979019165,
     2.7360000610351562
   ],
-  "hash": "9244a714adadfdfbf03608779db43530c8a7ec4c0b7891c4c11430d156c8ddb5",
+  "hash": "f18a5a1e27eee833540a7cb2db231e3f388a17eb75fcd9ec143d514762e98dff",
   "runtime": {
     "id": "veh.rescue-unit",
     "errors": [],
-    "triangles": 8118,
+    "triangles": 8326,
     "materials": 7,
     "drawCalls": 7,
     "animatedDrawCalls": 0,
-    "fileKB": 128.84375,
+    "fileKB": 130.03125,
     "dimensions": [
       6.700922966003418,
       3.372036463100997,
       2.73603468007934
     ],
-    "hash": "4990ad3113adee6379ea7eacddfbdb5f153291fa368b4ba6df2d664b209e5681"
+    "hash": "4fcd3a65f47cafb3d2ad1ee39fe68dcfabdc6db21474e00190f9350ba9fbe869"
   },
   "nodes": [
     {

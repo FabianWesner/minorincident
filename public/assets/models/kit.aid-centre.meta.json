@@ -1,31 +1,31 @@
 {
   "id": "kit.aid-centre",
   "errors": [],
-  "triangles": 20124,
+  "triangles": 20236,
   "materials": 8,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 1488.90234375,
+  "fileKB": 1491.40234375,
   "dimensions": [
     12.59000015258789,
     3.176753044128418,
     10.54800033569336
   ],
-  "hash": "7f02d058d8d6d9756f54f1dbf372dac2d8bde5bc6c387d6c6eb19c97226284cc",
+  "hash": "a0904868cbf31c1d3b0d20e6d18f2e6b61658f5acd411e18401e0326de4d21c0",
   "runtime": {
     "id": "kit.aid-centre",
     "errors": [],
-    "triangles": 20124,
+    "triangles": 20236,
     "materials": 8,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 348.23828125,
+    "fileKB": 348.44921875,
     "dimensions": [
       12.59000015258789,
       3.1767974261176395,
       10.54782812551783
     ],
-    "hash": "cae658b3266797dca885ec2f12d671dd3060de7723c253361f7ec48cedc5771a"
+    "hash": "b2edc488d4e187f7b6177d31c2c0ddc5a44c8596166f5d89fe8c2d7fa9f8c5f0"
   },
   "nodes": [
     {

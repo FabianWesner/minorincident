@@ -1,7 +1,7 @@
 {
   "prop.package-courier": {
     "source": "public/assets/models/prop.package-courier.glb",
-    "hash": "24c19fcdb22bfecefd325a2787dfa61bc73b09392b7019b33e61c55abfcf0c35",
+    "hash": "bb7130ba78bfdefad90ca65027795c241f39b0efb6d1ccfc12f0f9ed80526b1d",
     "boxes": [{ "min": [-0.255, 0.429, -0.3675], "max": [0.255, 0.461, 0.3675] }]
   }
 }

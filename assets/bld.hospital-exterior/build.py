@@ -4,6 +4,8 @@ Static meshes merge per material; roof and hinged doors retain their assemblies.
 """
 import argparse, json, math, random, sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/blender"))
+from sslib.ring import badge
 import os
 import bpy
 from mathutils import Matrix, Vector
@@ -92,27 +94,19 @@ for z in [3.45,6.25,9.70]:
     for y in [-8.54,8.54]:box('side course',(-.25,y,z),(7.58,.14,.22),'picketWhite')
 box('teal ribbon',(3.58,0,5.14),(.16,17,2.05),'backpackTeal')
 for y in [-8.58,8.58]:box('side ribbon',(-.25,y,5.14),(7.45,.16,2.05),'backpackTeal')
-# Large name panel left; central risalit carries the unmistakable raised red cross.
+# Large name panel left; central risalit carries the unmistakable raised ring.
 box('name panel',(3.64,-3.4,7.90),(.20,10.10,2.84),'picketWhite',bevel=.05)
 text('SUNSET GROVE',(3.97,-3.4,8.57),8.4,.59)
 text('COMMUNITY HOSPITAL',(3.97,-3.4,7.66),9.1,.57)
 box('cross tower',(3.89,3.05,7.02),(.78,3.55,8.29),'picketWhite',bevel=.08)
-# Continuous extruded cross outline: no overlapping or coplanar bars.
-def cross(name,x,y,z,span,stem,depth,mat):
-    h=span/2; t=stem/2
-    outline=[(-t,-h),(t,-h),(t,-t),(h,-t),(h,t),(t,t),(t,h),(-t,h),(-t,t),(-h,t),(-h,-t),(-t,-t)]
-    verts=[(xx,y+yy,z+zz) for xx in [x-depth/2,x+depth/2] for yy,zz in outline]
-    faces=[tuple(reversed(range(12))),tuple(range(12,24))]
-    faces += [(i,(i+1)%12,(i+1)%12+12,i+12) for i in range(12)]
-    mesh=bpy.data.meshes.new(name);mesh.from_pydata(verts,[],faces);mesh.update()
-    o=bpy.data.objects.new(name,mesh);bpy.context.collection.objects.link(o)
-    return finish(o,name,mat,body,.025)
-cross('cross shadow rim',4.42,3.05,8.70,2.64,1.04,.075,'uiDark')
-cross('red cross',4.59,3.05,8.70,2.50,.91,.13,'survivorRed')
+# The rim sits behind the coloured ring.
+finish(badge((4.42,3.05,8.70),2.64,.075,count=24),'ring rim','uiDark')
+finish(badge((4.59,3.05,8.70),2.50,.13,count=24),'hospital ring','backpackTeal')
 # Panel joints are inset-color narrow raised beads, >3mm away from underlying wall.
 for y in [-7,-5,-3,-1,1,5,7]:
     for z in [1.95,7.84]:box('facade joint',(3.759 if z>7 else 3.516,y,z),(.012,.025,2.35),'sidewalk',bevel=.003)
 for z in [4.35,6.55,9.25]:box('tower seam',(4.291,3.05,z),(.014,3.38,.025),'sidewalk',bevel=.003)
+
 
 # Glazing assemblies: dark recess, teal casing, amber panes and proud mullions.
 def window_front(x,y,z,w=1.35,h=1.68,lit=True,parent=body):
@@ -297,7 +291,7 @@ def build_lod(level):
     for y in [-8.6,8.6]:B('teal side',(-.25,y,5.14),(7.45,.20,2.05),'backpackTeal')
     B('name panel',(3.70,-3.4,7.90),(.25,10.10,2.84),'picketWhite')
     B('cross tower',(3.89,3.05,7.02),(.78,3.55,8.29),'picketWhite')
-    cross('red cross',4.59,3.05,8.70,2.50,.91,.13,'survivorRed')
+    finish(badge((4.59,3.05,8.70),2.50,.13,count=12),'hospital ring','backpackTeal')
     if level==1:
         text('SUNSET GROVE',(3.97,-3.4,8.57),8.4,.59,flat=True)
         text('COMMUNITY HOSPITAL',(3.97,-3.4,7.66),9.1,.57,flat=True)

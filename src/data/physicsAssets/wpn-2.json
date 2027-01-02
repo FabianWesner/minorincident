@@ -15,6 +15,6 @@
       { "min": [-1.1, 5.960464455334602e-9, 0.8300000429153442], "max": [1.1, 0.8000000059604645, 1.3300000429153442] }
     ],
     "source": "public/assets/models/wpn.minigun-mounted.glb",
-    "hash": "46d8596149fe5818f4054456e7610c2781c3d7214c23b4f6a722e32dbbe97970"
+    "hash": "40e86247fc4b2b04a8f7cedb71cb9f80ba0ee9b71cba70faea675c9e32999dcc"
   }
 }

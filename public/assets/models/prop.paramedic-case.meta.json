@@ -1,31 +1,31 @@
 {
   "id": "prop.paramedic-case",
   "errors": [],
-  "triangles": 924,
+  "triangles": 1068,
   "materials": 4,
   "drawCalls": 4,
   "animatedDrawCalls": 0,
-  "fileKB": 71.8125,
+  "fileKB": 77.078125,
   "dimensions": [
     0.5669999718666077,
     0.9975000023841858,
     0.8299999833106995
   ],
-  "hash": "bc83769c2e8ec4467f75d453e5df8ec0fe0e019629fff0e967122cbcd315db03",
+  "hash": "f435a87d09334efd8db811d77f3b912fd4f5128bcf080d72af25a7b5bcaba205",
   "runtime": {
     "id": "prop.paramedic-case",
     "errors": [],
-    "triangles": 924,
+    "triangles": 1068,
     "materials": 4,
     "drawCalls": 4,
     "animatedDrawCalls": 0,
-    "fileKB": 19.73828125,
+    "fileKB": 20.2265625,
     "dimensions": [
       0.5669862222481601,
       0.9975000023841858,
       0.8300069449447561
     ],
-    "hash": "7666bdfb7e4d0b7ec650e0d6fa3f47ab808aaffa5a1d3d0db34f994479ed70d2"
+    "hash": "8ea3a4d7a2e974e86d7fecb0e431c72fdf17cb978bc7f306fd515287f9a5543d"
   },
   "nodes": [
     {
