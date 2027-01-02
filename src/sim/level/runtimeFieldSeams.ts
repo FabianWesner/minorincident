@@ -566,8 +566,8 @@ export const runtimeFieldSeams = {
     reason: 'L2 requests a knockdown when its authored fire-engine drive hits an actor.',
   },
   'src/sim/combat/Damage.ts:DamageEvent.permanent': {
-    levels: ['L8', 'L9', 'L10'],
-    reason: 'L8 requests permanent lethal damage for its authored arena attack; the L9 train smashes infected for good.',
+    levels: ['L2', 'L8', 'L9', 'L10'],
+    reason: 'L8 requests permanent lethal damage for its authored arena attack; the L9 train smashes infected for good; L2 police stop whoever got in behind her for good.',
   },
   'src/sim/world/SolidGeometry.ts:SolidBox.holdsBodies': {
     levels: ['L3'],
