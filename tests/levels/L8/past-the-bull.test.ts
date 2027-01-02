@@ -5,6 +5,7 @@
  */
 import { expect, test } from 'vitest';
 import { LevelEightBot } from '../../../src/debug/bot/levels/L8/bot';
+import { bullRise } from '../../../src/levels/L8/views/bullCrossing';
 import { l8Of } from '../../../src/levels/L8/access';
 import { missionControls } from '../../../src/sim/missions/controls';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
@@ -54,11 +55,17 @@ test('shut in between him, the wall and the barrier, she pushes on towards the g
   const world = await yard({ x: 104.4, z: 64.3, yaw: -1.27 }, { x: 106.6, z: 66.3 });
   try {
     const her = world.entities.get(1)!;
+    let highest = 0;
     for (let tick = 0; tick < 4 * 60; tick++) {
       world.setInput({ move: { x: -1, z: 0 } });
       world.update();
+      const rise = bullRise(world);
+      if (tick < 45) expect(rise).toBe(0);
+      highest = Math.max(highest, rise);
       her.health.current = 100;
     }
+    expect(highest).toBeGreaterThan(1);
+    expect(bullRise(world)).toBe(0);
     expect(her.transform.x).toBeLessThan(101);
   } finally {
     world.dispose();
@@ -75,6 +82,7 @@ test('where there is a way round him nobody walks through him', async () => {
       world.update();
       her.health.current = 100;
       const { x, z } = her.transform;
+      expect(bullRise(world)).toBe(0);
       nearest = Math.min(nearest, Math.hypot(Math.max(0, Math.abs(x - 94) - 1.5), z - 56));
     }
     expect(nearest).toBeGreaterThan(1.3);

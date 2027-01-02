@@ -1,4 +1,5 @@
 /** Level 8 views: the flamingo landing pads, the arena/perimeter gates, and a camera that never pulls to an arena. */
+import { bullCrossing } from './bullCrossing';
 import type { LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
 import { L8FlamingoLandings } from './L8FlamingoLandings';
 import { Sanctuary } from './Sanctuary';
@@ -159,6 +160,7 @@ export const levelEightViews: LevelViews = {
     // locked the zoom ("The camera should not move when I enter an animal [cage]").
     const views: LevelView[] = [
       zooExitView(host),
+      bullCrossing(host),
       new ZooMissionUI(host),
       flamingoLandings(host),
       { camera: () => host.view.pull(0, 0, 0, 0), dispose: () => {} },
