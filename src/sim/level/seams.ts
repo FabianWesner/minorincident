@@ -199,7 +199,6 @@ export const levelSeams = {
     'combat.status.end': { levels: ['L4'], reason: 'The war leaves the flames at the cellar door outside when she goes down.' },
     'combat.overrideRestoreSequence': { levels: ['L10'], reason: 'L10 restores the sequence above retained pursuit rocket IDs.' },
     'combat.overrideIntent': { levels: ['L9'], reason: 'The crossing claims combat intent while its authored hatch sequence is committed.' },
-    'infected.setOrderInterruptionHeld': { levels: ['L4'], reason: 'L4 keeps a routed cohort on its authored leg.' },
     'infected.setScriptedFlowAllowed': { levels: ['L4'], reason: 'L4 permits its inside courier approach to use the courier flow field.' },
     'infected.releasePin': { levels: ['L8'], reason: 'The zoo releases its authored pin after the courier struggles free.' },
     'npcs.civilians.outbreak.steps.complete': {
@@ -219,7 +218,7 @@ export const levelSeams = {
     'infected.setFarBrainCadence': { levels: ['L3'], reason: 'L3 sets its authored cadence for distant infected brains.' },
     'infected.setPlayerHearingBias': { levels: ['L3'], reason: 'L3 sets the hearing bias used by its retreat contact policy.' },
     'infected.setCombatHold': { levels: ['L10'], reason: 'The finale holds a committed Mega attack through its reveal window.' },
-    'infected.director.request': { levels: ['L7'], reason: 'L7 street packs and trickle groups enter through the shared director queue so they are admitted off screen.' },
+    'infected.director.requestUnseen': { levels: ['L7'], reason: 'L7 street packs and trickle groups enter through the shared director queue so they are admitted off screen.' },
     'infected.clearCombatHolds': { levels: ['L10'], reason: 'The finale releases its committed Mega attack after the reveal window.' },
     'infected.completeAlphaAcquisition': {
       levels: ['L5'],
