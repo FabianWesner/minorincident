@@ -1599,7 +1599,9 @@ async function l10CarriedRetry(): Promise<void> {
       ai = world.systems.infected!,
       player = world.entities.get(1)!;
     vi.spyOn(world.systems.chunks!, 'resident').mockReturnValue(true);
-    vi.spyOn(ai.director, 'safe').mockImplementation((_id, at) => Math.hypot(at.x - player.transform.x, at.z - player.transform.z) >= 18);
+    const apart = (at: { x: number; z: number }) => Math.hypot(at.x - player.transform.x, at.z - player.transform.z) >= 18;
+    vi.spyOn(ai.director, 'safe').mockImplementation((_id, at) => apart(at));
+    vi.spyOn(ai.director, 'unwatched').mockImplementation(apart);
     // Nav is resident only near the crash site at load, so the rule is exercised on the first road group.
     const group = cureEncounters.find(g => g.id === 'crash-bend')!;
     const [killerSlot, bystanderSlot] = cureEncounterSlots(group);

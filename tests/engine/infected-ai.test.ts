@@ -45,6 +45,7 @@ import { l10EncountersOf } from '../../src/levels/L10/services';
 import { l3Of } from '../../src/levels/L3/access';
 import { testInternals as combatInternals } from '../../src/sim/combat/Combat';
 import { testInternals as l3Internals } from '../../src/levels/L3/LevelThreeCollapse';
+import { hiddenNear } from '../../src/sim/ai/hiddenWays';
 import { spawnDummy } from '../../src/debug/dummies';
 
 const worlds: SimWorld[] = [];
@@ -1295,7 +1296,12 @@ test('perception: sight cone, facing-independent gunshots, silent melee misses, 
     ai.population.reserve('test', ai.population.cap - 1);
     w.systems.chunks!.update();
     expect(w.entities.get(assault), 'the reserved assault member stays simulated').toBeDefined();
-    expect(w.entities.get(ambient), 'excess ambient pressure yields its slot').toBeUndefined();
+    expect(w.entities.get(ambient), 'nobody vanishes before her eyes').toBeDefined();
+    const corner = hiddenNear(w, { x: Math.round(x) + 4, z: Math.round(z) }, 2)!;
+    Object.assign(w.entities.get(ambient)!.transform, corner);
+    w.systems.chunks!.update();
+    expect(w.entities.get(assault), 'the reserved assault member stays simulated').toBeDefined();
+    expect(w.entities.get(ambient), 'excess ambient pressure yields its slot as soon as she cannot see him').toBeUndefined();
     // L10-04: the route budget counts that sleeper, since it wakes as soon as the count allows.
     expect(
       w.systems.chunks!.sleepingInfectedNear(player.transform),
