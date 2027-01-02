@@ -774,7 +774,7 @@ export class InteractionView extends Group {
     {
       const obstacles: PromptRect[] = [
         ...document.querySelectorAll<HTMLElement>(
-          '.hud-tracker,.hud-survivor-vitals,.hud-vitals,.hud-map,.hud-weather,.hud-weapon-rack,.mission-subtitle,.story-bubble,.onboarding,[data-touch-action],[data-testid="pause-button"],[data-testid="home-button"]',
+          '.hud-tracker,.hud-survivor-vitals,.hud-vitals,.hud-map,.hud-weather,.hud-weapon-rack,.mission-subtitle,.story-bubble,.onboarding,[data-corgi-warning],[data-touch-action],[data-testid="pause-button"],[data-testid="home-button"]',
         ),
       ].flatMap(obstacle => {
         const style = getComputedStyle(obstacle),
