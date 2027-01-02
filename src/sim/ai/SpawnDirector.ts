@@ -305,8 +305,18 @@ export class SpawnDirector {
   /** All there is to stand behind. */
   private get walls(): CoverWall[] {
     const districts = this.ai.world.systems.districts?.districts ?? [];
-    if (this.hiding?.districts !== districts || !this.hiding.walls.length) this.hiding = { districts, walls: opaqueWalls(districts) };
+    if (this.hiding?.districts !== districts || !this.hiding.walls.length)
+      this.hiding = { districts, walls: [...opaqueWalls(districts), ...this.screens] };
     return this.hiding.walls;
+  }
+  private screens: readonly CoverWall[] = [];
+  /** What a level puts down on its way that is as good as a house to stand behind (a lorry across the verge). */
+  setScreens(screens: readonly CoverWall[]): void {
+    this.screens = screens;
+    this.hiding = undefined;
+  }
+  get screened(): boolean {
+    return this.screens.length > 0;
   }
   /** `safe` in every view: nobody sees him come into being, neither in the picture of the game nor from where she stands. */
   unseen(id: string, position: { x: number; z: number }): boolean {
