@@ -38,6 +38,8 @@ export class RevealSubject {
   private readonly vehicle = new Box3();
   private readonly part = new Box3();
   private readonly near: number[] = [];
+  /** Second opening in the leaves for a survivor climbing out beside the courier. */
+  emerging?: Transform;
   companionId = -1;
   private companionSearch = 0;
 
@@ -65,6 +67,7 @@ export class RevealSubject {
   /** Builds the subject and sets the hull retain uniform; returns the companion position when it joined the subject. */
   update(world: SimWorld, input: RevealInput): { x: number; y: number; z: number } | undefined {
     const { current } = input;
+    this.emerging = undefined;
     const feet = current.y - 0.7;
     this.subject.min.set(current.x - 0.55, feet, current.z - 0.55);
     this.subject.max.set(current.x + 0.55, feet + 1.9, current.z + 0.55);
@@ -114,6 +117,7 @@ export class RevealSubject {
         if (!e || e.hidden || e.infected?.hidden) continue;
         const { x, y, z } = e.transform;
         const c = e.civilian;
+        if (c?.survivor && c.walkOut?.steps && e.emerging && e.health.current > 0) this.emerging ??= e.transform;
         const fallen =
           e.health.current <= 0 ||
           e.escort?.state === 'downed' ||
