@@ -172,7 +172,7 @@ export class FallShot {
       .lerp(way, smooth(Math.min(1, this.time / (shoulder ? 0.4 : lookSeconds))))
       .normalize();
     // Allow for a backward fall toward the lens while the boom is still drawing out.
-    const extra = shoulder ? 12 * smooth(Math.min(1, this.time / 0.35)) * (1 - t) : 0;
+    const extra = shoulder ? 14 * smooth(Math.min(1, this.time / 0.35)) * (1 - 0.4 * t) : 0;
     shown.fov = this.fov + (fov - this.fov) * t + extra;
   }
 }
