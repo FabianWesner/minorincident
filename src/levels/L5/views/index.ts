@@ -128,11 +128,11 @@ class MetroFinaleCamera implements LevelView {
     f.x += (x - f.x) * k;
     f.y += (feet - f.y) * k;
     f.z += (z - f.z) * k;
-    // Look along the front of the stairs rather than down the queue: the five unchanged simulation slots then have
-    // distinct screen silhouettes.
-    const arrival = Math.min(1, Math.max(0, (world.tick - metro.metroAt) / 120));
-    const angle = view.azimuth + (Math.PI * 0.43 - view.azimuth) * arrival * arrival * (3 - 2 * arrival);
-    this.offset.setFromSphericalCoords(view.radius, view.polar, angle).add(f);
+    // Rise above the twin lamps and the near return as the queue turns down the steps.
+    const arrival = Math.min(1, Math.max(0, (world.tick - metro.metroAt) / 90));
+    const ease = arrival * arrival * (3 - 2 * arrival);
+    const angle = view.azimuth + (Math.PI * 0.39 - view.azimuth) * ease;
+    this.offset.setFromSphericalCoords(view.radius, view.polar - 0.42 * ease, angle).add(f);
     view.cinematic({ position: this.offset.toArray() as [number, number, number], target: f.toArray() as [number, number, number] });
   }
   dispose(): void {
