@@ -496,10 +496,10 @@ export class EntityAssets extends Group {
     // Keep disembarked passengers in the store, off the live scene graph.
     for (const copy of this.passengers.values()) if (!copy.visible && copy.parent) copy.removeFromParent();
   }
-  /** The next free window seat; in a full coach the one right behind the door, whose passengers stand further back. */
+  /** The window behind the door is her mark and the dog sits beside it, even when earlier rows are empty. */
   private courierSeatIndex(id: number): number | undefined {
     const roster = this.busRoster(id, true);
-    return roster.includes(1) ? undefined : Math.min(20, Math.ceil(roster.length / 4) * 4);
+    return roster.includes(1) ? undefined : 20;
   }
   /** The courier beside the scripted roster. */
   courierSeat() {

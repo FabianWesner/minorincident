@@ -206,4 +206,10 @@ test('film passenger takes a free coach window without replacing any roster memb
   expect(assets.courierSeat()).toBe(seat);
   expect(seat.position.x).toBeGreaterThan(1);
   expect(roster).toHaveLength(24);
+  // A smaller group used to put her at the back while the camera stayed by the door.
+  const window = seat.position.clone();
+  for (const count of [20, 16, 12, 4, 0]) {
+    roster.length = count;
+    expect(assets.courierSeat()?.position).toEqual(window);
+  }
 });
