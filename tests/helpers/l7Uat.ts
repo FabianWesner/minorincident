@@ -95,7 +95,12 @@ async function checkL7Route() {
     expect(residents.length).toBeGreaterThan(0);
     expect(residents.every(e => e.appearance?.entityId === e.id && e.appearance.asset.startsWith('npc.'))).toBe(true);
     const alphas = w.systems.infected!.active.filter(e => e.archetype === 'infected.alpha');
-    expect(alphas, 'the opening cap contains its three authored Alphas').toHaveLength(3);
+    const her = w.entities.get(1)!.transform,
+      // Those of the next two streets stand about in their own place from the start (2027-01-02), and are not after her.
+      later = alphas.filter(e => e.infected!.scripted);
+    expect(alphas.length - later.length, 'the opening cap contains its three authored Alphas').toBe(3);
+    expect(later.map(e => e.infected!.pack).sort()).toEqual([702, 702, 703]);
+    for (const e of later) expect(Math.hypot(e.transform.x - her.x, e.transform.z - her.z)).toBeGreaterThan(80);
     expect(
       alphas.every(e => e.health.max === 450 && e.health.current === 450),
       'L7 Alpha toughness is level-local',

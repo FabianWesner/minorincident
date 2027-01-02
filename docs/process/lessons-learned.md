@@ -844,3 +844,9 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** a dear check that runs only every 10th tick misses a moment that lasts one tick. Spare it while nothing depends on it, and ask in the very tick that decides.
 - **Found:** a mask on a lit material that reads the lit normal turns the whole model black (L8 gates). Use the geometry's normal there.
 - **Apply:** pictures of a shader change count only when WebGPU and WebGL were both looked at.
+
+### 2027-01-02 — three views, unseen arrivals
+- **Found:** two ticks can pass in one picture, so a flag that stands for one tick is missed by the drawing. Count up (`shots.cuts`) and compare the number.
+- **Found:** "nobody may appear in view" cured in the shared SpawnDirector left a level with 18 of 200 infected. Such a rule is asked for by the request that needs it; the brief demands how many stand near her before and after.
+- **Found:** a close shot that shows the dog better hid her face. A cure of one shot is looked at for what the shot was made for.
+- **Apply:** whatever moves and has lost its collider (a rolling bin) needs a rule for her: she pushes it, or it waits.
