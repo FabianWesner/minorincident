@@ -27,9 +27,13 @@ function fireTruckCrew(host: LevelViewHost): LevelView {
     if (!car || transition?.kind !== 'enter') { host.presentBoardingRoute([]); return; }
     const p = car.entity.transform, def = car.physics.def, c = Math.cos(p.yaw), s = Math.sin(p.yaw);
     const rearX = p.x - c * (def.length / 2 + 0.8), rearZ = p.z + s * (def.length / 2 + 0.8);
-    const dx = s * (def.width / 2 + 0.7), dz = c * (def.width / 2 + 0.7), yaw = p.yaw + Math.PI / 2;
-    host.presentBoardingRoute([{ x: rearX - dx, z: rearZ - dz, yaw, ticks: 20 },
-      { x: rearX + dx, z: rearZ + dz, yaw, ticks: 40 }]);
+    const dx = s * (def.width / 2 + 0.7), dz = c * (def.width / 2 + 0.7);
+    // The door starts opening at tick 60. Reach its step on foot before climbing.
+    host.presentBoardingRoute([
+      { x: rearX - dx, z: rearZ - dz, yaw: p.yaw + Math.PI, ticks: 5 },
+      { x: rearX + dx, z: rearZ + dz, yaw: p.yaw - Math.PI / 2, ticks: 20 },
+      { x: p.x + c * def.doorX + dx, z: p.z - s * def.doorX + dz, yaw: p.yaw, ticks: 35 },
+    ]);
   };
   sync();
   return { stage: 'early', update: sync, story: sync, prewarm: sync, dispose: () => { const vehicle = host.vehicles(); if (vehicle) vehicle.presentedCrew = undefined; host.presentBoardingRoute([]); } };
@@ -94,6 +98,9 @@ class LevelTwoCamera implements LevelView {
   }
   camera({ seconds, zoomFloor }: LevelCameraFrame): void {
     const { world, view } = this.host;
+    // Stay outside until the visible courier has finished the climb.
+    const rescue = world.systems.missions?.state.l2;
+    view.streetCutaway = rescue?.phase === 'alarm' && !!rescue.seated && !world.entities.get(1)?.hidden;
     if (world.scenario === 'L2') view.zoomFloor = l2RescueView(world, view.playerZoom, zoomFloor, seconds);
     this.station.update();
     this.film.update();
@@ -111,12 +118,20 @@ class LevelTwoCamera implements LevelView {
       player.transform.y,
       truck.transform.z + Math.sin(truck.transform.yaw) * 2.5,
     );
+    // Keep the rear step above the radio caption, then ease back towards the cab.
+    const boarding = world.systems.vehicles?.transition;
+    if (boarding?.kind === 'enter') {
+      const shift = 2 * (1 - MathUtils.smoothstep(world.tick - boarding.tick, 25, 75));
+      out.x += shift;
+      out.z += shift;
+    }
     return true;
   }
   dispose(): void {
     this.film.dispose();
     this.station.dispose();
     this.bridge.dispose();
+    this.host.view.streetCutaway = false;
     this.host.view.streetTrim = undefined;
   }
 }

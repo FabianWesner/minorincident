@@ -221,7 +221,13 @@ export class HeroCamera {
     const carrier = this.follow(player, focus, seconds, ride);
     this.seated(ride);
     this.change(carrier);
-    if (landing && this.cut && carrier === 'foot') this.pastCar();
+    if (landing && this.cut && carrier === 'foot') {
+      // The exterior shot can swing round the truck without turning the passenger's head.
+      this.exitHeading = view.perspective.mode === 'eyes' ? this.heading : undefined;
+      this.pastCar();
+    }
+    if (this.landed && carrier === 'foot') this.lookAlongDoor();
+    if (!landing) this.exitHeading = undefined;
     if (ride) {
       // Do not fly through the roof to switch between cab and chase.
       this.glide = 1;
@@ -263,6 +269,8 @@ export class HeroCamera {
       this.cover = fallCover(this.levels, scenery, this.feet);
       const roof = this.cover.occludesSegment(this.eye.copy(this.feet).addScaledVector(up, 1.35), this.probe.copy(this.feet).addScaledVector(up, 4));
       fall.begin(world, this.cover, shown, this.feet, this.heading, view.streetRoom > 0 || roof, view.streetTrim);
+      // The fall can bring the lens closer than the depth offset used above a crowd.
+      this.above = 0;
       this.mode = 'behind';
       this.glide = 1;
     }
@@ -277,6 +285,7 @@ export class HeroCamera {
     return true;
   }
   private landed = false;
+  private exitHeading?: number;
   /** After the film of a ride, until she stands on the ground. */
   private stepsDown(seconds: number, passenger: boolean): boolean {
     const before = this.aboard > 0;
@@ -309,6 +318,16 @@ export class HeroCamera {
     const along = wrap(-car.transform.yaw - this.heading);
     this.round = this.turned = Math.abs(along) < Math.PI / 2 ? along : wrap(along + Math.PI);
     this.gone = 0;
+  }
+  /** On the cut back into Eyes, keep a free glance, but look along the cab if facing into its side. */
+  private lookAlongDoor(): void {
+    const exit = this.world.systems.vehicles?.transition;
+    if (exit?.kind !== 'exit') return;
+    const car = this.world.entities.get(exit.carId);
+    if (this.exitHeading !== undefined) this.heading = this.exitHeading;
+    if (car && exit.side * Math.sin(this.heading + car.transform.yaw) < -0.35) {
+      this.heading = -car.transform.yaw;
+    }
   }
   /** The lens turns with a vehicle that somebody else drives. Through her eyes she looks around from there. */
   private seated(ride?: EntitySnapshot): void {

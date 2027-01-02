@@ -61,6 +61,7 @@ export const levelSeams = {
     'survivor.carrying': { levels: ['L1'], reason: 'The opening story assigns the courier package during its delivery.' },
     'survivor.invulnerableUntil': { levels: ['L9'], reason: 'The crossing protects the courier briefly after its authored crash.' },
     'survivor.velocity': { levels: ['L10'], reason: 'The finale supplies a stationary courier pose for its closing view.' },
+    'entity.body': { levels: ['L10'], reason: 'The finale gives a cured actor back what the infected body had lost.' },
     'entity.civilian': { levels: ['L10'], reason: 'The finale reconstructs a civilian component when an infected actor is cured.' },
     'entity.combat': { levels: ['L10'], reason: 'The finale reconstructs combat state when an infected actor is cured.' },
     'entity.corpse': { levels: ['L10'], reason: 'The finale clears corpse state when restoring a cured actor.' },

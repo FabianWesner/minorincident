@@ -159,16 +159,18 @@ test('death and level lenses go first', () => {
 });
 
 test.each(['behind', 'eyes'] as const)('she falls before the same camera: %s stays with her, above her, and gives way afterwards', mode => {
-  const { view, player, tick, allow } = stage();
+  const { view, player, tick, allow, hero } = stage();
   view.streetPreview = true;
   allow(mode);
   tick(40);
   const feet = player.transform.y - 0.72,
     last = view.playLens!.position.clone(),
     lowest = Math.min(last.y, feet + 1.35);
+  hero.above = 1;
   player.survivor!.diedAt = 7;
   for (let i = 0; i < 110; i++) {
     tick();
+    expect(hero.above).toBe(0);
     const { position } = view.playLens!;
     expect(position.distanceTo(last)).toBeLessThan(0.12);
     // Never lower than her shoulders: nobody looks up her legs.
@@ -582,6 +584,31 @@ test('in a small room the picture cuts back to the game view: no frame lies betw
   view.present(0);
   expect(view.camera.position.y).toBeCloseTo(above, 5);
   expect(view.playLens).toBeUndefined();
+});
+
+test.each([-1, 1])('Eyes turns away from a blocking cab only on landing, side %i', side => {
+  const { view, player, hero, allow, tick } = stage();
+  view.streetPreview = true;
+  allow('eyes');
+  tick(30);
+  const car = { id: 7, transform: { ...player.transform, yaw: 0, z: player.transform.z - side * 2 } } as EntitySnapshot;
+  Object.assign(hero.world.systems, { vehicles: { transition: { kind: 'exit', carId: 7, side } } });
+  hero.world.entities.get = id => id === 7 ? car : player;
+  const arrive = (heading: number) => {
+    view.filmFallback = true;
+    hero.advance(player, car.transform, 1 / 60, undefined, car);
+    view.filmFallback = false;
+    hero.heading = heading;
+    tick(20);
+    expect(view.eye).toBe(hero);
+  };
+  arrive(-side * Math.PI / 2);
+  expect(hero.heading).toBeCloseTo(0);
+  hero.turn(-side, 0);
+  tick();
+  expect(hero.heading).toBeCloseTo(-side);
+  arrive(side);
+  expect(hero.heading).toBeCloseTo(side);
 });
 
 test('getting out of a car, the lens behind her comes down on a way one can follow', () => {
