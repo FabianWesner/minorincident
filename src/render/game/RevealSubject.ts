@@ -117,7 +117,7 @@ export class RevealSubject {
         if (!e || e.hidden || e.infected?.hidden) continue;
         const { x, y, z } = e.transform;
         const c = e.civilian;
-        if (c?.survivor && c.walkOut?.steps && e.emerging && e.health.current > 0) this.emerging ??= e.transform;
+        if (c?.survivor && c.walkOut?.steps && e.health.current > 0) this.emerging ??= e.transform;
         const fallen =
           e.health.current <= 0 ||
           e.escort?.state === 'downed' ||
