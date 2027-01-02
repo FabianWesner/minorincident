@@ -10,7 +10,7 @@ import { View, feetOffset } from '../../../src/render/View';
 import { deferred } from '../../../src/presentation/deferred';
 import type { LevelViewHost } from '../../../src/render/levelView';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
-import { throughBars } from '../../../src/levels/L1/views/clinic';
+import { entranceLights, throughBars } from '../../../src/levels/L1/views/clinic';
 import { ParcelShots, behindPlants } from '../../../src/levels/L1/views/parcelShots';
 import { loadMission } from '../../../tools/sim-runner/load';
 
@@ -167,6 +167,15 @@ for (const [anchor, sizes] of [
       if (side === 'right') expect(seen.get(anchor)).toBeGreaterThan(10);
       expect(wrong).toEqual([]);
     });
+
+test('the Annex alarm lights the rim and leaves the centre of the sign clear', () => {
+  const lights = entranceLights();
+  const bvh = new MeshBVH(lights);
+  const hit = (x: number) => bvh.raycastFirst(new Ray(new Vector3(x, 3.31, 4), new Vector3(0, 0, -1)), DoubleSide);
+  expect(hit(-2.21)).toBeNull();
+  expect(hit(-2.01)).toBeTruthy();
+  lights.dispose();
+});
 
 test('the clerk stays in the picture although the dog stands beside her way, out and back', async () => {
   const { world, mission } = await loadMission('L1', 1),
