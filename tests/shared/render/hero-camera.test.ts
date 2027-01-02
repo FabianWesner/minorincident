@@ -693,3 +693,24 @@ test.each(['behind', 'eyes'] as const)('a %s retry at a closed door looks along 
   tick();
   expect(hero.heading).toBeCloseTo(0);
 });
+
+test.each(['behind', 'eyes'] as const)('a knockdown lowers the %s view and releases it as she stands', mode => {
+  const { view, player, tick, allow, hero } = stage();
+  view.streetPreview = true;
+  allow(mode);
+  tick(60);
+  const position = view.playLens!.position;
+  const before = position.y;
+  const pitch = hero.pitch;
+  const floor = () => new Vector3(4, 0.25, -3).project(view.camera).y;
+  const standing = floor();
+  player.survivor!.knockdown = { started: 0, until: 120 };
+  hero.world.tick = 30;
+  tick();
+  if (mode === 'behind') expect(floor()).toBeGreaterThan(standing + 0.3);
+  else expect(position.y).toBeLessThan(before - 0.5);
+  expect(hero.pitch).toBe(pitch);
+  hero.world.tick = 120;
+  tick();
+  expect(floor()).toBeCloseTo(standing, 2);
+});

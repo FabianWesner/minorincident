@@ -69,6 +69,7 @@ export class HeroCamera {
   private mode: PerspectiveMode = 'game';
   private manual = false;
   private suspended = false;
+  private down = 0;
   /** A film showed the ride from outside. Until her feet are on the ground it stays there: seconds for her to rise. */
   private aboard = 0;
   scenery?: DistrictOcclusion;
@@ -221,6 +222,12 @@ export class HeroCamera {
     // The film was the ride: now the lens is at her back at once, not first at the back of the vehicle.
     const ride = view.streetPreview && !(landing && !player.hidden) ? passenger : undefined;
     const carrier = this.follow(player, focus, seconds, ride);
+    const knock = player.survivor?.knockdown;
+    // Drop quickly with her, then ease up over the last second of the get-up.
+    const progress = view.streetPreview && carrier === 'foot' && knock
+      ? Math.max(0, Math.min(1, (world.tick - knock.started) / 18, (knock.until - world.tick) / 60))
+      : 0;
+    this.down = progress * progress * (3 - 2 * progress);
     this.seated(ride);
     this.change(carrier);
     if (landing && this.cut && carrier === 'foot') {
@@ -426,7 +433,7 @@ export class HeroCamera {
     // A rider looks at the road; the load on the rack and the bar are at the lower edge.
     const tilt = load ? (riding ? 0.1 : 0.18) : 0;
     this.lookDown += (tilt - this.lookDown) * (1 - Math.exp(-9 * seconds));
-    const height = preview ? eyeHeight - 0.07 : eyeHeight;
+    const height = preview ? eyeHeight - 0.07 - this.down * 0.72 : eyeHeight;
     if (preview && this.world.systems.mountedGun?.mounted) this.pitch = Math.min(gunPitch[1], Math.max(gunPitch[0], this.pitch));
     const eye = this.wanted.position.copy(this.feet).addScaledVector(up, height);
     if (preview) this.clear.place(this.world, eye, seconds, this.glide === 0);
@@ -505,6 +512,8 @@ export class HeroCamera {
     // Where the way from her shoulder swings past her head it has to be longer at once, or the lens would stand in her.
     this.reach = Math.max(least, free < this.reach || this.glide === 0 ? free : this.reach + (free - this.reach) * (1 - Math.exp(-5 * seconds)));
     this.eye.copy(this.pivot).addScaledVector(forward, this.boom.ahead());
+    // Lower the point of interest, keeping the shoulder camera and its clearance above her.
+    this.eye.y -= this.down * 0.96;
     position.multiplyScalar(this.reach).add(this.pivot);
     if (round && carrier === 'foot') this.vehicles?.clearLens(this.feet, position);
     const ground = this.world.systems.districts?.groundHeight(position.x, position.z) ?? 0;
