@@ -222,6 +222,7 @@ export class HeroCamera {
     this.seated(ride);
     this.change(carrier);
     if (landing && this.cut && carrier === 'foot') this.pastCar();
+    if (this.landed && carrier === 'foot') this.lookAlongDoor();
     if (ride) {
       // Do not fly through the roof to switch between cab and chase.
       this.glide = 1;
@@ -309,6 +310,15 @@ export class HeroCamera {
     const along = wrap(-car.transform.yaw - this.heading);
     this.round = this.turned = Math.abs(along) < Math.PI / 2 ? along : wrap(along + Math.PI);
     this.gone = 0;
+  }
+  /** On the cut back into Eyes, keep a free glance, but look along the cab if facing into its side. */
+  private lookAlongDoor(): void {
+    const exit = this.world.systems.vehicles?.transition;
+    if (exit?.kind !== 'exit') return;
+    const car = this.world.entities.get(exit.carId);
+    if (car && exit.side * Math.sin(this.heading + car.transform.yaw) < -0.35) {
+      this.heading = -car.transform.yaw;
+    }
   }
   /** The lens turns with a vehicle that somebody else drives. Through her eyes she looks around from there. */
   private seated(ride?: EntitySnapshot): void {
