@@ -152,10 +152,10 @@
     "sam-infected": 3073,
     "neighbour-woman-infected": 2559,
     "elder-infected": 3452,
-    "clerk-infected": 3711,
-    "builder-infected": 4945,
-    "alpha-screamer": 6697,
-    "skater-infected": 2975
+    "clerk-infected": 3683,
+    "skater-infected": 2975,
+    "alpha-screamer": 6678,
+    "builder-infected": 4991
   },
   "L7": {
     "office-woman": 2,
@@ -174,8 +174,8 @@
     "builder-infected": 2,
     "alpha-screamer": 847,
     "alpha-worker": 1654,
-    "soldier-infected": 3960,
-    "soldier-sergeant-infected": 4064
+    "soldier-infected": 4014,
+    "soldier-sergeant-infected": 4254
   },
   "L8": {
     "neighbour-woman": 2,
