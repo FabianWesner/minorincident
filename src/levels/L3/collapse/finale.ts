@@ -189,8 +189,10 @@ export function evacuation(controller: LevelThreeCollapse, tick: number): void {
     door = into(pose).at(-4)!,
     from = (s.evacFrom ??= {}),
     way = (s.evacWay ??= {});
+  // The boom can close before she reaches the ring. Leave the arrival call its first second.
+  const radioSince = Math.min(since, (tick - (s.crossedAt ?? tick)) / TICKS);
   for (const [i, at] of [1, 6, 11.5].entries())
-    if (since >= at && (s.evacRadio ?? 0) === i) {
+    if (radioSince >= at && (s.evacRadio ?? 0) === i) {
       s.evacRadio = i + 1;
       controller.mission.radio(`L3.evac${i + 1}`);
     }
