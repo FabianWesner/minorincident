@@ -447,6 +447,7 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/sim/outbreak/types.ts:Refuge.id': 'Destination refuge identity used by the common civilian refuge lookup.',
   'src/sim/outbreak/types.ts:Refuge.x': 'Horizontal refuge position used by common civilian routing.',
   'src/sim/outbreak/types.ts:Refuge.z': 'Depth refuge position used by common civilian routing.',
+  'src/sim/outbreak/types.ts:RefugeApproach.doorway': 'Door through which whoever takes refuge in the common outbreak walks in.',
   'src/sim/outbreak/types.ts:RefugeApproach.entryWaitTicks': 'Numeric waiting duration used by the common refuge-entry clock.',
   'src/sim/outbreak/types.ts:RefugeApproach.reachM': 'Physical arrival radius used by common refuge approach.',
   'src/sim/outbreak/types.ts:RefugeApproach.stopM': 'Physical stopping distance used by common refuge approach.',
