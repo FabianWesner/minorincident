@@ -159,16 +159,18 @@ test('death and level lenses go first', () => {
 });
 
 test.each(['behind', 'eyes'] as const)('she falls before the same camera: %s stays with her, above her, and gives way afterwards', mode => {
-  const { view, player, tick, allow } = stage();
+  const { view, player, tick, allow, hero } = stage();
   view.streetPreview = true;
   allow(mode);
   tick(40);
   const feet = player.transform.y - 0.72,
     last = view.playLens!.position.clone(),
     lowest = Math.min(last.y, feet + 1.35);
+  hero.above = 1;
   player.survivor!.diedAt = 7;
   for (let i = 0; i < 110; i++) {
     tick();
+    expect(hero.above).toBe(0);
     const { position } = view.playLens!;
     expect(position.distanceTo(last)).toBeLessThan(0.12);
     // Never lower than her shoulders: nobody looks up her legs.

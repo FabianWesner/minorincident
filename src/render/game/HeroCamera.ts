@@ -264,6 +264,8 @@ export class HeroCamera {
       this.cover = fallCover(this.levels, scenery, this.feet);
       const roof = this.cover.occludesSegment(this.eye.copy(this.feet).addScaledVector(up, 1.35), this.probe.copy(this.feet).addScaledVector(up, 4));
       fall.begin(world, this.cover, shown, this.feet, this.heading, view.streetRoom > 0 || roof, view.streetTrim);
+      // The fall can bring the lens closer than the depth offset used above a crowd.
+      this.above = 0;
       this.mode = 'behind';
       this.glide = 1;
     }
