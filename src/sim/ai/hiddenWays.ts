@@ -20,9 +20,9 @@ const sides = [
 ] as const;
 
 /** The ground round a corner in the order one comes to it on foot, as broad as he is: a yard he cannot squeeze out of is none. */
-function groundFrom(nav: NavGrid, { x, z }: Point): Point[] {
+function groundFrom(nav: NavGrid, { x, z }: Point): Spot[] {
   const steps = new Map([['0,0', 0]]),
-    found = [{ i: 0, j: 0 }];
+    found = [{ i: 0, j: 0, step: 0 }];
   for (const { i, j } of found) {
     const step = steps.get(`${i},${j}`)! + 1;
     if (step * stepM > reachM) continue;
@@ -34,13 +34,15 @@ function groundFrom(nav: NavGrid, { x, z }: Point): Point[] {
       for (let m = 0.5; m <= stepM && open; m += 0.5) open = nav.clear(x + i * stepM + di * m, z + j * stepM + dj * m, radius);
       if (!open) continue;
       steps.set(key, step);
-      found.push({ i: i + di, j: j + dj });
+      found.push({ i: i + di, j: j + dj, step });
     }
   }
-  return found.slice(1).map(({ i, j }) => ({ x: x + i * stepM, z: z + j * stepM }));
+  return found.slice(1).map(({ i, j, step }) => ({ x: x + i * stepM, z: z + j * stepM, wayM: step * stepM }));
 }
 
 interface Spot extends Point {
+  /** Metres on foot from the place asked for. */
+  wayM: number;
   /** Whether it is hidden from the metre she stands on; undefined: not asked yet. */
   hidden?: boolean;
 }
@@ -54,7 +56,7 @@ class HiddenWays {
   private eye = { x: NaN, y: NaN, z: NaN };
   constructor(private readonly world: SimWorld) {}
 
-  near(at: Point, clearM: number, ground?: (p: Point) => boolean, farM = Infinity): Point | undefined {
+  near(at: Point, clearM: number, ground?: (p: Point) => boolean, farM = Infinity, withinM = reachM): Point | undefined {
     const ai = this.world.systems.infected!,
       { director, nav } = ai,
       districts = this.world.systems.districts,
@@ -66,7 +68,7 @@ class HiddenWays {
       !ai.active.some(e => e.health.current > 0 && dHypot(e.transform.x - p.x, e.transform.z - p.z) < 2 * radius) &&
       director.unwatched(p, districts?.groundHeight(p.x, p.z) ?? 0, 1.9, Number.isFinite(farM) ? farM : undefined);
     const key = `${at.x},${at.z}`,
-      asked = `${key},${clearM},${ground?.name},${farM}`;
+      asked = `${key},${clearM},${ground?.name},${farM},${withinM}`;
     if (this.tick !== this.world.tick) this.full.clear();
     this.tick = this.world.tick;
     if (this.full.has(asked)) return;
@@ -77,6 +79,7 @@ class HiddenWays {
       tried = 0;
     if (!spots) this.ways.set(key, (spots = groundFrom(nav, at)));
     for (const p of spots) {
+      if (p.wayM > withinM) break;
       if (!allowed(p)) continue;
       p.hidden ??= director.hiddenFrom(this.eye, p, 1.9, districts.groundHeight(p.x, p.z), 1);
       if (!p.hidden && dHypot(p.x - her.x, p.z - her.z) < farM) continue;
@@ -101,10 +104,17 @@ const ofWorld = new WeakMap<SimWorld, HiddenWays>();
 /**
  * The nearest place to `at` for somebody to come into being unseen, at least `clearM` from her, where nobody stands. Undefined:
  * there is none just now, he waits. `ground`: a named function that says where he may stand at all.
- * `farM`: from so far on a place she does not look at will do, hidden or not.
+ * `farM`: from so far on a place she does not look at will do, hidden or not. `withinM`: no farther than that on foot.
  */
-export function hiddenNear(world: SimWorld, at: Point, clearM: number, ground?: (p: Point) => boolean, farM?: number): Point | undefined {
+export function hiddenNear(
+  world: SimWorld,
+  at: Point,
+  clearM: number,
+  ground?: (p: Point) => boolean,
+  farM?: number,
+  withinM?: number,
+): Point | undefined {
   let ways = ofWorld.get(world);
   if (!ways) ofWorld.set(world, (ways = new HiddenWays(world)));
-  return ways.near(at, clearM, ground, farM);
+  return ways.near(at, clearM, ground, farM, withinM);
 }

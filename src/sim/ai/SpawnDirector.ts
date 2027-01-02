@@ -38,7 +38,7 @@ const lookouts = [
 /** From here on (m) somebody is a few dots behind trees and railings. */
 const farM = 80;
 /** Requests whose place she could see: how near to her (m) they may come in instead, the raster of the corners they look from (m), and searches in one tick. */
-const entries = { clearM: 18, rasterM: 16, perTick: 1, waitTicks: 600 } as const;
+const entries = { clearM: 18, rasterM: 16, perTick: 1, waitTicks: 600, walkM: 60 } as const;
 /** Fittings and railings one looks through or past. */
 const seenThrough = /^(prop|veh)\.|tower/;
 type District = { readonly origin: readonly number[]; readonly layout: DistrictLayout };
@@ -351,7 +351,8 @@ export class SpawnDirector {
       her = this.ai.world.entities.get(1)!.transform;
     if (!this.unwatched(at, y - 0.7, 1.9, farM + 2)) return false;
     if (this.fromHer(at) < farM + 2 && !this.hiddenFrom(her, at, 1.9, y - 0.7, 0.5)) return false;
-    return this.ai.world.solids.clear(at, infectedDef(archetype).radius);
+    // So far down the road the crowd sorts itself out before she comes near.
+    return this.fromHer(at) >= 1.5 * farM || this.ai.world.solids.clear(at, infectedDef(archetype).radius);
   }
   /** The nearest ground to the place asked for that she cannot see, whichever way she looks. */
   private roundTheCorner(request: Request): Request['position'] | undefined {
@@ -373,6 +374,8 @@ export class SpawnDirector {
       radius > 0.45 ? roomy : undefined,
       // He waits for a corner first: she walks on, and there is one. An Alpha is never sent far along the street, where he would meet her together with the next one.
       infectedTraits(archetype)?.alpha || waited < entries.waitTicks ? undefined : farM + 2,
+      // On foot from the place asked for, and that is not quite where the search begins.
+      entries.walkM - Math.abs(x - infectedNav.x(cell)) - Math.abs(z - infectedNav.z(cell)),
     );
     if (!at) return;
     const place = { ...at, ...(y !== undefined && { y: 0.7 + (world.systems.districts?.pavingHeight(at.x, at.z) ?? 0) }) };

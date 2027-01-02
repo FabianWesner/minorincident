@@ -578,7 +578,8 @@ export class LevelSevenEncounters {
       for (const e of ai.active)
         if (
           e.infected!.pack > l7Encounters.firstStreetGroup &&
-          e.infected!.pack <= l7Encounters.firstStreetGroup + 13 &&
+          // Not the second half of the last street: it is still on its way in.
+          e.infected!.pack < l7Encounters.firstStreetGroup + 13 &&
           e.health.current > 0 &&
           !e.corpse &&
           !e.hidden &&
