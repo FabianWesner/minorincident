@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { l6Of } from '../../../src/levels/L6/access';
 import { levelSixPresentation } from '../../../src/levels/L6/presentation';
 import { NightView } from '../../../src/levels/L6/views/NightView';
+import { NightScene } from '../../../src/levels/L6/views/nightScene';
 import { emptyInput } from '../../../src/core/InputFrame';
 import { filmStage } from '../../../src/render/filmStage';
 import { stateHash } from '../../../src/sim/world/stateHash';
@@ -9,6 +10,15 @@ import { loadLevel } from '../../../tools/sim-runner/load';
 import { filmHost } from '../../helpers/filmScene';
 
 afterEach(() => vi.unstubAllGlobals());
+
+test('the count points at survivors, even when only one came out with Marcus', () => {
+  const scene = new NightScene({ her: 1, counts: 2, others: [3] }, { x: 270, z: 15 }, 3.9);
+  for (const t of [5.2, 5.6, 6, 6.4]) {
+    const roles = new Map(scene.roles(t, 0));
+    expect(roles.get(2)?.watch).toBe(3);
+    expect(roles.get(1)?.watch).toBe(3);
+  }
+});
 
 /** Everybody has come up into the street; the story shot of the night begins. */
 async function night(film: boolean, { skipAt = Infinity, alone = false } = {}) {

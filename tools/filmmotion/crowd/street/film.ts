@@ -757,7 +757,7 @@ export class Film {
       understudies.begin();
       for (const e of world.entities.iterate()) {
         const far = Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z), who = this.all.has(e.id) || !this.seen(e) || ((e.id !== 1 || !staged) && far > near && !stars?.has(e.id) && !this.visibleAtEye(view, e, false) && !this.awaited(view, e)) ? undefined : filmed(e, true);
-        if (who && understudies.gives(e.id, !this.order || this.order.admitted(who))) { come.push([e, who]); if (far > 18 || this.moves.dead(e)) wait++; }
+        if (who && understudies.gives(e.id, !this.order || this.order.admitted(who), !!e.civilian?.story)) { come.push([e, who]); if (far > 18 || this.moves.dead(e)) wait++; }
       }
       const all = this.pictures < 4 || wait > 12;
       let came = 0;
