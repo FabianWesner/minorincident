@@ -379,7 +379,8 @@ export class CivilianPose {
       if (clip === 'npc-sign' && personPhase.storyFrame != null) {
         const height = pose.instance.elements[13] - 0.05;
         const t = personPhase.storyFrame;
-        frame = this.state.poses.correct(e.id, frame, ...blend, row => receiveAtHeight(row, this.state.bakedClip.parts, height, t));
+        const grip = this.state.props?.stagedPoses?.get(e.id)?.bracedWrists?.weight;
+        frame = this.state.poses.correct(e.id, frame, ...blend, row => receiveAtHeight(row, this.state.bakedClip.parts, height, t, grip));
         blend[0] = frame;
         blend[1] = 1;
       }
