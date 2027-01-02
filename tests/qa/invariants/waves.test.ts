@@ -8,6 +8,8 @@ import { l6, l6Entries, l6Doors, l6SpawnCandidates } from '../../../src/levels/L
 import { LevelSevenEncounters } from '../../../src/levels/L7/LevelSevenEncounters';
 import { l7Encounters } from '../../../src/levels/L7/data';
 import { cureEncounters, cureEncounterSlots } from '../../../src/levels/L10/encounters';
+import { cornerWalkM, followUnseen, type UnseenArrival } from '../../helpers/unseenWaves';
+import { runLevel } from '../../../tools/sim-runner/levels';
 import { followFrustum } from '../../../tools/qa/acceptance/frustum';
 import { l4, l4Route, l4RoutePose, l4ConvoyStations } from '../../../src/levels/L4/data';
 import { l4BreachSite } from '../../../src/levels/L4/perimeter';
@@ -291,6 +293,11 @@ for (const tier of ['high', 'low'] as const)
         c.spawn(count, doors, wave);
         const ids = w.systems.missions!.state.l6!.spawnLog.slice(before).map(q => q.id);
         if (wave === 4) {
+          // He walks out of the hatch first: whoever stands beside it from the first moment shuts it before his nose (0.3 s).
+          for (let i = 0; i < 180 && ids.some(id => w.entities.get(id)!.emerging); i++) {
+            followFrustum(w);
+            w.update();
+          }
           // Q-327: admission beside the platform is insufficient. Put the courier
           // on the track opposite this actual spawn and require both arrivals to
           // cross the old continuous lane cut into melee distance.
@@ -434,7 +441,8 @@ for (const tier of ['high', 'low'] as const)
     const group = prototype.group;
     vi.spyOn(prototype, 'group').mockImplementation(function (this: LevelSevenEncounters, pack, centre, count, alphas, resident) {
       authored.set(pack, { runners: count, alphas });
-      poses.set(pack, []);
+      // A pack whose Alphas stand there from the start is called a second time.
+      if (!poses.has(pack)) poses.set(pack, []);
       authoringPack = pack;
       try {
         group.call(this, pack, centre, count, alphas, resident);
@@ -445,7 +453,8 @@ for (const tier of ['high', 'low'] as const)
     await withWorld('L7', tier, w => {
       const c = l7EncountersOf(w)!,
         ai = w.systems.infected!,
-        low = tier === 'low';
+        low = tier === 'low',
+        unseen = followUnseen(w);
       c.start();
       // Drive the authored road thresholds through the mission controller. The opening pack is spawned directly by
       // prepare(), while later packs are queued; c.update() is also the production arrival-ledger observer for both.
@@ -489,14 +498,17 @@ for (const tier of ['high', 'low'] as const)
         ];
         // PO 12-16: street packs arrive as small groups scattered 20-34 m round their junction (l7ScatterPoint).
         const trickle = (group: number) => c.state.trickles?.find(t => t.group === group);
-        const atGoal = arrivals.filter(a =>
-          i === 0 && a.alpha
+        const atGoal = arrivals.filter(a => {
+          // Whoever asks for a place out of her sight comes round a corner near it; that he then takes part is checked in real runs below.
+          const came = unseen.find(u => u.id === a.id && u.pack === a.group);
+          if (came) return came.walkM <= cornerWalkM;
+          return i === 0 && a.alpha
             ? Math.min(...finalAlphaSpots.map(p => Math.hypot(a.x - p.x, a.z - p.z))) <= 6
             : !a.alpha && trickle(a.group)
               ? Math.hypot(a.x - trickle(a.group)!.x, a.z - trickle(a.group)!.z) <= 40
               : // The rim slots of a full group lie just outside its 20 m circle; its authored poses are the goal area.
-                poses.get(a.group)!.some(p => Math.hypot(a.x - p.x, a.z - p.z) <= 20),
-        ).length;
+                poses.get(a.group)!.some(p => Math.hypot(a.x - p.x, a.z - p.z) <= 20);
+        }).length;
         // Ledger entries are the actual admitted director arrivals; not the requested count.
         receipt[`L7/cohort-${cohort}`] = { authored: expected, spawned: ids.length, admitted: ids.length, reached: atGoal };
         if (ids.length !== expected)
@@ -717,3 +729,38 @@ for (const tier of ['high', 'low'] as const)
       w.dispose();
     }
   }, 240_000);
+
+test('everybody who comes unseen reaches the area of his pack or is killed on the way, within 30 s or before the fight is over', async () => {
+  const errors: string[] = [];
+  for (const seed of [1, 2, 3]) {
+    let came: UnseenArrival[] | undefined;
+    const open = new Set<UnseenArrival>(),
+      late: string[] = [],
+      tally = { came: 0, reached: 0, killed: 0 };
+    let known = 0;
+    await runLevel('L7', 'complete', seed, 300, 'auto', undefined, undefined, 0, {
+      onTick: w => {
+        came ??= followUnseen(w);
+        for (; known < came.length; known++) open.add(came[known]);
+        for (const one of open) {
+          const e = w.entities.get(one.id),
+            street = l7Encounters.streets[one.pack - l7Encounters.firstStreetGroup];
+          if (!e?.infected) late.push(`${seed}: ${one.id} of ${one.pack} was taken away on the road`);
+          else if (e.health.current <= 0) tally.killed++;
+          else {
+            const near = (p: { x: number; z: number }, m: number) => Math.hypot(e.transform.x - p.x, e.transform.z - p.z) <= m;
+            // The areas of the census above.
+            if (!(street && !one.alpha ? near(street, 40) : came.some(o => o.pack === one.pack && near(o.asked, 20)))) continue;
+            tally.reached++;
+          }
+          open.delete(one);
+        }
+      },
+    });
+    tally.came = came!.length;
+    console.log(`[qa:invariants] L7 unseen arrivals, seed ${seed}: ${JSON.stringify(tally)}`);
+    expect(tally.came).toBeGreaterThan(400);
+    errors.push(...late, ...[...open].map(o => `${seed}: ${o.id} of ${o.pack} never came there`));
+  }
+  expect(errors).toEqual([]);
+}, 400_000);
