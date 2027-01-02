@@ -1,5 +1,6 @@
 import { Rng } from '../../../core/Rng';
 import { palette as p } from '../../../data/palette';
+import { finale } from '../data/finale';
 import { cureHangar } from '../data/story';
 
 type Brush = CanvasRenderingContext2D;
@@ -174,4 +175,26 @@ export function marshalling(c: Brush) {
     stroke(c, p.pantsCargo, 33);
     stroke(c, p.silver, 13);
   }
+  // The receiving bay is north of the gun platform. Follow the slab
+  // joints past its west corner, leaving the central pump dial intact.
+  const [dx, dz] = finale.installation.at;
+  const x = dx * cmPerM,
+    z = dz * cmPerM;
+  c.beginPath();
+  c.moveTo(-half, -620);
+  c.lineTo(-3120, -620);
+  c.lineTo(-2540, z);
+  c.lineTo(x - 184, z);
+  stroke(c, p.navySeam, 76);
+  stroke(c, p.schoolBusYellow, 38);
+  for (let u = -2390; u < x - 300; u += 420) {
+    c.beginPath();
+    c.moveTo(u, z - 104);
+    c.lineTo(u + 104, z);
+    c.lineTo(u, z + 104);
+    stroke(c, p.navySeam, 60);
+    stroke(c, p.bone, 32);
+  }
+  plate(c, x - 194, z - 194, 388, 388, p.schoolBusYellow, 50);
+  plate(c, x - 163, z - 163, 326, 326, p.tealDark, 39);
 }

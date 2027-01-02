@@ -8,6 +8,7 @@ import { DistrictDressing } from '../../../render/district/DistrictDressing';
 import { l9Course } from '../data';
 import { trainTuning } from '../driving/trainLoop';
 import { roadway, railPose, deckHalfWidth } from './roadway';
+import { harvest } from './harvest';
 import { land, furrows, margins } from './fieldwork';
 import {
   gantry,
@@ -49,6 +50,7 @@ export class Crossing extends DistrictDressing {
       this.paving(pan ? 'badland' : 'meadow', turf, land(pan), { road: float(0.06) });
     }
     for (const tuft of margins(low, station)) this.model(tuft, 0, 0, 0, 'whole');
+    for (const stand of harvest()) this.model(stand, 0, 0, 0, 'whole');
     this.model(revetment(low), 0, 0, 0, 'whole');
     const districts = view.districts()!.world.districts;
     for (const district of districts) {

@@ -341,7 +341,7 @@ export class Figure {
       const mode = w.kind === 'two' ? (calling && this.actor.hitAt >= 0 && this.actor.t < this.actor.hitAt + 0.45 ? 'hang' : 'fade') : calling ? 'hang' : undefined;
       if (carry.step(this.actor, this.gait.run, dt, mode)) {
         this.unlifted = this.shown.slice(28, 40);
-        carry.pose(this.shown, solved, this.gait.heading, this.gait.rightSwing, inHand.turn, w.blade);
+        carry.pose(this.shown, solved, this.gait.heading, this.gait.rightSwing, inHand.turn, w.blade, this.gait.tuck);
       }
     }
     if (this.mode === 'up' && (!this.actor.name || (w.kind === 'two' && this.actor.home > 0)) && (w.kind === 'two' || w.kind === 'one') && w.extent && this.armed() && !this.wounds.length && !this.sheet.carries) {

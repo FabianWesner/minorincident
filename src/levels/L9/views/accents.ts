@@ -175,6 +175,8 @@ export function crossingAccents(placements: readonly Placement[], origin: P2 = [
   for (const route of crossing.routes) lanes(c, route);
   wrecks(c, placements);
   evacuation(c);
+  // The field shed beside the grain bins. Keep the fire outside the wall.
+  if (c.free(-348, -235, 2)) c.burn(-348, -235, 1.94);
   const site = farBankAccents(c.free, origin);
   return { points: [...c.points, ...site.points], fires: [...c.fires, ...site.fires] };
 }

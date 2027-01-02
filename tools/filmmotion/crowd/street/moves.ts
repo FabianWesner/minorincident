@@ -12,7 +12,7 @@ import { eyes, facing } from './given';
 import { club, Neighbour } from './neighbours';
 import { Settle } from './settle';
 import { Signs } from './signs';
-import { wrap } from '../../core/math';
+import { ease, wrap } from '../../core/math';
 import type { Figure } from '../../core/figure';
 import { B } from '../../core/skeleton';
 import type { World } from '../../core/world';
@@ -37,7 +37,7 @@ export interface Body extends Holder {
   jumped(): void;
 }
 /** The game, as far as it is asked. */
-export type Game = { readonly tick: number; readonly entities: { get(id: number): EntitySnapshot | undefined } };
+export type Game = { readonly tick: number; readonly entities: { get(id: number): EntitySnapshot | undefined; iterate?(): Iterable<EntitySnapshot> } };
 export type One<D extends Body = Body> = { d: D; seated?: boolean; hitAt?: number; /** The player's. */ hands?: Pick<Hands, 'step' | 'attack'>; signs?: Signs; who: string; e: EntitySnapshot; x: number; z: number; off: [number, number]; yaw: number; state: string; down: boolean; /** The knockdown it is in: when that was first seen, and when the game ends it. */ knock: { from: number; until: number }; from: [number, number]; /** Stands outside the picture: rests until it comes near its edge. */ out: boolean; /** Ticks since a dead one last moved. */ still: number; /** Ticks it takes at once, and how many of them have gone since. */ by: number; phase: number; /** How many ticks its last step took, and whether a step is due that waits. */ span: number; late: boolean; /** Limbs the game has taken off so far. */ cuts: string; /** A dead one that came into reach: still being laid down, not shown yet. */ laid: number; /** The special blow under way, by the tick it began, and when it lands. */ special?: number; lands: number; /** Put somewhere else in this tick: no way in between. */ moved?: boolean; /** The blow or bite under way, and the last one that was. */ blow?: Attack; blows: number; /** Fights with a gun. */ gun?: Gunner; stick?: Striker; /** Has a gun in hand. */ armed: boolean; /** Ticks done before the picture, for a shot. */ ahead: number; /** Ticks of the game it has gone along with but not walked: pictures come too slowly. */ lag: number; /** What it feels (moods.ts). */ mood?: Mood; /** What it does at rest (rest.ts), and where that is. */ rest?: Rest; settle?: Settle; /** Strikes for another resident. */ neighbour?: Neighbour };
 const step = 1 / 60, up = Math.PI / 2;
 /** Ticks between two pictures that the legs can still make up for. */
@@ -74,6 +74,24 @@ export class Moves<D extends Body = Body> {
     }
     if (this.landed?.tick !== hit.tick) this.landed = hit;
   }
+  /** The page also sees escorts still drawn by the game. A worker only
+   * needs its local cast for the rifles carried by allies. */
+  private among(o: One<D>) {
+    const { x, y, z } = o.e.transform, yaw = o.d.figure.intent.yaw;
+    const sn = Math.sin(yaw), cs = Math.cos(yaw);
+    const close = (e: EntitySnapshot) => {
+      if (e.id === o.e.id || e.hidden || !(e.civilian || e.escort || e.id === 1) || e.infected || !(e.health?.current > 0)) return false;
+      const t = e.transform, dx = t.x - x, dz = t.z - z;
+      return dx * dx + dz * dz < 1.45 ** 2 && Math.abs(t.y - y) < 0.85 && dx * sn + dz * cs > -0.35;
+    };
+    const people = o.hands && this.world.entities.iterate?.();
+    if (people) {
+      for (const e of people) if (close(e)) return true;
+    } else {
+      for (const p of this.all.values()) if (!p.out && close(p.e)) return true;
+    }
+    return false;
+  }
   /** Predict only during wind-up. The event names the actual victim, even for a late hit. */
   private contact(f: Figure, e: EntitySnapshot, now: number) {
     const a = e.survivor?.attack;
@@ -92,6 +110,8 @@ export class Moves<D extends Body = Body> {
       const part = zone(hit.beat);
       return [x - inset * dx, y + (part === B.head ? 0.57 : part === B.shin[0] ? -0.4 : 0.1), z - inset * dz];
     }
+    // Keep some elbow bend in reserve for the last correction at full reach.
+    const armedReach = 0.72 + (f.weapon?.hit[0] ?? 0.6) * (f.weapon?.scale ?? 1) * f.sheet.tool;
     const sweep = a.style === 'roundhouse' && catalog[a.actionId]?.roundhouse;
     if (sweep && this.sweepStart !== a.started) {
       // A sweep meets the nearest few in angular order. Each distant
@@ -105,7 +125,7 @@ export class Moves<D extends Body = Body> {
         const dx = o.e.transform.x - i.x, dz = o.e.transform.z - i.z;
         const arc = (Math.atan2(dx, dz) - e.transform.yaw - up + 4 * Math.PI) % (2 * Math.PI);
         const tick = a.activeAt + Math.floor(arc / (2 * Math.PI) * (a.recoveryAt - a.activeAt));
-        const step = approach(o.e.id, o.d.figure, 'sweep', a.started, tick, dx, dz, 0.89 + (f.weapon?.hit[0] ?? 0.6) * (f.weapon?.scale ?? 1) * f.sheet.tool);
+        const step = approach(o.e.id, o.d.figure, 'sweep', a.started, tick, dx, dz, armedReach);
         if (step) this.sweepSteps.push(step);
       }
     }
@@ -125,20 +145,25 @@ export class Moves<D extends Body = Body> {
       }
     }
     if (!foe) return;
-    const beat = a.style === 'roundhouse' ? 'sweep' : meleeChains[a.actionId]?.[a.combo] ?? '', b = zone(beat), other = foe.d.figure;
+    const beat = a.style === 'roundhouse' ? 'sweep' : meleeChains[a.actionId]?.[a.combo] ?? '', other = foe.d.figure;
+    // The shin of a crawling victim trails behind both shoulders, below the boot.
+    const low = other.mode === 'crawl', part = zone(beat);
+    const b = low && part === B.shin[0] ? B.chest : part;
     const dx = foe.e.transform.x - i.x, dz = foe.e.transform.z - i.z, yaw = Math.atan2(dx, dz);
     const bare = a.actionId === 'weapon.fists' || a.actionId === 'weapon.kick';
-    const reach = bare ? beat === 'knee' ? 0.64 : b === B.head ? 0.79 : 0.95 : 0.89 + (f.weapon?.hit[0] ?? 0.6) * (f.weapon?.scale ?? 1) * f.sheet.tool;
-    if (now <= a.activeAt && (this.entry?.start !== a.started || this.entry.id !== foe.e.id))
-      this.entry = approach(foe.e.id, other, beat, a.started, a.activeAt, dx, dz, reach);
-    const room = bare ? b === B.head ? 0.094 : b === B.belly ? 0.005 : 0.13 : 0.061;
+    const reach = bare ? beat === 'knee' ? 0.64 : b === B.head ? 0.79 : 0.95 : armedReach;
+    if ((now <= a.activeAt || (low && landed)) && (this.entry?.start !== a.started || this.entry.id !== foe.e.id))
+      this.entry = approach(foe.e.id, other, beat, a.started, a.activeAt, dx, dz, reach, bare);
+    // A long one-handed blade extends beyond the mark used for the wrist.
+    const tip = b === B.chest && f.weapon?.blade && f.weapon.extent ? (f.weapon.extent[0] - f.weapon.hit[0]) * f.weapon.scale : 0;
+    const room = bare ? b === B.head ? 0.094 : b === B.belly ? 0.005 : 0.13 : 0.061 + Math.max(0, tip) * 0.5;
     // The other body on the page already shows a portion of the step.
     // On contact follow its clothes instead of adding the step again.
-    if (landed && !this.mine(foe)) return drawnSurface(other, b, Math.sin(yaw), Math.cos(yaw), room);
-    const at = surface(other, b, Math.sin(yaw), Math.cos(yaw), room);
+    const drawn = landed && !this.mine(foe);
+    const at = (drawn ? drawnSurface : surface)(other, b, Math.sin(yaw), Math.cos(yaw), room);
     // The worker may still be showing the beginning of his step. Aim at its end.
     const step = this.entry;
-    if (step?.id === foe.e.id && step.start === a.started) {
+    if (!drawn && !low && step?.id === foe.e.id && step.start === a.started) {
       at[0] += step.dx + foe.e.transform.x - other.body.X[0];
       at[2] += step.dz + foe.e.transform.z - other.body.X[2];
       at[1] -= Math.hypot(step.dx, step.dz) ** 2 * 0.55 / other.gait.leg;
@@ -147,6 +172,12 @@ export class Moves<D extends Body = Body> {
         at[0] -= d * Math.sin(yaw); at[2] -= d * Math.cos(yaw);
       }
     }
+    // A wide arc needs the upper shoulder, not the underside of the chest.
+    if (low && !bare && b === B.chest) {
+      const high = sweep ? ease(armedReach, armedReach + 0.6, Math.hypot(dx, dz)) : 0;
+      at[1] += other.s.radius[b] * (0.45 + high * 0.5);
+    }
+    if (!bare && b === B.shin[0]) at[1] += other.s.shin * 0.35;
     return at;
   }
   /** Milliseconds by what a figure does. */
@@ -393,6 +424,22 @@ export class Moves<D extends Body = Body> {
     o.x = x; o.z = z; o.off = [0, 0]; o.settle = undefined;
     return true;
   }
+  private crawlStep(f: Figure, now: number) {
+    if (!f.entry) return;
+    const i = f.intent;
+    const { start, tick, dx, dz } = f.entry.step;
+    // Keep a forward pull through the displayed hit. Recoil from a
+    // close weapon starts as soon as the arms have pushed back.
+    const pull = dx * Math.sin(i.yaw) + dz * Math.cos(i.yaw) > 0;
+    const u = ease(start - 1, tick, now) * (1 - ease(tick + (pull ? 2 : 0), tick + 12, now));
+    i.x += u * dx; i.z += u * dz;
+  }
+  private carryAmong(o: One<D>, ticks: number) {
+    const f = o.d.figure;
+    const park = !f.actor.name && (f.weapon?.kind === 'two' || f.weapon?.kind === 'one' || f.hold) && this.among(o);
+    const delta = ticks * step * 4;
+    f.gait.tuck = park ? Math.min(1, f.gait.tuck + delta) : Math.max(0, f.gait.tuck - delta);
+  }
   /** One tick of a figure: where the game has it, what it does there. */
   private act(o: One<D>, ticks: number) {
     const entry = this.sweepSteps?.find(s => s.id === o.e.id && s.start >= (this.entry?.start ?? -1) && this.world.tick < s.tick + 12) ?? this.entry;
@@ -447,6 +494,7 @@ export class Moves<D extends Body = Body> {
       if (f.mode === 'up' && this.carried(e) > 1) { f.carry(t.x + o.off[0] - i.x, t.z + o.off[1] - i.z); vx = vz = 0; }
       const was = o.blow ? [...o.blow.off] : [0, 0], aimed = this.attack(o, e.infected?.state ?? '', now), off = o.blow?.off ?? [0, 0];
       i.x = t.x + o.off[0] + off[0]; i.z = t.z + o.off[1] + off[1]; i.vx = vx; i.vz = vz;
+      if (crawls) this.crawlStep(f, now);
       if (o.blow) {
         // Its step comes on top; and nobody is told to run at the pace of the game's last leap, seven metres a second: he would lie flat in the air.
         i.vx += (off[0] - was[0]) * 60; i.vz += (off[1] - was[1]) * 60;
@@ -457,6 +505,7 @@ export class Moves<D extends Body = Body> {
       let to = o.hands?.step(e, now, this.contact(f, e, now)) ?? o.stick?.step(e, now, this.aim(e, e.civilian!.ally!.strikeTarget), o.rest?.thing !== undefined || !!o.rest?.grips || !!o.rest?.rise);
       if (e.civilian && !e.civilian.ally && !o.gun && !o.stick && (o.neighbour || e.mind?.strikeAt || club(e) || o.mood?.gesture)) to ??= (o.neighbour ??= new Neighbour()).step(d, e, now, e.mind?.strikeTarget ? this.aim(e, e.mind.strikeTarget) : undefined, o.mood?.gesture);
       if (o.stick?.busy) o.gun?.rest(); else to ??= o.gun?.step(e, now, turned + up, this.aim(e), (o.rest?.rise ?? 0) > 0.03);
+      if (o.hands || o.gun) this.carryAmong(o, ticks);
       to ??= aimed;
       if (o.hands && eyes.courier?.sight && !e.riding && !e.survivor?.attack) to = up - eyes.courier.sight.heading;
       // A click can turn her through half a circle. Share the pivot

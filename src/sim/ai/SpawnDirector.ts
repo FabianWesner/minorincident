@@ -86,6 +86,8 @@ function onLine(wall: CoverWall): boolean {
   }
   return true;
 }
+/** Ways and lengths (m) of a next step: a tick, a few ticks. */
+const nextSteps = [0.07, 0.3].flatMap(m => [-1, 0, 1].flatMap(x => [-1, 0, 1].map(z => [x * m, z * m] as const)));
 /** Level-owned director: admission against the population budget (`ai.population`); scripted requests remain queued until safe. */
 export class SpawnDirector {
   readonly queue: Request[] = [];
@@ -315,6 +317,19 @@ export class SpawnDirector {
     if (!this.offscreen(position, floorY)) return false;
     return this.fromHer(position) >= far || this.hiddenFromHer(position, tall, floorY);
   }
+  /** `unwatched`, also after her next step, for whoever comes into being there. */
+  staysUnwatched(position: { x: number; z: number }, floorY = 0): boolean {
+    if (!this.unwatched(position, floorY, 1.9, farM + 2)) return false;
+    return this.fromHer(position) >= farM + 2 || this.hiddenFrom(this.ai.world.entities.get(1)!.transform, position, 1.9, floorY, 0.5);
+  }
+  /** The same for somebody who comes back where he was: between two walls there may be a gap of a hand's breadth that she is about to
+   * pass, so it is asked for every way she may take that step. */
+  wellHidden(position: { x: number; z: number }, floorY = 0): boolean {
+    if (!this.staysUnwatched(position, floorY)) return false;
+    const { x, y, z } = this.ai.world.entities.get(1)!.transform;
+    if (this.fromHer(position) >= farM + 2) return true;
+    return nextSteps.every(([dx, dz]) => this.hiddenFrom({ x: x + dx, y, z: z + dz }, position, 1.9, floorY));
+  }
   private fromHer({ x, z }: { x: number; z: number }): number {
     const { transform } = this.ai.world.entities.get(1)!;
     return dHypot(x - transform.x, z - transform.z);
@@ -351,10 +366,8 @@ export class SpawnDirector {
   /** He can come into being right there: out of her sight, also after her next step, and nobody stands there (else he would only
    * appear when that one has gone, and by then she may see the place). */
   private free(archetype: string, { x, y = 0.7, z }: Request['position']): boolean {
-    const at = { x, y, z },
-      her = this.ai.world.entities.get(1)!.transform;
-    if (!this.unwatched(at, y - 0.7, 1.9, farM + 2)) return false;
-    if (this.fromHer(at) < farM + 2 && !this.hiddenFrom(her, at, 1.9, y - 0.7, 0.5)) return false;
+    const at = { x, y, z };
+    if (!this.staysUnwatched(at, y - 0.7)) return false;
     // So far down the road the crowd sorts itself out before she comes near.
     return this.fromHer(at) >= 1.5 * farM || this.ai.world.solids.clear(at, infectedDef(archetype).radius);
   }

@@ -25,6 +25,22 @@ export function airlock(low: boolean) {
   return s;
 }
 
+/** Repeat the lab filters at the receiving end. The feet sit on the
+ * pressure vessel slab. Keep the centre open over the outlet pipe. */
+export function intake(low: boolean) {
+  const s = airlock(low);
+  for (const sign of [-1, 1]) {
+    const x = sign * 2.52;
+    s.rod(p.poloDark, [x, 3.74, 0], [x, 8.6, 0], 0.21, 0.21, 6);
+    for (const y of [5.9, 6.6, 7.3]) s.box(p.schoolBusYellow, [x, y, 0], [0.47, 0.32, 0.47]);
+    s.box(p.bone, [x, 8.92, 0], [0.48, 0.82, 0.48]);
+  }
+  s.box(p.navy, [0, 8.02, 0], [5.98, 1.12, 0.7]);
+  s.box(p.schoolBusYellow, [0, 8.03, 0], [5.72, 0.76, 0.74]);
+  s.box(p.bone, [0, 7.41, 0], [4.1, 0.12, 0.53]);
+  return s;
+}
+
 /** Colour-separated return and supply pipes follow the inside edges of the shell. */
 export function pipeRack(low: boolean, halfSpan: number) {
   const s = new Sculpt(low ? 6 : 9);

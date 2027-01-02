@@ -131,9 +131,9 @@ export function meeting(a: Doll, b: Doll, sn: number, cs: number) {
     if (!cell) cells.set(k, cell = []);
     const ahead = x * sn + z * cs;
     cell.push(u, y, ahead);
-    // A boot has a continuous sole. At a grazing contact the adjacent
-    // leather can meet a fold even if the ray at the vertex misses it.
-    if (name === 'frontKick' || name === 'sideKick') {
+    // A boot sole and the bent knee are continuous. At a grazing contact
+    // the material between vertices can meet a fold even if the ray at the vertex misses it.
+    if (name === 'frontKick' || name === 'sideKick' || name === 'knee') {
       for (const du of [-0.0015, 0.0015]) for (const dy of [-0.0015, 0.0015]) cell.push(u + du, y + dy, ahead);
     }
   }

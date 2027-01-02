@@ -2,6 +2,7 @@ import { BufferGeometry, Float32BufferAttribute } from 'three/webgpu';
 import { Rng } from '../../../core/Rng';
 import { crossing } from '../../../content/districts/crossing';
 import { Sculpt } from '../../../render/props/Sculpt';
+import { stalks } from './harvest';
 type Brush = CanvasRenderingContext2D;
 type Plot = [number, number, number, number];
 const tileM = 38;
@@ -37,6 +38,42 @@ export function land(pan: boolean) {
   geo.setIndex(indices);
   geo.computeVertexNormals();
   return geo;
+}
+
+function puddles(c: Brush) {
+  // Muddy rims around the low spots. Keep the sky reflection broken
+  // and narrow so it cannot read as a painted strip in the beams.
+  const water = new Rng(839, 'standing water');
+  for (const [x, y, width, angle] of [
+    [121, 352, 62, -0.31],
+    [524, 714, 109, 0.18],
+    [811, 162, 46, 0.46],
+  ]) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(angle);
+    c.scale(width, width * 0.47);
+    c.beginPath();
+    for (let i = 0; i < 36; i++) {
+      const a = (i * Math.PI) / 18;
+      const r = 0.83 + water.next() * 0.21 + Math.sin(3 * a) * 0.13;
+      c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    c.closePath();
+    const depth = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+    depth.addColorStop(0, '#81929bb8');
+    depth.addColorStop(0.64, '#51637bbd');
+    depth.addColorStop(0.88, '#302439a3');
+    depth.addColorStop(1, '#4e382967');
+    c.fillStyle = depth;
+    c.fill();
+    c.clip();
+    for (let i = 0; i < 21; i++) {
+      c.fillStyle = i % 4 ? '#aca9aa52' : '#f5bc7b96';
+      c.fillRect(water.next() * 1.6 - 0.96, water.next() * 1.42 - 0.71, water.next() * 0.36 + 0.05, 0.036);
+    }
+    c.restore();
+  }
 }
 
 export function furrows(c: Brush, pan: boolean) {
@@ -97,6 +134,7 @@ export function furrows(c: Brush, pan: boolean) {
         c.fill();
       }
   }
+  if (!pan) puddles(c);
   // Twin sets of harvester treads caught in the headlamps.
   const wear = new Rng(594, 'harvest tracks');
   const treadPitch = size / 128;
@@ -120,7 +158,7 @@ export function furrows(c: Brush, pan: boolean) {
       }
     }
   }
-  for (let i = 0; i < 24600; i++) {
+  for (let i = 0; i < (pan ? 24600 : 3800); i++) {
     const x = rand.next() * size,
       y = rand.next() * size,
       r = rand.next() ** 4 * 7 + 0.7;
@@ -143,12 +181,23 @@ export function margins(low: boolean, station?: { x: number; z: number }) {
     for (const [j, a] of route.detour.slice(0, -1).entries()) {
       const b = route.detour[j + 1];
       if (route.id !== 'road' && (j === 0 || j === route.detour.length - 2)) continue;
+      const field = route.id === 'road' && j > 0 && j < route.detour.length - 2;
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const ux = (b[0] - a[0]) / len,
         uz = (b[1] - a[1]) / len;
       for (let base = 0; base < len; base += 74) {
         const s = new Sculpt(5);
         let planted = false;
+        if (field) {
+          for (let at = base + 5; at < Math.min(base + 74, len - 4); at += 9) {
+            const index = Math.floor(at / 9);
+            const side = index % 2 ? 1 : -1;
+            const x = a[0] + ux * at - uz * side * 8;
+            const z = a[1] + uz * at + ux * side * 8;
+            if (station && Math.hypot(x - station.x, z - station.z) < 9) continue;
+            stalks(s, x, z, -Math.atan2(uz, ux), side, index);
+          }
+        }
         for (let i = base; i < Math.min(base + 74, len); i += 1.03) {
           const side = rand.next() > 0.5 ? 1 : -1;
           const o = side * (4 + rand.next() * 12);
@@ -194,7 +243,7 @@ export function margins(low: boolean, station?: { x: number; z: number }) {
               [0.48, 1.12],
             );
           }
-          if (i % 6 < 1) {
+          if (i % (field ? 18 : 6) < 1) {
             const bloom = dry ? '#dc7a3a' : i % 12 < 1 ? '#fff0c1' : '#f9b144';
             for (let j = 0; j < (low ? 2 : 5); j++) {
               const u = x + Math.sin(j * 3.7) * 0.38,

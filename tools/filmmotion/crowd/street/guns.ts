@@ -189,7 +189,8 @@ export class Hands {
         if (has === 'bat') tool.reach = 0.752 * f.weapon!.scale;
         if (has === 'axe') { tool.reach = 0.8 * f.weapon!.scale; tool.long = tool.reach; }
         // With somebody so near the end of the handle would come to her neck: she hits with the root of the blade.
-        if ((has === 'shovel' || has === 'katana') && point && Math.hypot(point[0] - x, point[2] - z) < 1) tool.long = tool.reach;
+        const shorten = has === 'shovel' || has === 'katana' || (has === 'bat' && move === 'backhand');
+        if (shorten && point && Math.hypot(point[0] - x, point[2] - z) < 1) tool.long = tool.reach;
         f.act(move, hit, point, tool);
       }
     }

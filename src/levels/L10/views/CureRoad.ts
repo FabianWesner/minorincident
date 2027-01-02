@@ -14,7 +14,7 @@ import { cure } from '../district';
 import { blendMargin, fieldRepeatM } from './fieldMargins';
 import { asphalt, field, furrows, tilledSoil, verge, serviceApron, type Plot } from './fields';
 import { roadPrint, sections, serviceYards } from './roadPrint';
-import { airlock, motorPad, pipeRack, serviceBays } from './plant';
+import { airlock, intake, motorPad, pipeRack, serviceBays } from './plant';
 import { boards, gateMarkings, sheaves, towerLamps } from './harvest';
 import { bay, boardingLane } from './busBay';
 import { lab, marshalling, plantWidthM } from './labFloor';
@@ -79,6 +79,8 @@ export class CureRoad extends DistrictDressing {
       groundDepth(surface.material, layer);
     }
     this.floor('bus-bay', paint(size / 2, size / 8, boardingLane), bay.x, bay.z, bay.width, bay.depth, 0.015, 0, { road: float(0.35) });
+    const wreck = crossingCrash.wreck;
+    this.lamp(wreck.x - 1, wreck.z - 1.8, true, 6.3, 10);
     this.lamp(bay.x, bay.z - 2, true, 4.7, 8.3);
     const h = cureHangar,
       [x, z] = cure.anchors['cure-console'];
@@ -99,6 +101,9 @@ export class CureRoad extends DistrictDressing {
       0,
     );
     this.floor('marshalling', paint(size, size, marshalling), x, z, plantWidthM, plantWidthM, 0.016, 0, { road: float(0.73) });
+    const [inletX, inletZ] = cure.anchors['cure-install'];
+    this.model(intake(low), inletX + 2.1, inletZ, -Math.PI / 2, true);
+    this.lamp(inletX - 0.5, inletZ, true, 7.8, 10.4);
     this.lamp(x - 2, z, false, 4.4, 8.5);
     this.lamp(x - 8, z - 6, true, 4.6, 10.2);
     for (const p of [h.canister, h.terminal, h.entrance]) this.lamp(p.x - 1.6, p.z, p === h.entrance, 2.4, 8.2);
