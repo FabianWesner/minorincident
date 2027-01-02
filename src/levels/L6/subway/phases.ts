@@ -292,6 +292,8 @@ export function retreatGates(controller: LevelSixSubway, k: L6Tick): void {
     const waiting = past && !controller.closable(gate);
     const line = controller.mission.state.subtitle;
     if (waiting && (!line || line.until <= t || line.id === 'l6-gate-wait')) say('l6-gate-wait', 30);
+    // The last one is through: the request goes with the objective.
+    else if (past && !waiting && line?.id === 'l6-gate-wait') controller.mission.state.subtitle = null;
     const clear = past && !waiting && controller.doorwayClear(gate);
     if (past && !waiting && !clear && (!line || line.until <= t || line.id === 'l6-gate-blocked')) say('l6-gate-blocked', 30);
     if (clear) {
