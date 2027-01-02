@@ -4,6 +4,7 @@ import { corgiFetchToast } from './corgiFetch';
 import { radarCameraFactor, radarPlacement, radarRange } from './radarScale';
 import { placeRadarArea, turnRadar } from './radarTurn';
 import type { LevelHudWidget, LevelViewRegistry, LevelWorldCue, LevelMapRegion } from '../render/levelView';
+import { panelRects } from './hud/panelRects';
 import { survivorCuePosition } from './hud/survivorCuePosition';
 import { HudVehicleIndicators } from './hud/HudVehicleIndicators';
 import { HudWeapons } from './hud/HudWeapons';
@@ -860,10 +861,7 @@ export class Hud {
       const rect = this.survivorCue.getBoundingClientRect();
       this.cueSize = { width: rect.width, height: rect.height };
       const subtitle = document.querySelector<HTMLElement>('.mission-subtitle');
-      this.cueObstacles = [...this.cuePanels, this.weapons.weapon.hint, ...(speech ? [bubble] : []), ...(subtitle ? [subtitle] : [])].flatMap(panel => {
-        const box = panel.getBoundingClientRect();
-        return panel.hidden || !box.width || !box.height ? [] : [{ left: box.left, top: box.top, right: box.right, bottom: box.bottom }];
-      });
+      this.cueObstacles = panelRects([...this.cuePanels, this.weapons.weapon.hint, speech ? bubble : null, subtitle]);
     }
     const position = interactionPromptPosition(
       { x: (innerWidth * left) / 100 - this.cueSize.width * offsetX, y: (innerHeight * top) / 100 - this.cueSize.height * offsetY },
@@ -925,21 +923,17 @@ export class Hud {
     }
     // In the close views keep the chosen side, but give the companion and weapon panels the same clearance.
     const p = street ? undefined : this.game.view.project(this.storyX, (speaker?.transform.y ?? 0.7) + 1.6, this.storyZ);
-    // Clamp the whole bubble and keep it clear of the fixed HUD. Clamping only
-    // its speaker anchor left offscreen dialogue behind the portrait and bars.
+    // Clamp the whole bubble so an offscreen speaker cannot put it behind the portrait.
     const signature = `${street}:${this.weapons.weapon.hint.hidden}:${say.text}:${innerWidth}:${innerHeight}:${this.tracker.textContent}:${document.body.className}`;
     if (signature !== this.storyLayoutSignature) {
       this.storyLayoutSignature = signature;
       const rect = this.storyBubble.getBoundingClientRect();
       this.storySize = { width: rect.width, height: rect.height };
-      this.storyObstacles = [
+      this.storyObstacles = panelRects([
         ...this.cuePanels,
         this.weapons.weapon.hint,
         ...document.querySelectorAll<HTMLElement>('.mission-subtitle,[data-testid="pause-button"],[data-testid="camera-button"],[data-testid="home-button"]'),
-      ].flatMap(panel => {
-        const box = panel.getBoundingClientRect();
-        return panel.hidden || !box.width || !box.height ? [] : [box];
-      });
+      ]);
       const debugRow = parseFloat(getComputedStyle(document.body).getPropertyValue('--debug-row')) || 0;
       if (debugRow) this.storyObstacles.push({ left: 0, top: 0, right: innerWidth, bottom: debugRow });
     }
