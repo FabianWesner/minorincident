@@ -121,7 +121,7 @@ export class Hanging {
     return this.weight > 1e-6;
   }
 
-  pose(shown: Float64Array, pose: Solved, yaw: number, swing: number, grip: number[], blade = false) {
+  pose(shown: Float64Array, pose: Solved, yaw: number, swing: number, grip: number[], blade = false, tuck = 0) {
     // A turn of the chest brings the shoulder in. Leave room for the
     // pommel behind the fist, including when it swings past a wide belt.
     const { s } = pose, shoulder = [0, 0, 0], v = [0, 0, 0];
@@ -131,7 +131,7 @@ export class Hanging {
     }
     const side = shoulder[2] * Math.sin(yaw) - shoulder[0] * Math.cos(yaw);
     const reach = s.upper + s.fore - s.grip[1][1];
-    const spread = Math.asin(clamp((this.width + 0.165 - side) / reach, 0.49, 0.82));
+    const spread = Math.asin(clamp((this.width + 0.165 - side) / reach, 0.49, 0.82)) - 0.19 * ease(0, 1, tuck);
     // Keep the hand soft. Blend joint by joint, retaining the delayed
     // swing against the opposite leg and the full running pose at speed.
     const upper = shown.subarray(28, 32), fore = shown.subarray(32, 36), hand = shown.subarray(36, 40);

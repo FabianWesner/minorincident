@@ -25,6 +25,7 @@ export class Hold {
   /** Where the barrel points: heading and height. */
   private readonly dir = [0, 0];
   private raised = false;
+  private tuck = 0;
   /** Raised from how it is carried: it looks at the target at once, not at the one before. */
   private anew = false;
   private pace = 5;
@@ -73,6 +74,7 @@ export class Hold {
     spring(this.back, 0, 5.5, 0.75, dt); spring(this.climb, 0, 4.5, 0.7, dt);
     if (!free) return;
     const u = this.shouldered;
+    this.tuck = ease(0, 1, gait.tuck);
     if (this.filling > 0) gait.minded = true;
     busy[0] = busy[1] = this.on;
     // Side on, the left foot ahead, the weight over it.
@@ -151,6 +153,8 @@ export class Hold {
       this.room = { low: out(ways.low), run: out(ways.run), fill: out(ways.fill), aim: aside < 1.2 * below ? [aside, -up] : [0, below - up] };
     }
     const run = this.run * (1 - fill), w: Way = { az: mix(mix(ways.low.az, ways.run.az, run), ways.fill.az, fill), el: mix(mix(ways.low.el, ways.run.el, run), ways.fill.el, fill), at: [0, 1, 2].map(c => mix(mix(ways.low.at[c], ways.run.at[c], run), ways.fill.at[c], fill)) as Way['at'] };
+    // Fold the muzzle up across the chest. A reload or aim has its own grip.
+    w.el = mix(w.el, 1.14, this.tuck * (1 - fill));
     // Carried, it swings with the trunk; at the shoulder it stays on the target.
     this.point(this.turn, yaw, w.az, w.el);
     carried(w, mix(mix(this.room.low, this.room.run, run), this.room.fill, fill), this.grip);

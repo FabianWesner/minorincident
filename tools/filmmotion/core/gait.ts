@@ -126,6 +126,8 @@ export class Gait {
   private glance = [0, 0];
   /** 1: a bat in the right hand. */
   carry = 0;
+  /** A neighbour beside the handle or ahead of its end. */
+  tuck = 0;
   /** How the right arm carries what it has, instead of the sheet's own way. */
   arm?: number[];
   private carried = 0;

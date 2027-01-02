@@ -37,7 +37,7 @@ export interface Body extends Holder {
   jumped(): void;
 }
 /** The game, as far as it is asked. */
-export type Game = { readonly tick: number; readonly entities: { get(id: number): EntitySnapshot | undefined } };
+export type Game = { readonly tick: number; readonly entities: { get(id: number): EntitySnapshot | undefined; iterate?(): Iterable<EntitySnapshot> } };
 export type One<D extends Body = Body> = { d: D; seated?: boolean; hitAt?: number; /** The player's. */ hands?: Pick<Hands, 'step' | 'attack'>; signs?: Signs; who: string; e: EntitySnapshot; x: number; z: number; off: [number, number]; yaw: number; state: string; down: boolean; /** The knockdown it is in: when that was first seen, and when the game ends it. */ knock: { from: number; until: number }; from: [number, number]; /** Stands outside the picture: rests until it comes near its edge. */ out: boolean; /** Ticks since a dead one last moved. */ still: number; /** Ticks it takes at once, and how many of them have gone since. */ by: number; phase: number; /** How many ticks its last step took, and whether a step is due that waits. */ span: number; late: boolean; /** Limbs the game has taken off so far. */ cuts: string; /** A dead one that came into reach: still being laid down, not shown yet. */ laid: number; /** The special blow under way, by the tick it began, and when it lands. */ special?: number; lands: number; /** Put somewhere else in this tick: no way in between. */ moved?: boolean; /** The blow or bite under way, and the last one that was. */ blow?: Attack; blows: number; /** Fights with a gun. */ gun?: Gunner; stick?: Striker; /** Has a gun in hand. */ armed: boolean; /** Ticks done before the picture, for a shot. */ ahead: number; /** Ticks of the game it has gone along with but not walked: pictures come too slowly. */ lag: number; /** What it feels (moods.ts). */ mood?: Mood; /** What it does at rest (rest.ts), and where that is. */ rest?: Rest; settle?: Settle; /** Strikes for another resident. */ neighbour?: Neighbour };
 const step = 1 / 60, up = Math.PI / 2;
 /** Ticks between two pictures that the legs can still make up for. */
@@ -73,6 +73,24 @@ export class Moves<D extends Body = Body> {
       if (!e?.infected || e.hidden || e.infected.legLost || !infectedTraits(e.archetype)?.regular) return;
     }
     if (this.landed?.tick !== hit.tick) this.landed = hit;
+  }
+  /** The page also sees escorts still drawn by the game. A worker only
+   * needs its local cast for the rifles carried by allies. */
+  private among(o: One<D>) {
+    const { x, y, z } = o.e.transform, yaw = o.d.figure.intent.yaw;
+    const sn = Math.sin(yaw), cs = Math.cos(yaw);
+    const close = (e: EntitySnapshot) => {
+      if (e.id === o.e.id || e.hidden || !(e.civilian || e.escort || e.id === 1) || e.infected || !(e.health?.current > 0)) return false;
+      const t = e.transform, dx = t.x - x, dz = t.z - z;
+      return dx * dx + dz * dz < 1.45 ** 2 && Math.abs(t.y - y) < 0.85 && dx * sn + dz * cs > -0.35;
+    };
+    const people = o.hands && this.world.entities.iterate?.();
+    if (people) {
+      for (const e of people) if (close(e)) return true;
+    } else {
+      for (const p of this.all.values()) if (!p.out && close(p.e)) return true;
+    }
+    return false;
   }
   /** Predict only during wind-up. The event names the actual victim, even for a late hit. */
   private contact(f: Figure, e: EntitySnapshot, now: number) {
@@ -478,6 +496,11 @@ export class Moves<D extends Body = Body> {
       let to = o.hands?.step(e, now, this.contact(f, e, now)) ?? o.stick?.step(e, now, this.aim(e, e.civilian!.ally!.strikeTarget), o.rest?.thing !== undefined || !!o.rest?.grips || !!o.rest?.rise);
       if (e.civilian && !e.civilian.ally && !o.gun && !o.stick && (o.neighbour || e.mind?.strikeAt || club(e) || o.mood?.gesture)) to ??= (o.neighbour ??= new Neighbour()).step(d, e, now, e.mind?.strikeTarget ? this.aim(e, e.mind.strikeTarget) : undefined, o.mood?.gesture);
       if (o.stick?.busy) o.gun?.rest(); else to ??= o.gun?.step(e, now, turned + up, this.aim(e), (o.rest?.rise ?? 0) > 0.03);
+      if (o.hands || o.gun) {
+        const park = !f.actor.name && (f.weapon?.kind === 'two' || f.weapon?.kind === 'one' || f.hold) && this.among(o);
+        const delta = ticks * step * 4;
+        f.gait.tuck = park ? Math.min(1, f.gait.tuck + delta) : Math.max(0, f.gait.tuck - delta);
+      }
       to ??= aimed;
       if (o.hands && eyes.courier?.sight && !e.riding && !e.survivor?.attack) to = up - eyes.courier.sight.heading;
       // A click can turn her through half a circle. Share the pivot
