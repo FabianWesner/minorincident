@@ -5,9 +5,9 @@ import { l6 } from '../data';
 import './platform.css';
 
 const markerClearance = 4;
-/** Metres behind her in the tunnel and the halls, and the height of her body above which she is on the stairs to the street. */
+/** Keep the lens below the exit header until the boom has cleared its street face. */
 const tunnelBoom = 2.3;
-const streetDeck = 3;
+const headerEnd = 256.33;
 
 /** What the metro adds to the shared cameras (PO 2027-01-01, the same three views as every level): the room behind her under these
  * ceilings, the flashlight prompt, and an exit marker that steps aside on the last metres. */
@@ -30,7 +30,7 @@ export class PlatformView implements LevelView {
 
   camera({ player }: LevelCameraFrame) {
     // No rising over people under these ceilings; upstairs the street is open.
-    this.host.view.setStreet(player.transform.y < streetDeck ? tunnelBoom : 0);
+    this.host.view.setStreet(player.transform.x < headerEnd + tunnelBoom ? tunnelBoom : 0);
   }
 
   update() {

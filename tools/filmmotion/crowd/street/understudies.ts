@@ -17,8 +17,9 @@ export class Understudies {
     this.now.clear();
   }
   /** Whether the film figure may come on. `loaded`: it is there. */
-  gives(id: number, loaded: boolean): boolean {
-    if (loaded && (this.cut || !this.last.has(id))) return true;
+  gives(id: number, loaded: boolean, acting = false): boolean {
+    // A scripted action can span reaction shots and the cut back to play.
+    if (loaded && (!this.last.has(id) || (this.cut && !acting))) return true;
     this.now.add(id);
     return false;
   }

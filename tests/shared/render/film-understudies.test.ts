@@ -3,10 +3,10 @@ import { priority } from '../../../tools/filmmotion/crowd/street/priority';
 import { Understudies } from '../../../tools/filmmotion/crowd/street/understudies';
 
 /** One picture with one man in it: whether the crowd draws him. */
-function picture(u: Understudies, loaded: boolean, shot?: { cut: boolean }) {
+function picture(u: Understudies, loaded: boolean, shot?: { cut: boolean }, acting = false) {
   u.see(shot);
   u.begin();
-  const film = u.gives(9, loaded);
+  const film = u.gives(9, loaded, acting);
   u.end();
   expect(film).toBe(!u.plays(9));
   return u.plays(9);
@@ -27,6 +27,14 @@ test('in a film he keeps his body until the next cut, even if nothing moved in t
   expect(picture(u, true, { cut: false })).toBe(true);
   u.see({ cut: true });
   expect(picture(u, true, { cut: false })).toBe(false);
+});
+
+test('a late model waits until the actor finishes, even after the cut back to play', () => {
+  const u = new Understudies();
+  expect(picture(u, false, { cut: true }, true)).toBe(true);
+  expect(picture(u, true, { cut: true }, true)).toBe(true);
+  expect(picture(u, true, undefined, true)).toBe(true);
+  expect(picture(u, true)).toBe(false);
 });
 
 test('the people of the next scene are loaded before whoever stands nearer', () => {

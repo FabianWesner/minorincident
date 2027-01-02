@@ -16,7 +16,7 @@ export const barOut = (t: number) => between(0.85, 0.35, t);
 const bulb: Shot = { size: 'wide', inside: true, frame: [0, 1.85, -62, 1.35, -0.25, 44, -0.15, 0.4] };
 // From above her shoulder line and across the dog's path, so we see both faces when they meet.
 const slide: Shot = { size: 'two', inside: true, frame: [0.24, 0.77, -48, 2.25, 0.89, 46, -0.12, 0.55] };
-const rest: Shot = { size: 'close', inside: true, frame: [0.23, 0.59, -30, 1.58, 0.44, 36, -0.09, 0.6] };
+const rest: Shot = { size: 'close', inside: true, frame: [0.23, 0.59, -33, 1.58, 0.44, 36, -0.09, 0.6] };
 
 /** From the middle of the cellar: the wall beside the door, and the lamp. North is -z. */
 const wall = { x: 0.96, z: 2.98 },
@@ -86,15 +86,16 @@ export class CellarFilm {
   /** It comes to her left side and lays its head on her knee. */
   private dog(p: { x: number; z: number }, t: number): void {
     const { host } = this,
+      turn = between(lands, 5.8, t),
       away = Math.max(0, lands - t) * 0.8,
       stage: StagedHero = {
         x: p.x - 0.46 - away * Math.sin(slant),
         y: 0,
         z: p.z - 0.62 - away * Math.cos(slant),
-        yaw: -north + slant + 0.65 * between(lands, 5.8, t),
+        yaw: -north + slant + turn,
         speed: away ? 0.8 : 0,
         distance: Math.min(t, lands) * 0.8,
-        ...(away ? {} : { headTarget: { x: p.x - 0.2, z: p.z - 0.4, pitch: -0.2 + 0.5 * between(lands, 5.8, t) } }),
+        ...(away ? {} : { headTarget: { x: p.x - 0.2 + 0.07 * turn, z: p.z - 0.4, pitch: -0.2 + 0.6 * turn } }),
       };
     this.heroes.clear();
     for (const e of host.world.entities.iterate()) if (e.companion) this.heroes.set(e.id, stage);

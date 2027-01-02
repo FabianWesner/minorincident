@@ -92,7 +92,7 @@ export class DeliveryExit {
  * above the courier. On the flat, straighten his back and lift each
  * elbow from the shoulder. Keep the hands, sockets and expression on
  * their parent bones and leave the signature and withdrawal untouched. */
-export function receiveAtHeight(pose: Float32Array, parts: readonly string[], elevation: number, phase: number) {
+export function receiveAtHeight(pose: Float32Array, parts: readonly string[], elevation: number, phase: number, grip = 0) {
   const weight = ease(0.188, 0.42, phase) * ease(0.902, 0.58, phase);
   if (!weight) return;
   // Work in the actor's sagittal plane. The torso and the two arms
@@ -109,7 +109,10 @@ export function receiveAtHeight(pose: Float32Array, parts: readonly string[], el
     d = goal.length();
   if (Math.min(a, b, d) < 0.001) return;
   const corner = (p: number, q: number) => Math.acos(MathUtils.clamp((p * p + d * d - q * q) / (2 * p * d), -1, 1));
-  const tilt = MathUtils.clamp(Math.atan2(back.cross(goal), back.dot(goal)) + corner(a, b), -0.32, 0.32);
+  // When both wrists already track the carton, straighten the receiving lean.
+  // Reaching for the original handle as well would put his face between his gloves.
+  const reach = MathUtils.clamp(Math.atan2(back.cross(goal), back.dot(goal)) + corner(a, b), -0.32, 0.32);
+  const tilt = MathUtils.lerp(reach, 0.42, grip);
   const lift = MathUtils.clamp(Math.atan2(arms.cross(goal), arms.dot(goal)) - corner(b, a) - tilt, -0.63, 0.63);
   const turn = (name: string, angle: number) => {
     const pivot = point(name);

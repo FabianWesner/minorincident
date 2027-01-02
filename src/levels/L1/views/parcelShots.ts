@@ -90,6 +90,12 @@ export class ParcelShots {
       this.meet.z = annex ? state.hz : beat.mz;
       this.route = (annex ? state.techRoute : state.clerkRoute) ?? [];
       this.front = this.facade(annex ? 1 : 0);
+      // Set the returning lens while the cut hides it. Leave the player free to look away afterwards.
+      const look = view.look;
+      if (annex && look && this.front) {
+        const heading = Math.atan2(this.front.z - player.transform.z, this.front.x - player.transform.x);
+        look.turn(heading - look.heading, -look.pitch);
+      }
       this.shots.reset(1, annex ? throughBars : undefined);
       this.shots.players = new Set([1, beat.actor, ...[...world.entities.iterate()].flatMap(e => (e.companion ? [e.id] : []))]);
       this.walk = Math.round((routeLength(this.route) * 60) / 1.6);
