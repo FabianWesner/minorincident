@@ -159,8 +159,8 @@ export class FallShot {
       .addScaledVector(this.rest, 1 - t);
     // At shoulder distance under a roof her head reaches the bottom edge before
     // the usual pan catches up. Eyes still needs time to draw back first.
-    const close = from.back > 1 && from.back < room.back;
-    const sunk = smooth(Math.min(1, this.time / (close ? 0.8 : sinkSeconds)));
+    const shoulder = from.back > 1;
+    const sunk = smooth(Math.min(1, this.time / (shoulder ? 0.65 : sinkSeconds)));
     way
       .copy(pivot)
       .setY(pivot.y - this.pivotUp + backUp + (bodyUp - backUp) * sunk)
@@ -169,8 +169,10 @@ export class FallShot {
     // It looks at her before it has arrived: her whole figure falls, not a pair of legs.
     shown.forward
       .copy(this.look)
-      .lerp(way, smooth(Math.min(1, this.time / (close ? 0.45 : lookSeconds))))
+      .lerp(way, smooth(Math.min(1, this.time / (shoulder ? 0.4 : lookSeconds))))
       .normalize();
-    shown.fov = this.fov + (fov - this.fov) * t;
+    // Allow for a backward fall toward the lens while the boom is still drawing out.
+    const extra = shoulder ? 12 * smooth(Math.min(1, this.time / 0.35)) * (1 - t) : 0;
+    shown.fov = this.fov + (fov - this.fov) * t + extra;
   }
 }
