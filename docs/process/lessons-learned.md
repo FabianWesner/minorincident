@@ -856,3 +856,7 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** people also vanish in sight, not only appear: over the crowd cap, over the edge of the map, after a scene. Each way out asks `director.unwatched`; who leaves walks to `director.cornerNear` first.
 - **Found:** a place kept for later must be one he can walk out of. A scripted waypoint at his own feet keeps him there until his turn.
 - **Apply:** in pictures taken by single steps a flash stays on the screen; let the game run for a second before calling it a fault.
+
+### 2027-01-02 — a level that one seed in eight could not finish (L8, lane/l8-story)
+- **Found:** a cure of 9da685fc gave the dead elephant a long body that puts people out; nobody asked what happens where he falls against a wall. One seed stood there for 20 minutes, and every test was green because they play seeds 1 and 2 for a few minutes only.
+- **Apply:** a body that pushes people away needs an answer for the corner behind it, for her and for the walker of the bots. Measure whole runs of eight seeds after such a change and look at the outcome first, at hits and health second.
