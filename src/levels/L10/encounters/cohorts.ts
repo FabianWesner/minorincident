@@ -432,7 +432,7 @@ export class EncounterCohorts {
   }
   /** The lane a group's members stage on: the courier's current lane, pulled whole for paced waves and capped for one-shot pace groups. */
   private lanePull(group: CureEncounter, player: EntitySnapshot, paced: boolean): number {
-    if (group.id === 'corridor-exit') return 0;
+    if (group.fixed) return 0;
     if (group.approach === 'side') {
       const pull = player.transform.z - group.at[1];
       return pull - Math.max(-15, Math.min(15, pull));

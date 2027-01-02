@@ -20,6 +20,8 @@ export interface CureEncounter {
   /** They stand there, around this z on the road she comes along, from before she can see them, and go for her when the group
    * is let go. */
   standing?: number;
+  /** Its members come from its own place, not from the lane she is on. */
+  fixed?: true;
   /** Separate formations can enter as one regional cohort without moving their stations. */
   releaseWith?: string;
   /** Authored dispersal story beat; presentation is fixed in the district and the cohort is admitted by route progress. */
@@ -152,9 +154,21 @@ export const cureEncounters: readonly CureEncounter[] = [
     alphas: 1,
     roles: ['infected.bloated', 'infected.riot'],
   },
+  // Two who never got into the field hospital come up the road behind it when she gets there.
+  {
+    id: 'hospital-walk-ins',
+    region: 'destroyed-corridor',
+    fixed: true,
+    at: [1384, 48],
+    regular: 2,
+    dogs: 0,
+    alphas: 0,
+    roles: ['infected.nurse', 'infected.runner'],
+  },
   // Two stragglers cut across the service road, well past the hospital.
   {
     id: 'corridor-exit',
+    fixed: true,
     standing: 18,
     region: 'destroyed-corridor',
     at: [1377, 18],
@@ -162,6 +176,17 @@ export const cureEncounters: readonly CureEncounter[] = [
     dogs: 0,
     alphas: 0,
     roles: ['infected.sprinter', 'infected.firefighter'],
+  },
+  // Two more come from the side of the forecourt when she is on it.
+  {
+    id: 'complex-approach-1',
+    approach: 'side',
+    region: 'dispersal-complex',
+    at: [1472, -12],
+    regular: 2,
+    dogs: 0,
+    alphas: 0,
+    roles: ['infected.hazmat', 'infected.runner'],
   },
   { id: 'complex-approach-0', standing: -30, region: 'dispersal-complex', at: [1444, -30], regular: 3, dogs: 1, alphas: 0 },
   {
