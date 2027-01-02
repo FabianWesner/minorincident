@@ -736,7 +736,7 @@ test('look-l6-l9 physical decor: L6 pushable decor blocks via PropSystem without
     tick: 0,
     events: { on: () => {} },
     entities: { get: () => strayPlayer },
-    systems: { infected: { active: strays, director: { inFrame: (at: { x: number }) => at.x === strayPlayer.transform.x - 25 }, release: (e: { id: number }) => released.push(e.id) } },
+    systems: { infected: { active: strays, director: { unwatched: (at: { x: number }) => at.x !== strayPlayer.transform.x - 25 }, release: (e: { id: number }) => released.push(e.id) } },
   } as unknown as import('../../src/sim/root/SimWorld').SimWorld;
   const strayEncounters = new LevelTenEncounters(strayWorld);
   strayEncounters.state.spawned = { 'farmhouse-defense:3:0': 7, 'farmhouse-defense:4:0': 8 };
