@@ -1,5 +1,7 @@
-import { Texture, BufferGeometry, Float32BufferAttribute, Mesh, MeshBasicMaterial } from 'three/webgpu';
+import { Color, Texture, BufferGeometry, Float32BufferAttribute, Mesh, MeshBasicMaterial } from 'three/webgpu';
 import { expect, it, vi } from 'vitest';
+import { palette } from '../../../src/data/palette';
+import { worldPalette } from '../../../src/data/worldLook';
 import { medicalPaint } from '../../../src/render/assets/medicalPaint';
 import { medicalLabel, tealCloth } from '../../../src/render/assets/medicalLabel';
 
@@ -14,9 +16,34 @@ it('gives the teal ring case the same world swatch and shaded colours as the ori
     return [mesh.material.name, ...geo.attributes.color.array];
   }
   const original = shell('pal_survivorRed');
-  expect(original[2]).toBeCloseTo(15.3082);
+  expect(original[2]).toBeCloseTo(new Color('#00c6ba').g / new Color(palette.survivorRed).g);
   expect(shell('pal_backpackTeal')).toEqual(original);
   expect(shell('pal_picketWhite')).toEqual(['pal_picketWhite', 1, 1, 1, ...new Float32Array(3).fill(0.6)]);
+});
+
+it.each([
+  ['aid', [3.7, 2.98, -3.5], [3.7, 0.854, -3.1]],
+  ['aid', [3.86, 1, -3.2], [3.7, 0.7, -3.1]],
+  ['camp', [1.4, 1.43, 0], [-4.6, 1, -3.4]],
+  ['hospital', [4.59, 8.7, -3.05], [3.91, 8.38, 7.29]],
+  ['pharmacy', [-1.15, 1.2, 0], [-1.35, 1, 0]],
+  ['rescue', [-0.4, 2.3, 1.2], [0, 3, 1.2]],
+  ['flight', [0, 2, 1], [1, 2, 1]],
+] as const)('keeps the original %s world tint without brightening adjacent teal', (kind, badge, trim) => {
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new Float32BufferAttribute([...badge, ...trim], 3));
+  geo.setAttribute('color', new Float32BufferAttribute(new Float32Array(6).fill(0.5), 3));
+  const mesh = new Mesh(geo, new MeshBasicMaterial());
+  mesh.material.name = 'pal_backpackTeal';
+  medicalPaint(mesh, kind);
+  const paint = geo.attributes.color;
+  const previous = new Color(palette.tealDark).multiply(new Color(worldPalette.survivorRed));
+  const shell = new Color(palette.backpackTeal);
+  const red = new Color(palette.survivorRed);
+  expect(paint.getX(0) * shell.r).toBeCloseTo(0.5 * previous.r / red.r, 6);
+  expect(paint.getY(0) * shell.g).toBeCloseTo(0.5 * previous.g / red.g, 6);
+  expect(paint.getZ(0) * shell.b).toBeCloseTo(0.5 * previous.b / red.b, 6);
+  expect([...paint.array.slice(3)]).toEqual([0.5, 0.5, 0.5]);
 });
 
 it('changes both ambulance signs but leaves the lights and the stripe red', () => {
