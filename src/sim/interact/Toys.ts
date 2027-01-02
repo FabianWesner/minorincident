@@ -32,7 +32,9 @@ const ALARM_RING_M = 3.2,
   GATE_THICK = 0.12,
   DUMPSTER_LONG = 1.1,
   DUMPSTER_SHORT = 0.6,
-  PUSH_TICKS = 90;
+  PUSH_TICKS = 90,
+  /** From the side of the dumpster to the middle of somebody who touches it (m). */
+  ROOM_M = 0.4;
 const aabb = (x: number, z: number, hx: number, hz: number): LosShape => ({
   kind: 'aabb',
   min: { x: x - hx, z: z - hz },
@@ -209,6 +211,21 @@ export class Toys {
     this.carwashId = e.id;
     this.los.register({ id: 'carwash-curtain', shape: { kind: 'polygon', points: this.bay }, active: false, source: 'carwash-curtain' });
   }
+  /** One tick along the rail. The player who catches up with it shoves it ahead; before one who stands in its way it waits. Gives whether the player is clear of it. */
+  private roll(t: NonNullable<EntitySnapshot['toy']>, p: Vec2): boolean {
+    const dx = t.to.x - t.from.x,
+      dz = t.to.z - t.from.z,
+      length = dHypot(dx, dz),
+      along = ((p.x - t.from.x) * dx + (p.z - t.from.z) * dz) / length,
+      aside = Math.abs((p.x - t.from.x) * dz - (p.z - t.from.z) * dx) / length,
+      gap = DUMPSTER_SHORT + ROOM_M,
+      touches = aside < DUMPSTER_LONG + ROOM_M;
+    let next = Math.min(1, t.progress + 1 / PUSH_TICKS);
+    if (touches && along < t.progress * length) next = Math.min(1, Math.max(next, (along + gap) / length));
+    else if (touches && along < next * length + gap) next = t.progress;
+    t.progress = next;
+    return !touches || Math.abs(along - next * length) > gap - 0.15;
+  }
   /** Moves the dumpster collider to its current rail position (solid only when at rest). */
   private placeDumpster(e: EntitySnapshot): void {
     const t = e.toy!,
@@ -284,11 +301,9 @@ export class Toys {
       const t = e?.toy;
       if (!e || !t) continue;
       if (t.pushing) {
-        const end = t.to,
-          near = dHypot(player.transform.x - end.x, player.transform.z - end.z) < 1.5;
-        t.progress = Math.min(1, t.progress + 1 / PUSH_TICKS);
+        const clear = this.roll(t, player.transform);
         // Never drop the collider onto the player's capsule: wait at the very end until the spot is clear.
-        if (t.progress >= 1 && near) t.progress = 1 - 1e-6;
+        if (t.progress >= 1 && !clear) t.progress = 1 - 1e-6;
         if (t.progress >= 1) {
           t.pushing = false;
           e.interactable!.label = 'Dumpster pushed';
