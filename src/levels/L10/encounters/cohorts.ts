@@ -20,6 +20,7 @@ import {
   RETIRED_SLOT,
   pacedSetPieces,
   pacedWaveSize,
+  standingAheadM,
   pacedWaveLiving,
   cureRouteBudget,
   cureBeatHeadroom,
@@ -114,11 +115,7 @@ export class EncounterCohorts {
       present = new Set(w.entities.values().map(e => e.id));
     for (const e of w.systems.chunks?.inactiveEntities() ?? []) present.add(e.id);
     for (const [key, id] of Object.entries(this.owner.state.spawned))
-      if (
-        (key.startsWith('dispersal-assault:') || key.startsWith('dispersal-trickle:')) &&
-        id !== RETIRED_SLOT &&
-        !present.has(id)
-      )
+      if ((key.startsWith('dispersal-assault:') || key.startsWith('dispersal-trickle:')) && id !== RETIRED_SLOT && !present.has(id))
         delete this.owner.state.spawned[key];
   }
   /** One authored or paced group: release, set-piece beats, the assault clock, slots and admission. */
@@ -147,7 +144,16 @@ export class EncounterCohorts {
       dHypot(player.transform.x - consoleAt.x, player.transform.z - consoleAt.z) <= finale.holdRadius - 20;
     if (assault && !assaultActive && !assaultApproach) return;
     const paced = !assault && (pacedSetPieces as readonly string[]).includes(group.id);
-    if (!assault && !released.includes(group.id) && this.releaseGroup(group, c, paced)) return;
+    const waits = !assault && !released.includes(group.id);
+    if (waits && this.releaseGroup(group, c, paced)) {
+      // Who stands there from the start is in place before she can make him out.
+      if (group.standing !== undefined && dHypot(player.transform.x - group.at[0], player.transform.z - group.at[1]) <= standingAheadM) {
+        c.lanes[group.id] = group.standing - group.at[1];
+        this.admitSlots(group, c, cureEncounterSlots(group), false, 0, 0, true);
+      }
+      return;
+    }
+    if (group.standing !== undefined && player.transform.x < group.at[0]) this.stir(group, waits);
     // Let the cohort begin its safe offscreen approach first. The visible
     // board falls only when the courier is near the actual sign, which sits
     // offset from the encounter station.
@@ -174,6 +180,15 @@ export class EncounterCohorts {
     const admission = paced ? this.pacedAdmission(group, c, slots) : slots;
     this.admitSlots(group, c, admission, assault, wave, clock);
   }
+  /** A standing group goes for her: on its release all who are not at her yet, later whoever woke in a far chunk. */
+  private stir(group: L10Group, released: boolean): void {
+    for (const slot of cureEncounterSlots(group)) {
+      const e = this.world.entities.get(this.owner.state.spawned[`${slot.key}:0`]),
+        b = e?.infected;
+      if (b && e.health.current > 0 && (b.scripted || (released && b.state !== 'attack')))
+        this.world.systems.infected!.pursueTarget(e.id, 1);
+    }
+  }
   /** Releases a group once the courier reaches it (corridor line, complex approach after the forecourt); true while it waits. */
   private releaseGroup(group: L10Group, c: GroupTick, paced: boolean): boolean {
     const { player, released, lanes } = c;
@@ -198,7 +213,7 @@ export class EncounterCohorts {
     if (
       group.setPiece
         ? dHypot(player.transform.x - group.at[0], player.transform.z - group.at[1]) > releaseRadius
-        : Math.abs(player.transform.x - group.at[0]) > (group.offRoad ? 40 : paced ? 45 : 55)
+        : Math.abs(player.transform.x - group.at[0]) > (group.offRoad ? 40 : paced || group.standing !== undefined ? 45 : 55)
     )
       return true;
     released.push(group.id);
@@ -330,7 +345,15 @@ export class EncounterCohorts {
     return admission;
   }
   /** Admits each slot within the opening allowance, the route budget, the assault bound, the cap and the dog limit. */
-  private admitSlots(group: L10Group, c: GroupTick, admission: L10Slot[], assault: boolean, wave: number, clock: number): void {
+  private admitSlots(
+    group: L10Group,
+    c: GroupTick,
+    admission: L10Slot[],
+    assault: boolean,
+    wave: number,
+    clock: number,
+    standing = false,
+  ): void {
     const w = this.world,
       ai = w.systems.infected!,
       mission = w.systems.missions!;
@@ -391,15 +414,18 @@ export class EncounterCohorts {
         ).length >= cureAlphaCap(group.region)
       )
         continue;
-      const roadside = ({ x, z }: { x: number; z: number }) => !group.offRoad || (w.systems.districts?.districts ?? []).every(
-        district => cureRoadsideSpot(district.layout.roads, x - district.origin[0], z - district.origin[1]),
-      );
+      const roadside = ({ x, z }: { x: number; z: number }) =>
+        !group.offRoad ||
+        (w.systems.districts?.districts ?? []).every(district =>
+          cureRoadsideSpot(district.layout.roads, x - district.origin[0], z - district.origin[1]),
+        );
       const at = cureArrivalSpot(w, slot, roadside);
       if (!at) continue;
-      const id = ai.spawn(slot.archetype, at, { state: 'chase', yaw: Math.PI, encounterRegion: group.region });
+      const id = ai.spawn(slot.archetype, at, { state: standing ? 'idle' : 'chase', yaw: Math.PI, encounterRegion: group.region });
       this.owner.state.spawned[key] = id;
       if (assault) this.owner.state.lastAssaultAdmission = clock;
       if (assault) chargeArrival(ai, id, 1);
+      else if (standing) w.entities.get(id)!.infected!.scripted = { ...at };
       else ai.pursueTarget(id, 1);
       if (assault) break; // Bounded actor setup per director tick.
     }
@@ -419,9 +445,7 @@ export class EncounterCohorts {
     // depot ambush is the exception: its yard sits 60–90 m off her road, so
     // its cohort crosses that gap as a chase instead of teleporting onto her
     // lane together with its Alpha.
-    const capped = paced
-      ? group.id === 'depot-alpha'
-      : group.id === 'farmhouse-defense' || group.id === 'depot-alpha';
+    const capped = paced ? group.id === 'depot-alpha' : group.id === 'farmhouse-defense' || group.id === 'depot-alpha';
     return (capped ? Math.max(-15, Math.min(15, pull)) : pull) + flank;
   }
 }

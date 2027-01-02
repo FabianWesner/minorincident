@@ -6,12 +6,7 @@ export const RETIRED_SLOT = -1;
 /** Legacy barriers on restored snapshots span the district around the road centre. */
 export const roadblockHalfZ = Math.max(...cure.bounds.map(([, z]) => Math.abs(z - 95))) + 1;
 /** Once-only farm groups own only their encounter, including an unseen straggler on exit. */
-export const farmsteadGroups = [
-  'farm-yard-stragglers',
-  'broken-paddock-group',
-  'service-yard-stragglers',
-  'workshop-yard-group',
-] as const;
+export const farmsteadGroups = ['farm-yard-stragglers', 'broken-paddock-group', 'service-yard-stragglers', 'workshop-yard-group'] as const;
 function isFarmsteadHunter(playerX: number, slot: string | undefined): boolean {
   return (playerX >= 660 && playerX <= 909) || farmsteadGroups.some(id => slot?.startsWith(`${id}:`));
 }
@@ -35,6 +30,8 @@ export const pacedSetPieces = [
 export const pacedWaveSize = 5;
 /** A wave also opens once at most this many living members remain anywhere in the cohort. */
 export const pacedWaveLiving = 2;
+/** From this far off a standing group is put at its places: out of the picture still. */
+export const standingAheadM = 110;
 /** PO 2026-11-08 route budget: ordinary infected alive at once outside the finale assault. */
 export const cureRouteBudget = 15;
 /** Budget left free by cohort admissions for the farm scares and story beats that admit on their own clocks. */

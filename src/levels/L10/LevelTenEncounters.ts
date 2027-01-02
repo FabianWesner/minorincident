@@ -184,11 +184,12 @@ export class LevelTenEncounters {
       const sleeping = new Map([...(this.world.systems.chunks?.inactiveEntities() ?? [])].map(actor => [actor.id, actor]));
       const courier = this.world.entities.get(1)!.transform;
       for (const [key, id] of Object.entries(this.state.spawned)) {
-        if (key.startsWith('dispersal-assault:')) continue;
+        // Who still stands at his place has not met her yet: the checkpoint puts him there again.
+        const group = this.encounterFor(key);
+        if (key.startsWith('dispersal-assault:') || (group?.standing !== undefined && !this.state.released?.includes(group.id))) continue;
         this.death.ledger.add(key);
         const actor = this.world.entities.get(id) ?? sleeping.get(id);
         if (!actor || actor.corpse || (actor.health.current <= 0 && (actor.infected?.recoverAt ?? -1) < 0)) continue;
-        const group = this.encounterFor(key);
         const engaged = dHypot(actor.transform.x - courier.x, actor.transform.z - courier.z) < respawnRule.pursueM;
         if (group)
           this.carried.set(key, {
