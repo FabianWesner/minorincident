@@ -36,7 +36,7 @@ const defaults: Record<string, [number, number, number]> = {
   figure: [0.8, 0.04, 1],
 };
 export type Maps = { /** The shared grain, for a packed figure (filmpack). */ fleck?: unknown; /** Which area a corner belongs to (crowd.ts), and the way from the colour of the picture to what the figure wears there. */ area?: () => unknown; wear?: (area: unknown) => unknown; /** Its corners know the way of the hair. */ grain?: boolean; /** For figures a hand high in the picture: one shader for all classes, see `distant`; 2: half as large again. */ far?: 0 | 1 | 2; /** Factor on the painted roughness, may exceed 1. */ roughen?: number; /** A sick eye, 0 to 1: red threads in the white, a milky veil over iris and pupil. */ veins?: number; cloud?: number; map?; normalMap?; ormMap?; color?: Color; vertexColors?: boolean; /** Bump taken from the painted colour, metres. */ paintBump?: number; /** Bright red paint shines (the game's painted zombie eyes). */ glow?: boolean; /** Colour from a node instead of a picture. */ paintNode?; /** The picture runs along the locks. */ locks?: boolean; /** Hair cards: the picture's alpha cuts the shape (glTF alphaMode MASK). */ cutout?: number; /** The material's own roughness where there is no ORM picture. */ rough?: number; /** Threads: see readWeaves. */ weaves?: string; /** Eyeballs at rest, for the wet line of the lids. */ balls?: Ball[]; /** Eyes: a soft round light instead of the window shape of the lamps. */ round?: boolean; /** Eyes: height of the upper lid over x, per eye: y = a + b x + c x x in eyeball radii. */ lids?: Vector3[]; /** Skin: colour that glowing eyes throw on the lids by night. */ shed?: Color; /** Eyes: light from inside the iris (0 = none). */ eyeGlow?: number; /** Eyes: tint of the white. */ eyeWhite?: Color; /** 0 to 1: how much a hit lights up the figure's own colours for a moment. */ flash?; /** Cloth at toy scale: width of one stitch in metres (denim: of one thread; material extras `knit`). */ knit?: number };
-export type Shared = { light: RigLight; ao: { value }; detail; /** Materials that all figures share. */ kept?: Map; /** Draws equal figures together. */ crowd?: import('./crowd').Crowd };
+export type Shared = { light: RigLight; crowdHair?: boolean; ao: { value }; detail; /** Materials that all figures share. */ kept?: Map; /** Draws equal figures together. */ crowd?: import('./crowd').Crowd };
 
 /** What only one figure's own pictures, colours and places make different: read at each draw from the material that is drawn. So figures whose
  * materials are otherwise the same share one shader and its node graph, which is a quarter of a second to build (`alike`, Crowd.twin). */
@@ -210,7 +210,7 @@ function base(maps: Maps) {
 /** Keeps very dark garments from flickering between black and bright when they turn into light ones. */
 export const dim = 0.02;
 
-const surface = (kind: SurfaceClass, maps: Maps, { light, ao }: Shared) => Fn(() => {
+const surface = (kind: SurfaceClass, maps: Maps, { light, ao, crowdHair }: Shared) => Fn(() => {
   const [rough0, f1, fuzz1] = defaults[kind];
   // Several classes in one mesh: whole numbers per triangle. Pictures and slopes are read everywhere, only what follows from them differs,
   // because the graphics card wants no derivatives inside a branch.
@@ -336,6 +336,15 @@ const surface = (kind: SurfaceClass, maps: Maps, { light, ao }: Shared) => Fn(()
     };
     out.addAssign(lit(K, light.keyColor, kl, ks)).addAssign(lit(R, light.rimColor.mul(light.rimHair), rl, rs));
     out.addAssign(tone.mul(light.figure(normalize(N.add(V.mul(0.2))))).mul(bounce(occ, tone)));
+    if (crowdHair) {
+      // Under a hat both lamps can be occluded. A broad reflection from
+      // above the viewer still follows the normals and the painted strands,
+      // even when a dark wardrobe tint has taken the diffuse down to zero.
+      const dark = smoothstep(0.012, 0.095, luminance(out)).oneMinus();
+      const facing = dot(G, normalize(V.add(vec3(0, 0.65, 0)))).max(0);
+      const soft = facing.mul(facing).mul(0.032).add(0.007);
+      out.addAssign(vec3(0.88, 0.93, 1).mul(soft).mul(glint).mul(dark).mul(occ));
+    }
     // Surroundings mirrored by a cylinder: the normal swings towards the eye around the strand.
     const cyl = normalize(mix(N, cross(T, cross(V, T)).normalize(), 0.55));
     const bent = normalize(cyl.add(T.mul(fine.mul(0.04))));
