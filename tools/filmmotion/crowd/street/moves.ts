@@ -424,6 +424,22 @@ export class Moves<D extends Body = Body> {
     o.x = x; o.z = z; o.off = [0, 0]; o.settle = undefined;
     return true;
   }
+  private crawlStep(f: Figure, now: number) {
+    if (!f.entry) return;
+    const i = f.intent;
+    const { start, tick, dx, dz } = f.entry.step;
+    // Keep a forward pull through the displayed hit. Recoil from a
+    // close weapon starts as soon as the arms have pushed back.
+    const pull = dx * Math.sin(i.yaw) + dz * Math.cos(i.yaw) > 0;
+    const u = ease(start - 1, tick, now) * (1 - ease(tick + (pull ? 2 : 0), tick + 12, now));
+    i.x += u * dx; i.z += u * dz;
+  }
+  private carryAmong(o: One<D>, ticks: number) {
+    const f = o.d.figure;
+    const park = !f.actor.name && (f.weapon?.kind === 'two' || f.weapon?.kind === 'one' || f.hold) && this.among(o);
+    const delta = ticks * step * 4;
+    f.gait.tuck = park ? Math.min(1, f.gait.tuck + delta) : Math.max(0, f.gait.tuck - delta);
+  }
   /** One tick of a figure: where the game has it, what it does there. */
   private act(o: One<D>, ticks: number) {
     const entry = this.sweepSteps?.find(s => s.id === o.e.id && s.start >= (this.entry?.start ?? -1) && this.world.tick < s.tick + 12) ?? this.entry;
@@ -478,14 +494,7 @@ export class Moves<D extends Body = Body> {
       if (f.mode === 'up' && this.carried(e) > 1) { f.carry(t.x + o.off[0] - i.x, t.z + o.off[1] - i.z); vx = vz = 0; }
       const was = o.blow ? [...o.blow.off] : [0, 0], aimed = this.attack(o, e.infected?.state ?? '', now), off = o.blow?.off ?? [0, 0];
       i.x = t.x + o.off[0] + off[0]; i.z = t.z + o.off[1] + off[1]; i.vx = vx; i.vz = vz;
-      if (crawls && f.entry) {
-        const { start, tick, dx, dz } = f.entry.step;
-        // Keep a forward pull through the displayed hit. Recoil from a
-        // close weapon starts as soon as the arms have pushed back.
-        const pull = dx * Math.sin(i.yaw) + dz * Math.cos(i.yaw) > 0;
-        const u = ease(start - 1, tick, now) * (1 - ease(tick + (pull ? 2 : 0), tick + 12, now));
-        i.x += u * dx; i.z += u * dz;
-      }
+      if (crawls) this.crawlStep(f, now);
       if (o.blow) {
         // Its step comes on top; and nobody is told to run at the pace of the game's last leap, seven metres a second: he would lie flat in the air.
         i.vx += (off[0] - was[0]) * 60; i.vz += (off[1] - was[1]) * 60;
@@ -496,11 +505,7 @@ export class Moves<D extends Body = Body> {
       let to = o.hands?.step(e, now, this.contact(f, e, now)) ?? o.stick?.step(e, now, this.aim(e, e.civilian!.ally!.strikeTarget), o.rest?.thing !== undefined || !!o.rest?.grips || !!o.rest?.rise);
       if (e.civilian && !e.civilian.ally && !o.gun && !o.stick && (o.neighbour || e.mind?.strikeAt || club(e) || o.mood?.gesture)) to ??= (o.neighbour ??= new Neighbour()).step(d, e, now, e.mind?.strikeTarget ? this.aim(e, e.mind.strikeTarget) : undefined, o.mood?.gesture);
       if (o.stick?.busy) o.gun?.rest(); else to ??= o.gun?.step(e, now, turned + up, this.aim(e), (o.rest?.rise ?? 0) > 0.03);
-      if (o.hands || o.gun) {
-        const park = !f.actor.name && (f.weapon?.kind === 'two' || f.weapon?.kind === 'one' || f.hold) && this.among(o);
-        const delta = ticks * step * 4;
-        f.gait.tuck = park ? Math.min(1, f.gait.tuck + delta) : Math.max(0, f.gait.tuck - delta);
-      }
+      if (o.hands || o.gun) this.carryAmong(o, ticks);
       to ??= aimed;
       if (o.hands && eyes.courier?.sight && !e.riding && !e.survivor?.attack) to = up - eyes.courier.sight.heading;
       // A click can turn her through half a circle. Share the pivot

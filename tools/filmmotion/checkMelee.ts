@@ -42,7 +42,8 @@ function gap(target: Character, pose: Shot, points: number[][]) {
   }
   return best;
 }
-export function duel(target: Character, id: string, combo: number, distance: number, model: Model, frame?: (a: Shot, b: Shot) => void, { paired = false, ticks = paired ? 2 : 1, facing = 0, sweep = false, low = false } = {}) {
+type DuelOptions = { paired?: boolean; ticks?: number; facing?: number; sweep?: boolean; low?: boolean };
+export function duel(target: Character, id: string, combo: number, distance: number, model: Model, frame?: (a: Shot, b: Shot) => void, { paired = false, ticks = paired ? 2 : 1, facing = 0, sweep = false, low = false }: DuelOptions = {}) {
   const w = new World(), hero = 'heroine', f = make(hero, w, calm(0, 0, facing)), r = make(target, w, calm(0, distance, Math.PI));
   if (r.sheet.unharmed || !r.sheet.undead) throw Error(target);
   const def = sweep ? action(id).roundhouse! : comboDefinition(action(id), combo);
