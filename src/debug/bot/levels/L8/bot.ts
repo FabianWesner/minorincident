@@ -9,12 +9,14 @@ import { emptyInput, type InputFrame } from '../../../../core/InputFrame';
 import type { SimWorld } from '../../../../sim/root/SimWorld';
 import { Walker } from '../../../../sim/bot/Walker';
 import { corpseDetour } from '../../../../sim/steering/corpseDetour';
+import { lyingDiscs } from '../../../../levels/L8/arenas/elephantBody';
 import { l8Of } from '../../../../levels/L8/access';
 import { dHypot } from '../../../../core/deterministicMath';
 /** Shared seeded policy: explore, hold the group together, fight only threats on the route, board the APC. */
 export class LevelEightBot {
   finished = false;
-  private readonly walker = new Walker();
+  /** The dead elephant is longer than the circle that the walker takes for a corpse: it ran against his rump beside the lorry. */
+  private readonly walker = new Walker(undefined, body => (body.archetype.endsWith('.elephant') ? lyingDiscs(body, 0.35) : undefined));
   private breachHoldStarted = 0;
   private escapeLeg = 0;
   private tourReturned = false;

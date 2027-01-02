@@ -118,3 +118,7 @@ function goRound(w: SimWorld, bull: EntitySnapshot): void {
   }
 }
 const lying = { half: 1.5, radius: 1.5, step: 0.09 };
+/** The same body as discs along his spine, for whoever plans a way round him with `clearance` about its own middle. */
+export function lyingDiscs({ transform: { x, z, yaw } }: EntitySnapshot, clearance: number): { x: number; z: number; radius: number }[] {
+  return [-1, 0, 1].map(k => ({ x: x + dCos(yaw) * k * lying.half, z: z - dSin(yaw) * k * lying.half, radius: lying.radius - clearance }));
+}

@@ -1,11 +1,16 @@
 import type { SimWorld } from '../root/SimWorld';
+import type { EntitySnapshot } from '../world/types';
 import { actorRadius, solidLargeCorpse } from '../world/SolidRegistry';
 import { NavGrid } from '../nav/NavGrid';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { steerRoute } from '../steering/steer';
 import { dist } from '../../core/maths';
 export class Walker {
-  constructor(private readonly elevatedOrigin?: () => { x: number; z: number } | undefined) {}
+  constructor(
+    private readonly elevatedOrigin?: () => { x: number; z: number } | undefined,
+    /** A level's own shape of a large corpse that is longer than its contact circle. */
+    private readonly corpseDiscs?: (body: EntitySnapshot) => readonly { x: number; z: number; radius: number }[] | undefined,
+  ) {}
   private route = { path: [] as number[], goal: -1, pathIndex: 0 };
   private key = '';
   private readonly wp = { x: 0, z: 0 };
@@ -99,18 +104,20 @@ export class Walker {
         // A square around a round corpse falsely sealed the narrow return
         // beside the platform. Short inscribed strips follow its real disc.
         for (const body of bodies) {
-          const r = actorRadius(body),
-            halfZ = r / 16;
-          for (let i = 0; i < 16; i++) {
-            const z = -r + ((i + 0.5) * r) / 8,
-              edge = Math.abs(z) + halfZ,
-              halfX = Math.sqrt(Math.max(0, r * r - edge * edge));
-            if (halfX > 0.01)
-              grid.setBlocker(
-                -1000000 - body.id * 32 - i,
-                { x: body.transform.x, y: 0.7, z: body.transform.z + z, halfX, halfY: 1, halfZ },
-                true,
-              );
+          const discs = this.corpseDiscs?.(body) ?? [{ x: body.transform.x, z: body.transform.z, radius: actorRadius(body) }];
+          for (const [d, { x, z: middle, radius: r }] of discs.entries()) {
+            const halfZ = r / 16;
+            for (let i = 0; i < 16; i++) {
+              const z = -r + ((i + 0.5) * r) / 8,
+                edge = Math.abs(z) + halfZ,
+                halfX = Math.sqrt(Math.max(0, r * r - edge * edge));
+              if (halfX > 0.01)
+                grid.setBlocker(
+                  -1000000 - body.id * 64 - d * 16 - i,
+                  { x, y: 0.7, z: middle + z, halfX, halfY: 1, halfZ },
+                  true,
+                );
+            }
           }
         }
         this.bodyGrid = { source, revision: source.revision, signature, grid };
@@ -127,12 +134,23 @@ export class Walker {
     // Use the player flood's separate workspace: crowd A* cannot starve a re-plan.
     const ok = steerRoute(nav, p, target, this.route, clearance, this.wp, Infinity, true);
     // A failed search is not permission to walk straight through its obstacle.
-    if (!ok) return null;
+    if (!ok) return nav.nearestCell(p.x, p.z, clearance) < 0 ? this.outOfCorner(world, nav, clearance) : null;
     const dx = this.wp.x - p.x,
       dz = this.wp.z - p.z,
       d = dHypot(dx, dz) || 1;
     // Held movement lasts 250 ms for the newbie: brake before a short grid waypoint.
     const speed = Math.min(1, d / 1.2);
     return { x: (dx / d) * speed, z: (dz / d) * speed };
+  }
+  /** Wedged where no route begins (between a lorry and a dead elephant): the nearest way out that her body has room for. */
+  private outOfCorner(world: SimWorld, nav: NavGrid, clearance: number): { x: number; z: number } | null {
+    const her = world.entities.get(1)!;
+    for (let m = 0.5; m <= 2; m += 0.5)
+      for (let i = 0; i < 8; i++) {
+        const way = { x: dCos((i * Math.PI) / 4), z: dSin((i * Math.PI) / 4) };
+        if (nav.nearestCell(her.transform.x + way.x * m, her.transform.z + way.z * m, clearance) < 0) continue;
+        if (world.solids.sweep(her, way, m) >= m - 0.05) return way;
+      }
+    return null;
   }
 }
