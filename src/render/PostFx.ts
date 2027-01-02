@@ -222,7 +222,10 @@ export class PostFx {
   }
   private tier: QualityTier = 'high';
   setDof(enabled: boolean): void {
-    this.pipeline.outputNode = enabled ? this.blurredOutput : this.sharpOutput;
+    const output = enabled ? this.blurredOutput : this.sharpOutput;
+    // A film may start with the sharp graph already warm. Rebuilding it also recompiles bloom.
+    if (this.pipeline.outputNode === output) return;
+    this.pipeline.outputNode = output;
     this.pipeline.needsUpdate = true;
   }
   setCellarMask(amount: number, bounds: Vector4): void {
