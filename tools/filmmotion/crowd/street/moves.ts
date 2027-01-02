@@ -79,10 +79,12 @@ export class Moves<D extends Body = Body> {
   private among(o: One<D>) {
     const { x, y, z } = o.e.transform, yaw = o.d.figure.intent.yaw;
     const sn = Math.sin(yaw), cs = Math.cos(yaw);
+    // Include the end of the courier's level bat and the space taken by a helmet.
+    const reach = o.hands ? 1.6 : 1.45;
     const close = (e: EntitySnapshot) => {
       if (e.id === o.e.id || e.hidden || !(e.civilian || e.escort || e.id === 1) || e.infected || !(e.health?.current > 0)) return false;
       const t = e.transform, dx = t.x - x, dz = t.z - z;
-      return dx * dx + dz * dz < 1.45 ** 2 && Math.abs(t.y - y) < 0.85 && dx * sn + dz * cs > -0.35;
+      return dx * dx + dz * dz < reach * reach && Math.abs(t.y - y) < 0.85 && dx * sn + dz * cs > -0.35;
     };
     const people = o.hands && this.world.entities.iterate?.();
     if (people) {
