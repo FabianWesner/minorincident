@@ -1,6 +1,7 @@
 // What the figures of the street do, tick by tick: the game's bodies in, moves of the film's figures out. It draws nothing and knows no renderer, so it runs on
 // the page as well as in a worker (moves.worker.ts), and does the same to the bit in both.
 import { getUpS } from '../../../../src/data/motionTimings';
+import { infectedTraits } from '../../../../src/data/infected';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import { meleeChains } from '../../../../src/data/meleeCombos';
 import { drawnSurface, meeting } from './meeting';
@@ -60,9 +61,17 @@ export class Moves<D extends Body = Body> {
   private landed?: Impact;
   impact(hit: Impact) {
     const o = this.all.get(hit.targetId);
-    if (!o?.e.infected || o.d.figure.sheet.unharmed) return;
-    if (this.mine(o)) answer(o.d.figure, hit);
-    o.hitAt = hit.tick;
+    if (o) {
+      if (!o.e.infected || o.d.figure.sheet.unharmed) return;
+      if (this.mine(o)) answer(o.d.figure, hit);
+      o.hitAt = hit.tick;
+    } else {
+      // While the cast streams, CrowdView still owns the victim and its
+      // flinch. Keep the confirmed hit for her side of the exchange.
+      if (this.world.entities.get(1)?.survivor?.attack?.actionId !== 'weapon.fists') return;
+      const e = this.world.entities.get(hit.targetId);
+      if (!e?.infected || e.hidden || e.infected.legLost || !infectedTraits(e.archetype)?.regular) return;
+    }
     if (this.landed?.tick !== hit.tick) this.landed = hit;
   }
   /** Predict only during wind-up. The event names the actual victim, even for a late hit. */
@@ -73,6 +82,16 @@ export class Moves<D extends Body = Body> {
     const landed = hit && hit.tick >= a.activeAt && hit.tick > this.tick && hit.tick <= now;
     if (now >= a.recoveryAt && !landed) return;
     let foe = hit && landed ? this.all.get(hit.targetId) : undefined;
+    if (landed && !foe && hit && a.actionId === 'weapon.fists') {
+      const target = this.world.entities.get(hit.targetId);
+      if (!target?.infected) return;
+      // A regular standing body has its origin at the hips. Aim at the
+      // near side of its capsule until the actual skin can take over.
+      const { x, y, z } = target.transform, dx = x - i.x, dz = z - i.z;
+      const inset = Math.min(0.5, (target.combat?.radius ?? 0.35) / (Math.hypot(dx, dz) || 1));
+      const part = zone(hit.beat);
+      return [x - inset * dx, y + (part === B.head ? 0.57 : part === B.shin[0] ? -0.4 : 0.1), z - inset * dz];
+    }
     const sweep = a.style === 'roundhouse' && catalog[a.actionId]?.roundhouse;
     if (sweep && this.sweepStart !== a.started) {
       // A sweep meets the nearest few in angular order. Each distant

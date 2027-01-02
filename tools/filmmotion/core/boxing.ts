@@ -1,15 +1,15 @@
-import type { Action } from './actions';
+import type { Action, Key } from './actions';
 import { ease, qeuler, qslerp } from './math';
 import { L, P, type Pose } from './pose';
 import type { Intent } from './gait';
 
-function strike(left: boolean, turn: number, kick = false, high = 0.18): Action {
+function strike(left: boolean, turn: number, kick = false, high = 0.18, windup?: Omit<Key, 'at'>): Action {
   const guard = (side: number) => ({ az: side * 0.6, rad: 0.43, h: 0.16, pole: [side * 1.6, -1.2] as [number, number] });
   const l = guard(1), r = guard(-1), fist = { az: 0, rad: 1, h: high, pole: [left ? 1.5 : -1.5, -1] as [number, number] };
   return {
     grip: 'fist', tip: kick ? 'none' : 'hands', lead: left ? 0 : 1, after: kick ? 0.34 : 0.28,
     fore: kick ? [0, 0] : [0.14, -0.1], wide: 1.1, curl: 1, keys: [
-      { at: 0.4, hip: [0, -0.045, 0], yaw: -turn * 0.4, l, r },
+      { at: 0.4, hip: [0, -0.045, 0], yaw: -turn * 0.4, l, r, ...windup },
       { at: 1, hip: [kick ? -0.05 : 0, -0.055, 0.16], yaw: turn, pitch: kick ? -0.14 : 0.14,
         back: [kick ? 0 : 0.1, 0, kick ? -turn * 0.7 : turn], l: left && !kick ? fist : l, r: left || kick ? r : fist },
       { at: 1.38, hip: [0, -0.025, 0.05], yaw: turn * 0.2, l, r },
@@ -18,8 +18,18 @@ function strike(left: boolean, turn: number, kick = false, high = 0.18): Action 
   };
 }
 export const boxing = {
-  jab: strike(true, -0.38), cross: strike(false, 0.4), uppercut: strike(false, 0.26, false, 0.38),
-  backfist: strike(true, -0.64), frontKick: strike(false, 0.32, true),
+  jab: strike(true, -0.38), cross: strike(false, 0.4),
+  // Dip over the rear leg, elbow beneath the fist, before driving up.
+  uppercut: strike(false, 0.26, false, 0.38, {
+    hip: [-0.05, -0.12, -0.03], pitch: 0.15, roll: -0.1,
+    r: { az: -0.42, rad: 0.52, h: -0.28, pole: [-0.7, -1.6] },
+  }),
+  // Chamber across the chest so the back of the hand leads outwards.
+  backfist: strike(true, -0.64, false, 0.18, {
+    yaw: 0.48, back: [0, 0, 0.26],
+    l: { az: -0.38, rad: 0.56, h: 0.14, pole: [1.7, 0.2] },
+  }),
+  frontKick: strike(false, 0.32, true),
   sideKick: strike(false, 0.96, true), knee: strike(false, 0.28, true),
 };
 
