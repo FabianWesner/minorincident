@@ -46,6 +46,7 @@ import { boards, Rests } from './rest';
 import { Held } from './things';
 import { ease } from '../../core/math';
 import { LensVeil } from './lensVeil';
+import { outOfTheDark } from './doorDark';
 import type { RoutineProps } from '../../../../src/render/npc/RoutineProps';
 import { levelConfig } from '../../../../src/presentation/levelPresentation';
 import { deferred } from '../../../../src/presentation/deferred';
@@ -839,6 +840,7 @@ export class Film {
           }
         }
       }
+      crowd.veil = Math.min(crowd.veil, outOfTheDark(o.e, o.d.at(0, t), o.d.at(2, t)));
       this.direct(id, o, view);
       const hit = incoming.find(h => h.by === id && player && !this.between(o.d, player.d));
       if (hit && !this.contacts.has(o.d)) this.contacts.set(o.d, new FollowThrough());

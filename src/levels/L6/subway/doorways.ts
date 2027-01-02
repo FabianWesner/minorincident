@@ -3,7 +3,7 @@
  * the six hatches in the walls of the tunnel. Nobody comes into being on the floor, and nobody looks at the picture to decide it.
  * Functions of the LevelSixSubway controller.
  */
-import { comeThrough, doorId, walkResidents } from '../../../sim/outbreak/HouseEmergence';
+import { comeThrough, doorId, doorSwingTicks, walkResidents } from '../../../sim/outbreak/HouseEmergence';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import { l6, l6Doors } from '../data';
 import type { LevelSixSubway } from '../LevelSixSubway';
@@ -17,7 +17,9 @@ const hall = { face: -17.55, width: 2.2, abreast: 0.5, speedMs: 4.2 },
 /** How far behind the opening each begins, and the ticks the one in front has before the next follows him. */
 const insideM = 1.1,
   gapTicks = 36,
-  /** From the opening to where he goes his own way. */ outM = 1.3;
+  /** The next one stands so far behind him. */ rowM = 1,
+  /** From the opening to where he goes his own way. */ outM = 1.3,
+  /** So near to the leaf he is still in the frame. */ frameM = 0.5;
 
 export const isHall = (door: number) => door < 2;
 
@@ -63,9 +65,20 @@ export function throughDoor(controller: LevelSixSubway, door: number, e: EntityS
     { tick } = controller.w,
     abreast = isHall(door) ? hall.abreast : hatch.abreast,
     lateral = abreast * (way.ids.length % 2 ? 1 : -1),
-    startAt = Math.max(tick, way.next);
-  comeThrough(controller.w, way, e, tick, { inside: insideM, lateral, startAt });
-  way.next = startAt + gapTicks;
+    // The first has to wait for the door, and the others for him.
+    // One row in each lane: behind the last one who is there.
+    last = Math.max(
+      insideM - rowM,
+      ...(way.walking ?? [])
+        .filter(w => (w.lane ?? 0) * lateral >= 0)
+        .map(w => (way.z - (controller.w.entities.get(w.id)?.transform.z ?? way.z)) * way.nz),
+    ),
+    inside = last + rowM,
+    out = Math.max((controller.w.doors.opened.get(doorId(way))?.at ?? tick) + doorSwingTicks, tick, way.next),
+    startAt = Math.max(tick, out - Math.round(((inside - insideM) * 60) / way.speedMs!));
+  comeThrough(controller.w, way, e, tick, { inside, lateral, startAt });
+  e.doorLane!.dark = true;
+  way.next = out + gapTicks;
   way.openAt ??= tick;
   const entry = controller.s.entries?.find(row => row.door === door);
   if (entry) entry.openAt ??= tick;
@@ -81,6 +94,15 @@ function holdInside(controller: LevelSixSubway, way: Doorway): void {
   way.next = Math.max(tick, way.next) + 1;
 }
 
+/** Somebody is in the frame: it cannot be shut on him. */
+export function inFrame(controller: LevelSixSubway, door: number): boolean {
+  const way = controller.s.doorways?.[door];
+  return !!way?.walking?.some(walker => {
+    const at = controller.w.entities.get(walker.id)?.transform;
+    return !!at && Math.abs((at.z - way.z) * way.nz) < frameM;
+  });
+}
+
 /** Those on their way through, one tick. */
 export function doorWalks(controller: LevelSixSubway): void {
   const { doorways } = controller.s;
@@ -90,6 +112,11 @@ export function doorWalks(controller: LevelSixSubway): void {
     if (!way.walking?.length) continue;
     if (controller.s.entries?.some(e => e.door === +door && e.closedAt && !e.brokenAt)) holdInside(controller, way);
     walkResidents(controller.w, way, controller.w.tick);
+    // Whoever has not had his turn stands where he is; on his own he would stroll along behind the wall.
+    for (const { id, startAt } of way.walking) {
+      const body = startAt && startAt > controller.w.tick && controller.w.entities.get(id)?.combat;
+      if (body) body.staggerUntil = Math.max(body.staggerUntil, controller.w.tick + 2);
+    }
   }
 }
 

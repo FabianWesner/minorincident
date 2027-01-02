@@ -8,6 +8,7 @@ import type { EntitySnapshot } from '../../../sim/world/types';
 import type { L6State } from '../state';
 import { dist, ticks } from '../../../core/maths';
 import { LevelSixSubway, type L6Tick } from '../LevelSixSubway';
+import { inFrame } from './doorways';
 import { recycleFallenBehind, breach, abandon, firstWave, retreatAt, startWalking } from './waves';
 
 /** Shelter and first-breach phases: reservations, bangs and breaches, arrivals, opening waves and the hatch entries. */
@@ -79,7 +80,7 @@ export function shelterPhase(controller: LevelSixSubway, k: L6Tick): void {
   for (const entry of s.entries ?? []) {
     const door = l6Doors[entry.door],
       sw = entry.switchId === undefined ? undefined : w.entities.get(entry.switchId);
-    if (sw?.interactable && !entry.closedAt && !entry.brokenAt && sw.interactable.completed) {
+    if (sw?.interactable && !entry.closedAt && !entry.brokenAt && sw.interactable.completed && !inFrame(controller, entry.door)) {
       entry.closedAt = t;
       entry.hits = l6.hatch.hits;
       entry.nextAt = t + ticks(l6.hatch.safeS);
@@ -290,11 +291,9 @@ export function retreatGates(controller: LevelSixSubway, k: L6Tick): void {
     const past = p.x > gate.x + l6.gate.clearM && p.x < gate.x + l6.follow.columnM;
     const waiting = past && !controller.closable(gate);
     const line = controller.mission.state.subtitle;
-    if (waiting && (!line || line.until <= t || line.id === 'l6-gate-wait'))
-      say('l6-gate-wait', 30);
+    if (waiting && (!line || line.until <= t || line.id === 'l6-gate-wait')) say('l6-gate-wait', 30);
     const clear = past && !waiting && controller.doorwayClear(gate);
-    if (past && !waiting && !clear && (!line || line.until <= t || line.id === 'l6-gate-blocked'))
-      say('l6-gate-blocked', 30);
+    if (past && !waiting && !clear && (!line || line.until <= t || line.id === 'l6-gate-blocked')) say('l6-gate-blocked', 30);
     if (clear) {
       gate.hold++;
       // The companion check steps a dog standing in the doorway through (a side effect), so it runs only at the close.

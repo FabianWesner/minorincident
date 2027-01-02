@@ -69,6 +69,7 @@ export const levelSeams = {
     'entity.infection': { levels: ['L10'], reason: 'The finale removes the infection component from a cured actor.' },
     'entity.infectionRise': { levels: ['L10'], reason: 'The finale clears the rise animation when an actor is cured.' },
     'entity.doorLane': { levels: ['L1'], reason: 'The opening story gives its actor an authored doorway lane.' },
+    'doorLane.dark': { levels: ['L6'], reason: 'Behind the hatches and service doors of the metro nothing is drawn but darkness, and whoever waits there is not seen over the cut wall.' },
     'entity.pendingAdmission': { levels: ['L1'], reason: 'The opening story completes its pending actor admission.' },
     'entity.id': { levels: ['L9'], reason: 'The crossing restores stable actor identity during its authored handover.' },
     'entity.pickup': { levels: ['L6'], reason: 'The subway creates its authored headlamp pickup component.' },

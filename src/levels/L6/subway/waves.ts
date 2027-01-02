@@ -36,7 +36,7 @@ export function retireIdleFillers(controller: LevelSixSubway, capacity: number):
       e.combat?.attacking ||
       b.specialAttack ||
       dist(e.transform, player) <= 25 ||
-      !ai.director.offscreen(e.transform, e.transform.y - 0.7)
+      !ai.director.unwatched(e.transform, e.transform.y - 0.7)
     )
       continue;
     ai.release(e);
@@ -79,7 +79,9 @@ export function recycleFallenBehind(controller: LevelSixSubway, tail: number): v
     if (e.combat?.attacking || b.specialAttack || b.human?.mode === 'bite' || e.infectionRise) continue;
     if (dist(e.transform, p) < (sealed ? 12 : 35) || group.some(member => dist(e.transform, member.transform) < (sealed ? 10 : 25)))
       continue;
-    if (!ai.director.offscreen(e.transform, e.transform.y - 0.7)) continue;
+    // A shut gate hides the tunnel behind it; else she could look back at him.
+    if (!(sealed ? ai.director.offscreen(e.transform, e.transform.y - 0.7) : ai.director.unwatched(e.transform, e.transform.y - 0.7)))
+      continue;
     const retained = resident ? structuredClone(e) : undefined;
     ai.release(e);
     if (retained) {

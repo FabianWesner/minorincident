@@ -57,6 +57,9 @@ export function milepost(c: CanvasRenderingContext2D, x: number) {
   c.fillText(246 - x + ' m  ➜', 249, 179, 211);
 }
 
+/** As deep as the longest row that waits behind a hatch. */
+const shaft = { deep: 3.6, high: 2.36 };
+
 export function hatchFrame() {
   const s = new Sculpt();
   s.box(ink, [0, 1.217, -0.037], [1.566, 1.974, 0.094], 0.036);
@@ -65,6 +68,11 @@ export function hatchFrame() {
     s.box(panel, [k * 0.757, 0.488, 0.07], [0.194, 0.47, 0.165], 0.026);
     for (const y of [0.89, 1.658, 2.069]) s.box(rust, [k * 0.759, y, 0.109], [0.155, 0.172, 0.143], 0.02);
   }
+  // The shaft behind it: beside some hatches the wall is open, and there one saw them stand and wait.
+  const { deep, high } = shaft;
+  for (const k of joints) s.box(ink, [k * 0.84, high / 2, -deep / 2 - 0.08], [0.08, high, deep]);
+  s.box(ink, [0, high, -deep / 2 - 0.08], [1.76, 0.08, deep]);
+  s.box(ink, [0, high / 2, -deep - 0.08], [1.76, high, 0.08]);
   s.box(ink, [0, 2.301, 0.014], [1.856, 0.276, 0.263], 0.065);
   for (let i = 0; i < 8; i++) s.box(honey, [i * 0.228 - 0.8, 2.305, 0.147], [0.119, 0.165, 0.027]);
   return s.geometry();

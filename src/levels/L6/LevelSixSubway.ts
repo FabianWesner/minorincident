@@ -548,7 +548,7 @@ export class LevelSixSubway {
       over = Math.abs(at.z - l6.tunnel.z) - (half - actorRadius(e));
     if (at.x < from || at.x > to || over <= 0) return;
     // Pushed against the end of the wall he stays before it; between the walls he slides along.
-    if (over > 0.25) at.x = Math.min(at.x, from - 0.02);
+    if (over > 0.25 && at.x < from + actorRadius(e)) at.x = Math.min(at.x, from - 0.02);
     else at.z -= Math.sign(at.z - l6.tunnel.z) * over;
     this.w.spatial.set(e.id, at.x, at.z);
     this.w.solids.wrote(e, 'l6.escalator');

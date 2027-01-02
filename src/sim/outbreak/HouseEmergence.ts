@@ -76,6 +76,8 @@ type LayoutDoor = Omit<HouseDoor, 'sx' | 'sz' | 'route' | 'ox' | 'oz'> & {
 export const emergeSpeedMs = 1.25;
 /** Spawn depth behind the threshold: the resident is inside, out of sight, while the door swings (0.45 s). */
 const emergeInsideM = 0.9;
+/** So long the leaves take to swing open (DistrictView: doorSwingS 0.4 s, eased); nobody steps into the doorway before. */
+export const doorSwingTicks = 27;
 
 /**
  * Every door infected can come out of in a district layout (world metres; `origin` is the district origin): any placement
@@ -277,9 +279,8 @@ export function walkResidents(world: SimWorld, house: HouseEmergence, tick: numb
     walking = house.walking ?? [],
     end = (house.sx - house.x) * house.nx + (house.sz - house.z) * house.nz,
     step = (house.speedMs ?? emergeSpeedMs) / 60;
-  // Nobody steps into the doorway before the leaves have swung open (DistrictView: doorSwingS 0.4 s, eased; 27 ticks).
   const opened = world.doors.opened.get(doorId(house)),
-    swinging = !!opened && tick < opened.at + 27;
+    swinging = !!opened && tick < opened.at + doorSwingTicks;
   for (let i = walking.length - 1; i >= 0; i--) {
     const w = walking[i],
       e = world.entities.get(w.id);
