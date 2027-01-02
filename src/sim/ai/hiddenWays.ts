@@ -11,7 +11,8 @@ import type { NavGrid } from '../nav/NavGrid';
 const reachM = 60,
   stepM = 2,
   radius = 0.45,
-  tries = 96;
+  tries = 96,
+  mostPlaces = 128;
 const sides = [
   [0, -1],
   [-1, 0],
@@ -77,7 +78,11 @@ class HiddenWays {
     this.refresh(nav, her);
     let spots = this.ways.get(key),
       tried = 0;
-    if (!spots) this.ways.set(key, (spots = groundFrom(nav, at)));
+    if (!spots) {
+      // Places asked for round somebody who walks on are never asked for again.
+      if (this.ways.size >= mostPlaces) this.ways.clear();
+      this.ways.set(key, (spots = groundFrom(nav, at)));
+    }
     for (const p of spots) {
       if (p.wayM > withinM) break;
       if (!allowed(p)) continue;

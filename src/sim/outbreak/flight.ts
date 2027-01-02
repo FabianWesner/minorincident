@@ -115,3 +115,17 @@ export function stalledFlight(e: EntitySnapshot, tick: number, exit: boolean, le
   c.goal = -1;
   return 'repick';
 }
+
+/** At the edge of the map: out of her sight he is gone, otherwise he runs on round the nearest corner. With none about he stays. */
+export function leaveMap(world: SimWorld, e: EntitySnapshot): 'gone' | 'on' | 'stay' {
+  const { x, y, z } = e.transform,
+    c = e.civilian!,
+    { director } = world.systems.infected!;
+  if (director.unwatched({ x, z }, y - 0.7)) return 'gone';
+  const corner = director.cornerNear({ x, z });
+  if (!corner) return 'stay';
+  c.panic!.target = corner;
+  dropPath(c, 'path');
+  c.goal = -1;
+  return 'on';
+}

@@ -41,13 +41,7 @@ export class LevelTenStory {
     const { state, world } = this.mission,
       p = world.entities.get(1)!;
     if (state.phase !== 'playing' || p.health.current <= 0 || state.states['cure-released']) return;
-    const stuntId = state.actors['l10-overpass-stunt'];
-    if (stuntId && world.tick >= (state.counters['l10-overpass-stunt-cleanup'] ?? Infinity)) {
-      const stunt = world.entities.get(stuntId);
-      if (stunt) world.systems.infected?.release(stunt);
-      delete state.actors['l10-overpass-stunt'];
-      delete state.counters['l10-overpass-stunt-cleanup'];
-    }
+    this.dismissStunt();
     const sameTick = this.lastUpdateTick === world.tick;
     this.lastUpdateTick = world.tick;
     if (!state.states['story-initialized']) {
@@ -109,7 +103,10 @@ export class LevelTenStory {
     // never silently count as a successful spectacle.
     // A rider can reach the crate before the radio queue catches up. Stage
     // the throw while the crate is ahead, independently of subtitle timing.
-    if (!state.states['l10-overpass-mega'] && p.transform.x >= 1264 && p.transform.x < 1300) if (this.overpassThrow(p)) return;
+    if (!state.states['l10-overpass-mega'] && p.transform.x >= 1170 && p.transform.x < 1300) {
+      if (this.overpassStunt()) state.counters['l10-overpass-stunt-cleanup'] = world.tick + 2400;
+      if (p.transform.x >= 1240 && this.overpassThrow(p)) return;
+    }
     if (!state.states['l10-final-call'] && p.transform.x >= 1389) {
       state.states['l10-final-call'] = true;
       l10EncountersOf(world)?.callWave();
@@ -238,6 +235,46 @@ export class LevelTenStory {
       state.counters['l10-finale-next-beat-tick'] = world.tick + 240;
     }
   }
+  /** After its part the stand-in walks off round a corner, and is gone where she does not see it. */
+  private dismissStunt(): void {
+    const { state, world } = this.mission,
+      id = state.actors['l10-overpass-stunt'];
+    if (!id || world.tick < (state.counters['l10-overpass-stunt-cleanup'] ?? Infinity)) return;
+    const stunt = world.entities.get(id),
+      { director } = world.systems.infected!;
+    if (stunt?.infected && !director.unwatched(stunt.transform, stunt.transform.y - 0.7, 4)) {
+      delete stunt.infected.pursuit;
+      if (world.tick % 60 === 0) stunt.infected.scripted = director.cornerNear(stunt.transform) ?? stunt.infected.scripted;
+      return;
+    }
+    if (stunt) world.systems.infected!.release(stunt);
+    delete state.actors['l10-overpass-stunt'];
+    delete state.counters['l10-overpass-stunt-cleanup'];
+  }
+  /** The stand-in of the overpass waits beside its crate. It takes that place while she is still too far away to see it. */
+  private overpassStunt(): EntitySnapshot | undefined {
+    const { state, world } = this.mission,
+      ai = world.systems.infected!,
+      there = world.entities.get(state.actors['l10-overpass-stunt']);
+    if (there?.infected) return there;
+    const beside = [-1, 1].flatMap(side => [
+      { x: 1285, z: 93 + side },
+      { x: 1285 + side, z: 93 },
+    ]);
+    const at = beside.find(
+      q =>
+        world.systems.chunks?.resident(q.x, q.z) &&
+        ai.nav.clear(q.x, q.z, 0.35) &&
+        ai.director.unwatched(q, world.systems.districts?.groundHeight(q.x, q.z) ?? 0, 4),
+    );
+    if (!at) return;
+    const id = ai.spawn('infected.alpha', at, { state: 'chase', variant: megaAlpha.asset }),
+      stunt = world.entities.get(id)!;
+    delete stunt.infected!.alphaType;
+    stunt.infected!.scripted = { ...at };
+    state.actors['l10-overpass-stunt'] = id;
+    return stunt;
+  }
   /** The overpass spectacle: the Mega is introduced and throws from the underpass until the authored throw starts (true ends the tick). */
   private overpassThrow(p: EntitySnapshot): boolean {
     const { state, world } = this.mission;
@@ -250,35 +287,11 @@ export class LevelTenStory {
       const separation = dHypot(p.transform.x - pursuer.transform.x, p.transform.z - pursuer.transform.z);
       // Hand off this one camera-side stunt only while the actual Mega is
       // far away and offscreen. MegaPursuit retains the persistent actor.
-      if (separation > 35 && world.systems.infected!.director.offscreen(pursuer.transform, pursuer.transform.y - 0.7)) {
-        const existing = state.actors['l10-overpass-stunt'];
-        alpha = existing ? world.entities.get(existing) : undefined;
-        if (!alpha?.infected) {
-          const crate = { x: 1285, z: 93 };
-          const offsets = [
-            [0, -1],
-            [-1, 0],
-            [1, 0],
-            [0, 1],
-            [-1.5, -1],
-            [1.5, -1],
-            [-1.5, 1],
-            [1.5, 1],
-          ] as const;
-          const spawn = offsets
-            .map(([x, z]) => ({ x: crate.x + x, z: crate.z + z }))
-            .find(at => dHypot(at.x - crate.x, at.z - crate.z) <= 2.8 && world.systems.infected!.nav.clear(at.x, at.z, 0.35));
-          if (!spawn) return true;
-          const stuntId = world.systems.infected!.spawn('infected.alpha', spawn, {
-            state: 'chase',
-            variant: megaAlpha.asset,
-          });
-          alpha = world.entities.get(stuntId)!;
-          delete alpha.infected!.alphaType;
-          alpha.infected!.pursuit = true;
-          state.actors['l10-overpass-stunt'] = stuntId;
-          state.counters['l10-overpass-stunt-cleanup'] = world.tick + 2400;
-        }
+      if (separation > 35 && world.systems.infected!.director.unwatched(pursuer.transform, pursuer.transform.y - 0.7, 4)) {
+        alpha = this.overpassStunt();
+        if (!alpha?.infected) return true;
+        delete alpha.infected.scripted;
+        alpha.infected.pursuit = true;
         staged = true;
       }
     }

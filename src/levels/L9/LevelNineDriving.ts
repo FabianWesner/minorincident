@@ -34,7 +34,7 @@ export interface L9DrivingState {
   soldiers: number[];
   trucks: number[];
   megaSightings?: number[];
-  megaSighting?: { index: number; startedAt: number; roadZ: number };
+  megaSighting?: { index: number; startedAt: number; roadZ: number; /** It crosses from the other edge of the road: a wall stands on this one. */ mirrored?: true };
   boardersCalled: boolean;
   route: string | null;
   checkpoints: string[];

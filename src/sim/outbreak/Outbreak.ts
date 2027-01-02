@@ -32,7 +32,7 @@ import { ticks, type Vec2 } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
 import { walkNpc, npcStep } from '../locomotion/walk';
 import { grabGraceActive, strandedByGrab } from '../npc/grabGrace';
-import { corner, flightStalled, resetFlight, runAway, stalledFlight } from './flight';
+import { corner, flightStalled, leaveMap, resetFlight, runAway, stalledFlight } from './flight';
 
 const civ = campaignTuning.civilians;
 /** A sheltering or hiding person cowers only while a live infected is this close (metres). */
@@ -700,8 +700,9 @@ export class Outbreak {
     const exit = this.exitRefuges.has(panic.refuge ?? ''),
       left = dHypot(e.transform.x - panic.target.x, e.transform.z - panic.target.z);
     if (left <= (approach?.reachM ?? pedestrianLooks.refugeReachM)) {
-      if (exit) this.escape(e);
-      else this.shelter(e);
+      const way = exit ? leaveMap(this.world, e) : 'stay';
+      if (way === 'gone') this.escape(e);
+      else if (way === 'stay') this.shelter(e);
     } else if (flightStalled(panic, e.transform, tick) && stalledFlight(e, tick, exit, left) !== 'repick') this.shelter(e);
   }
   private readonly refugeOccupied: Vec2[] = [];

@@ -334,6 +334,10 @@ export class SpawnDirector {
     if (!Number.isFinite(position.x) || !Number.isFinite(position.z)) throw new RangeError('Spawn position must be finite');
     this.queue.push({ archetype, position: { ...position }, options: { ...options } });
   }
+  /** The nearest ground to `at` along the streets that she cannot see, for somebody who is to leave. */
+  cornerNear({ x, z }: { x: number; z: number }): { x: number; z: number } | undefined {
+    return hiddenNear(this.ai.world, { x: Math.round(x / 2) * 2, z: Math.round(z / 2) * 2 }, 0);
+  }
   /** As `request`, and she does not see him come, whichever way she looks (`Request.unseen`). */
   requestUnseen(archetype: string, position: { x: number; y?: number; z: number }, options: InfectedSpawn = {}): void {
     this.request(archetype, position, options);

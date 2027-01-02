@@ -3,6 +3,7 @@
  * LevelNineDriving controller.
  */
 import type { SimWorld } from '../../../sim/root/SimWorld';
+import { megaPlace, megaStep } from '../megaHunt';
 import { l9Course as cfg } from '../data';
 import { emitEngine, stopEngine } from '../../../sim/vehicles/EngineSound';
 import { pursueCrossingVehicle } from '../LevelNineEncounters';
@@ -98,20 +99,37 @@ export function megaSightings(controller: LevelNineDriving): void {
   // the distant fields. The staged actor cannot block or fight the convoy.
   const sightings = (s.megaSightings ??= []),
     mega = w.entities.get(s.megaId);
-  // l9-mega-exit: the staged path runs on past both ends (t < 0, t > 1) so the Mega only appears and is removed out of view.
-  const director = w.systems.infected!.director;
-  const at = (index: number, roadZ: number, t: number) =>
-    index === 0
-      ? { x: p.x - 20, z: roadZ - 12 + t * 24 }
-      : { x: p.x - 20 - 40 * Math.max(0, -t, t - 1), z: p.z + (index === 1 ? -26 : 28) };
+  // l9-mega-exit: the staged path runs on past both ends (t < 0, t > 1), falling back behind the APC, so the Mega only
+  // appears and is removed where she sees it in no view.
+  const { director } = w.systems.infected!;
+  const at = (index: number, roadZ: number, t: number, mirrored?: boolean) => ({
+    x: p.x - 20 - 40 * Math.max(0, -t, t - 1),
+    z: index === 0 ? roadZ + (mirrored ? 12 - t * 24 : t * 24 - 12) : p.z + [26, -26, 28][index]! * (mirrored ? -1 : 1),
+  });
+  const unseen = (q: { x: number; z: number }) => director.unwatched(q, w.systems.districts?.groundHeight(q.x, q.z) ?? 0, 4);
   if (mega && p.x < 400) {
     if (!s.megaSighting)
       for (const [index, x] of [-260, -90, 100].entries()) {
         if (sightings.includes(index) || p.x < x || p.x > x + 24) continue;
+        const sides = [false, true].map(mirrored => {
+          let lead = 0;
+          while (lead < 2 && !unseen(at(index, p.z, -lead, mirrored))) lead += 0.125;
+          return { mirrored, lead };
+        });
+        // It takes the side on which less stands in its way.
+        const ahead = (car.entity.vehicle!.forwardSpeed * 180) / 60,
+          blocked = sides.map(({ lead, mirrored }) => {
+            let steps = 0;
+            for (let t = -lead; t <= 1; t += 1 / 60) {
+              const q = at(index, p.z, t, mirrored),
+                on = { x: q.x + dCos(p.yaw) * ahead * (t + lead), y: 0.7, z: q.z };
+              if (w.solids.staticContacts(on, mega.combat!.radius, mega.id).length) steps++;
+            }
+            return steps;
+          });
+        const { lead, mirrored } = sides[blocked[1]! < blocked[0]! ? 1 : 0]!;
         sightings.push(index);
-        let lead = 0;
-        while (lead < 2 && !director.offscreen(at(index, p.z, -lead))) lead += 0.125;
-        s.megaSighting = { index, startedAt: w.tick + Math.round(lead * 180), roadZ: p.z };
+        s.megaSighting = { index, startedAt: w.tick + Math.round(lead * 180), roadZ: p.z, ...(mirrored && { mirrored }) };
         if (index === 0) {
           if (s.roster.some(id => isHealthySurvivor(w.entities.get(id)) && w.entities.get(id)!.civilian?.survivor?.key === 'mia'))
             controller.line('L9.mega-what');
@@ -123,9 +141,12 @@ export function megaSightings(controller: LevelNineDriving): void {
     const sighting = s.megaSighting;
     if (sighting) {
       const t = (w.tick - sighting.startedAt) / 180,
-        to = at(sighting.index, sighting.roadZ, t);
-      if (t < 1 || (t < 3 && !director.offscreen(to))) {
-        Object.assign(mega.transform, { x: to.x, y: 0.7, z: to.z, yaw: sighting.index === 0 ? -Math.PI / 3 : p.yaw });
+        to = at(sighting.index, sighting.roadZ, t, sighting.mirrored);
+      if (t < 1 || (t < 3 && !unseen(mega.transform))) {
+        Object.assign(mega.transform, {
+          ...(mega.hidden ? { ...megaPlace(w, mega, to), yaw: p.yaw } : megaStep(w, mega, to)),
+          y: 0.7,
+        });
         mega.hidden = false;
         mega.infected!.hidden = false;
         mega.infected!.state = 'chase';

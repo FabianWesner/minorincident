@@ -1,7 +1,6 @@
 import { finale, tripBreaker } from './data/finale';
 import { chargeArrival } from './encounters/assault';
-import { cureEncounterSpot } from './encounters';
-import { insideCureHangar } from './data/story';
+import { cureArrivalSpot } from './encounters/arrivalSpot';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 import type { Mission } from '../../sim/missions/Mission';
 import { respawnHold } from '../../sim/missions/Respawn';
@@ -104,12 +103,7 @@ export class FinalePower {
         r = finale.breaker.squadRadiusM + (i % 2) * 0.8,
         slot = { x: at.x + dCos(angle) * r, z: at.z + dSin(angle) * r, archetype };
       const spot =
-        cureEncounterSpot(
-          ai.nav,
-          slot,
-          (x, z) => chunks.resident(x, z) && ai.nav.clear(x, z, 0.4) && !insideCureHangar({ x, z }) && ai.director.safe(archetype, { x, z }),
-          33,
-        ) ?? at;
+        cureArrivalSpot(world, slot) ?? at;
       if (ai.population.room('ceiling') < 1) ai.population.makeRoom();
       if (ai.population.room('ceiling') < 1) continue;
       const y = (world.systems.districts?.groundHeight(spot.x, spot.z) ?? support) + 0.7;

@@ -56,8 +56,13 @@ test('L10 console stand: a respawn gets its regroup window (no assault admission
   for (let i = 0; i < 120 && !mission.state.states['charge-active']; i += 2) tick(2, true);
   expect(mission.state.states['charge-active']).toBe(true);
   world.debug.god = true;
-  tick(600);
-  expect(assaultIds(world).size).toBeGreaterThan(0);
+  // Since they come from hidden ground they reach her later and together: all three may lie dead in the very last tick.
+  let arrived = 0;
+  for (let i = 0; i < 600; i++) {
+    tick(1);
+    arrived = Math.max(arrived, assaultIds(world).size);
+  }
+  expect(arrived).toBe(3);
   world.debug.god = false;
 
   const encounters = l10EncountersOf(world)!;

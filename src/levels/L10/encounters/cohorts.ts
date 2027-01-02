@@ -10,12 +10,11 @@ import {
   cureEncounters,
   curePaceEncounters,
   cureEncounterSlots,
-  cureEncounterSpot,
   cureRoadsideSpot,
   type CureEncounter,
 } from '../encounters';
 import { cureAlphaCap } from '../alphaContracts';
-import { insideCureHangar } from '../data/story';
+import { cureArrivalSpot, firstArrivalSpot } from './arrivalSpot';
 import { dHypot, dCos, dSin } from '../../../core/deterministicMath';
 import {
   RETIRED_SLOT,
@@ -95,16 +94,7 @@ export class EncounterCohorts {
           distance = 22 + (k % 3) * 4;
         return { x: courier.transform.x + dCos(angle) * distance, z: courier.transform.z + dSin(angle) * distance };
       });
-      const spot = ring
-        .map(c =>
-          cureEncounterSpot(
-            ai.nav,
-            { ...c, archetype },
-            (x, z) => !insideCureHangar({ x, z }) && chunks.resident(x, z) && ai.director.safe(archetype, { x, z }),
-            33,
-          ),
-        )
-        .find(Boolean);
+      const spot = firstArrivalSpot(w, archetype, ring);
       if (!spot) continue;
       const support = w.systems.districts?.groundHeight(spot.x, spot.z) ?? 0;
       const id = ai.spawn(archetype, { x: spot.x, y: support + 0.7, z: spot.z }, { state: 'chase' });
@@ -343,7 +333,6 @@ export class EncounterCohorts {
   private admitSlots(group: L10Group, c: GroupTick, admission: L10Slot[], assault: boolean, wave: number, clock: number): void {
     const w = this.world,
       ai = w.systems.infected!,
-      chunks = w.systems.chunks!,
       mission = w.systems.missions!;
     const { lanes, pendingScares } = c;
     for (const slot of admission) {
@@ -402,15 +391,10 @@ export class EncounterCohorts {
         ).length >= cureAlphaCap(group.region)
       )
         continue;
-      const roadside = (x: number, z: number) => !group.offRoad || (w.systems.districts?.districts ?? []).every(
+      const roadside = ({ x, z }: { x: number; z: number }) => !group.offRoad || (w.systems.districts?.districts ?? []).every(
         district => cureRoadsideSpot(district.layout.roads, x - district.origin[0], z - district.origin[1]),
       );
-      const at = cureEncounterSpot(
-        ai.nav,
-        slot,
-        (x, z) => roadside(x, z) && !insideCureHangar({ x, z }) && chunks.resident(x, z) && ai.director.safe(slot.archetype, { x, z }),
-        assault ? 129 : 33,
-      );
+      const at = cureArrivalSpot(w, slot, roadside);
       if (!at) continue;
       const id = ai.spawn(slot.archetype, at, { state: 'chase', yaw: Math.PI, encounterRegion: group.region });
       this.owner.state.spawned[key] = id;

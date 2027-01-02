@@ -2,7 +2,8 @@ import type { EntitySnapshot } from '../../src/sim/world/types';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 
 /** From here on (m) somebody is a few dots, as in `SpawnDirector`. */
-const farM = 80;
+const farM = 80,
+  stepM = 0.12;
 export interface Arrival {
   tick: number;
   id: number;
@@ -14,6 +15,8 @@ export interface Arrival {
   /** She could have seen it, had she looked there. */
   seen: boolean;
   infected: boolean;
+  /** Metres in this tick, if he was there before: thrown or pushed aside, not come. */
+  jumpM?: number;
 }
 interface Body {
   x: number;
@@ -77,9 +80,24 @@ export function watchArrivals(): { come: Arrival[]; gone: Arrival[]; look(world:
         // The dead are carried and thrown.
         if (before && (e.health?.current ?? 1) <= 0) continue;
         if (anew || riders.has(e.id) || e.emerging || (before && Math.hypot(x - before.x, z - before.z) < 2)) continue;
-        come.push(note(e.id, body));
+        come.push({ ...note(e.id, body), ...(before && { jumpM: Math.hypot(x - before.x, z - before.z) }) });
       }
-      if (!anew) for (const [id, body] of bodies) if (!now.has(id) && !riding.has(id)) gone.push(note(id, body));
+      if (!anew)
+        for (const [id, body] of bodies)
+          if (!now.has(id) && !riding.has(id)) {
+            const g = note(id, body);
+            // He was taken away before she moved on in this tick, and after his own last step of up to `stepM`, perhaps round the corner.
+            const then = { x: last.x, y: her.y, z: last.z };
+            for (const [dx, dz] of [
+              [0, 0],
+              [stepM, 0],
+              [-stepM, 0],
+              [0, stepM],
+              [0, -stepM],
+            ] as const)
+              g.seen &&= !director.hiddenFrom(then, { x: body.x + dx, z: body.z + dz }, body.tall, body.floor);
+            gone.push(g);
+          }
       bodies = now;
       riders = riding;
       last = { tick: world.tick, x: her.x, z: her.z };

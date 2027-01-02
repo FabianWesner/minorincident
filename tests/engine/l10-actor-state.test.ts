@@ -25,6 +25,24 @@ test('curing an infected removes its finale component along with the infected br
   expect(entity.levelActor?.l10Finale?.armourBroken).toBe(true);
 });
 
+test('the cured are whole again: no loss of the infected body stays in the record, nor comes back with a save', () => {
+  const entity = {
+    id: 3, archetype: 'infected.runner', transform: { x: 4, y: 0.7, z: 2, yaw: 1 }, hidden: true, corpse: undefined,
+    infected: {}, body: { lost: ['left-arm'] },
+  } as unknown as EntitySnapshot;
+  const cured = curedPerson(entity, 10),
+    saved = JSON.parse(JSON.stringify(cured)) as EntitySnapshot;
+  rebaseEntity({ systems: { infected: null } } as unknown as SimWorld, saved, 600);
+  for (const e of [cured, saved]) {
+    expect('body' in e).toBe(false);
+    expect('hidden' in e).toBe(false);
+    expect(e.civilian?.adult).toBe(true);
+    expect(e.transform).toEqual(entity.transform);
+  }
+  expect(saved.civilian!.pauseUntil).toBe(cured.civilian!.pauseUntil + 600);
+  expect(entity.body, 'the record of the infected is left alone').toBeDefined();
+});
+
 test('upgrades a restored actor even without a pursuit checkpoint seam', () => {
   const entity = { infected: { megaBurnTicks: 77, megaArmourBroken: false } } as unknown as EntitySnapshot;
   const world = { level: { prepareActorRestore: migrateFinaleActor }, systems: { infected: null } } as unknown as SimWorld;

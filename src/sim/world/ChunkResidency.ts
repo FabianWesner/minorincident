@@ -11,9 +11,13 @@ import type { SimWorld } from '../root/SimWorld';
 import { dHypot } from '../../core/deterministicMath';
 
 type Wall = NonNullable<ScenarioDefinition['walls']>[number];
+/** How often those who wait for room are looked at again. */
+const wakeTicks = 6;
 interface SleepingEntity {
   tick: number;
   entity: EntitySnapshot;
+  /** Put to sleep to make room in the crowd, not because its ground was unloaded: it wakes only where nobody sees it. */
+  trimmed?: true;
   prop?: NonNullable<ReturnType<import('../interact/PropSystem').PropSystem['chunkState']>>;
 }
 export interface ChunkSnapshot {
@@ -270,8 +274,9 @@ export class ChunkResidency {
       );
       for (const e of candidates) {
         if (over <= 0) break;
-        excess.add(e.id);
         over--;
+        // Nobody vanishes before her eyes: he goes as soon as he is out of sight, and nobody nearer goes in his place.
+        if (ai.director.unwatched(e.transform, e.transform.y - 0.7)) excess.add(e.id);
       }
     }
     for (const e of this.world.entities.iterate())
@@ -289,7 +294,7 @@ export class ChunkResidency {
           entity.infected.goal = -1;
         }
         const prop = e.kind === 'physics-prop' ? this.world.systems.props?.chunkState(e.id) : undefined;
-        batch.push({ tick: this.world.tick, entity, ...(prop ? { prop } : {}) });
+        batch.push({ tick: this.world.tick, entity, ...(prop ? { prop } : {}), ...(excess.has(e.id) && { trimmed: true }) });
         if (prop) this.world.systems.props!.unloadChunk(e.id);
         if (e.infected && !e.corpse) this.world.systems.infected?.release(e);
         this.world.entities.delete(e.id);
@@ -305,12 +310,13 @@ export class ChunkResidency {
       ai = w.systems.infected;
     for (const id of this.loaded) {
       const saved = this.inactive.get(id);
-      if (!saved || (this.waiting.has(id) && ai && ai.population.room('ceiling') <= 0)) continue;
+      if (!saved || (this.waiting.has(id) && ai && (ai.population.room('ceiling') <= 0 || w.tick % wakeTicks))) continue;
       const waiting: SleepingEntity[] = [];
       for (const record of JSON.parse(saved) as SleepingEntity[]) {
         const e = record.entity;
         const weight = 1;
-        if (e.infected && !e.corpse && (!ai || !ai.population.admits(weight))) {
+        const seen = () => !!record.trimmed && !ai!.director.unwatched(e.transform, e.transform.y - 0.7);
+        if (e.infected && !e.corpse && (!ai || !ai.population.admits(weight) || seen())) {
           waiting.push(record);
           continue;
         }

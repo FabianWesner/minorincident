@@ -18,10 +18,11 @@ import { LevelNineDriving, l9DrivingTicks, type L9DrivingState } from './LevelNi
 import { l9Course } from './data';
 import { levelNineDialogue as dialogue } from './dialogue';
 import { dCos, dHypot, dSin, dAtan2 } from '../../core/deterministicMath';
+import { megaCharge, megaFollows, megaLandingTick, roofOf, wrapAngle, type MegaHuntState } from './megaHunt';
 import { storyFrameContains } from './storyFrame';
 import { crossingCrash } from '../../content/districts/crossingCrash';
 
-export interface L9CrashState {
+export interface L9CrashState extends MegaHuntState {
   phase: 'driving' | 'approach' | 'fall' | 'impact' | 'dazed' | 'rise' | 'mega-exit' | 'mega-roar' | 'mega-leap' | 'done';
   carId: number;
   startedAt: number;
@@ -34,8 +35,6 @@ export interface L9CrashState {
   megaLandedAt?: number;
   /** l9-mega-exit: the crash throws the Mega off the roof (tick and roof pose); it lies, gets up, roars and runs for the city. */
   megaThrownAt?: number;
-  /** Where the charge onto the roof starts: metres behind the APC, picked out of the approach shot. */
-  megaChaseGap?: number;
   megaThrowFrom?: Transform;
   dazedAt?: number;
   samFlightFrom?: Transform;
@@ -48,8 +47,6 @@ export interface L9CrashState {
   encounters?: L9EncounterState;
   driving?: L9DrivingState;
 }
-/** The Mega's place over the APC's: its soles, 0.7 m lower, stand on the cab. */
-const MEGA_ROOF = 1.9;
 const FALL = 90,
   IMPACT = 120,
   DAZED = 60,
@@ -59,10 +56,6 @@ const FALL = 90,
   MEGA_LEAP = 150;
 /** l9-mega-exit: the throw off the roof (ticks, metres ahead of the wreck), when the thrown Mega starts to get up (ticks after the
  * impact) and how long its get-up takes, its run speed toward the city, and the far end of that run (the district's east road). */
-/** The Mega charges up from behind the APC (out of the approach shot) and leaps onto its roof just before the span breaks. */
-const MEGA_LEAP_ON = 24,
-  MEGA_LEAP_ON_M = 7,
-  megaLandingTick = (approachTicks: number) => Math.max(60, approachTicks - 30);
 const MEGA_THROW = 30,
   MEGA_THROW_M = 3.5,
   MEGA_THROW_SIDE_M = 4.5,
@@ -73,7 +66,6 @@ const MEGA_THROW = 30,
     { x: 556, z: 1.5 },
     { x: 596, z: 1 },
   ];
-const wrapAngle = (a: number) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * Math.min(1, Math.max(0, t));
 
 /** E31 L9-S6: fixed-tick, one-shot crash. Campaign equipment reset belongs to S7. */
@@ -128,7 +120,8 @@ export class LevelNineCrash {
     // The zoo's APC is never worn down (L8 ends the run at 0), so a carried hull with no durability on a fresh entry is a stale
     // transfer: the crossing starts on the hull the zoo showed, full (QA 12-18: the HUD read 'APC barely functional' on arrival).
     const carried = w.entities.get(this.state.carId)!;
-    if (payload && !w.systems.progression?.campaign?.l9Crash && carried.health.current < carried.health.max * 0.01) carried.health.current = carried.health.max;
+    if (payload && !w.systems.progression?.campaign?.l9Crash && carried.health.current < carried.health.max * 0.01)
+      carried.health.current = carried.health.max;
     this.durability.install(this.state.carId);
     for (const actor of payload?.occupants ?? []) {
       const live = w.entities.get(actor.id);
@@ -191,7 +184,7 @@ export class LevelNineCrash {
   private boardStrayDog(car: EntitySnapshot): void {
     const dog = [...this.w.entities.iterate()].find(e => e.companion);
     if (!dog || dog.health.current <= 0 || dog.passengerOf === car.id) return;
-    if (dog.hidden || this.w.systems.infected!.director.offscreen(dog.transform, dog.transform.y - 0.3)) this.seatCompanion(dog);
+    if (dog.hidden || this.w.systems.infected!.director.unwatched(dog.transform, dog.transform.y - 0.3)) this.seatCompanion(dog);
   }
   /** The chase ends at the collapsed span; it must not follow the courier
    * onto the far bank or be mistaken for the APC wreck. */
@@ -269,7 +262,8 @@ export class LevelNineCrash {
     // Evacuees who were still walking when she reached the bridge finish their walk to the trucks behind her.
     if (this.driving.state.evacuationAt !== null) walkers(this.driving, w.tick - this.driving.state.evacuationAt);
     const mega = w.entities.get(this.driving.state.megaId);
-    if (mega && s.phase === 'approach' && s.megaLandedAt === undefined) this.megaCharge(car, mega, t, approachTicks);
+    if (mega && s.phase === 'approach' && s.megaLandedAt === undefined)
+      megaCharge(w, s, car, mega, { t, approachTicks }, (at, height) => this.inStoryFrame(at, height));
     if (mega && s.phase === 'approach' && t >= megaLandingTick(approachTicks) && s.megaLandedAt === undefined) {
       s.megaLandedAt = w.tick;
       w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l9.mega-boarded', actorId: mega.id });
@@ -323,34 +317,6 @@ export class LevelNineCrash {
     }
     this.updateEnding(mega);
   }
-  /** Before it lands: it appears out of frame behind the APC, closes in along the deck and leaps the last metres onto the roof. */
-  private megaCharge(car: EntitySnapshot, mega: EntitySnapshot, t: number, approachTicks: number): void {
-    const s = this.state,
-      c = dCos(car.transform.yaw),
-      sn = dSin(car.transform.yaw);
-    const behind = (gap: number) => ({ x: car.transform.x - c * gap, y: 0, z: car.transform.z + sn * gap });
-    if (s.megaChaseGap === undefined) {
-      let gap = 12;
-      while (gap < 80 && this.inStoryFrame(behind(gap), 4)) gap += 2;
-      s.megaChaseGap = gap;
-    }
-    const land = megaLandingTick(approachTicks),
-      leapAt = land - MEGA_LEAP_ON,
-      roof = { x: car.transform.x + c * 1.4, y: car.transform.y + MEGA_ROOF, z: car.transform.z - sn * 1.4 };
-    let pose: { x: number; y: number; z: number };
-    if (t < leapAt) {
-      const at = behind(lerp(s.megaChaseGap, MEGA_LEAP_ON_M, t / Math.max(1, leapAt)));
-      pose = { ...at, y: car.transform.y - 0.35 };
-    } else {
-      const f = (t - leapAt) / MEGA_LEAP_ON,
-        from = behind(MEGA_LEAP_ON_M);
-      pose = { x: lerp(from.x, roof.x, f), y: lerp(car.transform.y - 0.35, roof.y, f) + dSin(Math.PI * f) * 2.5, z: lerp(from.z, roof.z, f) };
-    }
-    mega.hidden = false;
-    mega.infected!.hidden = false;
-    Object.assign(mega.transform, { ...pose, yaw: car.transform.yaw });
-    this.w.spatial.set(mega.id, mega.transform.x, mega.transform.z);
-  }
   /** The Mega lands on the APC mid-span and rides it through the collapse; outside the ending it stays hidden. */
   private megaRide(car: EntitySnapshot, mega: EntitySnapshot | undefined): void {
     const s = this.state,
@@ -358,16 +324,9 @@ export class LevelNineCrash {
     if (mega && (s.phase === 'approach' || s.phase === 'fall') && s.megaLandedAt !== undefined) {
       // The Mega lands on the APC mid-span and rides the visible vehicle through
       // the section collapse. The ending after impact still has it climb out.
-      const c = dCos(car.transform.yaw),
-        sn = dSin(car.transform.yaw);
       mega.hidden = false;
       mega.infected!.hidden = false;
-      Object.assign(mega.transform, {
-        x: car.transform.x + c * 1.4,
-        y: car.transform.y + MEGA_ROOF,
-        z: car.transform.z - sn * 1.4,
-        yaw: car.transform.yaw,
-      });
+      Object.assign(mega.transform, { ...roofOf(car), yaw: car.transform.yaw });
       w.spatial.set(mega.id, mega.transform.x, mega.transform.z);
     } else if (mega && s.phase === 'driving') {
       // Before it lands it is staged off screen (bus.ts sightings); from the impact on the ending owns it, and it is only
@@ -405,6 +364,8 @@ export class LevelNineCrash {
       w = this.w;
     this.driving.update();
     updateEncounters(w, (s.encounters ??= emptyEncounters()));
+    const mega = w.entities.get(this.driving.state.megaId);
+    if (mega && car.transform.x > l9Course.bay.x0) megaFollows(w, car, mega, this.driving.state.evacuationDone);
     // The actual bridge deck owns the finale. Reaching this x elsewhere in
     // the district cannot take the controls or move the vehicle sideways.
     // The bridge crash only triggers when the APC is actually driving onto

@@ -1,3 +1,4 @@
+import { cureArrivalSpot } from './encounters/arrivalSpot';
 import { deliveryConfirmationId } from '../../data/dialogue';
 import { l10PursuitOf } from './services';
 import { cureRadius } from './cureDust';
@@ -248,10 +249,8 @@ export class LevelTenEpilogue {
           cureRegularAlphaCount(cureAlphaPopulation(w), 'dispersal-complex') >= cureAlphaCap('dispersal-complex')
         )
           continue;
-        const cell = ai.nav.nearestCell(approach.x + (i % 3) * 2, approach.z + Math.floor(i / 3) * 2, 1);
-        if (cell < 0) continue;
-        const at = { x: ai.nav.x(cell), z: ai.nav.z(cell) };
-        if (ai.director.safe(kind, at))
+        const at = cureArrivalSpot(w, { x: approach.x + (i % 3) * 2, z: approach.z + Math.floor(i / 3) * 2, archetype: kind });
+        if (at)
           ending.approaching.push(
             ai.spawn(kind, at, {
               state: 'chase',

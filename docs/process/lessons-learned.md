@@ -850,3 +850,9 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** "nobody may appear in view" cured in the shared SpawnDirector left a level with 18 of 200 infected. Such a rule is asked for by the request that needs it; the brief demands how many stand near her before and after.
 - **Found:** a close shot that shows the dog better hid her face. A cure of one shot is looked at for what the shot was made for.
 - **Apply:** whatever moves and has lost its collider (a rolling bin) needs a rule for her: she pushes it, or it waits.
+
+### 2027-01-02 — nobody appears in plain sight: L6, L9, L10, residents (lane/l8-story)
+- **Found:** the overpass Mega of L10, set down behind a corner, stood stuck there and its scene never came, while every test and every fight number stayed green. Whoever moves the start of a staged actor asks a test whether the scene still happens.
+- **Found:** people also vanish in sight, not only appear: over the crowd cap, over the edge of the map, after a scene. Each way out asks `director.unwatched`; who leaves walks to `director.cornerNear` first.
+- **Found:** a place kept for later must be one he can walk out of. A scripted waypoint at his own feet keeps him there until his turn.
+- **Apply:** in pictures taken by single steps a flash stays on the screen; let the game run for a second before calling it a fault.
