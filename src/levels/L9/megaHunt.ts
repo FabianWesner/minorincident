@@ -28,8 +28,9 @@ const lookM = [0, 0.8, 1.6];
 const turnRad = 0.12;
 const free = (w: SimWorld, mega: EntitySnapshot, { x, z }: Point) =>
   !w.solids.staticContacts({ x, y: 0.7, z }, mega.combat!.radius, mega.id).length;
-/** One tick on its way to `to`: no longer a step than it can run, round what stands in its way, and it looks where it goes. */
-export function megaStep(w: SimWorld, mega: EntitySnapshot, to: Point): Point & { yaw: number } {
+/** One tick on its way to `to`: no longer a step than it can run, round what stands in its way, and it looks where it goes.
+ * With `roundBodies` also round whoever stands there. */
+export function megaStep(w: SimWorld, mega: EntitySnapshot, to: Point, roundBodies = false): Point & { yaw: number } {
   const { x, z, yaw } = mega.transform,
     away = dHypot(to.x - x, to.z - z),
     step = Math.min(hunt.stepM, away);
@@ -38,8 +39,9 @@ export function megaStep(w: SimWorld, mega: EntitySnapshot, to: Point): Point & 
   for (const turn of aside) {
     const dx = dCos(heading + turn),
       dz = dSin(heading + turn);
-    const open = lookM.every(m => free(w, mega, { x: x + dx * (step + m), z: z + dz * (step + m) }));
-    if (open) return { x: x + dx * step, z: z + dz * step, yaw: yaw + clamp(wrapAngle(-heading - turn - yaw), -turnRad, turnRad) };
+    const open = lookM.every(m => free(w, mega, { x: x + dx * (step + m), z: z + dz * (step + m) })),
+      next = { x: x + dx * step, y: 0.7, z: z + dz * step };
+    if (open && (!roundBodies || w.solids.clear(next, mega.combat!.radius, mega.id))) return { x: next.x, z: next.z, yaw: yaw + clamp(wrapAngle(-heading - turn - yaw), -turnRad, turnRad) };
   }
   return { x, z, yaw };
 }
@@ -47,7 +49,7 @@ export function megaStep(w: SimWorld, mega: EntitySnapshot, to: Point): Point & 
 export const megaPlace = (w: SimWorld, mega: EntitySnapshot, to: Point): Point =>
   findClear(to, { from: 0, to: 6, step: 0.5, rays: 12 }, q => free(w, mega, q)) ?? to;
 
-const show = (w: SimWorld, mega: EntitySnapshot, pose: { x: number; y: number; z: number }, yaw: number): void => {
+export const show = (w: SimWorld, mega: EntitySnapshot, pose: { x: number; y: number; z: number }, yaw: number): void => {
   mega.hidden = false;
   mega.infected!.hidden = false;
   Object.assign(mega.transform, { ...pose, yaw });
@@ -117,8 +119,11 @@ export function megaCharge(
     edge = behind(leap.fromM),
     floor = p.y - 0.35;
   if (t < leapAt) {
-    const f = t / Math.max(1, leapAt);
-    show(w, mega, { x: lerp(p.x + from.x, edge.x, f), y: floor, z: lerp(p.z + from.z, edge.z, f) }, p.yaw);
+    const f = t / Math.max(1, leapAt),
+      to = { x: lerp(p.x + from.x, edge.x, f), z: lerp(p.z + from.z, edge.z, f) },
+      // Round whoever is in its way: pushed off a body it would jerk.
+      { x, z } = mega.hidden ? to : megaStep(w, mega, to, true);
+    show(w, mega, { x, y: floor, z }, p.yaw);
     return;
   }
   const f = (t - leapAt) / leap.ticks,

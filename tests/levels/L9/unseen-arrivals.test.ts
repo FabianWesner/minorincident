@@ -11,7 +11,9 @@ test.each([1, 2])(
       sightings = 0,
       fastest = 0;
     const arrivals = watchArrivals();
-    let known = 0;
+    let known = 0,
+      /** Ticks of the first glimpse in which the Mega is before her eyes, so near ahead that the view from above has it too. */
+      glimpsed = 0;
     const seen: string[] = [],
       walls: string[] = [];
     await runLevel('L9', 'complete', seed, 900, 'auto', undefined, undefined, 0, {
@@ -24,6 +26,12 @@ test.each([1, 2])(
           for (const a of arrivals.come.slice(known))
             if (a.seen && a.off > 4) seen.push(`${a.kind} ${(a.tick / 60).toFixed(1)} s, ${a.off.toFixed(0)} m from her`);
         known = arrivals.come.length;
+        const { glimpse } = level.driving.state,
+          her = w.entities.get(1)!.transform;
+        if (mega && !mega.hidden && glimpse?.startedAt !== undefined && !glimpse.done) {
+          const ahead = (mega.transform.x - her.x) * glimpse.dx + (mega.transform.z - her.z) * glimpse.dz;
+          if (ahead > 8 && ahead < 24 && !w.systems.infected!.director.hiddenFromHer(mega.transform)) glimpsed++;
+        }
         // On the APC and after it the film holds the picture.
         if (!mega || !['driving', 'approach'].includes(level.state.phase) || level.state.megaLandedAt !== undefined) return;
         const { x, y, z } = mega.transform,
@@ -43,6 +51,8 @@ test.each([1, 2])(
       },
     });
     expect(sightings, 'three glimpses and the chase to the bridge').toBe(4);
+    expect(glimpsed, 'she says "What was that?" of something one has seen: one to two seconds').toBeGreaterThanOrEqual(60);
+    expect(glimpsed).toBeLessThanOrEqual(120);
     expect(seen).toEqual([]);
     expect(walls).toEqual([]);
     expect(fastest).toBeLessThanOrEqual(1);

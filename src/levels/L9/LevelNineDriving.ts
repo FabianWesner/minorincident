@@ -21,6 +21,7 @@ import { dist } from '../../core/maths';
 import { l9Of } from './access';
 import { dAtan2, dSin, dCos, dHypot } from '../../core/deterministicMath';
 import { spawnSetPieces, seat, coverDoor, breakFree, course, waves } from './driving/course';
+import type { MegaGlimpse } from './driving/glimpse';
 import { busRoadTarget, bus, warmBus } from './driving/bus';
 import { train, type TrainHit } from './driving/train';
 import { evacuate, publishSeparation } from './driving/evacuation';
@@ -33,8 +34,10 @@ export interface L9DrivingState {
   megaId: number;
   soldiers: number[];
   trucks: number[];
+  /** The first glimpse of the Mega, between two lorries (driving/glimpse.ts). */
+  glimpse?: MegaGlimpse;
   megaSightings?: number[];
-  megaSighting?: { index: number; startedAt: number; roadZ: number; /** It crosses from the other edge of the road: a wall stands on this one. */ mirrored?: true };
+  megaSighting?: { index: number; startedAt: number; /** It crosses from the other edge of the road: a wall stands on this one. */ mirrored?: true };
   boardersCalled: boolean;
   route: string | null;
   checkpoints: string[];
@@ -94,6 +97,7 @@ export interface L9DrivingState {
 }
 /** Tick fields of the crossing state (`repairTicks` is a duration). */
 export const l9DrivingTicks = tickFields<L9DrivingState>({
+  glimpse: { obj: { startedAt: 'tick' } },
   megaSighting: { obj: { startedAt: 'tick' } },
   gateAt: 'tick',
   evacuationAt: 'tick',
