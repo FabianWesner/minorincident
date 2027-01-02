@@ -123,3 +123,10 @@ export function filmStage(world: SimWorld): FilmStage {
   if (!stage) stages.set(world, (stage = new FilmStage(world)));
   return stage;
 }
+
+/** Climbing bent over a low obstacle, with the feet above street level. A vehicle
+ * step uses its own camera and has no forward bend. */
+export function courierClimb(world: SimWorld): number {
+  const role = stages.get(world)?.roles.get(1);
+  return role?.bow ? role.rise ?? 0 : 0;
+}

@@ -39,7 +39,7 @@ import { embedTrack } from './embeddedTrack';
 import { openFireStationBays } from './fireStationBays';
 import { openShopRoom } from './shopRoom';
 import { vehicleDecayFallback } from './vehicleDecay';
-import { lodHeightSlack, occluderMinHeight } from '../SeeThrough';
+import { keepDeckSign, lodHeightSlack, occluderMinHeight } from '../SeeThrough';
 import { fullSizeModel } from './fullSizeModel';
 import { assemblyAt, assetView } from '../../assets/viewTraits';
 /** Low furniture keeps every fragment; fences/walls can still hide the courier from a nearer camera position. */
@@ -398,6 +398,7 @@ export class DistrictAssets {
     if (!twin) {
       twin = material.frozenCopy().seeThrough();
       twin.userData.seeThroughDeck = true;
+      twin.maskNode = keepDeckSign();
       twin.name = `${material.name}:deck`;
       this.deckMaterials.set(material, twin);
       this.batchMaterials.add(twin);

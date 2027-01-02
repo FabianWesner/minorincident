@@ -42,6 +42,15 @@ export function corpseStencil(material: Material): void {
   material.stencilFail = material.stencilZFail = material.stencilZPass = KeepStencilOp;
 }
 
+/** Frozen figures use the same living bit as the cutaway walls. From above only background passes (0 >= 0).
+ * At eye height accept both bit values and let depth hide people on the far side of the body.
+ * Only the reference changes when switching cameras, so no pipeline rebuild is needed. */
+export function frozenStencil(material: Material, street: boolean): void {
+  corpseStencil(material);
+  material.stencilFunc = GreaterEqualStencilFunc;
+  material.stencilRef = street ? living : 0;
+}
+
 type TextureBinding = { isSampledTexture?: boolean; texture: Texture; store?: boolean; mipLevel: number };
 type DepthBackend = {
   get(texture: Texture): {

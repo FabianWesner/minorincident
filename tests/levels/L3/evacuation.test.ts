@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { loadMission } from '../../../tools/sim-runner/load';
 import { l3Of } from '../../../src/levels/L3/access';
-import { evacuation } from '../../../src/levels/L3/collapse/finale';
+import { evacuation, zone } from '../../../src/levels/L3/collapse/finale';
 import { l3Dressing } from '../../../src/levels/L3/layout';
 import { doorPlane } from '../../../src/sim/vehicles/climbIn';
 
@@ -65,6 +65,23 @@ test('nothing stands between the checkpoint and the open door of the bus', async
         if (!world.solids.clear(at, 0.35, undefined, false)) shut.push(`${at.x.toFixed(1)} ${at.z.toFixed(1)}`);
       }
     expect(shut).toEqual([]);
+  } finally {
+    world.dispose();
+  }
+}, 120_000);
+
+test('walking up to the ring after the boom has closed leaves the army call audible', async () => {
+  const { world, mission } = await loadMission('L3', 1);
+  try {
+    const l3 = l3Of(mission)!,
+      player = world.entities.get(1)!,
+      ring = l3.anchor('l3-zone');
+    Object.assign(player.transform, { x: ring.x, z: ring.z });
+    l3.s.barrierClosedAt = 1;
+    zone(l3, 121, player);
+    expect(mission.state.subtitle?.id).toBe('L3.army');
+    zone(l3, 181, player);
+    expect(mission.state.subtitle?.id).toBe('L3.evac1');
   } finally {
     world.dispose();
   }

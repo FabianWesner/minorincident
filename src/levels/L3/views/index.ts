@@ -89,7 +89,11 @@ class LevelThreeCamera implements LevelView {
     // the courier and her group stay in frame next to the surge. In the yard fight the frame moves to the police line and
     // the crowd at the street gate rather than widening beyond the row's 1.5x attack view; it lets go as she runs out into the street.
     const yardAttack = l3AttackView(world);
-    const inYard = yardAttack ? 0.7 * Math.max(0, Math.min(1, (-116 - player.transform.x) / 8)) : 0;
+    // Once the gate falls, follow her through it. At close zoom a pull back to the bars puts
+    // her head under the objective on a retry and leaves her behind the subtitle on the way out.
+    const fallback = world.systems.missions?.state.l3?.fallbackAt;
+    const hold = fallback ? Math.max(0, 1 - (world.tick - fallback) / 45) : 1;
+    const inYard = yardAttack ? 0.7 * hold * Math.max(0, Math.min(1, (-116 - player.transform.x) / 8)) : 0;
     view.pull(rescue ? 202 : -127.5, 0, rescue ? (view.camera.aspect < 1 ? 0.45 : 0.8) : inYard, rescue ? 1.6 : undefined);
     this.film.update();
   }

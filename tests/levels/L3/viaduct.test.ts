@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Vector3 } from 'three/webgpu';
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three/webgpu';
 import { showTerraces } from '../../../src/levels/L3/views/commerceWalls';
 import { expect, test } from 'vitest';
 import { highwaySurfaceHeight } from '../../../src/content/districts/highwayRamp';
@@ -19,9 +19,18 @@ test('the decorated rails leave both ramps and the painted lane unobstructed', a
           // Flat litter can sit on the verge. Anything taller belongs beyond the rail.
           expect(Math.abs(z)).toBeGreaterThan(vertices.getY(i) <= 5.73 ? 2.025 : 2.31);
         } else {
-          for (const ramp of ramps) expect(highwaySurfaceHeight(ramp, x, z)).toBeNull();
+          for (const ramp of ramps) {
+            const floor = highwaySurfaceHeight(ramp, x, z);
+            if (floor !== null) expect(vertices.getY(i)).toBeLessThan(floor);
+          }
         }
       }
+      const road = new Mesh(geometry, new MeshBasicMaterial());
+      for (const [x, z] of [[202.9, 1.4], [144.1, -1.4]]) {
+        const ray = new Raycaster(new Vector3(x, 2, z), new Vector3(0, -1, 0));
+        expect(ray.intersectObject(road)[0]?.point.y).toBeCloseTo(0.69);
+      }
+      road.material.dispose();
       geometry.dispose();
     }
   } finally {

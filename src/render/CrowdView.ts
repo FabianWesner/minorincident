@@ -508,7 +508,7 @@ export class CrowdView extends CrowdState {
   /** Frame end: static corpse detail and culling, instance counts and buffer update ranges. */
   private finishFrame(view: View | undefined, focus: { x: number; z: number }): void {
     this.staticCorpses.updateDetail(focus, this.low ? this.crowd.humanCorpseDetailBudget : Infinity);
-    if (view) this.staticCorpses.cull(this.frustum);
+    if (view) this.staticCorpses.cull(this.frustum, view.heroLevel);
     if (this.pairedAnimalModels.size) this.staticCorpses.addGroundContacts(this.shadows, this.shadowDiameterM);
     for (const batch of this.batches.values()) {
       batch.mesh.count = batch.count;
