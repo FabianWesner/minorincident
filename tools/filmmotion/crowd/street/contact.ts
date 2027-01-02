@@ -35,10 +35,19 @@ export function answer(f: Figure, impact: Impact) {
 }
 
 /** Divide the distance beyond a full step between his step and his lean. */
-export function approach(id: number, f: Figure, beat: string, start: number, tick: number, dx: number, dz: number, reach: number) {
+export function approach(id: number, f: Figure, beat: string, start: number, tick: number, dx: number, dz: number, reach: number, bare = false) {
   const d = Math.hypot(dx, dz), b = zone(beat);
+  if (!d || f.sheet.unharmed || f.dead) return;
+  if (f.mode === 'crawl') {
+    // The head is already ahead of the hips. Pull on the forearms at range,
+    // or draw back under a long handle when the attacker is standing over it.
+    const forward = Math.min(0.44, Math.max(0, d - reach - 0.32));
+    const back = bare ? 0 : Math.min(0.3, Math.max(0, 1.08 - d));
+    if (forward === back) return;
+    return { id, start, tick, dx: dx * (back - forward) / d, dz: dz * (back - forward) / d, lean: 0 };
+  }
   const extra = d - f.s.radius[b] - reach;
-  if (extra <= 0 || !d || f.mode !== 'up' || f.sheet.unharmed) return;
+  if (extra <= 0 || f.mode !== 'up') return;
   const step = Math.min(extra, beat === 'knee' ? 0.45 : Math.min(0.44, f.gait.leg * (b === B.shin[0] ? 0.62 : 0.56)));
   const lean = beat === 'knee' ? Math.min(0.62, extra) : b === B.head || b === B.chest ? Math.min(0.55, (extra - step) / (f.s.height * 0.32)) : 0;
   return { id, start, tick, dx: -dx * step / d, dz: -dz * step / d, lean };

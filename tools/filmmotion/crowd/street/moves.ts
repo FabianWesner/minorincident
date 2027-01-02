@@ -12,7 +12,7 @@ import { eyes, facing } from './given';
 import { club, Neighbour } from './neighbours';
 import { Settle } from './settle';
 import { Signs } from './signs';
-import { wrap } from '../../core/math';
+import { ease, wrap } from '../../core/math';
 import type { Figure } from '../../core/figure';
 import { B } from '../../core/skeleton';
 import type { World } from '../../core/world';
@@ -92,6 +92,8 @@ export class Moves<D extends Body = Body> {
       const part = zone(hit.beat);
       return [x - inset * dx, y + (part === B.head ? 0.57 : part === B.shin[0] ? -0.4 : 0.1), z - inset * dz];
     }
+    // Keep some elbow bend in reserve for the last correction at full reach.
+    const armedReach = 0.72 + (f.weapon?.hit[0] ?? 0.6) * (f.weapon?.scale ?? 1) * f.sheet.tool;
     const sweep = a.style === 'roundhouse' && catalog[a.actionId]?.roundhouse;
     if (sweep && this.sweepStart !== a.started) {
       // A sweep meets the nearest few in angular order. Each distant
@@ -105,7 +107,7 @@ export class Moves<D extends Body = Body> {
         const dx = o.e.transform.x - i.x, dz = o.e.transform.z - i.z;
         const arc = (Math.atan2(dx, dz) - e.transform.yaw - up + 4 * Math.PI) % (2 * Math.PI);
         const tick = a.activeAt + Math.floor(arc / (2 * Math.PI) * (a.recoveryAt - a.activeAt));
-        const step = approach(o.e.id, o.d.figure, 'sweep', a.started, tick, dx, dz, 0.89 + (f.weapon?.hit[0] ?? 0.6) * (f.weapon?.scale ?? 1) * f.sheet.tool);
+        const step = approach(o.e.id, o.d.figure, 'sweep', a.started, tick, dx, dz, armedReach);
         if (step) this.sweepSteps.push(step);
       }
     }
@@ -125,20 +127,25 @@ export class Moves<D extends Body = Body> {
       }
     }
     if (!foe) return;
-    const beat = a.style === 'roundhouse' ? 'sweep' : meleeChains[a.actionId]?.[a.combo] ?? '', b = zone(beat), other = foe.d.figure;
+    const beat = a.style === 'roundhouse' ? 'sweep' : meleeChains[a.actionId]?.[a.combo] ?? '', other = foe.d.figure;
+    // The shin of a crawling victim trails behind both shoulders, below the boot.
+    const low = other.mode === 'crawl', part = zone(beat);
+    const b = low && part === B.shin[0] ? B.chest : part;
     const dx = foe.e.transform.x - i.x, dz = foe.e.transform.z - i.z, yaw = Math.atan2(dx, dz);
     const bare = a.actionId === 'weapon.fists' || a.actionId === 'weapon.kick';
-    const reach = bare ? beat === 'knee' ? 0.64 : b === B.head ? 0.79 : 0.95 : 0.89 + (f.weapon?.hit[0] ?? 0.6) * (f.weapon?.scale ?? 1) * f.sheet.tool;
-    if (now <= a.activeAt && (this.entry?.start !== a.started || this.entry.id !== foe.e.id))
-      this.entry = approach(foe.e.id, other, beat, a.started, a.activeAt, dx, dz, reach);
-    const room = bare ? b === B.head ? 0.094 : b === B.belly ? 0.005 : 0.13 : 0.061;
+    const reach = bare ? beat === 'knee' ? 0.64 : b === B.head ? 0.79 : 0.95 : armedReach;
+    if ((now <= a.activeAt || (low && landed)) && (this.entry?.start !== a.started || this.entry.id !== foe.e.id))
+      this.entry = approach(foe.e.id, other, beat, a.started, a.activeAt, dx, dz, reach, bare);
+    // A long one-handed blade extends beyond the mark used for the wrist.
+    const tip = b === B.chest && f.weapon?.blade && f.weapon.extent ? (f.weapon.extent[0] - f.weapon.hit[0]) * f.weapon.scale : 0;
+    const room = bare ? b === B.head ? 0.094 : b === B.belly ? 0.005 : 0.13 : 0.061 + Math.max(0, tip) * 0.5;
     // The other body on the page already shows a portion of the step.
     // On contact follow its clothes instead of adding the step again.
-    if (landed && !this.mine(foe)) return drawnSurface(other, b, Math.sin(yaw), Math.cos(yaw), room);
-    const at = surface(other, b, Math.sin(yaw), Math.cos(yaw), room);
+    const drawn = landed && !this.mine(foe);
+    const at = (drawn ? drawnSurface : surface)(other, b, Math.sin(yaw), Math.cos(yaw), room);
     // The worker may still be showing the beginning of his step. Aim at its end.
     const step = this.entry;
-    if (step?.id === foe.e.id && step.start === a.started) {
+    if (!drawn && !low && step?.id === foe.e.id && step.start === a.started) {
       at[0] += step.dx + foe.e.transform.x - other.body.X[0];
       at[2] += step.dz + foe.e.transform.z - other.body.X[2];
       at[1] -= Math.hypot(step.dx, step.dz) ** 2 * 0.55 / other.gait.leg;
@@ -147,6 +154,12 @@ export class Moves<D extends Body = Body> {
         at[0] -= d * Math.sin(yaw); at[2] -= d * Math.cos(yaw);
       }
     }
+    // A wide arc needs the upper shoulder, not the underside of the chest.
+    if (low && !bare && b === B.chest) {
+      const high = sweep ? ease(armedReach, armedReach + 0.6, Math.hypot(dx, dz)) : 0;
+      at[1] += other.s.radius[b] * (0.45 + high * 0.5);
+    }
+    if (!bare && b === B.shin[0]) at[1] += other.s.shin * 0.35;
     return at;
   }
   /** Milliseconds by what a figure does. */
@@ -447,6 +460,14 @@ export class Moves<D extends Body = Body> {
       if (f.mode === 'up' && this.carried(e) > 1) { f.carry(t.x + o.off[0] - i.x, t.z + o.off[1] - i.z); vx = vz = 0; }
       const was = o.blow ? [...o.blow.off] : [0, 0], aimed = this.attack(o, e.infected?.state ?? '', now), off = o.blow?.off ?? [0, 0];
       i.x = t.x + o.off[0] + off[0]; i.z = t.z + o.off[1] + off[1]; i.vx = vx; i.vz = vz;
+      if (crawls && f.entry) {
+        const { start, tick, dx, dz } = f.entry.step;
+        // Keep a forward pull through the displayed hit. Recoil from a
+        // close weapon starts as soon as the arms have pushed back.
+        const pull = dx * Math.sin(i.yaw) + dz * Math.cos(i.yaw) > 0;
+        const u = ease(start - 1, tick, now) * (1 - ease(tick + (pull ? 2 : 0), tick + 12, now));
+        i.x += u * dx; i.z += u * dz;
+      }
       if (o.blow) {
         // Its step comes on top; and nobody is told to run at the pace of the game's last leap, seven metres a second: he would lie flat in the air.
         i.vx += (off[0] - was[0]) * 60; i.vz += (off[1] - was[1]) * 60;
