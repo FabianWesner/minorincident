@@ -139,7 +139,7 @@ export const levelSeams = {
       levels: ['L5', 'L7', 'L9', 'L10'],
       reason: 'Level-owned contact geometry and residency publishers supply their data at the corresponding system preparation points.',
     },
-    'order.interruption.considering': { levels: ['L4'], reason: 'L4 preserves routed breach cohorts against their authored interruptions.' },
+    'order.interruption.considering': { levels: ['L4', 'L7'], reason: 'L4 preserves routed breach cohorts against their authored interruptions; L7 keeps those who stand about in its streets from running at the gunfire.' },
     'route.flow.considering': { levels: ['L4'], reason: 'L4 permits its inside courier approach to use the courier flow field.' },
     'order.interrupted': { levels: ['L4', 'L8'], reason: 'The level releases its route leg when shared AI redirects the actor.' },
     'order.advanced': { levels: ['L8'], reason: 'The zoo records a route leg advanced by the shared order walker.' },

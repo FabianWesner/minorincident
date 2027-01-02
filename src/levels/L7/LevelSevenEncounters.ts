@@ -17,7 +17,7 @@ import { missionControls } from '../../sim/missions/controls';
 import { dist as distance } from '../../core/maths';
 import { l7DepartureOf } from './services';
 import { applyPopulationPolicy, type PopulationPolicy } from '../../sim/level/worldFlags';
-import { dAtan2, dCos, dSin } from '../../core/deterministicMath';
+import { dAtan2 } from '../../core/deterministicMath';
 import { tickFields } from '../../core/ticks';
 import { raiseEscortAlarm, type EscortAlarmState } from '../../sim/npc/escortAlarm';
 import {
