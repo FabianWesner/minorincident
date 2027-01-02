@@ -76,3 +76,26 @@ export function distressSignal(light: Lighting, tick: number) {
   light.field.push(glint);
   light.practicalEffects.pushBeam(busWindow, direction, 4.7, 18, torch);
 }
+
+/** Inside the apothecary plinth. The full frontage dissolves when the group
+ * passes its west wall, but the pavement must still end at a building. */
+export function dispensary() {
+  const s = new Sculpt(6);
+  const { tealDark, picketWhite, asphalt, silver } = palette;
+  s.box(asphalt, [0, 0.086, 0], [6.02, 0.17, 4.8]);
+  for (let x = 0; x < 10; x++)
+    for (let z = 0; z < 8; z++) {
+      const border = x === 0 || z === 0 || x === 9 || z === 7;
+      const tile = border ? tealDark : (x + z) % 2 ? silver : picketWhite;
+      s.box(tile, [0.6 * (x - 4.5), 0.18, 0.6 * (z - 3.5)], [0.59, 0.04, 0.59]);
+    }
+  for (const side of ends) {
+    s.box(tealDark, [side * 2.92, 0.28, 0], [0.18, 0.38, 4.8]);
+    s.box(picketWhite, [side * 2.92, 0.49, 0], [0.22, 0.06, 4.82]);
+    for (const bay of ends) {
+      s.box(tealDark, [bay * 1.7, 0.28, side * 2.31], [2.44, 0.38, 0.18]);
+      s.box(picketWhite, [bay * 1.7, 0.49, side * 2.31], [2.44, 0.06, 0.22]);
+    }
+  }
+  return s;
+}
