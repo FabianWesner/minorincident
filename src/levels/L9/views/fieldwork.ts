@@ -40,6 +40,42 @@ export function land(pan: boolean) {
   return geo;
 }
 
+function puddles(c: Brush) {
+  // Muddy rims around the low spots. Keep the sky reflection broken
+  // and narrow so it cannot read as a painted strip in the beams.
+  const water = new Rng(839, 'standing water');
+  for (const [x, y, width, angle] of [
+    [121, 352, 62, -0.31],
+    [524, 714, 109, 0.18],
+    [811, 162, 46, 0.46],
+  ]) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(angle);
+    c.scale(width, width * 0.47);
+    c.beginPath();
+    for (let i = 0; i < 36; i++) {
+      const a = (i * Math.PI) / 18;
+      const r = 0.83 + water.next() * 0.21 + Math.sin(3 * a) * 0.13;
+      c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    c.closePath();
+    const depth = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+    depth.addColorStop(0, '#81929bb8');
+    depth.addColorStop(0.64, '#51637bbd');
+    depth.addColorStop(0.88, '#302439a3');
+    depth.addColorStop(1, '#4e382967');
+    c.fillStyle = depth;
+    c.fill();
+    c.clip();
+    for (let i = 0; i < 21; i++) {
+      c.fillStyle = i % 4 ? '#aca9aa52' : '#f5bc7b96';
+      c.fillRect(water.next() * 1.6 - 0.96, water.next() * 1.42 - 0.71, water.next() * 0.36 + 0.05, 0.036);
+    }
+    c.restore();
+  }
+}
+
 export function furrows(c: Brush, pan: boolean) {
   const size = 1024,
     rand = new Rng(512, pan ? 'clay' : 'rye');
@@ -98,41 +134,7 @@ export function furrows(c: Brush, pan: boolean) {
         c.fill();
       }
   }
-  if (!pan) {
-    // Muddy rims around the low spots. Keep the sky reflection broken
-    // and narrow so it cannot read as a painted strip in the beams.
-    const water = new Rng(839, 'standing water');
-    for (const [x, y, width, angle] of [
-      [121, 352, 62, -0.31],
-      [524, 714, 109, 0.18],
-      [811, 162, 46, 0.46],
-    ]) {
-      c.save();
-      c.translate(x, y);
-      c.rotate(angle);
-      c.scale(width, width * 0.47);
-      c.beginPath();
-      for (let i = 0; i < 36; i++) {
-        const a = (i * Math.PI) / 18;
-        const r = 0.83 + water.next() * 0.21 + Math.sin(3 * a) * 0.13;
-        c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-      }
-      c.closePath();
-      const depth = c.createRadialGradient(0, 0, 0, 0, 0, 1);
-      depth.addColorStop(0, '#81929bb8');
-      depth.addColorStop(0.64, '#51637bbd');
-      depth.addColorStop(0.88, '#302439a3');
-      depth.addColorStop(1, '#4e382967');
-      c.fillStyle = depth;
-      c.fill();
-      c.clip();
-      for (let i = 0; i < 21; i++) {
-        c.fillStyle = i % 4 ? '#aca9aa52' : '#f5bc7b96';
-        c.fillRect(water.next() * 1.6 - 0.96, water.next() * 1.42 - 0.71, water.next() * 0.36 + 0.05, 0.036);
-      }
-      c.restore();
-    }
-  }
+  if (!pan) puddles(c);
   // Twin sets of harvester treads caught in the headlamps.
   const wear = new Rng(594, 'harvest tracks');
   const treadPitch = size / 128;
