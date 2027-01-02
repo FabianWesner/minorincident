@@ -72,8 +72,9 @@ export class BridgeFilm {
       e.transform.x < pocket.to &&
       e.transform.z > pocket.z;
     this.moved = [...world.entities.iterate()].filter(inPocket).map(e => e.id);
-    // Those who stand elsewhere in the film, and the officers, who leave a gap to look through, do not turn the lens away.
-    this.film.shots.players = new Set([1, ...this.moved, ...world.systems.missions!.state.l2!.officerIds]);
+    // The pavement can be covered in fallen infected. Keep the scenery checks,
+    // but let the film veil clear standing bystanders instead of rejecting every angle.
+    this.film.shots.clearPath = [{ ...her, y: 0.7, height: 1.5 }];
   }
   private play(t: number, zero: number): void {
     const { stage, shots } = this.film,
