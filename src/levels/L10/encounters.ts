@@ -17,6 +17,9 @@ export interface CureEncounter {
   approach?: 'route' | 'side';
   /** New farm cohorts emerge from the verge, never the road surface. */
   offRoad?: true;
+  /** They stand there, around this z on the road she comes along, from before she can see them, and go for her when the group
+   * is let go. */
+  standing?: number;
   /** Separate formations can enter as one regional cohort without moving their stations. */
   releaseWith?: string;
   /** Authored dispersal story beat; presentation is fixed in the district and the cohort is admitted by route progress. */
@@ -39,9 +42,9 @@ export const cureEncounters: readonly CureEncounter[] = [
     alphas: 0,
     roles: ['infected.crawler'],
   },
-  { id: 'crash-bend', region: 'crash-outskirts', at: [652, 33], regular: 3, dogs: 0, alphas: 0 },
+  { id: 'crash-bend', standing: 0, region: 'crash-outskirts', at: [652, 33], regular: 3, dogs: 0, alphas: 0 },
   { id: 'crash-road-pair', region: 'crash-outskirts', at: [622, -12.5], regular: 2, dogs: 0, alphas: 0, roles: ['infected.crawler'] },
-  { id: 'crash-pair', region: 'crash-outskirts', at: [693, 33], regular: 2, dogs: 0, alphas: 0 },
+  { id: 'crash-pair', standing: 5, region: 'crash-outskirts', at: [693, 33], regular: 2, dogs: 0, alphas: 0 },
   // PO 2026-12-08: bring the farm route out of its long empty stretches.
   // These small groups live beside the road in existing farm/yard scenery;
   // their ordinary safe admission keeps arrivals off the camera and road.
@@ -101,6 +104,7 @@ export const cureEncounters: readonly CureEncounter[] = [
   },
   {
     id: 'military-breach',
+    standing: 12,
     region: 'military-zone',
     at: [940, -75],
     regular: 3,
@@ -110,6 +114,7 @@ export const cureEncounters: readonly CureEncounter[] = [
   },
   {
     id: 'military-exit',
+    standing: -4,
     region: 'military-zone',
     at: [980, -75],
     regular: 3,
@@ -120,6 +125,7 @@ export const cureEncounters: readonly CureEncounter[] = [
   // A last moving patrol before the sealed campus. Leave the hangar itself empty.
   {
     id: 'campus-perimeter',
+    standing: -4,
     region: 'research-campus',
     at: [1024, -4],
     regular: 3,
@@ -129,6 +135,7 @@ export const cureEncounters: readonly CureEncounter[] = [
   },
   {
     id: 'research-quarantine',
+    standing: 45,
     region: 'research-campus',
     at: [1106, 45],
     regular: 2,
@@ -148,6 +155,7 @@ export const cureEncounters: readonly CureEncounter[] = [
   // Two stragglers cut across the service road, well past the hospital.
   {
     id: 'corridor-exit',
+    standing: 18,
     region: 'destroyed-corridor',
     at: [1377, 18],
     regular: 2,
@@ -155,7 +163,7 @@ export const cureEncounters: readonly CureEncounter[] = [
     alphas: 0,
     roles: ['infected.sprinter', 'infected.firefighter'],
   },
-  { id: 'complex-approach-0', region: 'dispersal-complex', at: [1444, -30], regular: 3, dogs: 1, alphas: 0 },
+  { id: 'complex-approach-0', standing: -30, region: 'dispersal-complex', at: [1444, -30], regular: 3, dogs: 1, alphas: 0 },
   {
     id: 'dispersal-assault',
     assault: true,
@@ -206,6 +214,7 @@ export const curePaceEncounters: readonly CureEncounter[] = [
   },
   {
     id: 'setpiece-burning-convoy',
+    standing: 95,
     type: 'field-horde',
     setPiece: 'burning-convoy',
     region: 'destroyed-corridor',
@@ -217,6 +226,7 @@ export const curePaceEncounters: readonly CureEncounter[] = [
   },
   {
     id: 'setpiece-dark-underpass',
+    standing: 74,
     type: 'field-horde',
     setPiece: 'dark-underpass',
     region: 'destroyed-corridor',
@@ -228,6 +238,7 @@ export const curePaceEncounters: readonly CureEncounter[] = [
   },
   {
     id: 'setpiece-field-hospital',
+    standing: 95,
     type: 'field-horde',
     setPiece: 'field-hospital',
     region: 'destroyed-corridor',

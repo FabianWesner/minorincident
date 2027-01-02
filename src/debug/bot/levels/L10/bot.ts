@@ -154,10 +154,11 @@ export class LevelTenBot {
     }
     if (powerLost && p.y > 1.5) {
       this.descendRamp(f, p);
-      return f;
+      // Somebody on the stairs bars the only way down: strike him, as a player would.
+      if (!threats.some(e => distance(e.transform) < 3)) return f;
     }
     const approachGun =
-      !powerLost && (active.id === 'hold' || firingLane) && mission.state.states['charge-active'] && gun && w.tick >= this.clearStairsUntil;
+      !powerLost && this.gunFree(threats) && (active.id === 'hold' || firingLane) && mission.state.states['charge-active'] && gun;
     if (approachGun && this.approachGun(f, gun!, threats, pouncingDog, tick)) return f;
     if (active.id !== 'hold' && gun?.mounted) {
       f.interact = true;
@@ -193,6 +194,14 @@ export class LevelTenBot {
       f.move.z *= 0.8;
     }
     return f;
+  }
+  /** With the Mega at the stairs the gun is out of reach: fight and give ground instead of walking into its fists. */
+  private gunFree(threats: EntitySnapshot[]): boolean {
+    const at = this.w.entities.get(1)!.transform;
+    return (
+      this.w.tick >= this.clearStairsUntil &&
+      (!!this.w.systems.mountedGun?.mounted || !threats.some(e => isMega(e) && dHypot(e.transform.x - at.x, e.transform.z - at.z) < 7))
+    );
   }
   /** The hold: clear climbers off the gun deck, then walk to the stair foot and mount the gun (true ends the tick). */
   private approachGun(
@@ -410,7 +419,15 @@ export class LevelTenBot {
     (side === 'LEFT' ? f.left : f.right).held = true;
     // The hold objective starts with E on the console: walk to it before kiting the assault crowd, as the HUD tells a player.
     const activating = active.id === 'hold' && !mission.state.states['charge-active'];
-    if (finale && !activating && (mission.state.counters['active-breaker'] ?? 0) === 0 && d < 10 && p.y <= 0.9 && !gunMounted && !approachGun) {
+    if (
+      finale &&
+      !activating &&
+      (mission.state.counters['active-breaker'] ?? 0) === 0 &&
+      d < 10 &&
+      p.y <= 0.9 &&
+      !gunMounted &&
+      !approachGun
+    ) {
       // During the charge the fresh finale's discharge ring is effective, so fight just inside its 7 m edge.
       const ring = mission.state.states['charge-active'] ? 5.6 : 18,
         angle = dAtan2(p.z - anchor.z, p.x - anchor.x) + Math.PI / 4;
