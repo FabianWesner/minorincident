@@ -291,6 +291,14 @@ export class OwnBody {
         const out = left > 0 ? ease(f.actor.hitAt, 0, left) : ease(-0.18, -0.025, left);
         const hit = this.strikes(f, eye, local, pitch, sign);
         for (let k = 0; k < 3; k++) at[k] = mix(at[k], hit[k], out);
+        // Keep the endpoints fixed. Scoop from the ribs or swing across
+        // the sightline and clear it on the outside of the return.
+        const upper = f.actor.name === 'uppercut';
+        if (upper || f.actor.name === 'backfist') {
+          const arc = 4 * out * (1 - out);
+          const bend = upper ? local(0, left > 0 ? -0.14 : 0.055, -0.045) : local(left > 0 ? -0.16 : 0.12, 0.03, 0);
+          for (let k = 0; k < 3; k++) at[k] += bend[k] * arc;
+        }
       }
       for (let k = 0; k < 3; k++) wrists[i][k] = mix(wrists[i][k], at[k] - pad[k], w);
       qslerp(palms[i], palms[i].slice(), turn, w);
