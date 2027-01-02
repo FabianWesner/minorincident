@@ -14,7 +14,7 @@ import { Low } from './low';
 import { fallPose, lastPose, planRise, type Rise } from './down';
 import { flinch, reel, type Flinch, type Reel } from './flinch';
 import { suffer, type Wound, freeHand } from './wounds';
-import { calm, Gait, type Intent } from './gait';
+import { calm, finishRise, Gait, type Intent } from './gait';
 import { atMost, clamp, ease, follow, mix, qaxis, qbasis, qbetween, qconj, qeuler, qlog, qmul, qrel, qrot, qslerp, wrap, type Vec } from './math';
 import { A, L, mixPose, newPose, P, Solved, type Pose, rounded, shiftPose, swingTwist } from './pose';
 import { B, closed, easy, limits, N, parentOf, type Skeleton } from './skeleton';
@@ -860,7 +860,7 @@ export class Figure {
         this.aside.look(a, this.shown, this.skin.place, this.fingers[a], dt);
         this.aside.write(live, a, 1, this.intent.yaw, 0, 0, !this.sheet.undead, dt);
       }
-      mixPose(plan, plan, live, ease(0.75, 1, k));
+      finishRise(plan, live, k, r.prone);
     }
     solved.props = k < 0.75;
     this.aim();

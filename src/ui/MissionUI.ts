@@ -188,6 +188,9 @@ export class MissionUI {
     // The result card sits above a level's scripted fade to black (L7's departure shot ends in black and holds it). The
     // mission UI root is the stacking context (fixed, z 22): the layer must rise there, a z-index on the panel stays below.
     this.root.classList.toggle('is-result', phase === 'result');
+    // Keep the closing line legible over a scripted cut to black. Only the subtitle should rise.
+    const overBlack = playing && !film && !this.subtitle.hidden && this.world.level?.shell?.fade?.(this.world)?.dark;
+    this.root.classList.toggle('is-end-caption', !!overBlack);
     if (this.phase !== phase) this.showPhase(mission, phase);
     if (phase === 'result') this.showResult(mission);
     const player = this.world.entities.get(1);

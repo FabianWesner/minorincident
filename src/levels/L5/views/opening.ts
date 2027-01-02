@@ -21,19 +21,23 @@ export function opening(host: LevelViewHost, asset: string, centre: { x: number;
     return copy;
   };
   const seen = new WeakSet<object>();
-  return {
-    scenery() {
-      host.districts()?.eachPlacement(asset, (_, groups) => {
-        for (const group of groups) {
-          if (seen.has(group)) continue;
-          seen.add(group);
-          for (const { mesh } of group.contactSurfaces) {
-            if (mesh.material instanceof PaletteMaterial) mesh.material = cut(mesh.material);
-            else if (Array.isArray(mesh.material)) mesh.material = mesh.material.map(m => m instanceof PaletteMaterial ? cut(m) : m);
-          }
+  const scenery = () => {
+    host.districts()?.eachPlacement(asset, (_, groups) => {
+      for (const group of groups) {
+        if (seen.has(group)) continue;
+        seen.add(group);
+        for (const { mesh } of group.contactSurfaces) {
+          if (mesh.material instanceof PaletteMaterial) mesh.material = cut(mesh.material);
+          else if (Array.isArray(mesh.material)) mesh.material = mesh.material.map(m => m instanceof PaletteMaterial ? cut(m) : m);
         }
-      });
-    },
+      }
+    });
+  };
+  // Install the masks on resident batches before shader warm-up. Keep the
+  // scenery hook for higher-detail batches streamed in during play.
+  scenery();
+  return {
+    scenery,
     dispose() {
       for (const copy of copies.values()) copy.dispose();
     },

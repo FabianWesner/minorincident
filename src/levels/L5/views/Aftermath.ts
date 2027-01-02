@@ -1,5 +1,5 @@
 import { Mesh } from 'three/webgpu';
-import { bakery, boardedCounter, chalk } from './lastOrders';
+import { bakery, boardedCounter, chalk, dispensary } from './lastOrders';
 import { float } from 'three/tsl';
 import type { LevelViewHost } from '../../../render/levelView';
 import { footprint } from '../../../render/LightField';
@@ -36,11 +36,15 @@ export class Aftermath extends DistrictDressing {
         ashSweep: float(0.68),
       },
     );
+    const layout = district.world.districts[0].layout;
+    const [rx, , rz] = layout.anchors['l5-hide-rosa'].position;
+    const pharmacy = layout.placements.find(p => p.assetId === 'bld.pharmacy' && Math.hypot(p.position[0] - rx, p.position[2] - rz) < 1);
+    if (pharmacy) this.model(dispensary(), pharmacy.position[0], pharmacy.position[2], 0);
     this.model(boardedCounter(), bakery.x, bakery.edge, 0, true);
     this.sign(paint(696, 228, chalk), bakery.x, bakery.centre, bakery.edge, bakery.width, bakery.height, 0, true);
     this.model(oldIntake(district.world.districts[0].decay.placements, low), 0, 0, 0);
     for (const patch of salvage(district, low)) this.model(patch, 0, 0, 0);
-    const [x, , z] = district.world.districts[0].layout.placements.find(p => p.assetId === 'bld.metro-entrance')!.position;
+    const [x, , z] = layout.placements.find(p => p.assetId === 'bld.metro-entrance')!.position;
     this.landing = opening(view, 'bld.metro-entrance', { x, z: z - 2.77 }, 0, 2.39, 0.15, 1.17, 1.01);
     const offset = (tunnel.halfWidth + tunnel.outside) / 2;
     const lamps = new Mesh(lampGlass(offset, tunnel.front), view.materials!.get('windowGlow', 1.67));
