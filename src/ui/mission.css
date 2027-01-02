@@ -131,6 +131,8 @@
 }
 
 .mission-ui.is-film .mission-toast { display:none }
+/* The cinematic bottom bar is an absolutely positioned ::after, painted after the caption. */
+.mission-ui.is-cinematic.is-film .mission-subtitle { z-index:1 }
 body .mission-ui.is-film .mission-subtitle {
   bottom:4%; max-width:90%; width:max-content; padding:7px 16px;
   background:#101927db; border:0; border-radius:8px; box-shadow:none;
