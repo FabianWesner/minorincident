@@ -26,6 +26,8 @@ export const levelNinePresentation: LevelPresentation = {
     world => (/^(bridge|outskirts-approach)$/.test(world.systems.missions?.state.checkpoint ?? '') ? ['inf.mega-alpha'] : []),
     ['inf.common-worker', 'inf.screamer', 'inf.brute'],
   ),
+  // The Mega of her drive is a figure of the story that nobody fights: no health bar gives it away.
+  actor: { mandatoryBar: e => (e.contactExempt === undefined ? undefined : false) },
   vehicle: {
     smokeColumn: (entity, low) => {
       if (!entity.vehicle?.floor || (entity.vehicle.stage ?? 0) < 3) return undefined;

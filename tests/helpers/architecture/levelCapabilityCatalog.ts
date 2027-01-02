@@ -38,6 +38,7 @@ export const sharedLevelCapabilities: Readonly<Record<string, string>> = {
   'infected.settle': 'Runs the ordinary collision placement operation after authored actor placement.',
   'infected.nav.rebake': 'Rebuilds navigation geometry from the supplied wall and mask data.',
   'infected.nav.setPlayerBounds': 'Supplies a spatial player-bound mask to the common navigation grid.',
+  'infected.director.setScreens': 'Supplies cover geometry that a level puts down on its way to the common question of who is hidden from her.',
   'infected.nav.setPlayerMask': 'Supplies a spatial player mask to the common navigation grid.',
   'infected.setInfectedWalls': 'Supplies obstacle geometry for the common infected routing and collision registry.',
   'infected.setInfectedBlocker': 'Adds or removes a geometric obstacle and invalidates paths in the common infected grid.',

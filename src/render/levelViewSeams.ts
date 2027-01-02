@@ -105,9 +105,8 @@ export const levelViewSeams = {
   'src/presentation/levelPresentation.ts:ActorPresentation.occludesCourier': { dispatch: 'level', levels: ['L10'], reason: 'L10 selects its persistent pursuer for courier foreground intersection.' },
   'presentation.actor.occlusionRadius': { dispatch: 'level', levels: ['L10'], reason: 'L10 supplies the pursuit body envelope used by courier reveal geometry.' },
   'src/presentation/levelPresentation.ts:ActorPresentation.occlusionRadius': { dispatch: 'level', levels: ['L10'], reason: 'L10 supplies the pursuit body envelope used by courier reveal geometry.' },
-  'presentation.actor.mandatoryBar': { dispatch: 'level', levels: ['L10'], reason: 'The finale owns when its pursuit health bar becomes mandatory.' },
   'presentation.actor.barDimensions': { dispatch: 'level', levels: ['L10'], reason: 'The finale owns the wider pursuit health-bar geometry.' },
-  'src/presentation/levelPresentation.ts:ActorPresentation.mandatoryBar': { dispatch: 'level', levels: ['L10'], reason: 'L10 excludes its pursuit bar until the finale presentation reveals it.' },
+  'src/presentation/levelPresentation.ts:ActorPresentation.mandatoryBar': { dispatch: 'level', levels: ['L10', 'L9'], reason: 'L10 excludes its pursuit bar until the finale presentation reveals it, L9 the staged Mega.' },
   'src/presentation/levelPresentation.ts:ActorPresentation.barDimensions': { dispatch: 'level', levels: ['L10'], reason: 'L10 supplies the wider pursuit health-bar geometry.' },
   'src/audio/levelAudio.ts:LevelMusic.pursuit.band': { dispatch: 'level', levels: ['L10'], reason: 'L10 supplies the current pursuit proximity band to its score and bare audio fixtures.' },
   'src/render/levelView.ts:DistrictOverview.landmarks': {
@@ -270,7 +269,7 @@ export const levelViewSeams = {
     reason: 'Hide the entire foreground building where a lens cut would still obscure the group.',
   },
   'src/presentation/levelPresentation.ts:LevelPresentation.actor': {
-    dispatch: 'level', levels: ['L8', 'L10'],
+    dispatch: 'level', levels: ['L8', 'L9', 'L10'],
     reason: 'L8 supplies its authored LevelPresentation.actor through this shared contract.',
   },
   'src/presentation/levelPresentation.ts:SurvivorPanel.target.name': {
