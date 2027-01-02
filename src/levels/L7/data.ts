@@ -55,7 +55,7 @@ export const l7Encounters = {
     everyTicks: 60,
     nearM: 8,
     reachM: 90,
-    yards: { x: -71.5, z: 19, abreast: 2, gapM: 1.3, everyTicks: 100, count: 16, lostM: 45 },
+    yards: { x: -71.5, z: 19, abreast: 4, gapM: 1.3, everyTicks: 200, count: 16, lostM: 45, roundM: 40 },
   },
   // The party forms east of the courier, behind the westbound escape heading.
   // Keep the opening pack close enough to engage at pickup; its east rank

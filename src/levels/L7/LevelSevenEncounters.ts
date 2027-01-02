@@ -16,6 +16,7 @@ import type { FollowPlan } from '../../sim/followers/types';
 import { missionControls } from '../../sim/missions/controls';
 import { dist as distance } from '../../core/maths';
 import { l7DepartureOf } from './services';
+import { hiddenNear } from '../../sim/ai/hiddenWays';
 import { applyPopulationPolicy, type PopulationPolicy } from '../../sim/level/worldFlags';
 import { dAtan2 } from '../../core/deterministicMath';
 import { tickFields } from '../../core/ticks';
@@ -616,15 +617,22 @@ export class LevelSevenEncounters {
     const s = this.state,
       w = this.world,
       ai = w.systems.infected!,
-      { x, z, abreast, gapM, everyTicks, count, lostM } = l7Encounters.siege.yards,
+      { nearM, yards } = l7Encounters.siege,
+      { x, z, abreast, gapM, everyTicks, count, lostM, roundM } = yards,
       unseen = (at: Point, floor: number) => ai.director.unwatched(at, floor),
       way = (s.yards ??= { came: 0, next: w.tick }),
       { firstStreetGroup } = l7Encounters;
-    if (way.came >= count || w.tick < way.next) return;
+    // Half of them are left for the time in which the group climbs in.
+    const most = l7DepartureOf(w)?.state.phase === 'boarding' ? count : count / 2;
+    if (way.came >= most || w.tick < way.next) return;
     way.next = w.tick + everyTicks;
-    const places = Array.from({ length: abreast }, (_, i) => ({ x: x + (i - (abreast - 1) / 2) * gapM, z }))
-      .map(at => ({ ...at, y: w.systems.districts!.groundHeight(at.x, at.z) + 0.7 }))
-      .filter(at => unseen(at, at.y - 0.7));
+    // From the door of the bus she looks into the yards: then they come round the corner behind them.
+    const places: (Point & { y: number })[] = [];
+    for (let i = 0; i < abreast; i++) {
+      const aside = (q: Point) => places.every(o => distance(o, q) >= gapM);
+      const at = hiddenNear(w, { x: x + (i - (abreast - 1) / 2) * gapM, z }, nearM, aside, undefined, roundM);
+      if (at) places.push({ ...at, y: w.systems.districts!.groundHeight(at.x, at.z) + 0.7 });
+    }
     if (!places.length) return;
     const lost = ai.active
       .filter(e => {
@@ -635,7 +643,7 @@ export class LevelSevenEncounters {
       })
       .sort((a, b) => b.transform.x - a.transform.x || a.id - b.id);
     for (const e of lost) {
-      if (!places.length || way.came >= count) break;
+      if (!places.length || way.came >= most) break;
       if (!unseen(e.transform, e.transform.y - 0.7)) continue;
       if (w.solids.relocate(e, places.shift()!, 'l7.yards', 3)) way.came++;
     }
