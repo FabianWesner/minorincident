@@ -2,6 +2,7 @@
  * Level 3 views: the highway checkpoint set-piece props and the station-attack camera (eased pull-back so the gate
  * streams stay on screen, and the wide rescue framing towards the army line).
  */
+import { showTerraces, terraceKey } from './commerceWalls';
 import { GateFilm } from './gateFilm';
 import type { LevelCameraFrame, LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
 import { l3AttackView, l3ViewScale } from '../data';
@@ -47,6 +48,8 @@ class LevelThreeCamera implements LevelView {
   }
   update(): void {
     this.prepareConversation();
+    const { view } = this.host;
+    showTerraces(this.host.districts()?.artParts(terraceKey) ?? [], view.streetLevel ? view.camera.position : undefined);
     this.host.presentMarker({ hidden: false, scale: this.host.view.encounterScale });
     this.host.healthBars()?.setAlliedEntities(this.host.world.systems.missions?.state.l3?.squadIds ?? []);
   }

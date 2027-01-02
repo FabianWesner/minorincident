@@ -18,7 +18,7 @@ import { l7DepartureOf } from '../services';
 
 /** From beside the door, a little to its rear: its open leaf stands at the front edge and would hide the steps. */
 const steps: Shot = { size: 'wide', frame: [1.35, 1, -132, 4.9, 1.35, 50, -0.25, 0.5], inside: true };
-const glass: Shot = { size: 'close', frame: [0, 2.21, 62, 2, -0.13, 27, -0.35, 0.66], inside: true };
+const glass: Shot = { size: 'close', frame: [0.12, 2.16, 90, 2.1, 0, 25, -0.12, 0.66], inside: true };
 const road: Shot = { size: 'wide', frame: [3, 1.9, 158, 15, 3.4, 40, 9, 0.35] };
 /** While the mission still runs on: the burning city behind them, over the heads of those who ran after the bus. */
 const behind: Shot = { size: 'wide', frame: [0, 9, 0, 12, 0, 34, 1.2, 0.4] };
@@ -114,7 +114,7 @@ export class DepartureView implements LevelView {
     }
     this.seated = true;
     this.host.presentCourierOccupantVehicle(bus.id);
-    const at = along(bus.transform, [seat.forward + 0.1, 0, coachSeat.aisle - 0.1]);
+    const at = along(bus.transform, [seat.forward + 0.16, 0, coachSeat.aisle - 0.1]);
     this.dog({ x: at.x, z: at.z, y: bus.transform.y - 0.7 + coachSeat.height - 0.06, yaw: bus.transform.yaw - 0.9, speed: 0, distance: 0 });
     this.scene.shots.cast.set(
       1,

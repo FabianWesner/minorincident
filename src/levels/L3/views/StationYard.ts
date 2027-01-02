@@ -1,3 +1,4 @@
+import { viaductDetails } from './viaduct';
 import { badgeBay, civicFront } from './precinctFront';
 import { commandLabel, commandPost, assemblyTent, waiting, waitingBenches } from './commandPost';
 import { shopTiles } from './marketRow';
@@ -42,6 +43,7 @@ export class StationYard extends DistrictDressing {
     this.shops(host);
     this.paths(low);
     this.viaduct(low);
+    this.model(viaductDetails(host.districts()!.world.districts[0].decay.placements, low), 0, 0, 0, true);
     this.busStop(low);
   }
 

@@ -833,6 +833,15 @@ export class Film {
           } else {
             const threat = !!o.e.infected && assaultOf(world, o.e)?.on === 1;
             crowd.veil = this.veil.figure(id, o.d, hip, threat);
+            // In first person a follower can fill the sights well before the
+            // near clip. Keep the edges of the group and all attackers solid.
+            if (view.eye && passenger?.survivor && !o.e.infected && dx * dx + dz * dz < 9 && this.head(id, v3)) {
+              v3.applyMatrix4(camera.matrixWorldInverse);
+              const aside = ease(0.26, 0.75, Math.abs(v3.x));
+              const beyond = ease(1.25, 2.8, -v3.z);
+              const below = ease(0.26, 0.72, -v3.y);
+              crowd.veil = Math.min(crowd.veil, Math.max(aside, beyond, below, 0.12));
+            }
             // Right beside the eye the projected torso can be outside the
             // picture while a head or outstretched arm still crosses it.
             if (behind && !threat && dx * dx + dz * dz < 4 && this.head(id, v3))

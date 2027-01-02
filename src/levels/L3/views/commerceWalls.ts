@@ -1,4 +1,4 @@
-import { Mesh, Object3D, type Group } from 'three/webgpu';
+import { Mesh, Object3D, type Group, type Vector3 } from 'three/webgpu';
 import { attribute, varying } from 'three/tsl';
 import { palette } from '../../../data/palette';
 import type { StaticCollider } from '../../../content/districts/types';
@@ -75,7 +75,21 @@ const sectionsByKind: Record<string, (s: Sculpt, bounds: Bounds) => void> = {
 };
 
 const sectionLength = 36;
-export function terraceTrim(root: Group, { district, materials, foliage, ownedMaterials }: DistrictArtBuild) {
+export const terraceKey = 'terrace-trim';
+
+// The reverse view down the viaduct takes in every block of the city.
+// Drop whole sections only beyond the district's 73 m street range,
+// with a further margin for shadows. The overhead view keeps its own culling.
+export function showTerraces(sections: readonly Object3D[], eye: Vector3 | undefined) {
+  for (const section of sections) {
+    if (!(section instanceof Mesh)) continue;
+    const { center, radius } = section.geometry.boundingSphere;
+    const origin = section.parent!.position;
+    section.visible = !eye || Math.hypot(center.x + origin.x - eye.x, center.z + origin.z - eye.z) <= 90 + radius;
+  }
+}
+
+export function terraceTrim(root: Group, { district, materials, foliage, ownedMaterials, keep }: DistrictArtBuild) {
   const beds: Object3D[] = [];
   const sections = new Map<string, Sculpt>();
   for (const { id, aabb } of district.layout.colliders) {
@@ -97,6 +111,8 @@ export function terraceTrim(root: Group, { district, materials, foliage, ownedMa
   return [...sections.values()].map(s => {
     const mesh = new Mesh(s.geometry(), material);
     mesh.castShadow = mesh.receiveShadow = true;
+    mesh.geometry.computeBoundingSphere();
+    keep(terraceKey, mesh);
     root.add(mesh);
     return mesh.geometry;
   });
