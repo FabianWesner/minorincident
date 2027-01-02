@@ -52,7 +52,7 @@ export const levelViewSeams = {
   'src/render/View.ts:View.returnsTo': { dispatch: 'level', levels: ['L10'], reason: 'The figures at the console stay drawn while the wave is filmed on its own stage far away.' },
   'src/render/View.ts:View.simPointer': { dispatch: 'level', levels: ['L9'], reason: 'From the cab and from behind the vehicle the pointer steers on the follow rig plane.' },
   'src/render/View.ts:View.rideEyes': { dispatch: 'level', levels: ['L9'], reason: 'The crossing has its own lens for the eyes of whoever drives.' },
-  'src/render/View.ts:View.outlook': { dispatch: 'level', levels: ['L9', 'L10'], reason: 'The road ahead of a fast vehicle, and a landmark at a bend, are outside the follow framing.' },
+  'src/render/View.ts:View.outlook': { dispatch: 'level', levels: ['L2', 'L9', 'L10'], reason: 'The market entrances, road ahead of a fast vehicle and landmark at a bend need framing beyond the player.' },
   'src/render/View.ts:View.playLens': { dispatch: 'level', levels: ['L9'], reason: 'The cab view can steer the display lens independently of the spawn director.' },
   'src/render/PaletteMaterial.ts:ShadingMasks.road': { dispatch: 'level', levels: ['L1'], reason: 'The residential gutter shader supplies the asphalt mask directly on its shaded material.' },
   'src/render/levelView.ts:LevelView.lighting': { dispatch: 'level', levels: ['L1', 'L10', 'L2', 'L3', 'L4', 'L5', 'L7', 'L8', 'L9'], reason: 'Morning bounce, rescue haze, the cure grade, lifting afternoon haze, siege light, dust, moonlight and driving haze follow the final weather write.' },
