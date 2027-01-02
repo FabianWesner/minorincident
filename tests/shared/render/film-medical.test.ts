@@ -3,6 +3,22 @@ import { expect, it, vi } from 'vitest';
 import { medicalPaint } from '../../../src/render/assets/medicalPaint';
 import { medicalLabel, tealCloth } from '../../../src/render/assets/medicalLabel';
 
+it('gives the teal ring case the same world swatch and shaded colours as the original case', () => {
+  function shell(name: string) {
+    const geo = new BufferGeometry();
+    geo.setAttribute('position', new Float32BufferAttribute([0, 0, 0, 1, 0, 0], 3));
+    geo.setAttribute('color', new Float32BufferAttribute([1, 1, 1, 0.6, 0.6, 0.6], 3));
+    const mesh = new Mesh(geo, new MeshBasicMaterial());
+    mesh.material.name = name;
+    medicalPaint(mesh, 'case');
+    return [mesh.material.name, ...geo.attributes.color.array];
+  }
+  const original = shell('pal_survivorRed');
+  expect(original[2]).toBeCloseTo(15.3082);
+  expect(shell('pal_backpackTeal')).toEqual(original);
+  expect(shell('pal_picketWhite')).toEqual(['pal_picketWhite', 1, 1, 1, ...new Float32Array(3).fill(0.6)]);
+});
+
 it('changes both ambulance signs but leaves the lights and the stripe red', () => {
   const geo = new BufferGeometry();
   geo.setAttribute('position', new Float32BufferAttribute([-0.4, 2, 1.2, -0.4, 2, -1.2, -0.4, 3, 1.2, -0.4, 1, 1.2], 3));

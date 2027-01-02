@@ -27,7 +27,11 @@ export function medicalPaint(root: Object3D, kind: Paint) {
   const base = new Color(palette.survivorRed);
   root.updateMatrixWorld(true);
   root.traverse(node => {
-    if (!(node instanceof Mesh) || node.material.name !== 'pal_survivorRed') return;
+    if (!(node instanceof Mesh)) return;
+    // The ring case ships teal. Use the original world swatch for the tint
+    // calculation and the subsequent palette swap, including night lighting.
+    if (kind === 'case' && node.material.name === 'pal_backpackTeal') node.material.name = 'pal_survivorRed';
+    if (node.material.name !== 'pal_survivorRed') return;
     const { position, color } = node.geometry.attributes;
     const rgb = new Float32BufferAttribute(new Float32Array(position.count * 3), 3);
     for (let i = 0; i < position.count; i++) {
