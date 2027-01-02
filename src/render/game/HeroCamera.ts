@@ -512,8 +512,6 @@ export class HeroCamera {
     // Where the way from her shoulder swings past her head it has to be longer at once, or the lens would stand in her.
     this.reach = Math.max(least, free < this.reach || this.glide === 0 ? free : this.reach + (free - this.reach) * (1 - Math.exp(-5 * seconds)));
     this.eye.copy(this.pivot).addScaledVector(forward, this.boom.ahead());
-    // Lower the point of interest, keeping the shoulder camera and its clearance above her.
-    this.eye.y -= this.down * 0.96;
     position.multiplyScalar(this.reach).add(this.pivot);
     if (round && carrier === 'foot') this.vehicles?.clearLens(this.feet, position);
     const ground = this.world.systems.districts?.groundHeight(position.x, position.z) ?? 0;
@@ -522,6 +520,8 @@ export class HeroCamera {
     if (round) {
       keepInPicture(forward.copy(this.eye).sub(position).normalize(), this.side.copy(this.feet).sub(position));
       if (carrier === 'foot') frameFeet(forward, this.side, this.pitch, this.wanted.fov);
+      // The usual target is several metres ahead. Look at her on the ground without moving the boom through cover.
+      if (this.down) forward.lerp(this.side.addScaledVector(up, 0.25).normalize(), this.down).normalize();
     }
   }
   private blend(seconds: number): void {
