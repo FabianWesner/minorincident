@@ -124,7 +124,7 @@ const hiding: Record<RosterSurvivor['key'], Omit<L5Survivor, keyof RosterSurvivo
       [54.2, 33.8],
       [54.2, 40.9],
     ],
-    prompt: 'Hold still 1s or press E: open the pharmacy door',
+    prompt: 'Hold still 1s or press E: call through the pharmacy door',
     cue: { id: 'L5.cue.rosa', text: 'Knocking from inside the pharmacy.' },
     found: "You're real. I have not seen anyone in hours. Take me with you.",
   },
