@@ -539,6 +539,7 @@ export class Hud {
       this.updateStory(true);
       this.onboarding.update(this.game.input.scheme, visible);
     }
+    this.updateSurvivorCue(px, pz);
   }
   /** Minimap pins (threats, discoveries, player, objective, home), the arena outline and the corgi status. */
   private updateMinimap(world: SimWorld, mission: Mission | null | undefined, player: EntitySnapshot): ObjectiveView {
@@ -757,7 +758,6 @@ export class Hud {
     this.onboarding.beginFrame();
     this.levelWidget?.update();
     const world = this.game.world;
-    this.updateSurvivorCue(px, pz);
     const panel = presentationOf(world).hud?.survivorPanel?.(world, { x: px, z: pz });
     this.voiceRadar.update(panel?.kind === 'search' ? panel.signs : undefined, px, pz, this.radarFactor, this.radarYawRad);
     if (panel?.kind === 'wait') {
@@ -852,13 +852,15 @@ export class Hud {
     text(this.survivorCueLine, fromPing && ping?.direction ? `${cue.text} (to the ${compassFrom(px, pz, cue.x, cue.z)})` : cue.text);
     setHidden(this.survivorCue, false);
     const found = this.worldCue?.layoutRevision;
-    const signature = `${cue.key}:${cue.until}:${innerWidth}:${innerHeight}:${found}:${this.tracker.textContent}`;
+    const bubble = this.storyBubble;
+    const speech = this.game.view.view.streetLevel && !bubble.hidden ? bubble.style.left + bubble.style.top + bubble.textContent : '';
+    const signature = `${speech}:${this.weapons.weapon.hint.hidden}:${cue.key}:${cue.until}:${innerWidth}:${innerHeight}:${found}:${this.tracker.textContent}`;
     if (signature !== this.cueLayoutSignature) {
       this.cueLayoutSignature = signature;
       const rect = this.survivorCue.getBoundingClientRect();
       this.cueSize = { width: rect.width, height: rect.height };
       const subtitle = document.querySelector<HTMLElement>('.mission-subtitle');
-      this.cueObstacles = [...this.cuePanels, ...(subtitle ? [subtitle] : [])].flatMap(panel => {
+      this.cueObstacles = [...this.cuePanels, this.weapons.weapon.hint, ...(speech ? [bubble] : []), ...(subtitle ? [subtitle] : [])].flatMap(panel => {
         const box = panel.getBoundingClientRect();
         return panel.hidden || !box.width || !box.height ? [] : [{ left: box.left, top: box.top, right: box.right, bottom: box.bottom }];
       });
@@ -911,9 +913,9 @@ export class Hud {
     text(this.storyBubble, say.text);
     style(this.storyBubble, 'opacity', String(Math.max(0, opacity)));
     const { streetLevel: street, talkLeft } = this.game.view.view;
-    if (street || say.id === 0) {
-      style(this.storyBubble, 'left', street ? (talkLeft ? '27%' : '67%') : '50%');
-      style(this.storyBubble, 'top', street ? (talkLeft ? '34%' : '20%') : '78%');
+    if (!street && say.id === 0) {
+      style(this.storyBubble, 'left', '50%');
+      style(this.storyBubble, 'top', '78%');
       return;
     }
     const speaker = world.entities.get(say.id);
@@ -921,16 +923,18 @@ export class Hud {
       this.storyX = speaker.transform.x;
       this.storyZ = speaker.transform.z;
     }
-    const p = this.game.view.project(this.storyX, (speaker?.transform.y ?? 0.7) + 1.6, this.storyZ);
+    // In the close views keep the chosen side, but give the companion and weapon panels the same clearance.
+    const p = street ? undefined : this.game.view.project(this.storyX, (speaker?.transform.y ?? 0.7) + 1.6, this.storyZ);
     // Clamp the whole bubble and keep it clear of the fixed HUD. Clamping only
     // its speaker anchor left offscreen dialogue behind the portrait and bars.
-    const signature = `${say.text}:${innerWidth}:${innerHeight}:${this.tracker.textContent}:${document.body.className}`;
+    const signature = `${street}:${this.weapons.weapon.hint.hidden}:${say.text}:${innerWidth}:${innerHeight}:${this.tracker.textContent}:${document.body.className}`;
     if (signature !== this.storyLayoutSignature) {
       this.storyLayoutSignature = signature;
       const rect = this.storyBubble.getBoundingClientRect();
       this.storySize = { width: rect.width, height: rect.height };
       this.storyObstacles = [
         ...this.cuePanels,
+        this.weapons.weapon.hint,
         ...document.querySelectorAll<HTMLElement>('.mission-subtitle,[data-testid="pause-button"],[data-testid="camera-button"],[data-testid="home-button"]'),
       ].flatMap(panel => {
         const box = panel.getBoundingClientRect();
@@ -941,7 +945,9 @@ export class Hud {
     }
     const { width, height } = this.storySize;
     const position = interactionPromptPosition(
-      { x: ((p[0] + 1) * innerWidth) / 2 - width / 2, y: ((1 - p[1]) * innerHeight) / 2 - height },
+      p
+        ? { x: ((p[0] + 1) * innerWidth) / 2 - width / 2, y: ((1 - p[1]) * innerHeight) / 2 - height }
+        : { x: (talkLeft ? 0.27 : 0.67) * innerWidth - width / 2, y: (talkLeft ? 0.34 : 0.2) * innerHeight - height },
       this.storySize,
       { left: 0, top: 0, right: innerWidth, bottom: innerHeight },
       this.storyObstacles,
