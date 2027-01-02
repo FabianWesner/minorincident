@@ -3,7 +3,7 @@
 // speed changes the share of a step during which a foot stands, and running is what happens when that falls below a half.
 import { clamp, ease, follow, mix, qbetween, qeuler, qmul, qrot, spring, wander, wrap, type Vec } from './math';
 import { carryBody, neutral, responses, type Bearing } from './bearing';
-import { A, L, P, type Pose } from './pose';
+import { A, L, mixPose, P, type Pose } from './pose';
 import type { Sheet } from './characters';
 import type { HabitName } from './habit';
 import type { Solved } from './pose';
@@ -74,6 +74,22 @@ export type Foot = {
 };
 const newFoot = (): Foot => ({ swing: false, x: 0, y: 0, z: 0, yaw: 0, slope: [0, 0, 0, 1], pitch: 0, ankle: [0, 0, 0], turn: [0, 0, 0, 1], toe: 0, u: 0, time: 0.3, from: [0, 0, 0], fromYaw: 0, fromPitch: 0, to: [0, 0, 0], toYaw: 0, high: 0, was: [0, 0, 0, 0, 0, 0], rest: [0, 0, 0], anew: false, aside: 0, stray: [0, 0], twist: 0, way: 0, may: 0.3, fit: 0, hold: 0, pace: 0.1, front: 1, land: 0, late: false, long: 9, far: false, held: 0, wait: 0, had: 0, floor: -1e9 });
 const v = [0, 0, 0], q = [0, 0, 0, 1], up = [0, 1, 0];
+/** After sitting up, step the travelling shoe back under the hip. The other
+ * foot bears the weight. A prone rise already swings a foot through. */
+export function finishRise(plan: Pose, live: Pose, k: number, prone: boolean) {
+  const t = ease(0.75, 1, k);
+  let shoe = 0, travel = 0;
+  if (!prone) for (const leg of P.leg) {
+    const i = leg + L.ankle;
+    const distance = Math.hypot(plan[i] - live[i], plan[i + 2] - live[i + 2]);
+    if (distance > travel) {
+      shoe = i;
+      travel = distance;
+    }
+  }
+  mixPose(plan, plan, live, t);
+  if (travel) plan[shoe + 1] += Math.min(0.075, travel * 0.35) * Math.sin(Math.PI * t);
+}
 export class Gait {
   /** Personal things while waiting. */
   readonly habit = new Habit();
