@@ -509,14 +509,20 @@ export const l2TruckRoute: readonly P[] = l2TruckPath.map(p => [p.x, p.z]);
  * 0.5 takes ~1.6 s and never jumps; 0 means off. */
 export const l2RescueZoom = 1.5;
 export function l2RescueView(
-  world: { tick: number; systems: { missions?: { state: { l2?: { phase: string; doorsOpenAt: number } | null } } | null } },
+  world: { tick: number; systems: { missions?: { state: { l2?: { phase: string; seated?: boolean; doorsOpenAt: number } | null } } | null } },
   zoom: number,
   floor: number,
   seconds: number,
 ): number {
   const state = world.systems.missions?.state.l2;
-  const reveal =
-    state && (state.phase === 'arrived' || state.phase === 'doors' || (state.doorsOpenAt > 0 && world.tick - state.doorsOpenAt <= 60));
+  // At close zoom the cab is above the frame by the time she reaches its step.
+  // Begin opening out as soon as the player commits to boarding, before the ride film.
+  const reveal = state && (
+    (state.phase === 'alarm' && state.seated) ||
+    state.phase === 'arrived' ||
+    state.phase === 'doors' ||
+    (state.doorsOpenAt > 0 && world.tick - state.doorsOpenAt <= 60)
+  );
   const current = Math.max(zoom, floor),
     target = reveal ? Math.max(zoom, l2RescueZoom) : zoom;
   if (!reveal && current <= zoom * 1.001) return 0;
