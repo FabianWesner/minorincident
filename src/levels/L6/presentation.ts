@@ -31,13 +31,13 @@ export const levelSixPresentation: LevelPresentation = {
         floor: 0.6,
         stair: { x: [249.3, 255.5], rise: 3.3 },
         over: 3.25,
-        nearOver: 0.85,
+        nearOver: 0.45,
         near: [
           [-40, 246.5, 18.05, 40],
-          // The near handrail, then the header and both faces of its sign at the landing.
-          [246.4, 255.6, 15.65, 40],
+          // Keep the near rail and the full width of the gatepost cut down to the landing.
+          // The post cap extends beyond the header at z = 18.35.
+          [246.4, 258.2, 15.65, 40],
           [255.55, 256.5, 13.7, 18.1],
-          [256.5, 258.2, 19, 40],
           [14.3, 15.5, -20, 2.3],
           [29.3, 31, -20, 11.5],
           // The name boards that hang across the platform.
