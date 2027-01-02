@@ -240,6 +240,8 @@ export interface DistrictViewConfig {
   readonly crownRadiusScale?: Readonly<Record<string, number>>;
   /** Visual support for soles where a walkable pad extends past the stonework. */
   readonly steps?: readonly SurfaceStep[];
+  /** Top of a raised platform drawn by the level outside the baked street mesh. */
+  readonly platform?: { x: number; z: number; halfX: number; halfZ: number; topM: number };
   /** Natural stone courses in place of luminous step markings. */
   readonly copingStone?: PaletteToken;
   /** Grove instancing, spawn focus, prepared district views and route preparation of the outbreak-town districts. */
