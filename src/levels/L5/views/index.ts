@@ -140,7 +140,11 @@ export const levelFiveViews = (square: (c: CanvasRenderingContext2D) => void): L
     if (stage !== 'actors') return [];
     const views: LevelView[] = [
       {
-        update: () => host.presentMarker({ hideMarker: !!host.world.systems.missions?.state.l5?.shutterAt }),
+        update: () => {
+          const state = host.world.systems.missions?.state.l5;
+          // Keep the HUD directions to the first two voices without painting their hiding places on the street.
+          host.presentMarker({ hideMarker: state?.phase === 'search' || !!state?.shutterAt });
+        },
         dispose: () => {},
       },
     ];
