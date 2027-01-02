@@ -320,7 +320,7 @@ export class InteractionView extends Group {
               ? 'util.batteries'
               : assetIds[e.archetype];
   }
-  /** Toys: gameplay-shaped code art (hinged gate leaf, dumpster, car-alarm LED + beacons, car-wash foam curtain and brushes). */
+  /** Toys: hinged gate leaf, car-alarm LED and beacons, car-wash foam curtain and brushes. */
   private toyObject(e: EntitySnapshot): Group {
     const g = new Group(),
       kind = e.toy?.kind ?? 'gate',
@@ -339,13 +339,6 @@ export class InteractionView extends Group {
       wrap.name = 'gateModel';
       wrap.rotation.y = Math.PI / 2;
       g.add(wrap);
-    } else if (kind === 'dumpster') {
-      const rail = Math.abs((e.toy?.to.z ?? 0) - (e.toy?.from.z ?? 0)) > Math.abs((e.toy?.to.x ?? 0) - (e.toy?.from.x ?? 0));
-      const body = new Group();
-      body.rotation.y = rail ? 0 : Math.PI / 2;
-      g.add(body);
-      box(2.2, 1.1, 1.2, this.materials.get('grass'), 0, 0.6, 0, body);
-      box(2.3, 0.1, 1.3, this.materials.get('asphalt'), 0, 1.2, 0, body);
     } else if (kind === 'car-alarm') {
       const led = new Mesh(this.led, new MeshBasicNodeMaterial({ color: '#ff2020' }));
       led.name = 'led';
@@ -508,6 +501,15 @@ export class InteractionView extends Group {
         }
       }
       return object;
+    }
+    if (e.toy?.kind === 'dumpster') {
+      const { from, to } = e.toy;
+      const model = await this.asset('prop.dumpster', lod);
+      const size = this.registry.definition('prop.dumpster').dimensions;
+      // The short face travels along the push rail. Keep the existing lid height and footprint.
+      model.scale.set(1.2 / size.x, 1.25 / size.y, 2.2 / size.z);
+      model.rotation.y = Math.atan2(to.z - from.z, from.x - to.x);
+      return new Group().add(model);
     }
     if (e.toy || this.world.systems.toys?.gateIds.includes(e.id)) {
       const object = this.toyObject(e);
