@@ -11,6 +11,7 @@ import { l2RescueView, l2Station } from '../data';
 import { Street } from '../../../render/district/StreetPlanting';
 import { RescueDistrict, rescuePaving } from './RescueDistrict';
 import { roadWear } from './roadWear';
+import { marketFronts } from './shopDisplays';
 import { EngineWash } from './EngineWash';
 import { L2Props } from './L2Props';
 import { BridgeFilm } from './bridgeFilm';
@@ -49,6 +50,7 @@ class LevelTwoCamera implements LevelView {
   private readonly film: EngineFilm;
   private readonly station: StationFilm;
   private readonly bridge: BridgeFilm;
+  private readonly market = { target: new Vector3(), weight: 0, radius: 0, polar: 0, fovDeg: 0 };
   constructor(private readonly host: LevelViewHost) {
     this.film = new EngineFilm(host);
     this.station = new StationFilm(host);
@@ -96,12 +98,33 @@ class LevelTwoCamera implements LevelView {
     districts.marketDoors(market.doorsOpenAt > 0 && world.tick >= market.doorsOpenAt);
     districts.occlusion.marketRescueCutaway = !this.host.view.streetLevel && market.atDoorsAt > 0 && market.released < market.trappedIds.length;
   }
-  camera({ seconds, zoomFloor }: LevelCameraFrame): void {
+  camera({ player, seconds, zoomFloor }: LevelCameraFrame): void {
     const { world, view } = this.host;
     // Stay outside until the visible courier has finished the climb.
-    const rescue = world.systems.missions?.state.l2;
-    view.streetCutaway = rescue?.phase === 'alarm' && !!rescue.seated && !world.entities.get(1)?.hidden;
+    const mission = world.systems.missions?.state;
+    const rescue = mission?.l2;
+    // The result advances to progression on the same card. Stay above the
+    // checkpoint instead of cutting back to a face against the sliding gate.
+    const card = rescue?.phase === 'done' && (mission?.phase === 'result' || mission?.phase === 'progression');
+    view.streetCutaway = card || (rescue?.phase === 'alarm' && !!rescue.seated && !player.hidden);
     if (world.scenario === 'L2') view.zoomFloor = l2RescueView(world, view.playerZoom, zoomFloor, seconds);
+    if (card) view.zoomFloor = Math.max(1.15, view.zoomFloor);
+    // Bring both teams below the objective card while they work. Only the displayed
+    // overhead view leans towards the doors, never the camera used for arrivals.
+    const { market } = this;
+    const at = player.transform;
+    const dx = (marketFronts[0].x + marketFronts[1].x) / 2 - at.x;
+    const dz = (marketFronts[0].z + marketFronts[1].z) / 2 - at.z;
+    const watching = rescue?.phase === 'doors' && !view.heroLevel && player.health.current > 0;
+    const lean = watching ? 0.66 * (1 - MathUtils.smoothstep(Math.hypot(dx, dz), 9, 14)) : 0;
+    market.weight = MathUtils.damp(market.weight, lean, 4, seconds);
+    if (market.weight > 0.001) {
+      market.target.set(at.x + dx, at.y, at.z + dz);
+      market.radius = view.radius * view.driveScale;
+      market.polar = view.polar;
+      market.fovDeg = view.simCamera.fov;
+      view.outlook = market;
+    } else if (view.outlook === market) view.outlook = undefined;
     this.station.update();
     this.film.update();
     this.bridge.update();
@@ -129,6 +152,7 @@ class LevelTwoCamera implements LevelView {
   }
   dispose(): void {
     this.film.dispose();
+    if (this.host.view.outlook === this.market) this.host.view.outlook = undefined;
     this.station.dispose();
     this.bridge.dispose();
     this.host.view.streetCutaway = false;

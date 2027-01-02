@@ -134,6 +134,44 @@ function clearGateway({ world }: LevelTwoRescue): void {
   }
 }
 
+/** She is through: whoever got in behind her, by the gate or the side way, falls to the officers' shots, the nearest to her first. The
+ * line holds before the film turns to her face. */
+function holdTheLine({ world, s }: LevelTwoRescue, tick: number, her: Point): void {
+  if (tick === s.crossedAt || (tick - s.crossedAt) % ticks(INSIDE_SHOT_S)) return;
+  const near = (from: Point) => (a: EntitySnapshot, b: EntitySnapshot) =>
+      dHypot(a.transform.x - from.x, a.transform.z - from.z) - dHypot(b.transform.x - from.x, b.transform.z - from.z) || a.id - b.id,
+    [victim] = world.systems.infected!.active
+      .filter(e => e.health.current > 0 && !e.corpse && !e.hidden && e.transform.x > l2.checkpoint.gateX)
+      .sort(near(her));
+  if (!victim) return;
+  const to = { x: victim.transform.x, z: victim.transform.z },
+    [officer] = s.officerIds
+      .flatMap(id => world.entities.get(id) ?? [])
+      .filter(e => e.civilian && !e.infected && e.health.current > 0)
+      .sort(near(to));
+  if (!officer) return;
+  const from = { x: officer.transform.x, z: officer.transform.z },
+    d = dHypot(to.x - from.x, to.z - from.z) || 1;
+  officer.transform.yaw = -dAtan2(to.z - from.z, to.x - from.x);
+  world.events.emit({ type: 'ally.attack', tick, sourceId: officer.id, targetId: victim.id, role: 'officer', weapon: 'pistol', hit: true, from, to });
+  world.systems.combat!.damage.apply({
+    attackId: 0,
+    actionId: 'weapon.pistol',
+    sourceId: officer.id,
+    targetId: victim.id,
+    origin: from,
+    direction: { x: (to.x - from.x) / d, z: (to.z - from.z) / d },
+    base: victim.health.max * 4,
+    multiplier: 1,
+    type: 'bullet',
+    permanent: true,
+    knockback: 0,
+    stagger: 0.25,
+  });
+}
+/** Seconds between two of these shots. */
+const INSIDE_SHOT_S = 0.2;
+
 export function checkpointGate(controller: LevelTwoRescue, tick: number, player: EntitySnapshot): void {
   const s = controller.s;
   if (!s.radioAt || s.phase === 'done') return;
@@ -143,6 +181,7 @@ export function checkpointGate(controller: LevelTwoRescue, tick: number, player:
     controller.mission.radio('L2.checkpoint');
   }
   if (s.crossedAt && !s.gateClosedAt) clearGateway(controller);
+  if (s.crossedAt) holdTheLine(controller, tick, player.transform);
   if (
     s.crossedAt &&
     !s.gateClosedAt &&
