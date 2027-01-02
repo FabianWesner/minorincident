@@ -8,8 +8,9 @@ import type { LevelViewHost } from '../../../render/levelView';
 import { speakingNpc } from '../../../render/npc/talkingNpc';
 import type { Shot } from '../../../render/shots';
 
-const his: Shot = { size: 'two', frame: [0.05, 1.32, 30, 2.1, 0.08, 33, -0.15, 0.7] };
-const hers: Shot = { size: 'close', frame: [0, 1.14, 30, 1.45, 0.06, 30, -0.1, 0.85] };
+const his: Shot = { size: 'two', frame: [0.05, 1.14, 17, 1.9, 0.18, 33, -0.12, 0.7] };
+// The reverse starts at the other end of the line. Reverse the bearing too, so they look towards one another.
+const hers: Shot = { size: 'close', frame: [0, 1.19, -25, 1.55, 0.08, 30, -0.1, 0.85] };
 /** How long the picture stays with him, seconds. */
 const hisS = 2.9;
 const listensTicks = 40,
