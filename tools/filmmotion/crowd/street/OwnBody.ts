@@ -131,13 +131,19 @@ export class OwnBody {
       qmul(q, spin, Array.from(q));
     }
     const { actor } = f, kicks = actor.bareStrike && actor.punchingHand === undefined && actor.toHit > -0.16;
-    this.lean += ((kicks ? 0.62 : 0) - this.lean) * (1 - Math.exp(-dt * (kicks ? 22 : 9)));
+    // The folded knee has no projecting boot. Bring it into the lower
+    // edge at contact, then let the ordinary kick recovery take over.
+    const knee = actor.name === 'knee' ? ease(0, actor.hitAt, actor.t) * ease(-0.13, -0.025, actor.toHit) : 0;
+    const lean = kicks ? 0.62 + 0.32 * knee : 0;
+    this.lean += (lean - this.lean) * (1 - Math.exp(-dt * (kicks ? 22 + 36 * knee : 9)));
     if (this.lean > 1e-3) {
       const back = qaxis([], Math.sin(heading), 0, -Math.cos(heading), -this.lean);
       for (let b = 0; b < 64; b += 4) { const q = turns.subarray(b, b + 4); qmul(q, back, Array.from(q)); }
     }
     skin.write(turns, [0, 0, 0], f.solved.collar, [0, 0], [0, 0]);
-    const hip = this.hang(skin.place[this.neck], mix(was.hip[1], now.hip[1], alpha), eye.toArray(), heading);
+    // Allow the hips to rise with the tuck, still bounded by the neck below the lens.
+    const height = mix(was.hip[1], now.hip[1], alpha);
+    const hip = this.hang(skin.place[this.neck], height + s.thigh * knee, eye.toArray(), heading);
     const frame = qaxis([], 0, 1, 0, Math.PI / 2 - heading), local = (x: number, y: number, z: number) => qrot([], frame, [x, y, z]);
     // An elbow that a swing brings up before the eye: the whole body gives way below it.
     let low = 0;
@@ -164,7 +170,8 @@ export class OwnBody {
 
     const wrists = hands.map(place), shoulders = B.arm.map(b => place(s.joints.indexOf(b === B.arm[0] ? 'armL' : 'armR')));
     const palms = B.hand.map(b => Array.from(turns.subarray(b * 4, b * 4 + 4)));
-    if (w && !take) this.guard(f, (1 - alpha) / 60, eye, hip, local, pitch, wrists, palms, w);
+    // The guard follows the standing height, independent of the tucked leg.
+    if (w && !take) this.guard(f, (1 - alpha) / 60, eye, Math.min(hip[1], height + 0.045), local, pitch, wrists, palms, w);
     if (w && take) this.lift(take, eye, hip, local, pitch, wrists, palms, w);
     const slide = w ? [[0, 0, 0], [0, 0, 0]] : undefined;
     if (!take) this.clear(f, camera, wrists, shoulders, spin, place, local, w, dt);
@@ -278,12 +285,12 @@ export class OwnBody {
     }
   }
   /** Her closed fists low in the picture. One that strikes goes out to who is hit, and comes back. `late`: seconds this picture is behind the figure. */
-  private guard(f: Figure, late: number, eye: Vector3, hip: number[], local: Local, pitch: number, wrists: number[][], palms: number[][], w: number) {
+  private guard(f: Figure, late: number, eye: Vector3, height: number, local: Local, pitch: number, wrists: number[][], palms: number[][], w: number) {
     const drop = Math.sin(pitch - 0.25) * 0.32;
     for (const i of [0, 1]) {
       const sign = i ? -1 : 1, turn = [0, 0, 0, 1], grip = local(sign * 0.16, 0.355 - drop, i ? 0.405 : 0.475);
       qbasis(turn, local(0.9, 0.288 * sign, -0.327 * sign), local(0, -0.75, -0.6614), local(-0.436 * sign, 0.595, -0.675));
-      const pad = qrot([], turn, this.s.grip[i]), from = [eye.x, hip[1], eye.z], at = Array.from(grip, (v, k) => v + from[k]);
+      const pad = qrot([], turn, this.s.grip[i]), from = [eye.x, height, eye.z], at = Array.from(grip, (v, k) => v + from[k]);
       if (f.actor.punchingHand === i) {
         // Use the actual wind-up, then bring the wrist back before the
         // next shoulder leads. Leave a single clear beat at extension.
