@@ -15,7 +15,7 @@ import { TICKS_PER_SECOND as TICKS, dist, ticks } from '../../core/maths';
 import { spawnMedkits } from '../../sim/missions/kit/props';
 import { RespawnRelief, takeCalmCheckpoints } from '../../sim/missions/kit/relief';
 import { recordEmergence } from '../../sim/missions/kit/emergence';
-import { hiddenNear } from '../../sim/missions/kit/hiddenWays';
+import { hiddenNear } from '../../sim/ai/hiddenWays';
 import { blockerIds } from './ids';
 import { dHypot } from '../../core/deterministicMath';
 import { spawnOfficers, spawnSoldiers, spawnWaitingSurvivors, spawnCorpses, spawnFires, takeHandgun } from './collapse/spawn';

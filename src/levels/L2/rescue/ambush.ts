@@ -6,7 +6,7 @@ import { snapToClear } from '../../../core/findClear';
 import { ordinalOf } from '../../../sim/world/AgentKeys';
 import { l2 } from '../data';
 import type { Point } from '../../../sim/npc/types';
-import { hiddenNear } from '../../../sim/missions/kit/hiddenWays';
+import { hiddenNear } from '../../../sim/ai/hiddenWays';
 import { ticks } from '../../../core/maths';
 import { dHypot } from '../../../core/deterministicMath';
 import { type LevelTwoRescue, hash } from '../LevelTwoRescue';

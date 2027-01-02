@@ -1,5 +1,6 @@
 import { spawnAdmission } from '../population/spawnQuotas';
-import { infectedDef } from '../../data/infected';
+import { hiddenNear } from './hiddenWays';
+import { infectedDef, infectedTraits } from '../../data/infected';
 import type { InfectedSystem, InfectedSpawn } from './infected/InfectedSystem';
 import type { CoverWall } from '../combat/HitQuery';
 import { dHypot3, dCos, dSin, dHypot } from '../../core/deterministicMath';
@@ -18,6 +19,10 @@ interface Request {
   position: { x: number; y?: number; z: number };
   options: InfectedSpawn;
   turning?: boolean;
+  /** He comes only where she cannot see it, whichever way she looks, and looks for such a place himself. */
+  unseen?: boolean;
+  /** When he first had to look for another place to come from. */
+  since?: number;
 }
 const silhouetteOffsets = [-0.5, 0.5],
   silhouetteHeights = [0.1, 1.9];
@@ -32,6 +37,8 @@ const lookouts = [
 ] as const;
 /** From here on (m) somebody is a few dots behind trees and railings. */
 const farM = 80;
+/** Requests whose place she could see: how near to her (m) they may come in instead, the raster of the corners they look from (m), and searches in one tick. */
+const entries = { clearM: 18, rasterM: 16, perTick: 1, waitTicks: 600 } as const;
 /** Fittings and railings one looks through or past. */
 const seenThrough = /^(prop|veh)\.|tower/;
 type District = { readonly origin: readonly number[]; readonly layout: DistrictLayout };
@@ -327,10 +334,49 @@ export class SpawnDirector {
     if (!Number.isFinite(position.x) || !Number.isFinite(position.z)) throw new RangeError('Spawn position must be finite');
     this.queue.push({ archetype, position: { ...position }, options: { ...options } });
   }
+  /** As `request`, and she does not see him come, whichever way she looks (`Request.unseen`). */
+  requestUnseen(archetype: string, position: { x: number; y?: number; z: number }, options: InfectedSpawn = {}): void {
+    this.request(archetype, position, options);
+    this.queue[this.queue.length - 1].unseen = true;
+  }
   /** E08 turning is an on-screen transformation, rather than an off-screen population spawn. */
   requestTurn(archetype: string, position: { x: number; z: number }, variant: string): void {
     this.request(archetype, position, { variant, state: 'chase' });
     this.queue[this.queue.length - 1].turning = true;
+  }
+  /** He can come into being right there: out of her sight, also after her next step, and nobody stands there (else he would only
+   * appear when that one has gone, and by then she may see the place). */
+  private free(archetype: string, { x, y = 0.7, z }: Request['position']): boolean {
+    const at = { x, y, z },
+      her = this.ai.world.entities.get(1)!.transform;
+    if (!this.unwatched(at, y - 0.7, 1.9, farM + 2)) return false;
+    if (this.fromHer(at) < farM + 2 && !this.hiddenFrom(her, at, 1.9, y - 0.7, 0.5)) return false;
+    return this.ai.world.solids.clear(at, infectedDef(archetype).radius);
+  }
+  /** The nearest ground to the place asked for that she cannot see, whichever way she looks. */
+  private roundTheCorner(request: Request): Request['position'] | undefined {
+    const { world, infectedNav } = this.ai,
+      {
+        archetype,
+        position: { x, y, z },
+      } = request,
+      { radius } = infectedDef(archetype),
+      waited = world.tick - (request.since ??= world.tick),
+      raster = (v: number) => Math.round(v / entries.rasterM) * entries.rasterM,
+      cell = infectedNav.nearestCell(raster(x), raster(z), 0.45),
+      roomy = (p: { x: number; z: number }) => infectedNav.clear(p.x, p.z, radius);
+    if (cell < 0) return;
+    const at = hiddenNear(
+      world,
+      { x: infectedNav.x(cell), z: infectedNav.z(cell) },
+      entries.clearM,
+      radius > 0.45 ? roomy : undefined,
+      // He waits for a corner first: she walks on, and there is one. An Alpha is never sent far along the street, where he would meet her together with the next one.
+      infectedTraits(archetype)?.alpha || waited < entries.waitTicks ? undefined : farM + 2,
+    );
+    if (!at) return;
+    const place = { ...at, ...(y !== undefined && { y: 0.7 + (world.systems.districts?.pavingHeight(at.x, at.z) ?? 0) }) };
+    return this.free(archetype, place) ? place : undefined;
   }
   update(): void {
     if (worldFlag(this.ai.world, 'hostilesCalmed') || worldFlag(this.ai.world, 'infectionCleared')) {
@@ -341,17 +387,28 @@ export class SpawnDirector {
     this.camera.x = player.transform.x;
     this.camera.z = player.transform.z;
     const population = this.ai.population;
-    for (let i = 0; i < this.queue.length; ) {
+    let searches = 0;
+    for (let i = 0, left = this.queue.length; left > 0; left--) {
       const request = this.queue[i],
+        { archetype, position } = request,
         weight = 1;
       // admits() is a pure read and nothing below changes the population until a spawn: once it says no, every
       // later request in this pass fails the same check (perf: no room scan per queued request at a full cap).
       if (!population.admits(weight)) break;
-      if (
-        !(request.turning
-          ? this.ai.infectedNav.clear(request.position.x, request.position.z, infectedDef(request.archetype).radius)
-          : this.safe(request.archetype, request.position))
-      ) {
+      let at: Request['position'] | undefined;
+      if (request.turning) at = this.ai.infectedNav.clear(position.x, position.z, infectedDef(archetype).radius) ? position : undefined;
+      else if (this.safe(archetype, position)) {
+        if (!request.unseen || this.free(archetype, position)) at = position;
+        else {
+          if (searches < entries.perTick) at = this.roundTheCorner(request);
+          // Nowhere just now: the others first.
+          if (!at && searches++ < entries.perTick) {
+            this.queue.push(...this.queue.splice(i, 1));
+            continue;
+          }
+        }
+      }
+      if (!at) {
         i++;
         continue;
       }
@@ -359,7 +416,7 @@ export class SpawnDirector {
         i++;
         continue;
       }
-      this.ai.spawn(request.archetype, request.position, request.options);
+      this.ai.spawn(archetype, at, request.options);
       this.queue.splice(i, 1);
     }
   }

@@ -7,7 +7,7 @@ import { ringPoints, snapToClear } from '../../../core/findClear';
  */
 import { dCos, dSin, dHypot } from '../../../core/deterministicMath';
 import { l8PlazaCell, l8PlazaSeal, l8Route, inRect } from '../data/bosses';
-import { hiddenNear } from '../../../sim/missions/kit/hiddenWays';
+import { hiddenNear } from '../../../sim/ai/hiddenWays';
 import { l8SealedEntryRings, l8SealedEntryWalk, type L8LegWave } from '../data/legWaves';
 import type { Anchor } from '../../../sim/missions/types';
 import { actorRadius } from '../../../sim/world/SolidRegistry';

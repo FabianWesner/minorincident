@@ -36,6 +36,14 @@ export const l7Encounters = {
   finalReadyRegulars: 120,
   finalReadyAlphas: 2,
   horde: { x: -64, z: 46 },
+  finalAlphaSpots: [
+    { x: -64, z: 50 },
+    { x: -43, z: 41.7 },
+    { x: -59, z: 41.7 },
+    { x: -49, z: 50 },
+    { x: -54, z: 45 },
+    { x: -47, z: 46 },
+  ],
   passage: { x: -76, z: 46 },
   /** The checkpoint of the long run: taken from `x` on, at the latest at `lastX`. */
   townEdge: { x: 94, z: 15, lastX: 40 },
@@ -58,6 +66,10 @@ export const l7Encounters = {
     { x: 113, z: 15 },
     { x: 35, z: 46 },
   ],
+  /** So many of a pack stand about in the two streets after the opening from the start (streetResidents.ts); the others come. */
+  residents: [56, 55],
+  /** The pack that follows her from the opening: so many of its 70 stand on both verges from the start, so far from the middle. */
+  rear: { x: 225, z: 15, count: 8, asideM: 19 },
   /** Roadside aid at the bend: a physical resupply stop between the long street fight and the final Alpha corridor. */
   medkits: {
     positions: [

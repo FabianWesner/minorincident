@@ -28,6 +28,7 @@ export const runtimeFieldSeams = {
   },
   'src/sim/combat/damagePolicy.ts:DamagePolicyReply.stagger': { levels: ['L10'], reason: 'L10 supplies actual remaining pursuit stagger through the declared response concern.' },
   'src/sim/combat/damagePolicy.ts:DamagePolicyReply.claim': { levels: ['L10'], reason: 'L10 claims the current decision through its declared Damage concern hook.' },
+  'src/sim/ai/SpawnDirector.ts:Request.since': { levels: ['L7'], reason: 'L7 alone keeps its packs in the spawn queue, and its checkpoint carries the wait of each request.' },
   'src/sim/ai/types.ts:InfectedState.alphaType': { levels: ['L9', 'L10'], reason: 'L9 clears its staged model subtype and L10 clears its pursuit subtype; both own their move scheduling after ordinary spawn.' },
   'src/data/infected.ts:AlphaMoveBand.above': { levels: ['L10'], reason: 'L10 supplies the exclusive lower distance for its charge band to common Alpha range arithmetic.' },
   'src/data/infected.ts:AlphaMoveBand.min': { levels: ['L10'], reason: 'L10 supplies the minimum distance for its pounce band to common Alpha range arithmetic.' },
