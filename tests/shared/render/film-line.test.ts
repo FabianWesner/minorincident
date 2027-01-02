@@ -22,3 +22,15 @@ test('skipping the film does not cut the line short', () => {
   expect(line.at(100 + readingTicks(text) - 1)).toBe(text);
   expect(line.at(100 + readingTicks(text))).toBeUndefined();
 });
+
+test('the first valid boarding call follows the last word of the retired arrival line', () => {
+  const film = new FilmLine();
+  film.say({ lineId: 'arrival', text: 'Keep moving.', at: 0, until: 200 }, 0);
+  film.hold(250);
+  film.say({ lineId: 'old', text: 'Approach.', at: 40, until: 280 }, 40);
+  film.say({ lineId: 'board', text: 'Board the buses.', at: 80, until: 320 }, 80);
+  const holds = (id: string) => id === 'board';
+  expect(film.shown(249, holds)?.lineId).toBe('arrival');
+  expect(film.shown(250, holds)?.lineId).toBe('board');
+  expect(film.shown(251, holds)?.at).toBe(250);
+});
