@@ -17,3 +17,26 @@ def ring(radius, thick, count, width=0.34):
         e, f, g, h = (4 * ((i + 1) % count) + k for k in range(4))
         faces += [(a, e, g, c), (b, d, h, f), (a, b, f, e), (c, g, h, d)]
     return verts, faces
+
+
+def mark(center, diameter, depth, axis='X', count=16):
+    """Place the relief ring on a panel perpendicular to the given axis."""
+    verts, faces = ring(diameter / 2, depth, count)
+    if depth == 0:
+        # Printed face only, with the same winding as the front of the relief.
+        verts = verts[::2]
+        faces = [tuple(i // 2 for i in face) for face in faces[::4]]
+    order = {'X': (0, 1, 2), 'Y': (2, 0, 1), 'Z': (1, 2, 0)}[axis]
+    return [tuple(c + v[i] for c, i in zip(center, order)) for v in verts], faces
+
+
+def badge(center, diameter, depth, axis='X', count=16):
+    """Unpainted mesh for standalone builders with their own material and pivot setup."""
+    import bpy
+    data = bpy.data.meshes.new('medical ring')
+    verts, faces = mark(center, diameter, depth, axis, count)
+    data.from_pydata(verts, [], faces)
+    data.update()
+    obj = bpy.data.objects.new(data.name, data)
+    bpy.context.collection.objects.link(obj)
+    return obj
