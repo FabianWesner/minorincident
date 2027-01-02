@@ -4,7 +4,7 @@ import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import { runLevel } from '../../../tools/sim-runner/levels';
 import { inSight, watchArrivals } from '../../helpers/arrivals';
 
-test('nobody comes into being in sight of her, and no infected vanishes', async () => {
+test('nobody comes into being in sight of her, and nobody vanishes', async () => {
   const arrivals = watchArrivals(),
     staff = new Set<number>();
   const onTick = (w: SimWorld) => {
@@ -15,5 +15,6 @@ test('nobody comes into being in sight of her, and no infected vanishes', async 
   expect(arrivals.come.filter(a => a.infected).length).toBeGreaterThan(20);
   // The staff come out of the door of the laboratory.
   expect(inSight(arrivals.come.filter(a => !staff.has(a.id)))).toEqual([]);
-  expect(inSight(arrivals.gone.filter(a => a.infected))).toEqual([]);
+  // Whoever flees over the edge of the map goes round a corner first.
+  expect(inSight(arrivals.gone)).toEqual([]);
 }, 400_000);
