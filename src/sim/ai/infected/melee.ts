@@ -51,12 +51,20 @@ export function windup(sys: MeleeContext, e: EntitySnapshot, target = victimOf(s
   const b = e.infected!,
     def = infectedDef(e.archetype);
   const tick = sys.world.tick;
-  const technique = ordinaryZombie(e) && !target.barricade && target.kind !== 'physics-prop' &&
+  const technique =
+    ordinaryZombie(e) &&
+    !target.barricade &&
+    target.kind !== 'physics-prop' &&
     !(b.special === 'revive' && !b.reviveUsed && revivable(sys, e));
   if (technique && target.id === 1 && tick < (target.survivor?.knockdown?.until ?? 0)) return;
   const active = technique
-    ? chooseStrike(e, target, tick, sys.world.seed, !sys.world.systems.combat!.query.visible(e.transform, target.transform) ||
-      !physicalPropVisible(sys, e.transform, target.transform))
+    ? chooseStrike(
+        e,
+        target,
+        tick,
+        sys.world.seed,
+        !sys.world.systems.combat!.query.visible(e.transform, target.transform) || !physicalPropVisible(sys, e.transform, target.transform),
+      )
     : undefined;
   if (!technique) delete b.strike;
   const duration = b.strike ? b.strike.windup / 60 : def.windup;
@@ -82,8 +90,12 @@ export function windup(sys: MeleeContext, e: EntitySnapshot, target = victimOf(s
   const vx = velocity?.x ?? 0,
     vz = velocity?.z ?? 0,
     lead = capsMovingLunge(e) ? Math.min(duration, movingReachBudget / Math.max(0.001, dHypot(vx, vz))) : duration;
-  const dx = player.transform.x + vx * lead - e.transform.x,
-    dz = player.transform.z + vz * lead - e.transform.z,
+  const tx = player.transform.x - e.transform.x,
+    tz = player.transform.z - e.transform.z;
+  // A victim who runs right at him meets him before the strike lands: the point ahead of her would lie behind his back.
+  const meets = (tx + vx * lead) * tx + (tz + vz * lead) * tz <= 0;
+  const dx = tx + (meets ? 0 : vx * lead),
+    dz = tz + (meets ? 0 : vz * lead),
     distance = dHypot(dx, dz);
   b.dx = distance ? dx / distance : 1;
   b.dz = distance ? dz / distance : 0;
